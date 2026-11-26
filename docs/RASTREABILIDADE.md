@@ -124,3 +124,64 @@ Abreviações das pastas de teste:
 ## Guardiões (condicionante 6)
 
 As 81 regras G-01-01…G-07-11 são copiadas literalmente para `packages/guardians/src/regras.gerado.ts`, gerado por `scripts/gerar-regras-guardioes.py`. O teste `gua/` garante quatro coisas: o arquivo gerado é idêntico ao JSON; cada guardião referencia todas as suas regras; título, cor e artefatos são iguais aos de `VISUAL_IDENTITY.json`; e toda referência G-xx-yy citada existe.
+
+## Fase 02A — memória, receitas, fichas e núcleo da Central (2026-11-26)
+Branch `claude/fase-02a-memoria-receitas`. Testes:
+- `api/02a` = `apps/api/test/fluxos-02a.test.ts`;
+- `bd/02a` = `apps/api/test/migracoes-02a.test.ts`;
+- `dom/aprov` = `packages/domain/src/aprovacao.test.ts`.
+
+Esta seção **atualiza** os status acima para os itens listados; os demais permanecem como estavam.
+
+| ID | Status após 02A | Evidência |
+|---|---|---|
+| RF-01 | F02A-parcial (texto via IA **simulada** e entrada estruturada; multimodal na Fase 05) | `api/02a` T-01; "sem IA" |
+| RF-02 | F02A (origem, autoria, data, hash como indício, idempotência) | `api/02a` reenvio confirmado |
+| RF-03 | F02A-parcial (estruturada; extração real bloqueada) | `api/02a` IA simulada |
+| RF-04 | F02A (aliases exatos; semelhantes viram pergunta, sem mesclar) | `api/02a` identidade; `dom/aprov` |
+| RF-05 | F02A (≤ 3 perguntas por rodada) | `api/02a` grupo consolidado |
+| RF-06 | F02A (faltantes não bloqueiam; ficam "a confirmar") | `api/02a` T-02 |
+| RF-07 | F02A (correção gera nova proposta ou versão; invalida obsoletas) | `api/02a` T-03, T-11, correção |
+| RF-08 | F02A | `api/02a` grupo consolidado |
+| RF-09 | F02A (aprovar, rejeitar, adiar, revisar, retomar, manter preço, correção, lote sem bloqueios) | `api/02a` Central |
+| RF-10 | F02A (decisão ≠ execução; clique duplo) | `bd/02a` paridade; `api/02a` concorrência |
+| RF-11 | F02A-parcial (nível sensível recusado; integrações externas inexistentes) | `dom/aprov` lote |
+| RF-18 | F02A-parcial (API de consulta; sem interface) | `api/02a` memória |
+| RF-19 | F02A (calculadora sobre versão vigente, sem gravar) | `api/02a` rendimento |
+| RF-21 | F02A (ficha derivada; ausente ≠ zero; provisória sem Q7) | `api/02a` T-02, recálculo |
+| RF-22 | F02A (sem conversão implícita; trigger de dimensão) | `bd/02a` itens |
+| RF-25 | F02A (recálculo automático sem mudar preço) | `api/02a` recálculo |
+| RF-27 | F02A-parcial (histórico de custos append-only com data e fornecedor em texto) | `bd/02a` histórico |
+| RF-60 | F02A-parcial (Produção, Precificação e Planner integrados; demais configurados e roteados) | `api/02a` guardiões |
+| RF-62 | F02A (ingredientes e embalagens; embalagem como item sem perda) | `dom/aprov` embalagens |
+| **RF-69** | Identidade de receita por confirmação humana | Auditoria 005 → F02A, `api/02a` T-01 e semelhantes |
+| **RF-70** | Preço só por decisão individual explícita | Auditoria 005 dec. 2 → F02A, `api/02a` lote e manter preço |
+| **RF-71** | Sem expiração padrão; prazo exige justificativa | Auditoria 005 dec. 3 → F02A, `bd/02a`, `api/02a` |
+| RNF-05 | F02A (revalidação na decisão e na execução) | `api/02a` obsoleta entre decisão e execução |
+| RNF-08 | F02A-parcial (autenticação DEV; usuário ativo e perfil do banco) | `api/02a` isolamento |
+| **RNF-29** | Isolamento integral por empresa (consultas, escritas, chaves compostas, tarefas, eventos) | `bd/02a` isolamento; `api/02a` IDs cruzados |
+| **RNF-30** | Conjuntos inseparáveis atômicos; retomada só de etapas separáveis | `api/02a` atomicidade e etapas |
+| **RNF-31** | Paridade domínio × banco da máquina Q10 | `bd/02a` 49 + 20 pares |
+
+| Teste (p.31) | Status após 02A | Evidência |
+|---|---|---|
+| T-01 Receita repetida | F02A para texto (simulado) e estruturada; foto na Fase 05 | `api/02a` |
+| T-02 Custo faltante | F02A | `api/02a` |
+| T-03 Mudança de rendimento | F02A | `api/02a` |
+| T-11 Aprovação antiga | F02A | `api/02a` |
+| T-12 Falha de execução | F02A (conjunto atômico e etapas separáveis) | `api/02a` |
+| T-13 Sem permissão | F02A (autenticação DEV) | `api/02a` |
+| T-14 IA indisponível | F02A-parcial (memória, Central e entrada estruturada sem IA) | `api/02a` "sem IA" |
+
+Não declarado: multimodal, interface, V1 completa, D1 remoto, T-15.
+
+### Atualização — Auditoria 006 (2026-11-26)
+Testes em `apps/api/test/auditoria-006.test.ts` (`a006`):
+
+| Item | Status | Evidência |
+|---|---|---|
+| RF-69 identidade de receita | F02A, reforçado: revalidação equivalente e guarda atômica (nome, composição, origem); reconfirmação para candidato novo | `a006` §1 |
+| RF-21 / RF-25 fichas | F02A, reforçado: consistência entre leitura, cálculo e gravação; recálculo na execução | `a006` §2 |
+| RNF-05 / RNF-30 execução | F02A, reforçado: revalidação por etapa, conjunto completo, transições guardadas, auditoria efetiva, concorrência e retomada | `a006` §3 |
+| RNF-29 isolamento | F02A, confirmado: verificação estática de SQL e verificação dinâmica de tarefas, eventos e auditoria | `a006` isolamento |
+| Ferramentas dos guardiões | Mapeamento semântico documentado, sem alterar o catálogo | `MAPEAMENTO_FERRAMENTAS_02A.md` |

@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { criarBancoTeste, type BancoTeste } from './d1';
+import { criarBancoSemeado, type BancoTeste } from './d1';
 import { criarApp } from '../src/http/app';
 import { fusoValido, validarConfiguracao, type Env } from '../src/config';
 import { ehHostLocal, resolverIdentidade } from '../src/auth/identidade';
@@ -12,7 +12,7 @@ import { ehHostLocal, resolverIdentidade } from '../src/auth/identidade';
 let banco: BancoTeste;
 let env: Env;
 beforeEach(async () => {
-  banco = await criarBancoTeste();
+  banco = await criarBancoSemeado();
   env = { DB: banco.db, APP_ENV: 'development', AUTH_MODE: 'dev', AI_PROVIDER: 'simulado' };
 });
 afterEach(async () => banco.fechar());
@@ -94,11 +94,26 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
     'http://localhost.evil.test',
   ];
 
-  it('o teste enumera as rotas reais da API', () => {
+  it('o teste enumera as rotas reais da API (atualizado na Fase 02A)', () => {
     expect(rotas.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
+      'GET /api/aprovacoes',
+      'GET /api/aprovacoes/grupos/:id',
+      'GET /api/aprovacoes/propostas/:id',
       'GET /api/auditoria',
+      'GET /api/entradas/:id',
+      'GET /api/memoria/insumos',
+      'GET /api/memoria/insumos/:id',
+      'GET /api/memoria/receitas',
+      'GET /api/memoria/receitas/:id',
       'GET /api/saude',
       'GET /api/sessao',
+      'POST /api/aprovacoes/grupos/:id/correcao',
+      'POST /api/aprovacoes/lote',
+      'POST /api/aprovacoes/propostas/:id/decisao',
+      'POST /api/aprovacoes/propostas/:id/execucao/retomar',
+      'POST /api/calculos/ficha',
+      'POST /api/calculos/rendimento',
+      'POST /api/entradas',
       'POST /api/tarefas',
     ]);
   });

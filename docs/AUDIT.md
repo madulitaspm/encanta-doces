@@ -38,3 +38,27 @@ Plano técnico apresentado pelo Claude em modo leitura, baseado na main c9611ee.
 - Branch nova a partir da main atualizada, preservar branch anterior e histórico. Não iniciar 02B/02C, não mergear nem implantar.
 - Aceite adicional: testes de isolamento entre empresas e referências, usuário inativo/perfil forjado, receitas semelhantes mas distintas (mesmos itens/preparos diferentes), reenvio e revisão confirmados, dependências inseparáveis/rollback, ciclos, aprovação obsoleta entre decisão e execução, transições legítimas/impossíveis e uma única versão vigente, preço em lote recusado, recálculo sem alteração de preço, ausência de expiração padrão, recuperação da fila e regressão dos 177 testes da Fase 01. Atualizar rastreabilidade sem declarar multimodal ou V1 completa.
 As quatro decisões foram confirmadas pela proprietária. Autorização de implementação 02A preparada; execução ainda não iniciada pelo auditor. P1 de IA real, D1 remoto/T-15, autenticação produtiva e Q7/Q9 continuam pendentes nos seus respectivos gates.
+
+## Fase 02A — entrega para a Auditoria 006 (2026-11-26)
+Implementação local na branch `claude/fase-02a-memoria-receitas`, cobrindo as condicionantes da Auditoria 005 (ver ADR 0006 e RASTREABILIDADE.md).
+
+Defeitos encontrados pelos próprios testes durante a implementação e corrigidos antes do commit:
+- CHECK de justificativa de expiração que aceitava NULL;
+- ordem dos efeitos no lote (violação de chave estrangeira);
+- conclusão de proposta sem efeitos pendentes ("manter preço").
+
+Dois testes da Fase 01 tiveram ajuste **somente no apoio**, sem mudança de asserções:
+- `api.test.ts`: o auxiliar `como()` agora usa usuários fictícios cadastrados, porque o perfil passou a vir do banco;
+- `auditoria-003.test.ts`: lista de rotas enumeradas atualizada; a verificação de 503 em host remoto vale para todas as 19 rotas.
+
+## Auditoria 006 — correções pontuais da 02A (2026-11-26)
+Correções nos pontos 1–5, na mesma branch, sem alterar o catálogo nem as regras dos guardiões. Ver ADR 0006 (revisão), `MAPEAMENTO_FERRAMENTAS_02A.md` e `apps/api/test/auditoria-006.test.ts`.
+
+Defeitos encontrados pelos testes durante a correção e corrigidos:
+- parâmetros numerados (`?1`) dentro das guardas, deslocados pelo rótulo;
+- assinatura ausente no efeito de criação;
+- motivo de falha não atualizado quando a proposta já estava em "falhou".
+
+## Auditoria 007 — validação das correções 02A (2026-11-26)
+**Resultado: aprovada com ressalvas para desenvolvimento local.** Proprietária autorizou registro e integração à main condicionada à conferência final do CI. Commit auditado 413c6d3b4a433a13f3ef483c3c74e0425612a39f; oito commits à frente da main 8bfb6ae, sem divergência, 54 arquivos envolvidos. CI #7 confirmado por consulta dos jobs: https://github.com/madulitaspm/encanta-doces/actions/runs/45879362452 (todos os passos concluídos com sucesso). Revisão seletiva do diff e arquivos críticos: identidade compartilhada, guardas de consistência da ficha, executor da Central, migração 0005 e mapeamento semântico; 18 arquivos nas correções, sem alterações nas regras dos sete guardiões. 247 testes (233 anteriores + 14 novos), cobertura 98,07% linhas e 90,25% ramos, domínio 99,89% linhas/96,3% ramos: números relatados pelo Claude, não reproduzidos independentemente. Não houve revisão exaustiva de todos os arquivos.
+Ressalvas: contenção pode aguardar lease por até 60 s; versões anteriores à 0005 sem assinatura exigem tratamento/backfill verificável antes de dados reais (guarda atômica por composição não as cobre); acompanhar execução multietapas, retomada e estados de falha nos fluxos integrados posteriores, inclusive confirmação de todos os efeitos obrigatórios. Q7/Q9, parâmetros provisórios, D1 remoto, backup/restauração T-15, autenticação produtiva, equivalência visual e P1 de IA real da Auditoria 004 permanecem pendentes. Não autoriza produção, dados reais, IA real, gastos nem programação da 02B. Merge somente após CI final e confirmação de refs sem mudanças não auditadas; preservar histórico e branches.

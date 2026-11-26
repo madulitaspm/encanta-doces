@@ -1,0 +1,357 @@
+import { GUARDIOES, type EscopoLeitura, type IdGuardiao } from '@encanta/guardians';
+import { normalizarNome, type Qualidade } from '@encanta/domain';
+
+/**
+ * Memória empresarial COMPARTILHADA pelos sete guardiões (Fase 02A).
+ * - Toda consulta é restrita à empresa do contexto autenticado (nunca ao payload).
+ * - Guardiões só leem escopos da sua configuração (acesso mínimo por função — p.29).
+ * - Somente leitura: gravações ocorrem apenas pela execução de propostas aprovadas.
+ */
+export type Leitor = { tipo: 'usuario' } | { tipo: 'guardiao'; id: IdGuardiao };
+
+export class AcessoNegadoError extends Error {
+  constructor(
+    readonly guardiao: string,
+    readonly escopo: EscopoLeitura,
+  ) {
+    super(`Guardião ${guardiao} não pode ler o escopo "${escopo}"`);
+  }
+}
+
+export interface InsumoMemoria {
+  id: string;
+  nome: string;
+  nome_normalizado: string;
+  tipo: 'ingrediente' | 'embalagem';
+  dimensao: 'massa' | 'volume' | 'unidade';
+  versao: number;
+}
+
+export interface PrecoInsumoMemoria {
+  id: string;
+  insumo_id: string;
+  preco_centavos: number;
+  conteudo_milesimos: number;
+  dimensao: 'massa' | 'volume' | 'unidade';
+  data_referencia: string;
+  qualidade: Qualidade;
+  fornecedor_texto: string | null;
+  registrado_em: number;
+}
+
+export interface VersaoMemoria {
+  id: string;
+  receita_id: string;
+  numero: number;
+  preparo: string | null;
+  preparo_qualidade: string;
+  rendimento_unidades: number | null;
+  rendimento_qualidade: string;
+  tempo_minutos: number | null;
+  tempo_qualidade: string;
+  perda_pb: number | null;
+  perda_qualidade: string;
+  energia_centavos: number | null;
+  energia_qualidade: string;
+  embalagem_dispensada: number;
+  status: string;
+  criada_em: number;
+}
+
+export interface ItemMemoria {
+  insumo_id: string;
+  ordem: number;
+  quantidade_milesimos: number;
+  dimensao: 'massa' | 'volume' | 'unidade';
+  insumo_tipo: 'ingrediente' | 'embalagem';
+  insumo_nome: string;
+}
+
+export interface ReceitaMemoria {
+  id: string;
+  nome: string;
+  produto_id: string | null;
+  versao: number;
+  versao_vigente_id: string | null;
+}
+
+export interface ParametrosMemoria {
+  id: string;
+  numero: number;
+  valor_hora_centavos: number | null;
+  taxa_percentual_pb: number | null;
+  tarifa_fixa_centavos: number | null;
+  provisorio: number;
+}
+
+export class MemoriaEmpresa {
+  constructor(
+    private readonly db: D1Database,
+    readonly empresaId: string,
+    private readonly leitor: Leitor = { tipo: 'usuario' },
+  ) {}
+
+  /** Visão da mesma memória para um guardião, com seus escopos. */
+  paraGuardiao(id: IdGuardiao): MemoriaEmpresa {
+    return new MemoriaEmpresa(this.db, this.empresaId, { tipo: 'guardiao', id });
+  }
+
+  private exigir(escopo: EscopoLeitura): void {
+    if (this.leitor.tipo === 'guardiao' && !GUARDIOES[this.leitor.id].leitura.includes(escopo))
+      throw new AcessoNegadoError(this.leitor.id, escopo);
+  }
+
+  // ---------- insumos (escopo: receitas) ----------
+  async insumoPorNomeOuAlias(nome: string): Promise<InsumoMemoria | null> {
+    this.exigir('receitas');
+    const n = normalizarNome(nome);
+    return this.db
+      .prepare(
+        `SELECT i.id, i.nome, i.nome_normalizado, i.tipo, i.dimensao, i.versao FROM insumos i
+          WHERE i.empresa_id = ?1 AND (i.nome_normalizado = ?2 OR i.id IN
+            (SELECT a.insumo_id FROM insumo_aliases a WHERE a.empresa_id = ?1 AND a.alias_normalizado = ?2))
+          LIMIT 1`,
+      )
+      .bind(this.empresaId, n)
+      .first<InsumoMemoria>();
+  }
+
+  async insumoPorId(id: string): Promise<InsumoMemoria | null> {
+    this.exigir('receitas');
+    return this.db
+      .prepare(
+        `SELECT id, nome, nome_normalizado, tipo, dimensao, versao FROM insumos WHERE empresa_id = ? AND id = ?`,
+      )
+      .bind(this.empresaId, id)
+      .first<InsumoMemoria>();
+  }
+
+  /** Candidatos semelhantes (palavras em comum) — nunca usados para mesclar automaticamente. */
+  async insumosSemelhantes(nome: string, limite = 5): Promise<InsumoMemoria[]> {
+    this.exigir('receitas');
+    const palavras = normalizarNome(nome)
+      .split(' ')
+      .filter((p) => p.length >= 3);
+    if (palavras.length === 0) return [];
+    const r = await this.db
+      .prepare(
+        `SELECT id, nome, nome_normalizado, tipo, dimensao, versao FROM insumos WHERE empresa_id = ?
+          AND (${palavras.map(() => `(' ' || nome_normalizado || ' ') LIKE ?`).join(' OR ')})
+          ORDER BY nome_normalizado LIMIT ?`,
+      )
+      .bind(this.empresaId, ...palavras.map((p) => `% ${p} %`), limite)
+      .all<InsumoMemoria>();
+    return r.results;
+  }
+
+  async listarInsumos(busca?: string): Promise<InsumoMemoria[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT id, nome, nome_normalizado, tipo, dimensao, versao FROM insumos
+          WHERE empresa_id = ? AND (?2 IS NULL OR nome_normalizado LIKE ?2) ORDER BY nome_normalizado LIMIT 200`,
+      )
+      .bind(this.empresaId, busca ? `%${normalizarNome(busca)}%` : null)
+      .all<InsumoMemoria>();
+    return r.results;
+  }
+
+  async aliasesDoInsumo(insumoId: string): Promise<string[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT alias_normalizado FROM insumo_aliases WHERE empresa_id = ? AND insumo_id = ? ORDER BY 1`,
+      )
+      .bind(this.empresaId, insumoId)
+      .all<{ alias_normalizado: string }>();
+    return r.results.map((x) => x.alias_normalizado);
+  }
+
+  // ---------- custos (escopo: custos) ----------
+  async historicoPrecos(insumoId: string): Promise<PrecoInsumoMemoria[]> {
+    this.exigir('custos');
+    const r = await this.db
+      .prepare(
+        `SELECT id, insumo_id, preco_centavos, conteudo_milesimos, dimensao, data_referencia, qualidade,
+                fornecedor_texto, registrado_em
+           FROM precos_insumo WHERE empresa_id = ? AND insumo_id = ?
+          ORDER BY data_referencia DESC, registrado_em DESC, id DESC`,
+      )
+      .bind(this.empresaId, insumoId)
+      .all<PrecoInsumoMemoria>();
+    return r.results;
+  }
+
+  /**
+   * Preço usado em cálculo enquanto Q7 (política de custo) não é decidida: o de data de
+   * referência mais recente. É uma PREMISSA PROVISÓRIA registrada em toda ficha.
+   */
+  async precoMaisRecente(insumoId: string): Promise<PrecoInsumoMemoria | null> {
+    return (await this.historicoPrecos(insumoId))[0] ?? null;
+  }
+
+  async parametrosVigentes(): Promise<ParametrosMemoria | null> {
+    this.exigir('custos');
+    return this.db
+      .prepare(
+        `SELECT id, numero, valor_hora_centavos, taxa_percentual_pb, tarifa_fixa_centavos, provisorio
+           FROM parametros_custo WHERE empresa_id = ? AND vigente = 1`,
+      )
+      .bind(this.empresaId)
+      .first<ParametrosMemoria>();
+  }
+
+  // ---------- receitas (escopo: receitas) ----------
+  async receitaPorId(id: string): Promise<ReceitaMemoria | null> {
+    this.exigir('receitas');
+    return this.db
+      .prepare(
+        `SELECT id, nome, produto_id, versao, versao_vigente_id FROM receitas WHERE empresa_id = ? AND id = ?`,
+      )
+      .bind(this.empresaId, id)
+      .first<ReceitaMemoria>();
+  }
+
+  async listarReceitas(busca?: string): Promise<ReceitaMemoria[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT id, nome, produto_id, versao, versao_vigente_id FROM receitas
+          WHERE empresa_id = ? AND (?2 IS NULL OR nome_normalizado LIKE ?2) ORDER BY nome_normalizado, id LIMIT 200`,
+      )
+      .bind(this.empresaId, busca ? `%${normalizarNome(busca)}%` : null)
+      .all<ReceitaMemoria>();
+    return r.results;
+  }
+
+  async versao(versaoId: string): Promise<VersaoMemoria | null> {
+    this.exigir('receitas');
+    return this.db
+      .prepare(`SELECT * FROM receita_versoes WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, versaoId)
+      .first<VersaoMemoria>();
+  }
+
+  async versoesDaReceita(receitaId: string): Promise<VersaoMemoria[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT * FROM receita_versoes WHERE empresa_id = ? AND receita_id = ? ORDER BY numero`,
+      )
+      .bind(this.empresaId, receitaId)
+      .all<VersaoMemoria>();
+    return r.results;
+  }
+
+  async itensDaVersao(versaoId: string): Promise<ItemMemoria[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT ri.insumo_id, ri.ordem, ri.quantidade_milesimos, ri.dimensao, i.tipo AS insumo_tipo, i.nome AS insumo_nome
+           FROM receita_itens ri JOIN insumos i ON i.id = ri.insumo_id AND i.empresa_id = ri.empresa_id
+          WHERE ri.empresa_id = ? AND ri.receita_versao_id = ? ORDER BY ri.ordem`,
+      )
+      .bind(this.empresaId, versaoId)
+      .all<ItemMemoria>();
+    return r.results;
+  }
+
+  /** Receitas com versão vigente e itens, para comparação de identidade. */
+  async receitasVigentesComItens(): Promise<
+    {
+      receita: ReceitaMemoria;
+      versao: VersaoMemoria;
+      itens: ItemMemoria[];
+      hashEntrada: string | null;
+    }[]
+  > {
+    this.exigir('receitas');
+    const receitas = await this.db
+      .prepare(
+        `SELECT r.id, r.nome, r.produto_id, r.versao, r.versao_vigente_id, e.sha256 AS hash_entrada
+           FROM receitas r LEFT JOIN receita_versoes v ON v.id = r.versao_vigente_id AND v.empresa_id = r.empresa_id
+           LEFT JOIN entradas e ON e.id = v.origem_entrada_id AND e.empresa_id = r.empresa_id
+          WHERE r.empresa_id = ? AND r.versao_vigente_id IS NOT NULL`,
+      )
+      .bind(this.empresaId)
+      .all<ReceitaMemoria & { hash_entrada: string | null }>();
+    const saida = [];
+    for (const r of receitas.results) {
+      const versao = await this.versao(r.versao_vigente_id!);
+      if (!versao) continue;
+      saida.push({
+        receita: r,
+        versao,
+        itens: await this.itensDaVersao(versao.id),
+        hashEntrada: r.hash_entrada,
+      });
+    }
+    return saida;
+  }
+
+  /** Versões vigentes que usam um insumo (para recálculo após custo atualizado). */
+  async versoesVigentesComInsumo(insumoId: string): Promise<string[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT DISTINCT v.id FROM receita_versoes v JOIN receita_itens ri ON ri.receita_versao_id = v.id
+          WHERE v.empresa_id = ? AND v.status = 'vigente' AND ri.insumo_id = ? ORDER BY v.id`,
+      )
+      .bind(this.empresaId, insumoId)
+      .all<{ id: string }>();
+    return r.results.map((x) => x.id);
+  }
+
+  async versoesVigentes(): Promise<string[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT id FROM receita_versoes WHERE empresa_id = ? AND status = 'vigente' ORDER BY id`,
+      )
+      .bind(this.empresaId)
+      .all<{ id: string }>();
+    return r.results.map((x) => x.id);
+  }
+
+  async fichasDaVersao(versaoId: string): Promise<Record<string, unknown>[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT * FROM fichas_tecnicas WHERE empresa_id = ? AND receita_versao_id = ? ORDER BY calculada_em, rowid`,
+      )
+      .bind(this.empresaId, versaoId)
+      .all<Record<string, unknown>>();
+    return r.results;
+  }
+
+  // ---------- produtos (escopo: cardapio) ----------
+  async produtoPorNome(nome: string): Promise<{ id: string; nome: string; versao: number } | null> {
+    this.exigir('cardapio');
+    return this.db
+      .prepare(
+        `SELECT id, nome, versao FROM produtos WHERE empresa_id = ? AND nome_normalizado = ?`,
+      )
+      .bind(this.empresaId, normalizarNome(nome))
+      .first();
+  }
+
+  async produtoPorId(id: string): Promise<{ id: string; nome: string; versao: number } | null> {
+    this.exigir('cardapio');
+    return this.db
+      .prepare(`SELECT id, nome, versao FROM produtos WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first();
+  }
+
+  async precoVigenteProduto(produtoId: string): Promise<number | null> {
+    this.exigir('cardapio');
+    const r = await this.db
+      .prepare(
+        `SELECT preco_centavos FROM precos_produto WHERE empresa_id = ? AND produto_id = ?
+          ORDER BY registrado_em DESC, id DESC LIMIT 1`,
+      )
+      .bind(this.empresaId, produtoId)
+      .first<{ preco_centavos: number }>();
+    return r?.preco_centavos ?? null;
+  }
+}

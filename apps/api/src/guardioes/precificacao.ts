@@ -1,0 +1,326 @@
+import {
+  avaliarPreco,
+  fracao,
+  normalizarNome,
+  paraBase,
+  POLITICA_PROVISORIA,
+} from '@encanta/domain';
+import type {
+  ParametrosEntrada,
+  PrecoInsumoEntrada,
+  PrecoProdutoEntrada,
+  ReceitaEntrada,
+} from '@encanta/schemas';
+import type { PropostaRascunho } from '../central/tipos';
+import { calcularFicha, type FichaCalculada, type VersaoCalculavel } from '../fichas/calculo';
+import type { ContextoGuardiao } from './contexto';
+import type { ProdutoResolvido } from './producao';
+
+/**
+ * Guardião 1 — Precificação e Margem (Alquimista do Lucro). Na Fase 02A:
+ * ficha técnica (G-01-04, G-01-11), custos de insumos com data e fornecedor (G-01-03),
+ * parâmetros de custo, vínculo receita↔produto do cardápio e preço com decisão INDIVIDUAL
+ * (nunca alterado automaticamente — G-01-07; Auditoria 005). Custo ausente nunca é zero
+ * (G-01-02); ficha no máximo provisória enquanto Q7 estiver pendente.
+ */
+export async function resolverProduto(
+  ctx: ContextoGuardiao,
+  produto: ReceitaEntrada['produto'],
+): Promise<{
+  resolvido: ProdutoResolvido | null;
+  rascunho: PropostaRascunho | null;
+  versao: number;
+}> {
+  if (!produto) return { resolvido: null, rascunho: null, versao: 0 };
+  ctx.usar('ler_cardapio');
+  const existente = await ctx.memoria.produtoPorNome(produto.nome);
+  if (existente)
+    return {
+      resolvido: { id: existente.id, chave: null },
+      rascunho: null,
+      versao: existente.versao,
+    };
+  ctx.usar('propor_ficha_tecnica');
+  const id = crypto.randomUUID();
+  const chave = 'produto';
+  return {
+    resolvido: { id, chave },
+    versao: 1,
+    rascunho: {
+      chave,
+      agente: 'precificacao',
+      actionType: 'produto.criar',
+      nivel: 'aprovacao',
+      individual: false,
+      objetoTipo: 'produto',
+      objetoId: id,
+      expectedVersion: 0,
+      saida: ctx.saida({
+        actionType: 'produto.criar',
+        objetoId: id,
+        expectedVersion: 0,
+        mudancas: [{ campo: 'produto', antes: null, depois: produto }],
+      }),
+      antes: null,
+      depois: produto,
+      bloqueios: [],
+      faltantes: [],
+      efeitos: [
+        {
+          etapa: 1,
+          tipo: 'produto.criar',
+          obrigatorio: true,
+          dados: {
+            id,
+            nome: produto.nome,
+            nomeNormalizado: normalizarNome(produto.nome),
+            sabor: produto.sabor ?? null,
+            categoria: produto.categoria ?? null,
+          },
+        },
+      ],
+      dependencias: [],
+      ferramentas: ctx.ferramentas(),
+    },
+  };
+}
+
+/** Primeira ficha (ou ficha da nova versão): acompanha a aprovação da receita (inseparável). */
+export async function proporFicha(
+  ctx: ContextoGuardiao,
+  receitaChave: string,
+  receitaId: string,
+  versaoId: string,
+  versao: VersaoCalculavel,
+  expectedVersion: number,
+): Promise<{ rascunho: PropostaRascunho; ficha: FichaCalculada }> {
+  ctx.usar('ler_custos_insumos');
+  ctx.usar('calcular_custo_receita');
+  ctx.usar('propor_ficha_tecnica');
+  const ficha = await calcularFicha(ctx.memoria, versao);
+  const id = crypto.randomUUID();
+  const calculos = {
+    status: ficha.status,
+    custo_total_centavos: ficha.totalCentavos,
+    custo_unitario_centavos: ficha.unitarioCentavos,
+    margem: ficha.unitarioCentavos === null ? 'desconhecida' : 'ver proposta de preço',
+  };
+  return {
+    ficha,
+    rascunho: {
+      chave: 'ficha',
+      agente: 'precificacao',
+      actionType: 'ficha_tecnica.salvar',
+      nivel: 'aprovacao',
+      individual: false,
+      objetoTipo: 'receita',
+      objetoId: receitaId,
+      expectedVersion,
+      saida: ctx.saida({
+        actionType: 'ficha_tecnica.salvar',
+        objetoId: receitaId,
+        expectedVersion,
+        mudancas: [{ campo: 'ficha_tecnica', antes: null, depois: calculos }],
+        calculos,
+        faltantes: ficha.faltantes,
+        premissas: ficha.premissas,
+      }),
+      antes: null,
+      depois: { ...calculos, faltantes: ficha.faltantes, premissas: ficha.premissas },
+      bloqueios: [],
+      faltantes: ficha.faltantes,
+      efeitos: [
+        { etapa: 1, tipo: 'ficha.registrar', obrigatorio: true, dados: { id, versaoId, ...ficha } },
+      ],
+      dependencias: [{ chave: receitaChave, inseparavel: true }],
+      ferramentas: ctx.ferramentas(),
+    },
+  };
+}
+
+/**
+ * Alteração de preço de venda: SEMPRE proposta individual (Auditoria 005, decisão 2),
+ * separável ("manter preço" exclui só este efeito). Nunca automática.
+ */
+export async function proporPreco(
+  ctx: ContextoGuardiao,
+  produtoId: string,
+  produtoChave: string | null,
+  produtoVersao: number,
+  precoCentavos: number,
+  ficha: FichaCalculada | null,
+): Promise<PropostaRascunho> {
+  ctx.usar('ler_cardapio');
+  ctx.usar('avaliar_preco');
+  ctx.usar('propor_ficha_tecnica');
+  const atual = produtoChave ? null : await ctx.memoria.precoVigenteProduto(produtoId);
+  const parametros = await ctx.memoria.parametrosVigentes();
+  const premissas: string[] = [];
+  let calculos: Record<string, unknown> = { margem: 'desconhecida' };
+  if (
+    ficha?.unitarioExato &&
+    parametros?.taxa_percentual_pb !== null &&
+    parametros?.taxa_percentual_pb !== undefined &&
+    parametros.tarifa_fixa_centavos !== null
+  ) {
+    const [n, d] = ficha.unitarioExato.split('/') as [string, string];
+    const a = avaliarPreco(
+      precoCentavos,
+      {
+        custoUnitario: fracao(BigInt(n), BigInt(d)),
+        taxaPercentualPb: parametros.taxa_percentual_pb,
+        tarifaFixaCentavos: parametros.tarifa_fixa_centavos,
+      },
+      POLITICA_PROVISORIA,
+    );
+    if (a.ok) calculos = { ...a.valor, provisorio: true };
+    premissas.push('Margem calculada com ficha e parâmetros PROVISÓRIOS (Q7 pendente).');
+  } else premissas.push('Margem desconhecida: custo ou taxas incompletos (G-01-02).');
+  const id = crypto.randomUUID();
+  return {
+    chave: 'preco',
+    agente: 'precificacao',
+    actionType: 'preco.alterar',
+    nivel: 'aprovacao',
+    individual: true,
+    objetoTipo: 'produto',
+    objetoId: produtoId,
+    expectedVersion: produtoVersao,
+    saida: ctx.saida({
+      actionType: 'preco.alterar',
+      objetoId: produtoId,
+      expectedVersion: produtoVersao,
+      mudancas: [{ campo: 'preco_venda_centavos', antes: atual, depois: precoCentavos }],
+      calculos,
+      premissas,
+    }),
+    antes: { preco_centavos: atual },
+    depois: { preco_centavos: precoCentavos },
+    bloqueios: [],
+    faltantes: [],
+    efeitos: [
+      {
+        etapa: 1,
+        tipo: 'preco_produto.registrar',
+        obrigatorio: false,
+        excluivel: true,
+        dados: { id, produtoId, precoCentavos, produtoVersaoEsperada: produtoVersao },
+      },
+    ],
+    dependencias: produtoChave ? [{ chave: produtoChave, inseparavel: false }] : [],
+    ferramentas: ctx.ferramentas(),
+  };
+}
+
+export async function proporPrecoProduto(
+  ctx: ContextoGuardiao,
+  e: PrecoProdutoEntrada,
+): Promise<PropostaRascunho[] | string> {
+  ctx.usar('ler_cardapio');
+  const produto = await ctx.memoria.produtoPorNome(e.produto);
+  if (!produto)
+    return `Produto "${e.produto}" não existe no cardápio; cadastre-o junto com a receita.`;
+  return [await proporPreco(ctx, produto.id, null, produto.versao, e.preco_venda_centavos, null)];
+}
+
+/** Registro de custo de insumo com data e fornecedor (G-01-03). */
+export async function proporPrecoInsumo(
+  ctx: ContextoGuardiao,
+  e: PrecoInsumoEntrada,
+  insumo: { id: string; dimensao: 'massa' | 'volume' | 'unidade'; chave: string | null },
+): Promise<PropostaRascunho> {
+  ctx.usar('ler_custos_insumos');
+  ctx.usar('converter_unidades');
+  ctx.usar('propor_ficha_tecnica');
+  const q = paraBase(e.conteudo, e.unidade);
+  const bloqueios: string[] = [];
+  if (!q.ok) bloqueios.push(`Conteúdo/unidade inválidos (${q.erro}).`);
+  else if (q.valor.dimensao !== insumo.dimensao)
+    bloqueios.push(
+      `Unidade ${e.unidade} incompatível com o insumo (${insumo.dimensao}); sem conversão implícita (G-01-03).`,
+    );
+  const id = crypto.randomUUID();
+  const dados = {
+    id,
+    insumoId: insumo.id,
+    precoCentavos: e.preco_centavos,
+    conteudoMilesimos: q.ok ? String(q.valor.milesimos) : '0',
+    dimensao: insumo.dimensao,
+    dataReferencia: e.data_referencia,
+    fornecedor: e.fornecedor ?? null,
+    qualidade: e.estimado ? 'estimado' : 'confirmado',
+    entradaId: ctx.meta.entradaId,
+  };
+  return {
+    chave: 'preco_insumo',
+    agente: 'precificacao',
+    actionType: 'custo.registrar',
+    nivel: 'aprovacao',
+    individual: false,
+    objetoTipo: 'insumo',
+    objetoId: insumo.id,
+    expectedVersion: 0,
+    saida: ctx.saida({
+      actionType: 'custo.registrar',
+      objetoId: insumo.id,
+      expectedVersion: 0,
+      mudancas: [{ campo: 'preco_insumo', antes: null, depois: dados }],
+      bloqueios,
+      premissas: e.estimado ? ['Preço ESTIMADO (não veio de nota ou medida).'] : [],
+    }),
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: [{ etapa: 1, tipo: 'preco_insumo.registrar', obrigatorio: true, dados }],
+    dependencias: insumo.chave ? [{ chave: insumo.chave, inseparavel: false }] : [],
+    ferramentas: ctx.ferramentas(),
+  };
+}
+
+export async function proporParametros(
+  ctx: ContextoGuardiao,
+  e: ParametrosEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('ler_custos_insumos');
+  ctx.usar('propor_ficha_tecnica');
+  const atuais = await ctx.memoria.parametrosVigentes();
+  const id = crypto.randomUUID();
+  const numero = (atuais?.numero ?? 0) + 1;
+  const herda = <K extends 'valor_hora_centavos' | 'taxa_percentual_pb' | 'tarifa_fixa_centavos'>(
+    k: K,
+    novo: number | undefined,
+  ) => (novo !== undefined ? novo : (atuais?.[k] ?? null));
+  const dados = {
+    id,
+    numero,
+    numeroVigenteEsperado: atuais?.numero ?? null,
+    valorHoraCentavos: herda('valor_hora_centavos', e.valor_hora_centavos),
+    taxaPercentualPb: herda('taxa_percentual_pb', e.taxa_percentual_pb),
+    tarifaFixaCentavos: herda('tarifa_fixa_centavos', e.tarifa_fixa_centavos),
+  };
+  return {
+    chave: 'parametros',
+    agente: 'precificacao',
+    actionType: 'parametros.definir',
+    nivel: 'aprovacao',
+    individual: false,
+    objetoTipo: 'parametros',
+    objetoId: 'parametros',
+    expectedVersion: atuais?.numero ?? 0,
+    saida: ctx.saida({
+      actionType: 'parametros.definir',
+      objetoId: 'parametros',
+      expectedVersion: atuais?.numero ?? 0,
+      mudancas: [{ campo: 'parametros_custo', antes: atuais, depois: dados }],
+      premissas: ['Parâmetros PROVISÓRIOS enquanto a política de custo (Q7) não for decidida.'],
+    }),
+    antes: atuais,
+    depois: dados,
+    bloqueios: [],
+    faltantes: [],
+    efeitos: [{ etapa: 1, tipo: 'parametros.definir', obrigatorio: true, dados }],
+    dependencias: [],
+    ferramentas: ctx.ferramentas(),
+  };
+}

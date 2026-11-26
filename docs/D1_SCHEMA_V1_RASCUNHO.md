@@ -40,3 +40,16 @@
 | propostas, grupos_aprovacao, decisoes | expected_version, antes/depois, bloqueios, estado de decisão e de execução | depende de Q10 | p.8, p.16 |
 
 Antes da migração, a Fase 02 deve validar índices, chaves estrangeiras, unidades e o plano de restauração.
+
+## Situação após a Fase 02A (2026-11-26)
+Aplicadas **localmente** pelas migrações `0003_memoria_receitas.sql` e `0004_central_aprovacoes.sql`:
+- empresas, usuarios, entradas;
+- insumos e aliases, precos_insumo, parametros_custo;
+- produtos e precos_produto;
+- receitas, versões e itens;
+- fichas_tecnicas;
+- grupos, propostas, dependências, decisões e efeitos.
+
+A 0004 também acrescenta `empresa_id` a tarefas, eventos e auditoria.
+
+Continuam em rascunho (02B/02C): fornecedores, compras, lotes, movimentos, produções, reservas, pedidos, vendas, financeiro e os três domínios de prazos. Ver ADR 0006.

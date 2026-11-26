@@ -2,10 +2,12 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 import { validarConfiguracao, type Configuracao, type Env } from '../config';
-import { ehHostLocal, resolverIdentidade } from '../auth/identidade';
+import { carregarUsuario, ehHostLocal, resolverIdentidade } from '../auth/identidade';
 import { pode, PERMISSOES_POR_PERFIL, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
+import { ErroCentral } from '../central/tipos';
+import { registrarRotas02A } from './rotas-02a';
 
 type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
 
@@ -41,7 +43,8 @@ export function criarApp(relogio: () => number = Date.now) {
   type Ambiente = { Bindings: Env; Variables: Variaveis };
 
   const autenticado = createMiddleware<Ambiente>(async (c, next) => {
-    const usuario = resolverIdentidade(c.get('config'), c.req.url, c.req.raw.headers);
+    const reivindicacao = resolverIdentidade(c.get('config'), c.req.url, c.req.raw.headers);
+    const usuario = reivindicacao ? await carregarUsuario(c.env.DB, reivindicacao) : null;
     if (!usuario) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
     c.set('usuario', usuario);
     await next();
@@ -55,14 +58,22 @@ export function criarApp(relogio: () => number = Date.now) {
 
   app.get('/api/sessao', autenticado, permissao('sessao:ler'), (c) => {
     const u = c.get('usuario');
-    return c.json({ usuario: u.id, perfil: u.perfil, permissoes: PERMISSOES_POR_PERFIL[u.perfil] });
+    return c.json({
+      usuario: u.identificador ?? u.id,
+      perfil: u.perfil,
+      empresa: u.empresaId,
+      permissoes: PERMISSOES_POR_PERFIL[u.perfil],
+    });
   });
 
   app.get('/api/auditoria', autenticado, permissao('auditoria:ler'), async (c) => {
+    // Isolamento: apenas registros da empresa do usuário autenticado.
     const r = await c.env.DB.prepare(
       `SELECT id, ocorrido_em, ator_tipo, ator_id, acao, entidade, entidade_id, fonte
-         FROM auditoria ORDER BY ocorrido_em DESC LIMIT 50`,
-    ).all();
+         FROM auditoria WHERE empresa_id = ? ORDER BY ocorrido_em DESC LIMIT 50`,
+    )
+      .bind(c.get('usuario').empresaId)
+      .all();
     return c.json({ registros: r.results });
   });
 
@@ -80,15 +91,21 @@ export function criarApp(relogio: () => number = Date.now) {
       {
         id: crypto.randomUUID(),
         tipo: corpo.data.tipo,
-        ...(corpo.data.chave_dedupe ? { chaveDedupe: corpo.data.chave_dedupe } : {}),
+        empresaId: c.get('usuario').empresaId,
+        ...(corpo.data.chave_dedupe
+          ? { chaveDedupe: `${c.get('usuario').empresaId}:${corpo.data.chave_dedupe}` }
+          : {}),
       },
       relogio(),
     );
     return c.json({ tarefa_id: r.id, criada: r.criada, status: 'pendente' }, 202);
   });
 
+  registrarRotas02A(app, autenticado, permissao, relogio);
+
   app.notFound((c) => c.json({ erro: 'NAO_ENCONTRADO' }, 404));
   app.onError((e, c) => {
+    if (e instanceof ErroCentral) return c.json({ erro: e.codigo, ...e.detalhes }, e.status);
     console.error('erro interno', e instanceof Error ? e.message : String(e));
     return c.json({ erro: 'ERRO_INTERNO' }, 500);
   });
