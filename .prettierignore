@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+docs/
+coverage/
+dist/
+.wrangler/
+node_modules/
+*.md

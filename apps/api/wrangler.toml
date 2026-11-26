@@ -1,0 +1,25 @@
+# Configuração LOCAL da Fase 01. Nenhum recurso remoto foi criado.
+# database_id fictício: só é válido para `wrangler dev --local`.
+# Criar um D1 remoto exige autorização separada (Auditoria 002, B2).
+name = "encanta-doces"
+main = "src/worker.ts"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "../web/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "encanta-dev"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+APP_ENV = "development"
+AUTH_MODE = "dev"
+AI_PROVIDER = "simulado"
+
+[triggers]
+crons = ["*/10 * * * *"]
