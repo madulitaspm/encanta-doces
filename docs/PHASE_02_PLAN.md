@@ -1,0 +1,19 @@
+# Fase 02 — plano incremental proposto
+Base: merge da Fase 01 7600814c4dc9afe06a72e98cff57502a32fd2624; Q10 e seis decisões aprovadas em 26/11/2026. Este plano é proposta para revisão técnica; não autoriza implementação ainda. Preserva integralmente a V1 ampliada e os sete guardiões. Subdivisão proposta para economizar limite do Claude, sem reduzir escopo do ROADMAP.md.
+
+## 02A — memória, receitas e núcleo de aprovação (primeiro recorte)
+- Revisar D1_SCHEMA_V1_RASCUNHO.md, migrações 0001/0002, contrato dos agentes e domínio existente. Propor migrações aditivas locais, chaves estrangeiras, índices, escopo por empresa/usuário, unidades inteiras e versionamento. Não aplicar rascunho automaticamente. Usar dados fictícios.
+- Entidades mínimas: entradas de texto/origem (sem API real), insumos/embalagens e aliases, preços de insumos históricos com proveniência, produtos, receitas, versões e itens, fichas técnicas versionadas, grupos/propostas/decisões/efeitos. Reutilizar auditoria, outbox e fila existentes. Não duplicar motores.
+- API interna e serviços para entrada de texto, consulta de memória, proposta de cadastro/revisão, busca/aliases, ficha técnica e calculadora de rendimento. Guardiões G-01, G-03 e G-07 colaboram via ferramentas e eventos; os sete permanecem configurados. Sem chat real, sem interface final. Entradas simuladas rotuladas; nenhum dado inventado. A mesma receita reenviada vira candidata a revisão, não duplicata automática.
+- Central de Aprovações: implementar contratos e estados de APPROVAL_CENTER.md, decisão separada de execução, validar permissões, versões e dependências no servidor, atomicidade e idempotência, revisão/estorno auditáveis. Aprovação deve persistir antes de execução; efeitos e auditoria/outbox consistentes. Testar leitura sem IA.
+- Política de custo Q7 ainda pendente: cálculo/simulação pode usar parâmetros explícitos rotulados; ficha definitiva fica incompleta se dados/política necessários ausentes. Não fixar regra de faturamento Q9; parâmetros provisórios da F01 continuam provisórios. Não alterar preço automaticamente.
+- Gate: esquema e transições revisados antes de codificar; T-01 (texto/identidade e revisão; foto fica para multimodal), T-02, T-03, T-11, T-12, T-13 e regressões da F01, com limites de escopo claros. Evidências de persistência, rollback, dupla aprovação, concorrência, aliases ambíguos, versão antiga e custo faltante. Não declarar testes de fluxo completo quando só o mecanismo foi testado.
+
+## 02B — compras, estoque, produção e validade
+Compras/nota estruturada, fornecedores mínimos, ingredientes/embalagens, lotes, movimentos, produção realizada, reservas necessárias, baixa e validade. Usar domínio existente e Central. Testar T-04, T-07, T-08, T-09, origem e dependências. Foto/OCR entra na Fase 05.
+
+## 02C — pedidos, vendas, financeiro e prazos
+Pedidos e pagamentos independentes, entrega, baixa, recebimento, competência/caixa, contas/parcelas, três domínios de alerta, indicadores base; confirmar Q9 antes de reconhecimento definitivo. Testes T-05, T-06, T-10 e regressões. Manter toda V1 ampliada.
+
+## Gates e limites
+Cada recorte: plano curto -> aprovação explícita -> branch nova a partir da main -> testes locais/CI -> evidência e auditoria -> autorização de merge. Fase 03 interfaces Planner/Conselho/Central, Fase 04 entrada de texto com IA simulada e eventual integração real autorizada, Fase 05 multimodal e aceite V1, conforme roadmap vigente. Q7/Q9, parâmetros, D1 remoto, backup/T-15, autenticação de produção e bloqueios de IA real continuam abertos. Não criar recursos remotos, contratar, publicar, usar API real, dados reais ou alterar Documento Mestre. Não reler integralmente os 67 capítulos/páginas a cada tarefa: consultar requisitos específicos e validação estrutural já registrada, revalidar quando fonte mudar. Preservar testes e rastreabilidade.
