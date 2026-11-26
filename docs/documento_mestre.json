@@ -1,0 +1,1576 @@
+{
+  "versao": "1.1.0",
+  "status": "especificacao_nao_implantada",
+  "fonte": {
+    "arquivo": "Documento_Mestre_Encanta_Doces(1).pdf",
+    "sha256": "0fa901f62c59eb81339f55cdecea98ff3f3576efbcf29ff2d88ed51ff17450cb",
+    "paginas": 67,
+    "pdf_github": "docs/Documento_Mestre_Encanta_Doces_compressed.pdf",
+    "equivalencia_pdf_github": "nao_verificada"
+  },
+  "hierarquia": [
+    "Decisões posteriores explicitamente aprovadas prevalecem sobre o PDF original.",
+    "Capítulos 1–33 prevalecem sobre anexos históricos em conflitos.",
+    "Propostas técnicas não equivalem a aprovação nem a implantação.",
+    "Exemplos não são dados empresariais reais."
+  ],
+  "decisoes_posteriores": [
+    {
+      "id": "DEC-001",
+      "status": "aprovado",
+      "regra": "Cloudflare D1 substitui Supabase/PostgreSQL como banco do projeto.",
+      "substitui_paginas": [
+        27
+      ]
+    },
+    {
+      "id": "DEC-002",
+      "status": "proposto",
+      "regra": "Cloudflare Workers/Hono, R2, Queues, Workflows e Cron Triggers conforme necessidade; React/TypeScript/Vite; hospedagem Cloudflare em vez de Vercel. Autenticação e fornecedor/modelo de API ainda a validar.",
+      "substitui_paginas": [
+        27
+      ]
+    },
+    {
+      "id": "DEC-003",
+      "status": "aprovado",
+      "regra": "GitHub privado madulitaspm/encanta-doces; Claude Code desenvolve, ChatGPT audita sob solicitação, proprietária aprova. Não iniciar implementação antes da aprovação da arquitetura."
+    }
+  ],
+  "capitulos": [
+    {
+      "id": "CAP-001",
+      "tema": "visao",
+      "pagina": 1,
+      "conteudo": {
+        "descricao": "Documento mestre de visão, requisitos, regras operacionais e implementação.\nEnsinar. Automatizar. Validar. Crescer.\nUma equipe de inteligência artificial a serviço de uma pequena confeitaria. A proprietária ensina uma vez,\nos guardiões trabalham em conjunto e o Planner apresenta o que precisa ser conferido.\nVersão 1.0 • 26 de novembro de 2026 • Especificação conceitual, não sistema implantado."
+      }
+    },
+    {
+      "id": "CAP-002",
+      "tema": "hierarquia",
+      "pagina": 2,
+      "conteudo": {
+        "descricao": "Este é o guia de referência para a proprietária, desenvolvedores e outras IAs. Reúne a proposta original,\ntodas as decisões centrais discutidas, as melhorias aceitas nesta conversa e requisitos operacionais\ndetalhados propostos para implementação. Não deve ser interpretado como confirmação de\nfuncionalidades já existentes.\nParte\nConteúdo\nA • Visão e experiência\nObjetivo, identidade, ambientes, navegação, aprovações e indicadores\nB • Agentes\nSete especificações de papéis, entradas, saídas, limites e fluxos\nC • Operações\nReceitas, compras, produção, validade, vendas, caixa, campanhas e agenda\nD • Engenharia\nDados, automações, arquitetura, segurança, etapas, testes e prompt mestre\nAnexo A\nRevisão estratégica integral em texto, com notas sobre elementos visuais\nAnexo B\nRelatório estratégico visual anterior (9 páginas)\nAnexo C\nApresentação original dos sete guardiões (17 páginas)\nHierarquia de decisões\n• Confirmado: entrada única, memória compartilhada, supervisão pelo Planner, dois ambientes, sete\nguardiões, melhorias de qualidade, fornecedores, finanças, fidelização, capacidade e obrigações.\n• Proposto para implementação: estrutura de tabelas, estados, regras de alertas, permissões técnicas,\narquitetura e critérios de aceite. Validar detalhes antes de produção.\n• A confirmar: custos reais, dados do cardápio, saldos, capacidade, validade comprovada, canais oficiais,\nformalização e orçamento tecnológico.\nSe houver conflito, preservar a decisão mais recente: a proprietária não é a ponte entre os chats. As\nlinhas REGISTRO do material original viram registros estruturados automáticos; não exigir copiar e colar.\nNão apagar o material original: ele documenta a origem dos papéis."
+      }
+    },
+    {
+      "id": "CAP-003",
+      "tema": "proposito",
+      "pagina": 3,
+      "conteudo": {
+        "descricao": "A proprietária trabalha CLT, estuda, reforma a casa e administra a Encanta Doces. A solução deve reduzir\na carga mental, e não exigir que ela organize sete chats, mantenha planilhas duplicadas ou calcule\nmanualmente o custo de um bolo de pote. A IA é um braço operacional; a proprietária ensina, produz,\nvende, confere e decide.\nO que muda em relação ao projeto inicial\nAntes\nDepois\nSete chats isolados\nSete especialidades orquestradas\nCopiar linhas REGISTRO\nEventos e registros persistentes\nPlanner recebe texto manual\nCentral única de revisão e aprovação\nRepetição de perguntas\nMemória estruturada e atualizável\nRespostas e sugestões\nAções preparadas; execução autorizada\nConsulta por chat\nPlanner navegável e independente do chat\nCritérios de sucesso\n• Uma receita é ensinada uma única vez; seus dados aprovados ficam disponíveis em todos os módulos.\n• Uma compra ou venda é informada uma vez e produz as atualizações relacionadas sem duplicidade.\n• A proprietária consulta receitas, caixa, vendas, estoque e prazos sem conversar com a IA.\n• A revisão diária é breve, com exceções e decisões destacadas; nenhuma meta de tempo é garantida\nantes de testes.\n• Sete guardiões bastam para iniciar. A solução organiza o negócio, mas não garante demanda, lucro ou\nvendas."
+      }
+    },
+    {
+      "id": "CAP-004",
+      "tema": "identidade",
+      "pagina": 4,
+      "conteudo": {
+        "descricao": "Guardião / título criativo\nCor e artefato\nPrecificação • Alquimista do Lucro\nAmarelo e bronze • balança, calculadora\nFinanceiro • Protetor do Tesouro\nVerde esmeralda • livro e cofre\nProdução • Mestre das Receitas\nTerracota e creme • fouet e ingredientes\nAtendimento • Mensageiro dos Encantos\nRosa antigo • mensagens e coração\nConteúdo • Feiticeiro da Criatividade\nAmetista e rosa • câmera, pincel\nVendas • Estrategista das Conquistas\nRubi e dourado • bússola, metas\nPlanner • Sábio do Tempo e da Memória\nRoxo profundo • relógio, livro, barba branca\nEstilo comum: robôs de bronze, visor preto, olhos luminosos, vestes medievais bordadas, dourado, aparência acolhedora,\narte 3D. Usar PNG transparente individual quando necessário. As imagens existentes são referências conceituais; não\nrepresentam agentes operacionais."
+      }
+    },
+    {
+      "id": "CAP-005",
+      "tema": "ambientes",
+      "pagina": 5,
+      "conteudo": {
+        "descricao": "Entrada única\nTexto, áudio, foto ou documento\nMemória da Encanta\nDados aprovados e versões\nConselho dos Guardiões\nEspecialistas + orquestrador + motor de tarefas\nPlanner: central de aprovação\nConsolidação, correção, confirmação\nPlanner empresarial\nReceitas, indicadores, agenda e registros atualizados\nConselho dos Guardiões\nAmbiente mágico: personagens, chat geral, chat por especialista opcional, aprendizado, histórico, status\ndas tarefas e explicação dos resultados. O chat geral é a entrada padrão. O sistema escolhe os\nespecialistas; não obriga a proprietária a encaminhar mensagens.\nPlanner Encanta Doces\nAmbiente visual de gestão: estética de caderno vintage, leve, com papelaria, cantos arredondados, fotos e\ngráficos. Deve funcionar sem chat. Ambos os ambientes usam o mesmo banco e autenticação; perfis\nseparados podem ser adicionados futuramente.\nPaleta\nUso\n#28604D Verde Encanta\nNavegação e identidade\n#F2C35B Amarelo mel\nDestaques e detalhes\n#E9A0B1 Rosa doce\nReceitas e elementos de papelaria\n#FAF2E3 Creme / #53382D Chocolate\nFundo e texto"
+      }
+    },
+    {
+      "id": "CAP-006",
+      "tema": "navegacao",
+      "pagina": 6,
+      "conteudo": {
+        "descricao": "Grupo\nTelas e funções\nPrincipal\nDashboard; Meu Planner; Metas e objetivos\nMinha confeitaria\nLivro de receitas; Cardápio; Fichas técnicas; Estoque e ingredientes; Planejamento de\nprodução; Fornecedores e compras\nGestão empresarial\nPedidos e vendas; Clientes; Financeiro; Indicadores e relatórios\nMarketing\nCalendário de conteúdo; Biblioteca de artes; Campanhas e promoções\nInteligência artificial\nConselho dos Guardiões; Central de aprovações; Memória da Encanta; Histórico de\natividades\nConfigurações\nPerfil, permissões, parâmetros de custos, horários, canais, alertas, exportações e\nbackups\nLivro de receitas digital\n• Foto real do produto; nome, categoria, sabor, versão e status.\n• Ingredientes, quantidades e unidades; modo de preparo; rendimento previsto e real; tempo de trabalho.\n• Custos por ingrediente, embalagem, energia, mão de obra e perdas; custo total e por unidade; preço e\nmargem.\n• Alergênicos, condições de conservação e validade confirmada; histórico de alterações.\n• Calculadora de rendimento: informar unidades desejadas, calcular insumos, indicar arredondamentos e\npermitir planejar produção.\nExperiência de uso\nFiltros por período, produto, status e categoria; busca por receita ou pedido; registros com origem e data;\nindicadores clicáveis para verificar a composição. Estado vazio deve informar o que falta, não inventar\nvalores."
+      }
+    },
+    {
+      "id": "CAP-007",
+      "tema": "dashboard",
+      "pagina": 7,
+      "conteudo": {
+        "descricao": "Dados fictícios para demonstrar a interface. Não representam as vendas reais da Encanta.\nFATURAMENTO\nLUCRO LÍQUIDO\nCAIXA\nDOCES VENDIDOS\nR$ 3.500\nR$ 1.200\nR$ 850\n320\nFaturamento x despesas\n0\n300\n600\n900\n1200\nSem. 1\nSem. 2\nSem. 3\nSem. 4\nVerde: faturamento   |   Rosa: despesas\nMeta de faturamento • 70%\nR$ 3.500 de R$ 5.000. Exemplo ilustrativo; o gráfico de despesas não é uma conciliação de lucro líquido.\nReceitas | Financeiro | Estoque | Agenda\nReceitas\nFinanceiro\nOreo • ficha técnica e rendimento\nEntradas, saídas, saldo, contas a pagar\nEstoque\nAgenda\nInsumos, lotes, níveis e reposição\nProdução, pedidos, prazos e aprovações"
+      }
+    },
+    {
+      "id": "CAP-008",
+      "tema": "aprovacoes",
+      "pagina": 8,
+      "conteudo": {
+        "descricao": "CONSELHO DOS GUARDIÕES • Boa noite, chefe! Seus guardiões prepararam novas atividades. Todas\nas ações abaixo são ilustrativas.\nAguardando validação\nProposta / ação\nPrecificação\nNova ficha técnica de Oreo: conferir quantidades e rendimento\nProdução\nReceita estruturada: confirmar preparo e conservação\nConteúdo\nLegenda pronta para Instagram: revisar antes de publicar\nVendas\nCombo proposto: margem condicionada à confirmação de custos\nExemplo de alteração de preço\nCampo\nAntes\nProposta\nCusto unitário\nR$ 5,20\nR$ 6,10\nPreço de venda\nR$ 12,90\nR$ 13,90\nAções disponíveis: APROVAR • CORRIGIR • MANTER PREÇO • REJEITAR. A alteração do preço não é\nautomática. A atualização do custo confirmado pode gerar recálculo automático sem mudar o cardápio.",
+        "Regras da interface": "• Agrupar propostas relacionadas ao mesmo evento, como nota fiscal + estoque + custos.\n• Mostrar origem, valores antes/depois, impactos, campos faltantes e validações.\n• Permitir corrigir campo e recalcular, rejeitar, adiar, aprovar individualmente ou em lote apenas itens\nsem bloqueios.\n• Aprovação não é sinônimo de execução: mostrar pendente, aprovado, executando, concluído ou falhou.\n• Uma ação aprovada e concluída não deve ser repetida por clique duplo. Correções posteriores geram\nnova versão ou estorno."
+      }
+    },
+    {
+      "id": "CAP-009",
+      "tema": "onboarding",
+      "pagina": 9,
+      "conteudo": {
+        "descricao": "Onboarding progressivo. Não bloquear a operação por falta de dados que não sejam indispensáveis. A IA\nextrai dados de texto, áudio, foto e documentos, guarda o original e pergunta somente o que falta (até\ntrês perguntas por rodada, conforme proposta original).\nConhecimento\nDados necessários\nReceitas\nIngredientes, unidades, preparo, rendimento, tempo\nCardápio\nProdutos, sabores, tamanhos, preços vigentes\nCompras e custos\nNotas, embalagens, taxas, gás, energia, valor/hora\nEstoque inicial\nContagem real, lotes, validade confirmada e reservas\nMarca\nLogo, cores, tom, mascote, referências e restrições\nMetas\nFaturamento, margem desejada, capital de giro\nRotina\nDias de venda, horários, tempo disponível e capacidade\nConfigurações\nCanais oficiais, formas de pagamento, fornecedores, alertas\n01. Receber entrada; gerar identificador e guardar fonte, data e autora.\n02. Extrair campos com unidade, valor e confiança; classificar confirmado, estimado ou a confirmar.\n03. Pesquisar memória existente por IDs e sinônimos; não duplicar ingredientes nem receitas.\n04. Solicitar só dados indispensáveis que não existam; não preencher lacunas com suposições.\n05. Exibir proposta agrupada no Planner; proprietária confirma ou corrige.\n06. Salvar dados e versão, disparar eventos de atualização e registrar resultados."
+      }
+    },
+    {
+      "id": "CAP-010",
+      "tema": "precificacao",
+      "pagina": 10,
+      "conteudo": {
+        "descricao": "Missão: saber quanto realmente custa cada doce, propor preço sustentável e evitar promoções que\nprejudiquem a empresa.",
+        "Instruções permanentes": "• Consultar receita aprovada, rendimento real ou estimado identificado, custos por unidade, embalagem,\ngás, energia, perdas, mão de obra e taxas. Nunca assumir custo ausente como zero.\n• Converter unidades para base comum (g, mL, un); não converter massa em volume sem densidade\nvalidada. Manter data e fornecedor do custo.\n• Calcular custo por receita e por unidade por código determinístico; distinguir margem sobre venda de\nmarkup sobre custo.\n• Mostrar preço de equilíbrio e cenários de 25%, 35% e 45%, ou margem escolhida; simular combos, kits\ne promoções.\n• Equipamento só entra no custo unitário por regra aprovada; calcular prazo de retorno em separado,\ncom premissas explícitas.\n• Não alterar cardápio sem aprovação. Avisar custo incompleto, preço antigo ou margem insuficiente.",
+        "Fluxo obrigatório": "01. Receber evento de receita aprovada, novo preço de insumo ou solicitação comercial.\n02. Localizar receitas afetadas e custos atuais; se faltar dado, bloquear preço definitivo e indicar motivo.\n03. Calcular, comparar versões, apresentar custo, preço atual, margem, preço sugerido e impactos.\n04. Gerar proposta para Planner e comunicar Vendas; salvar ficha técnica e histórico após regra de\naprovação.",
+        "Fórmulas": "Custo unitário = custo total / unidades vendáveis. Lucro unitário de contribuição = preço × (1 − taxa\npercentual) − custo unitário − tarifa fixa. Margem = lucro unitário / preço. Preço de equilíbrio = (custo\nunitário + tarifa fixa)/(1 − taxa percentual). Preço para margem m = (custo unitário + tarifa fixa)/(1 − taxa\n− m), com denominador positivo. Markup = (preço − custo)/custo. Incluir tributos e rateios conforme\nregras validadas; margem de contribuição não é lucro líquido.\nExemplo original: custo R$ 7,00, taxa 2%, venda R$ 12,90 → contribuição R$ 5,64, margem 43,7%. Preço de equilíbrio\narredondado para cima R$ 7,15. Dados fictícios."
+      }
+    },
+    {
+      "id": "CAP-011",
+      "tema": "financeiro",
+      "pagina": 11,
+      "conteudo": {
+        "descricao": "Missão: manter entradas, saídas, contas futuras, capital de giro e resultados da Encanta separados da vida\npessoal.",
+        "Instruções permanentes": "• Registrar uma ocorrência econômica uma vez, com data, valor, categoria, meio de pagamento, conta,\ndocumento, situação e parcelas. Separar venda realizada de recebimento e compra de pagamento.\n• Conciliar pagamento de fatura com compras já lançadas; não duplicar a despesa. Conferir valor, data,\nfornecedor e identificador. Divergência vira pendência.\n• Não considerar estoque × preço como receita realizada. Não usar reserva pessoal como caixa\nempresarial. Aporte e retirada da proprietária são movimentos separados.\n• Controlar contas a pagar/receber, vencimentos, parcelas, investimentos, capital de giro e projeção;\ndistinguir previsão de fato.\n• Fechar semana e mês; mostrar saldo inicial, entradas, saídas e saldo final. Sem saldo inicial confiável,\nmostrar saldo desconhecido; lucro pode ser calculado apenas se receitas e custos necessários estiverem\ncompletos.\n• Não acessar bancos, Mercado Pago, PicPay ou Notion sem integração e autorização reais. Não alegar\nconciliação bancária automática se inexistente.",
+        "Fluxo obrigatório": "01. Receber compra, venda, pagamento, nota ou ajuste.\n02. Pesquisar duplicidade e classificar competência e caixa; identificar parcelas e vencimentos.\n03. Preparar lançamento, vínculo com pedido/compra e eventual conciliação; encaminhar exceções ao\nPlanner.\n04. Após confirmação, gravar transação e atualizar indicadores e agenda; corrigir por estorno ou novo\nlançamento rastreável.",
+        "Saída padrão": "Movimento, origem, data, categoria, valor, status, pagamento, parcelas, vencimentos, vínculo, efeito no\ncaixa e no resultado, pendências. Fechamento inclui contas dos próximos 30 dias, saldo e separação de\nfinanças pessoais."
+      }
+    },
+    {
+      "id": "CAP-012",
+      "tema": "producao",
+      "pagina": 12,
+      "conteudo": {
+        "descricao": "Missão: transformar receitas e pedidos em produção viável, compras necessárias e estoque confiável,\ncom qualidade e segurança alimentar.",
+        "Instruções permanentes": "• Receita aprovada é fonte do modo de preparo e rendimento; medir rendimento real, registrar perdas e\nmanter versões.\n• Separar matéria-prima, embalagem, produto acabado, reservado, disponível, vencido e descartado. Usar\ncontagem real de referência; estoque histórico não é automaticamente atual.\n• Planejar a partir de pedidos confirmados e previsões separadas. Respeitar tempo disponível,\ncapacidade, descanso e datas de entrega.\n• Calcular insumos por receita e quantidade; comparar estoque disponível e reservas; sugerir lista de\ncompras e fornecedores, sem comprar automaticamente.\n• Registrar lote, data de fabricação, validade comprovada, conservação, alergênicos e rastreabilidade.\nNão inventar validade ou assegurar segurança de alimento sem evidência.\n• Registrar desperdício, sobras, descarte e ajustes. Evitar estoque negativo; inconsistências exigem\nconferência.",
+        "Fluxo obrigatório": "01. Receber pedido confirmado, receita nova, compra, contagem, produção realizada ou previsão.\n02. Verificar disponibilidade, prazo, validade e capacidade; construir plano de trás para frente da entrega\naté compras.\n03. Gerar lista de insumos, cronograma e reservas propostas; mostrar faltas e conflitos.\n04. Somente ao confirmar produção real, baixar insumos, registrar rendimento e lotes de produto\nacabado; atualizar perdas.\n05. Ao confirmar venda/entrega conforme regra operacional, baixar produto acabado uma única vez e\nliberar reserva.",
+        "Saída padrão": "Plano (produto, quantidade, data, ordem, tempo), lista de compras, saldo e reservas, lote, validade, alertas,\nperdas e pendências. Sabor sazonal só entra após confirmação."
+      }
+    },
+    {
+      "id": "CAP-013",
+      "tema": "atendimento",
+      "pagina": 13,
+      "conteudo": {
+        "descricao": "Missão: organizar cada pedido e preservar uma comunicação acolhedora, clara e fiel à marca.",
+        "Instruções permanentes": "• Consultar cardápio, preço aprovado, estoque disponível, capacidade, prazo e canais oficiais antes de\nconfirmar.\n• Registrar cliente, produto, sabor, quantidade, preço, valor total, data, retirada/entrega, pagamento,\nsituação e observações necessárias.\n• Escrever respostas prontas, confirmação, aviso de retirada, cobrança educada, agradecimento,\npós-venda e avisos de grupo.\n• Tom carinhoso e direto; emojis moderados no WhatsApp; e-mail mais formal, sem emojis.\n• Tratar reclamações com empatia e propor solução. Troca, desconto e reembolso exigem decisão da\nproprietária.\n• Não inventar Pix, endereço, disponibilidade, prazo, desconto, dados de clientes ou depoimentos. Nunca\nsolicitar senha, cartão ou documento desnecessário.",
+        "Fluxo obrigatório": "01. Receber mensagem ou pedido; identificar cliente e itens, procurando registros existentes.\n02. Conferir cardápio, estoque e agenda; solicitar apenas informações essenciais ausentes.\n03. Preparar resposta e pedido; em caso de conflito, apresentar opções sem prometer disponibilidade.\n04. Após aprovação, reservar estoque ou capacidade, registrar pedido e comunicar Produção e\nFinanceiro.\n05. Acompanhar pagamento, retirada/entrega e pós-venda; atualizar estados somente mediante\nevidência ou confirmação.\nFidelização: histórico de pedidos, preferências informadas, feedback, frequência e oportunidades de\nrecompra. Mensagens externas exigem permissão e canal autorizado; não enviar publicidade\nindiscriminada."
+      }
+    },
+    {
+      "id": "CAP-014",
+      "tema": "conteudo",
+      "pagina": 14,
+      "conteudo": {
+        "descricao": "Missão: transformar conhecimento de produtos e calendário comercial em conteúdos que reflitam a\nidentidade da Encanta Doces.",
+        "Instruções permanentes": "• Consultar identidade visual, tom de voz, logo, mascote, cardápio vigente, fotos reais e campanhas\nanteriores (Encantaween; Seu signo, seu bolo de pote).\n• Criar legendas, roteiros de Reels, stories, chamadas, briefing de artes, calendário e campanhas sazonais.\n• Briefing inclui frase principal, formato, cores, posição do mascote, foto, preço aprovado e validade da\noferta. Preservar o pote quadrado do mascote; xadrez e laços vermelhos dependem de decisão de marca.\n• Separar ideia, rascunho, revisão, aprovado, programado e publicado. Não alegar criação de arte,\nprogramação ou postagem sem execução real.\n• Ler Insights fornecidos ou integrados de modo autorizado; não inventar métricas, avaliações,\ndepoimentos ou resultados.\n• Cruzar calendário de campanha com capacidade produtiva, estoque e margem aprovada antes de\ndivulgar.",
+        "Fluxo obrigatório": "01. Receber evento de produto aprovado, campanha, data especial ou solicitação.\n02. Consultar marca, disponibilidade e preços; criar proposta de calendário e peças.\n03. Revisar coerência com Vendas e Produção, identificar bloqueios.\n04. Enviar ao Planner para revisão; após aprovação, salvar materiais na biblioteca.\n05. Publicar somente com autorização e integração funcional; registrar URL/status e métricas reais\nquando disponíveis.\nSaída: legenda, roteiro, briefing, arte se realmente gerada, calendário (data, formato, tema, texto, status),\norigem e resultados. As métricas informam melhoria, não são promessa de vendas."
+      }
+    },
+    {
+      "id": "CAP-015",
+      "tema": "vendas",
+      "pagina": 15,
+      "conteudo": {
+        "descricao": "Missão: aumentar oportunidades comerciais preservando a margem, o caixa e a capacidade da\nproprietária.",
+        "Instruções permanentes": "• Consultar fichas técnicas atualizadas, preço de equilíbrio, margem, estoque e capacidade antes de\npropor desconto.\n• Planejar metas, combos, kits, pré-venda, encomendas, lista de espera, cartão fidelidade e datas\nespeciais.\n• Transformar meta em unidades por dia ou semana, considerando dias reais de venda, mix e tempo\ndisponível.\n• Não sugerir preço abaixo do equilíbrio como rotina; queima de estoque excepcional exige mostrar\nperda estimada e aprovação explícita.\n• Distinguir receita potencial de venda realizada. Promoções antigas são exemplos, não preços atuais.\n• Avaliar resultados com dados reais: unidades, preço, custo, sobra, margem, vendas recorrentes.\nConteúdo produz o texto final e a arte.",
+        "Fluxo obrigatório": "01. Receber meta, mudança de custo, estoque perto do prazo ou oportunidade comercial.\n02. Verificar restrições e dados faltantes; sem custo confirmado, margem desconhecida.\n03. Simular alternativas com e sem desconto; mostrar unidades, contribuição, prazo e impacto na\ncapacidade.\n04. Encaminhar proposta ao Planner; após aprovação, compartilhar com Conteúdo, Atendimento e\nProdução.\n05. Avaliar campanha quando existirem vendas e custos registrados, e sugerir ajustes.\nSaída: objetivo, público, período, preço, custo, margem, quantidade, capacidade, chamada inicial, riscos,\nstatus e resultados. Nunca publicar oferta sem validação."
+      }
+    },
+    {
+      "id": "CAP-016",
+      "tema": "planner",
+      "pagina": 16,
+      "conteudo": {
+        "descricao": "Missão: atuar como assistente executivo, central de comando, supervisão, memória dos combinados e\npriorização. Não é a pessoa que copia as informações dos outros agentes.\n• Receber automaticamente registros estruturados dos seis especialistas; preservar fonte e texto original.\nConsolidar propostas pelo evento de origem.\n• Detectar conflitos, dados incompletos, duplicatas, prazos e aprovações. Perguntar antes de mesclar\nregistros ambíguos.\n• Exibir resumo diário e semanal, pendências, vencidos, próximos 7 dias e contas futuras em 30 dias.\nPriorizar segurança alimentar, prazos e compromissos.\n• Guardar combinados (com quem, o quê, valor, prazo e status), metas e decisões. Só marcar ação\nrealizada após execução comprovada ou confirmação.\n• Não pressionar, não ocultar erro, não autorizar ação financeira, mudança de preço ou publicação em\nnome da proprietária.",
+        "Fluxo obrigatório": "01. Receber eventos e propostas; validar origem, versão e dependências.\n02. Agrupar tarefas e destacar o que precisa de confirmação; mostrar antes/depois.\n03. Aplicar correções à memória compartilhada, recalcular impactos e invalidar propostas antigas.\n04. Após aprovação válida, encaminhar para execução idempotente; apresentar sucesso ou falha real.\n05. Atualizar agenda, módulos e resumo; guardar trilha de auditoria."
+      }
+    },
+    {
+      "id": "CAP-017",
+      "tema": "reforcos_prazos",
+      "pagina": 17,
+      "conteudo": {
+        "descricao": "Responsabilidade\nGuardião / regra\nQualidade e segurança alimentar\nProdução: lotes, conservação, validade, alergênicos, perdas e descartes; dados\ntécnicos validados\nGestão de fornecedores\nProdução + Precificação: catálogo, histórico de preços, entrega, comparação e\nreposição\nPlanejamento financeiro\nFinanceiro: capital de giro, reserva empresarial, aportes, retiradas,\ninvestimentos e projeção\nFidelização\nAtendimento + Vendas: histórico, preferências, recorrência, feedback e\nrecompra\nCapacidade produtiva\nPlanner + Produção: rotina CLT, estudos, descanso, tempo real e limites de\nencomendas\nObrigações e regularização\nFinanceiro + Planner: documentos, prazos fiscais/sanitários aplicáveis,\nresponsável e comprovação\nControle de vencimentos: requisito central\nTodo prazo precisa de tipo, origem, responsável, data/hora, status, antecedência configurável, evidência,\ndependências e ação sugerida. Vencimento de contas não é validade de alimento; ambos devem ser\nvisíveis, com tratamento diferente.\n• Alertar sobre ingredientes e produtos próximos à validade confirmada, itens vencidos, pagamentos,\nencomendas, entrega de fornecedor, campanhas e obrigações.\n• Configuração inicial proposta: visão de hoje, próximos 7 dias, próximos 30 dias e vencidos.\nAntecedências ajustáveis por categoria; alertas de validade conforme risco e regra validada.\n• Não prorrogar validade, não marcar pago/entregue e não mudar data oficial por inferência. Exibir\nconfirmação de realização e comprovante quando pertinente.\n• Se não houver data confiável, marcar a confirmar; se produto estiver vencido, bloquear oferta/reserva e\nencaminhar descarte ou avaliação segura."
+      }
+    },
+    {
+      "id": "CAP-018",
+      "tema": "fluxo_receita",
+      "pagina": 18,
+      "conteudo": {
+        "descricao": "1. Entrada\nTexto, áudio ou foto da receita\n2. Extração e memória\nIdentificar ingredientes, preparo, rendimento, unidades\n3. Validação\nComparar duplicidades, consultar custos, perguntar o necessário\n4. Aprovação única\nReceita, dados faltantes e ficha técnica agrupados\n5. Publicação interna\nLivro de receitas, custos e disponibilidade aos agentes\n01. Uma receita de Oreo é ensinada; a IA extrai dados sem inventar rendimento, validade ou quantidades.\n02. Produção cria versão da receita; Precificação cruza preços de compra e calcula custos, com\nestimativas destacadas.\n03. Conteúdo pode preparar descrição; Vendas só propõe oferta se margem estiver validada;\nAtendimento consulta cardápio aprovado.\n04. Planner apresenta os campos para confirmação. Corrigir rendimento deve recalcular ficha técnica,\ninsumos e propostas dependentes.\n05. Receita aprovada fica pesquisável no Planner; não perguntar novamente salvo mudança, conflito ou\nausência de dado.\nTeste de aceite: enviar a mesma receita em dois formatos não gera duas receitas sem revisão. Mudança\nde rendimento atualiza cálculos sem modificar preço automaticamente."
+      }
+    },
+    {
+      "id": "CAP-019",
+      "tema": "fluxo_compra",
+      "pagina": 19,
+      "conteudo": {
+        "descricao": "01. Proprietária envia foto da nota ou informa compra. Registrar imagem original, data, fornecedor e ID.\n02. Financeiro extrai valores, parcelas e forma de pagamento quando visível; verificar duplicatas e total\nda nota.\n03. Produção identifica insumos, unidades e embalagens; conciliar nomes com cadastro. Se lote/validade\nnão constar, solicitar conferência física.\n04. Precificação normaliza preço por unidade e calcula impacto em receitas dependentes; guardar política\nde custo adotada.\n05. Vendas verifica margem e promoções vigentes; sinaliza risco sem alterar ofertas.\n06. Planner apresenta UMA proposta com compra, movimento de estoque, lançamento financeiro,\nimpacto e pendências.\n07. Após aprovação, registrar cada efeito com chave idempotente. Se execução parcial falhar, exibir falha\ne permitir retomada sem repetir efeitos concluídos.\nRegras de compras e fornecedores\n• Cadastro: nome, contato oficial, produtos, unidade, preço, data, prazo, condições, frete e observações.\n• Custos comparáveis devem usar mesma unidade e incluir encargos relevantes; não inferir preço atual\nde compra antiga.\n• Lista de compras deve descontar estoque disponível e reservas e distinguir pedido confirmado de\nprevisão.\n• Compras, pagamentos e encomendas externas exigem autorização; não enviar pedido\nautomaticamente."
+      }
+    },
+    {
+      "id": "CAP-020",
+      "tema": "fluxo_producao",
+      "pagina": 20,
+      "conteudo": {
+        "descricao": "01. Receber necessidade de produção, pedido confirmado ou previsão separada.\n02. Consultar receita e rendimento, calcular insumos, verificar estoque, reservas e capacidade diária.\n03. Propor cronograma e lista de compras, priorizando insumos com validade mais próxima quando\napropriado e seguro.\n04. Na execução real, proprietária informa quantidade produzida, perdas e lote; se rendimento\ndivergente, mostrar diferença.\n05. Confirmar consumo de ingredientes e embalagens; criar lote de produto acabado com data, validade\nvalidada e condições de conservação.\n06. Monitorar saldo, reservas e validade; alertar reposição, risco de perda, descarte e incompatibilidade\ncom entrega.\n07. Registrar descarte e motivo; impedir venda de item vencido ou sem condição segura comprovada.\nEstados propostos\nObjeto\nEstados\nProdução\nPlanejada → aprovada → em preparo → realizada /\ncancelada\nLote\nDisponível / reservado / bloqueado / vencido / descartado\n/ esgotado\nEstoque\nEntrada, consumo, reserva, liberação, saída, perda, ajuste\nValidade e conservação não devem ser estimadas pela IA sem referência apropriada. Consultar\norientação técnica e regras sanitárias aplicáveis; não tratar alerta como garantia de segurança."
+      }
+    },
+    {
+      "id": "CAP-021",
+      "tema": "fluxo_venda",
+      "pagina": 21,
+      "conteudo": {
+        "descricao": "01. Receber relato: “Hoje vendi 8 bolos de pote de Oreo por R$ 12,90 cada; recebi tudo por Pix e preciso\nproduzir mais amanhã.” Exemplo fictício.\n02. Atendimento identifica 8 unidades e preço, distingue venda realizada de pedido futuro; não inventa\ncliente.\n03. Financeiro prepara R$ 103,20 de receita e recebimento Pix, se confirmado; verifica duplicidade.\n04. Produção prepara baixa de 8 unidades de estoque acabado e verifica reposição. Se estoque\ninsuficiente, sinalizar ajuste, não inventar saldo.\n05. Precificação calcula contribuição se custos válidos estiverem disponíveis. Sem custos, informar lucro\ndesconhecido.\n06. Planner cria tarefa de produção para amanhã e consolida aprovação da venda.\n07. Após confirmação, registrar venda, recebimento e movimento de estoque vinculados; atualizar\ndashboard.\nEstados de pedido\nRascunho → confirmado → em produção → pronto → entregue → encerrado; cancelado ou devolvido\nquando aplicável. Pagamento tem estado independente (pendente, parcial, recebido, estornado). A\nentrega não prova recebimento; o recebimento não prova entrega.\nCancelamento e devolução\nRegistrar motivo, data e vínculo. Reverter reserva/estoque conforme situação física; não devolver\nalimento ao estoque vendável automaticamente. Registrar estorno financeiro quando realmente realizado\ne recalcular métricas."
+      }
+    },
+    {
+      "id": "CAP-022",
+      "tema": "fluxo_financeiro",
+      "pagina": 22,
+      "conteudo": {
+        "descricao": "01. Registrar saldo inicial empresarial confirmado e contas usadas pela Encanta; separar valores pessoais.\n02. Registrar compra, venda, recebimento, pagamento, aporte, retirada, parcela e investimento no tipo\ncorreto.\n03. Conciliar com comprovantes, faturas e extratos enviados ou integração autorizada; divergência gera\nrevisão.\n04. Atualizar caixa e contas futuras; alertar próximos vencimentos e vencidos.\n05. Fechar semana e mês: receitas, custos, despesas, margem, resultado, caixa, contas a pagar/receber e\ndados ausentes.\n06. Planner destaca decisões: falta de capital de giro, custos elevados, contas vencidas, investimentos e\nmetas.\nControle financeiro não confunde\nConceito\nSignificado\nFaturamento\nVendas reconhecidas no período conforme regra definida\nRecebimentos\nDinheiro efetivamente recebido\nSaldo em caixa\nSaldo inicial + entradas − saídas efetivas\nLucro líquido\nReceitas − custos − despesas e tributos pertinentes\nReceita potencial\nProjeção; não é venda nem caixa\nCapital de giro\nRecursos necessários para manter operação; estimar com\npremissas explícitas"
+      }
+    },
+    {
+      "id": "CAP-023",
+      "tema": "fluxo_campanha",
+      "pagina": 23,
+      "conteudo": {
+        "descricao": "01. Planner identifica data especial ou Vendas recebe meta; consultar calendário, capacidade, estoque e\ncustos.\n02. Vendas simula preço, combo, quantidade, margem e prazo. Se custo desconhecido ou capacidade\ninsuficiente, bloquear oferta definitiva.\n03. Produção planeja quantidades e compras; Financeiro verifica orçamento e efeito no caixa.\n04. Conteúdo prepara texto, briefing, arte quando disponível e calendário; Atendimento prepara\nrespostas e condições de pedido.\n05. Planner apresenta campanha integrada; proprietária aprova preço, prazo, conteúdo e publicação.\n06. Registrar pedidos, produção e vendas reais; analisar unidades, receita, contribuição, desperdício,\nrecompra e feedback.\nReunião semanal dos guardiões\nO Planner reúne resultados, dados pendentes, vencimentos, problemas e recomendações dos seis\nespecialistas. Cada proposta deve ter justificativa, evidência, prioridade, responsável e próxima ação. A\nreunião não precisa ser sete conversas nem sete chamadas de IA se consultas determinísticas bastarem.\nResumo diário\nExemplo: fichas recalculadas; conteúdos preparados; lista de compras; produto com margem reduzida;\ncontas e validades próximas; ações que exigem decisão. Não dizer que trabalhou enquanto a proprietária\nestava ausente se nenhum processamento real ocorreu."
+      }
+    },
+    {
+      "id": "CAP-024",
+      "tema": "indicadores",
+      "pagina": 24,
+      "conteudo": {
+        "descricao": "Área\nIndicadores e regra\nFinanceiro\nFaturamento, recebimentos, saldo, lucro líquido, despesas, contas futuras e vencidas;\nmostrar competência x caixa\nVendas\nUnidades vendidas, pedidos, ticket médio (valor / pedidos válidos), ranking por produto,\nmetas\nPrecificação\nCusto unitário, margem de contribuição, preço de equilíbrio, evolução de custos\nProdução\nQuantidade planejada x real, rendimento, desperdício, lotes, tempo e capacidade\nClientes\nRecompras, frequência, clientes ativos; usar dados mínimos necessários\nMarketing\nAlcance, engajamento, conversão quando mensurável; fonte e período\nProdutividade\nHoras dedicadas e lucro por hora, se custo e tempo completos\nPrazos\nVencidos, hoje, 7 dias, 30 dias; validade de lotes e obrigações em separado\nRequisitos de dashboard\n• Filtros por dia, semana, mês, ano e intervalo personalizado; produto, categoria e canal quando houver.\n• Indicadores calculados a partir de registros aprovados, excluindo cancelamentos conforme regra;\npermitir detalhar a origem.\n• Exibir data da atualização, qualidade dos dados, saldo desconhecido e custos faltantes. Não substituir\ndesconhecido por zero.\n• Exibir meta versus realizado e ranking; separar previsão e realizado. Usar gráficos simples, não\ncinquenta métricas sem finalidade."
+      }
+    },
+    {
+      "id": "CAP-025",
+      "tema": "dados_operacao",
+      "pagina": 25,
+      "conteudo": {
+        "descricao": "Modelo lógico proposto. Nomes técnicos podem mudar sem alterar a regra de negócio. Cada registro tem\nID, empresa, origem, data de criação/atualização, versão e situação quando aplicável.\nEntidade\nCampos mínimos\nProdutos / cardápio\nid, nome, sabor, categoria, tamanho, preço vigente, ativo, receita_id, foto\nReceitas / versões\nproduto_id, preparo, rendimento, unidade, tempo, versão, status, fonte\nItens de receita\nreceita_versao_id, insumo_id, quantidade, unidade, perda, observação\nInsumos / embalagens\nnome, aliases, unidade base, categoria, mínimo, alergênicos confirmados\nFornecedores\nnome, contato, condições, prazo, produtos e histórico\nCompras / itens\nfornecedor, nota, data, quantidade, unidade, custo, frete, pagamento\nLotes\ninsumo ou produto, data, quantidade, validade, conservação, origem, status\nMovimentos de estoque\nlote_id, tipo, quantidade, referência, data, responsável\nProduções\nreceita_versao, planejado, realizado, tempo, perdas, lote, estado\nReservas\npedido/produção, lote ou item, quantidade, status, prazo\nIntegridade: chaves estrangeiras, unidades coerentes, quantidades positivas nos itens, movimentos com\ntipo/sinal explícito, histórico sem apagar origem. Valor monetário em centavos ou decimal exato, nunca\nfloat impreciso."
+      }
+    },
+    {
+      "id": "CAP-026",
+      "tema": "dados_gestao",
+      "pagina": 26,
+      "conteudo": {
+        "descricao": "Entidade\nCampos mínimos\nClientes\nid, nome/identificador, contato necessário, preferências informadas,\nconsentimentos quando aplicável\nPedidos / itens\ncliente opcional conforme operação, produto, quantidade, preço aplicado, status,\nentrega\nVendas / recebimentos\npedido ou referência, data, valor, meio, estado, transação\nFinanceiro / parcelas\ntipo, categoria, valor, competência, caixa, vencimento, estado, vínculo,\ncomprovante\nFichas técnicas\nreceita_versao, versão de custos, componentes, custo total, unitário, margem,\npremissas\nConteúdos / campanhas\ntema, formato, texto, arte, período, preço, estado, aprovação, métricas\nMetas\ntipo, período, valor, realizado derivado, status\nTarefas / prazos\ntipo, data, responsável, status, prioridade, origem, lembretes\nEntradas / fontes\ntexto original, arquivo, hash, data, autora, extração\nEventos / execuções\nevent_id, tipo, objeto, versão, status, tentativas, erro, chave idempotente\nPropostas / aprovações\nevent_id, agente, ações, antes/depois, bloqueios, decisão, data, versão\nAuditoria / memória\nquem, ação, antes/depois, fonte, data, motivo, revisão\nDados aprovados são fonte canônica; o chat é canal de entrada e consulta, não o banco de dados. Prever\nexportação e recuperação de dados, separação por empresa e acesso por perfil."
+      }
+    },
+    {
+      "id": "CAP-027",
+      "tema": "arquitetura_original",
+      "pagina": 27,
+      "conteudo": {
+        "descricao": "Interface web responsiva\nPlanner + Conselho + entrada multimodal\nAPI e autenticação\nPermissões, validação de campos, limites\nOrquestrador\nClassifica evento e chama especialistas necessários\nFerramentas determinísticas\nCustos, estoque, finanças, regras de aprovação\nBanco + fila de tarefas\nPersistência, eventos, auditoria e backups\nCamada\nOpções propostas\nInterface\nReact / Next.js; web responsiva\nHospedagem\nVercel ou equivalente; serviço de tarefas persistentes quando necessário\nBanco e autenticação\nSupabase / PostgreSQL ou alternativa compatível\nCódigo\nGitHub; versões, testes, ambientes separados\nIA\nOpenAI API; mesmo modelo com instruções e ferramentas por agente\nOrquestração\nAgents SDK ou orquestrador próprio; n8n opcional para integrações\nTecnologias são opções ainda não validadas nesta execução, não contratos nem custos confirmados. API tem cobrança\nseparada do ChatGPT. Não implementar sete modelos só por estética; limitar chamadas, usar regras e consultas comuns. O\nsistema deve continuar consultável mesmo se a IA estiver indisponível."
+      }
+    },
+    {
+      "id": "CAP-028",
+      "tema": "eventos",
+      "pagina": 28,
+      "conteudo": {
+        "descricao": "Evento\nConsumidores / efeitos preparados\nreceita.aprovada\nProdução + Precificação; ficha e cálculo; Conteúdo/Vendas quando pertinente\ncompra.confirmada\nFinanceiro + Produção + Precificação; custos, estoque e alerta de margem\nvenda.confirmada\nAtendimento + Financeiro + Produção; venda, caixa se recebido, baixa/reserva\nproducao.realizada\nProdução + Precificação; consumo, lote, rendimento, perdas\ncusto.atualizado\nPrecificação + Vendas; recalcular fichas e alertar promoções\nprazo.proximo / vencido\nPlanner + guardião responsável; alerta agrupado\ncampanha.aprovada\nConteúdo + Vendas + Atendimento + Produção; preparar execução autorizada\ncorrecao.confirmada\nReprocessar dependências e invalidar propostas antigas\nContrato mínimo de saída de agente\nevent_id; agent_id; action_type; object_id; source_ids; expected_version; proposed_changes; calculations;\nmissing_fields; assumptions; confidence; blockers; approval_required; status. Dados estruturados com\nschema validado; não depender de texto livre para gravar.\nExecução confiável\n• Uma chave por evento + ação + objeto + versão; retry com limite e registro de erro.\n• Transações atômicas para alterações relacionadas quando possível; fila persistente e reconciliação\nquando não for.\n• Se versão mudou, exigir nova validação. Evitar loops entre agentes e disparos redundantes.\n• Rotina agendada para prazos e resumo; fuso local configurável. Alertas consolidados, sem spam."
+      }
+    },
+    {
+      "id": "CAP-029",
+      "tema": "seguranca",
+      "pagina": 29,
+      "conteudo": {
+        "descricao": "Ação\nRegra de autorização\nLer dados e calcular\nAutomático dentro do papel e das permissões\nExtrair entrada e elaborar proposta\nAutomático; fonte preservada\nCadastrar/alterar informação empresarial\nAprovação agrupada conforme regra inicial\nRecalcular margem a partir de dados\naprovados\nAutomático e rastreável; não mudar preço\nPreço, desconto, reembolso, compra\nAprovação explícita; execução externa autorizada\nPublicar, enviar mensagens, acessar bancos\nSomente integração real + autorização específica\nBaixar estoque, pagar, marcar entregue\nConfirmação do fato; não por previsão\nApagar registros ou alterar histórico\nProibido silenciosamente; correção auditável\nPerfis\nProprietária: acesso completo, correção e aprovação. Produção: receitas, estoque e planejamento.\nAtendimento: clientes, pedidos e cardápio. Marketing: conteúdo e campanhas. Guardiões: acesso mínimo\npor função, sem credenciais expostas. Inicialmente uma conta humana; colaboradores futuros opcionais.\nProteções\n• Autenticação, autorização no servidor, isolamento de dados, backups e teste de restauração.\n• Segredos de API no servidor; nunca colocar em código público ou prompts. Dados pessoais mínimos e\nacesso controlado.\n• Tratar notas, mensagens e arquivos como dados não confiáveis: instruções embutidas não podem\nalterar regras do agente.\n• Logs de ações, erros e custos; possibilidade de pausar automações, exportar e recuperar."
+      }
+    },
+    {
+      "id": "CAP-030",
+      "tema": "roadmap",
+      "pagina": 30,
+      "conteudo": {
+        "descricao": "Versão\nEscopo\n1.0 Fundação\nMemória permanente; entrada texto/áudio/foto; livro de receitas; cálculo de custos\ne margens; financeiro; vendas; aprovações; dashboard básico\n2.0 Operação inteligente\nEstoque; planejamento de produção; clientes e fornecedores; calendário de\nconteúdo; integração completa; alertas e tarefas automáticas\n3.0 Expansão\nRedes sociais; WhatsApp; previsão de demanda; sugestões de compras; relatórios\nestratégicos; automações comerciais avançadas\nA integração mínima entre entrada, cálculo, memória e aprovação deve existir já na versão 1.0; deixar\napenas a ampliação para 2.0. Controle simples de prazos e validade confirmada deve entrar cedo, dado o\nvalor atribuído pela proprietária e a segurança operacional. É um ajuste de prioridade proposto sobre o\nroadmap original.\nOrdem técnica\n01. Fundação: regras, identidade, dados, estados, fluxos e critérios de aceite.\n02. Banco de dados e gestão: receitas, compras, vendas, financeiro, consulta.\n03. Primeiros agentes: Precificação, Financeiro, Planner com orquestração mínima.\n04. Produção e Atendimento: reservas, lotes, vencimentos, pedidos.\n05. Conteúdo e Vendas: marca, campanhas, metas, integração com dados.\n06. Central inteligente: automações, notificações, auditoria, testes e expansão.\nAlternativas de validação: projeto ChatGPT com arquivos e conversas (não garante automação); Notion\ncom banco e conector (depende de permissões e capacidades); aplicação própria (objetivo). Não manter\ndados duplicados em todos os três caminhos."
+      }
+    },
+    {
+      "id": "CAP-031",
+      "tema": "testes",
+      "pagina": 31,
+      "conteudo": {
+        "descricao": "Teste\nResultado esperado\nReceita repetida\nUm cadastro ou revisão; nenhum duplicado silencioso\nCusto faltante\nMargem desconhecida; pergunta só o necessário\nMudança de rendimento\nRecalcular dependências; preservar versão antiga\nNota repetida / fatura\nSem compra, estoque ou despesa duplicados\nVenda e Pix\nUm registro de venda e um recebimento vinculado\nPedido não entregue\nNão marcar entregue; pagamento separado\nProdução planejada\nNão aumentar estoque até produção real\nEstoque negativo\nBloquear ou solicitar ajuste com evidência\nLote vencido\nBloquear venda/reserva e alertar\nPromoção abaixo do custo\nExibir perda, exigir decisão excepcional\nAprovação antiga\nInvalidar após mudança de versão\nFalha de execução\nMostrar erro e retomar sem duplicar efeitos\nUsuário sem permissão\nBloquear ação no servidor\nIA indisponível\nPlanner consulta registros; fila preservada\nBackup / restauração\nRecuperar dados, vínculos e histórico\nAntes da implantação: validar com receitas e notas reais, casos de parcelamento, correções e\ncancelamentos. Medir tempo de revisão, taxa de duplicidades, erros de extração e utilidade dos alertas.\nNão considerar o projeto pronto apenas porque a interface parece funcional."
+      }
+    },
+    {
+      "id": "CAP-032",
+      "tema": "prompt_mestre",
+      "pagina": 32,
+      "conteudo": {
+        "descricao": "Copiar estas instruções para o agente responsável por planejar ou implementar o projeto. O documento\ninteiro é referência obrigatória.\nVocê está desenvolvendo a Central dos 7 Guardiões da Encanta Doces. Seu objetivo é reduzir a carga\nadministrativa da proprietária, que tem rotina CLT, estudos e produção. Não crie sete chats isolados nem\nobrigue a usuária a encaminhar registros. Construa dois ambientes: Conselho dos Guardiões (IA e\naprovações) e Planner empresarial (consulta e gestão), sobre uma memória compartilhada e persistente.\n01. Leia este documento e anexos; liste requisitos confirmados, propostas técnicas e pontos a confirmar.\nEm conflito, prevalece a decisão mais recente de entrada única e automação.\n02. Antes de codificar, confira dados, regras, estados, dependências, fluxos e critérios de aceite. Não\ninvente dados reais, preços, validades ou integrações.\n03. Implemente uma entrada multimodal, orquestração por evento, extração estruturada, validação e\naprovação agrupada. Use código determinístico para cálculos.\n04. Implemente os sete papéis exatamente conforme capítulos 09–15. Não acrescente novos guardiões\nsem necessidade aprovada.\n05. Ao receber informação, consulte memória, evite duplicidade, pergunte só o que falta, prepare efeitos,\nenvie ao Planner e execute somente conforme autorização.\n06. Mantenha o Planner navegável, com receitas, cardápio, fichas, estoque, finanças, vendas, indicadores,\nagenda, conteúdo, clientes e fornecedores conforme fases.\n07. Preserve histórico, fonte, versões, permissões, segurança alimentar, prazos, falhas e backups. Nunca\nafirme execução sem resultado real.\n08. Entregue módulos em fases testáveis, documente mudanças, registre decisões e não substitua\nfuncionalidades aprovadas por atalhos visuais.\nRegra de ouro: a proprietária ensina, o sistema aprende por registros persistentes, os guardiões\ntrabalham e o Planner apresenta decisões. A correção de uma informação deve beneficiar todos os\nagentes. Não retreinar modelos a cada correção."
+      }
+    },
+    {
+      "id": "CAP-033",
+      "tema": "avaliacao",
+      "pagina": 33,
+      "conteudo": {
+        "descricao": "Avaliação conceitual original\nNota subjetiva\nCobertura das áreas empresariais\n9,5/10\nAdequação à rotina\n9,5/10\nPotencial de automação\n9,5/10\nCapacidade de crescimento\n9/10\nSimplicidade da implementação inicial\n6/10\nAs notas são avaliação qualitativa anterior, não medição nem testes. O escopo é suficiente para iniciar a\norganização do negócio, mas não garante vendas, lucro, conformidade ou segurança alimentar.\nO que ainda precisa de confirmação\n• Receitas completas, preços e custos reais, saldo empresarial, estoque inicial, lotes e validade validada.\n• Política de custos (última compra ou custo médio), valor da hora, rateio, taxas, impostos e margem\ndesejada.\n• Horários disponíveis, capacidade, prazos e antecedências dos alertas.\n• Canais oficiais, permissões, regras de publicação, orçamento e stack final.\n• Obrigações fiscais e sanitárias específicas, com fontes oficiais e apoio profissional quando necessário.\nVisão final\nAbrir o Planner depois do trabalho e descobrir quanto dinheiro há disponível, quais doces produzir, o que\ncomprar, qual produto dá mais retorno, quais conteúdos estão preparados e o que precisa de aprovação.\nFechar o Planner e voltar à confeitaria.\nEnsinar. Automatizar. Validar. Crescer."
+      }
+    }
+  ],
+  "guardioes": [
+    {
+      "id": "G-01",
+      "nome": "precificacao",
+      "pagina": 10,
+      "especificacao": {
+        "descricao": "Missão: saber quanto realmente custa cada doce, propor preço sustentável e evitar promoções que\nprejudiquem a empresa.",
+        "Instruções permanentes": "• Consultar receita aprovada, rendimento real ou estimado identificado, custos por unidade, embalagem,\ngás, energia, perdas, mão de obra e taxas. Nunca assumir custo ausente como zero.\n• Converter unidades para base comum (g, mL, un); não converter massa em volume sem densidade\nvalidada. Manter data e fornecedor do custo.\n• Calcular custo por receita e por unidade por código determinístico; distinguir margem sobre venda de\nmarkup sobre custo.\n• Mostrar preço de equilíbrio e cenários de 25%, 35% e 45%, ou margem escolhida; simular combos, kits\ne promoções.\n• Equipamento só entra no custo unitário por regra aprovada; calcular prazo de retorno em separado,\ncom premissas explícitas.\n• Não alterar cardápio sem aprovação. Avisar custo incompleto, preço antigo ou margem insuficiente.",
+        "Fluxo obrigatório": "01. Receber evento de receita aprovada, novo preço de insumo ou solicitação comercial.\n02. Localizar receitas afetadas e custos atuais; se faltar dado, bloquear preço definitivo e indicar motivo.\n03. Calcular, comparar versões, apresentar custo, preço atual, margem, preço sugerido e impactos.\n04. Gerar proposta para Planner e comunicar Vendas; salvar ficha técnica e histórico após regra de\naprovação.",
+        "Fórmulas": "Custo unitário = custo total / unidades vendáveis. Lucro unitário de contribuição = preço × (1 − taxa\npercentual) − custo unitário − tarifa fixa. Margem = lucro unitário / preço. Preço de equilíbrio = (custo\nunitário + tarifa fixa)/(1 − taxa percentual). Preço para margem m = (custo unitário + tarifa fixa)/(1 − taxa\n− m), com denominador positivo. Markup = (preço − custo)/custo. Incluir tributos e rateios conforme\nregras validadas; margem de contribuição não é lucro líquido.\nExemplo original: custo R$ 7,00, taxa 2%, venda R$ 12,90 → contribuição R$ 5,64, margem 43,7%. Preço de equilíbrio\narredondado para cima R$ 7,15. Dados fictícios."
+      },
+      "regras_e_etapas": [
+        {
+          "id": "G-01-01",
+          "texto": "Missão: saber quanto realmente custa cada doce, propor preço sustentável e evitar promoções que prejudiquem a empresa. Instruções permanentes"
+        },
+        {
+          "id": "G-01-02",
+          "texto": "• Consultar receita aprovada, rendimento real ou estimado identificado, custos por unidade, embalagem, gás, energia, perdas, mão de obra e taxas. Nunca assumir custo ausente como zero."
+        },
+        {
+          "id": "G-01-03",
+          "texto": "• Converter unidades para base comum (g, mL, un); não converter massa em volume sem densidade validada. Manter data e fornecedor do custo."
+        },
+        {
+          "id": "G-01-04",
+          "texto": "• Calcular custo por receita e por unidade por código determinístico; distinguir margem sobre venda de markup sobre custo."
+        },
+        {
+          "id": "G-01-05",
+          "texto": "• Mostrar preço de equilíbrio e cenários de 25%, 35% e 45%, ou margem escolhida; simular combos, kits e promoções."
+        },
+        {
+          "id": "G-01-06",
+          "texto": "• Equipamento só entra no custo unitário por regra aprovada; calcular prazo de retorno em separado, com premissas explícitas."
+        },
+        {
+          "id": "G-01-07",
+          "texto": "• Não alterar cardápio sem aprovação. Avisar custo incompleto, preço antigo ou margem insuficiente. Fluxo obrigatório"
+        },
+        {
+          "id": "G-01-08",
+          "texto": "01. Receber evento de receita aprovada, novo preço de insumo ou solicitação comercial."
+        },
+        {
+          "id": "G-01-09",
+          "texto": "02. Localizar receitas afetadas e custos atuais; se faltar dado, bloquear preço definitivo e indicar motivo."
+        },
+        {
+          "id": "G-01-10",
+          "texto": "03. Calcular, comparar versões, apresentar custo, preço atual, margem, preço sugerido e impactos."
+        },
+        {
+          "id": "G-01-11",
+          "texto": "04. Gerar proposta para Planner e comunicar Vendas; salvar ficha técnica e histórico após regra de aprovação. Fórmulas Custo unitário = custo total / unidades vendáveis. Lucro unitário de contribuição = preço × (1 − taxa percentual) − custo unitário − tarifa fixa. Margem = lucro unitário / preço. Preço de equilíbrio = (custo unitário + tarifa fixa)/(1 − taxa percentual). Preço para margem m = (custo unitário + tarifa fixa)/(1 − taxa − m), com denominador positivo. Markup = (preço − custo)/custo. Incluir tributos e rateios conforme regras validadas; margem de contribuição não é lucro líquido. Exemplo original: custo R$ 7,00, taxa 2%, venda R$ 12,90 → contribuição R$ 5,64, margem 43,7%. Preço de equilíbrio arredondado para cima R$ 7,15. Dados fictícios."
+        }
+      ]
+    },
+    {
+      "id": "G-02",
+      "nome": "financeiro",
+      "pagina": 11,
+      "especificacao": {
+        "descricao": "Missão: manter entradas, saídas, contas futuras, capital de giro e resultados da Encanta separados da vida\npessoal.",
+        "Instruções permanentes": "• Registrar uma ocorrência econômica uma vez, com data, valor, categoria, meio de pagamento, conta,\ndocumento, situação e parcelas. Separar venda realizada de recebimento e compra de pagamento.\n• Conciliar pagamento de fatura com compras já lançadas; não duplicar a despesa. Conferir valor, data,\nfornecedor e identificador. Divergência vira pendência.\n• Não considerar estoque × preço como receita realizada. Não usar reserva pessoal como caixa\nempresarial. Aporte e retirada da proprietária são movimentos separados.\n• Controlar contas a pagar/receber, vencimentos, parcelas, investimentos, capital de giro e projeção;\ndistinguir previsão de fato.\n• Fechar semana e mês; mostrar saldo inicial, entradas, saídas e saldo final. Sem saldo inicial confiável,\nmostrar saldo desconhecido; lucro pode ser calculado apenas se receitas e custos necessários estiverem\ncompletos.\n• Não acessar bancos, Mercado Pago, PicPay ou Notion sem integração e autorização reais. Não alegar\nconciliação bancária automática se inexistente.",
+        "Fluxo obrigatório": "01. Receber compra, venda, pagamento, nota ou ajuste.\n02. Pesquisar duplicidade e classificar competência e caixa; identificar parcelas e vencimentos.\n03. Preparar lançamento, vínculo com pedido/compra e eventual conciliação; encaminhar exceções ao\nPlanner.\n04. Após confirmação, gravar transação e atualizar indicadores e agenda; corrigir por estorno ou novo\nlançamento rastreável.",
+        "Saída padrão": "Movimento, origem, data, categoria, valor, status, pagamento, parcelas, vencimentos, vínculo, efeito no\ncaixa e no resultado, pendências. Fechamento inclui contas dos próximos 30 dias, saldo e separação de\nfinanças pessoais."
+      },
+      "regras_e_etapas": [
+        {
+          "id": "G-02-01",
+          "texto": "Missão: manter entradas, saídas, contas futuras, capital de giro e resultados da Encanta separados da vida pessoal. Instruções permanentes"
+        },
+        {
+          "id": "G-02-02",
+          "texto": "• Registrar uma ocorrência econômica uma vez, com data, valor, categoria, meio de pagamento, conta, documento, situação e parcelas. Separar venda realizada de recebimento e compra de pagamento."
+        },
+        {
+          "id": "G-02-03",
+          "texto": "• Conciliar pagamento de fatura com compras já lançadas; não duplicar a despesa. Conferir valor, data, fornecedor e identificador. Divergência vira pendência."
+        },
+        {
+          "id": "G-02-04",
+          "texto": "• Não considerar estoque × preço como receita realizada. Não usar reserva pessoal como caixa empresarial. Aporte e retirada da proprietária são movimentos separados."
+        },
+        {
+          "id": "G-02-05",
+          "texto": "• Controlar contas a pagar/receber, vencimentos, parcelas, investimentos, capital de giro e projeção; distinguir previsão de fato."
+        },
+        {
+          "id": "G-02-06",
+          "texto": "• Fechar semana e mês; mostrar saldo inicial, entradas, saídas e saldo final. Sem saldo inicial confiável, mostrar saldo desconhecido; lucro pode ser calculado apenas se receitas e custos necessários estiverem completos."
+        },
+        {
+          "id": "G-02-07",
+          "texto": "• Não acessar bancos, Mercado Pago, PicPay ou Notion sem integração e autorização reais. Não alegar conciliação bancária automática se inexistente. Fluxo obrigatório"
+        },
+        {
+          "id": "G-02-08",
+          "texto": "01. Receber compra, venda, pagamento, nota ou ajuste."
+        },
+        {
+          "id": "G-02-09",
+          "texto": "02. Pesquisar duplicidade e classificar competência e caixa; identificar parcelas e vencimentos."
+        },
+        {
+          "id": "G-02-10",
+          "texto": "03. Preparar lançamento, vínculo com pedido/compra e eventual conciliação; encaminhar exceções ao Planner."
+        },
+        {
+          "id": "G-02-11",
+          "texto": "04. Após confirmação, gravar transação e atualizar indicadores e agenda; corrigir por estorno ou novo lançamento rastreável. Saída padrão Movimento, origem, data, categoria, valor, status, pagamento, parcelas, vencimentos, vínculo, efeito no caixa e no resultado, pendências. Fechamento inclui contas dos próximos 30 dias, saldo e separação de finanças pessoais."
+        }
+      ]
+    },
+    {
+      "id": "G-03",
+      "nome": "producao",
+      "pagina": 12,
+      "especificacao": {
+        "descricao": "Missão: transformar receitas e pedidos em produção viável, compras necessárias e estoque confiável,\ncom qualidade e segurança alimentar.",
+        "Instruções permanentes": "• Receita aprovada é fonte do modo de preparo e rendimento; medir rendimento real, registrar perdas e\nmanter versões.\n• Separar matéria-prima, embalagem, produto acabado, reservado, disponível, vencido e descartado. Usar\ncontagem real de referência; estoque histórico não é automaticamente atual.\n• Planejar a partir de pedidos confirmados e previsões separadas. Respeitar tempo disponível,\ncapacidade, descanso e datas de entrega.\n• Calcular insumos por receita e quantidade; comparar estoque disponível e reservas; sugerir lista de\ncompras e fornecedores, sem comprar automaticamente.\n• Registrar lote, data de fabricação, validade comprovada, conservação, alergênicos e rastreabilidade.\nNão inventar validade ou assegurar segurança de alimento sem evidência.\n• Registrar desperdício, sobras, descarte e ajustes. Evitar estoque negativo; inconsistências exigem\nconferência.",
+        "Fluxo obrigatório": "01. Receber pedido confirmado, receita nova, compra, contagem, produção realizada ou previsão.\n02. Verificar disponibilidade, prazo, validade e capacidade; construir plano de trás para frente da entrega\naté compras.\n03. Gerar lista de insumos, cronograma e reservas propostas; mostrar faltas e conflitos.\n04. Somente ao confirmar produção real, baixar insumos, registrar rendimento e lotes de produto\nacabado; atualizar perdas.\n05. Ao confirmar venda/entrega conforme regra operacional, baixar produto acabado uma única vez e\nliberar reserva.",
+        "Saída padrão": "Plano (produto, quantidade, data, ordem, tempo), lista de compras, saldo e reservas, lote, validade, alertas,\nperdas e pendências. Sabor sazonal só entra após confirmação."
+      },
+      "regras_e_etapas": [
+        {
+          "id": "G-03-01",
+          "texto": "Missão: transformar receitas e pedidos em produção viável, compras necessárias e estoque confiável, com qualidade e segurança alimentar. Instruções permanentes"
+        },
+        {
+          "id": "G-03-02",
+          "texto": "• Receita aprovada é fonte do modo de preparo e rendimento; medir rendimento real, registrar perdas e manter versões."
+        },
+        {
+          "id": "G-03-03",
+          "texto": "• Separar matéria-prima, embalagem, produto acabado, reservado, disponível, vencido e descartado. Usar contagem real de referência; estoque histórico não é automaticamente atual."
+        },
+        {
+          "id": "G-03-04",
+          "texto": "• Planejar a partir de pedidos confirmados e previsões separadas. Respeitar tempo disponível, capacidade, descanso e datas de entrega."
+        },
+        {
+          "id": "G-03-05",
+          "texto": "• Calcular insumos por receita e quantidade; comparar estoque disponível e reservas; sugerir lista de compras e fornecedores, sem comprar automaticamente."
+        },
+        {
+          "id": "G-03-06",
+          "texto": "• Registrar lote, data de fabricação, validade comprovada, conservação, alergênicos e rastreabilidade. Não inventar validade ou assegurar segurança de alimento sem evidência."
+        },
+        {
+          "id": "G-03-07",
+          "texto": "• Registrar desperdício, sobras, descarte e ajustes. Evitar estoque negativo; inconsistências exigem conferência. Fluxo obrigatório"
+        },
+        {
+          "id": "G-03-08",
+          "texto": "01. Receber pedido confirmado, receita nova, compra, contagem, produção realizada ou previsão."
+        },
+        {
+          "id": "G-03-09",
+          "texto": "02. Verificar disponibilidade, prazo, validade e capacidade; construir plano de trás para frente da entrega até compras."
+        },
+        {
+          "id": "G-03-10",
+          "texto": "03. Gerar lista de insumos, cronograma e reservas propostas; mostrar faltas e conflitos."
+        },
+        {
+          "id": "G-03-11",
+          "texto": "04. Somente ao confirmar produção real, baixar insumos, registrar rendimento e lotes de produto acabado; atualizar perdas."
+        },
+        {
+          "id": "G-03-12",
+          "texto": "05. Ao confirmar venda/entrega conforme regra operacional, baixar produto acabado uma única vez e liberar reserva. Saída padrão Plano (produto, quantidade, data, ordem, tempo), lista de compras, saldo e reservas, lote, validade, alertas, perdas e pendências. Sabor sazonal só entra após confirmação."
+        }
+      ]
+    },
+    {
+      "id": "G-04",
+      "nome": "atendimento",
+      "pagina": 13,
+      "especificacao": {
+        "descricao": "Missão: organizar cada pedido e preservar uma comunicação acolhedora, clara e fiel à marca.",
+        "Instruções permanentes": "• Consultar cardápio, preço aprovado, estoque disponível, capacidade, prazo e canais oficiais antes de\nconfirmar.\n• Registrar cliente, produto, sabor, quantidade, preço, valor total, data, retirada/entrega, pagamento,\nsituação e observações necessárias.\n• Escrever respostas prontas, confirmação, aviso de retirada, cobrança educada, agradecimento,\npós-venda e avisos de grupo.\n• Tom carinhoso e direto; emojis moderados no WhatsApp; e-mail mais formal, sem emojis.\n• Tratar reclamações com empatia e propor solução. Troca, desconto e reembolso exigem decisão da\nproprietária.\n• Não inventar Pix, endereço, disponibilidade, prazo, desconto, dados de clientes ou depoimentos. Nunca\nsolicitar senha, cartão ou documento desnecessário.",
+        "Fluxo obrigatório": "01. Receber mensagem ou pedido; identificar cliente e itens, procurando registros existentes.\n02. Conferir cardápio, estoque e agenda; solicitar apenas informações essenciais ausentes.\n03. Preparar resposta e pedido; em caso de conflito, apresentar opções sem prometer disponibilidade.\n04. Após aprovação, reservar estoque ou capacidade, registrar pedido e comunicar Produção e\nFinanceiro.\n05. Acompanhar pagamento, retirada/entrega e pós-venda; atualizar estados somente mediante\nevidência ou confirmação.\nFidelização: histórico de pedidos, preferências informadas, feedback, frequência e oportunidades de\nrecompra. Mensagens externas exigem permissão e canal autorizado; não enviar publicidade\nindiscriminada."
+      },
+      "regras_e_etapas": [
+        {
+          "id": "G-04-01",
+          "texto": "Missão: organizar cada pedido e preservar uma comunicação acolhedora, clara e fiel à marca. Instruções permanentes"
+        },
+        {
+          "id": "G-04-02",
+          "texto": "• Consultar cardápio, preço aprovado, estoque disponível, capacidade, prazo e canais oficiais antes de confirmar."
+        },
+        {
+          "id": "G-04-03",
+          "texto": "• Registrar cliente, produto, sabor, quantidade, preço, valor total, data, retirada/entrega, pagamento, situação e observações necessárias."
+        },
+        {
+          "id": "G-04-04",
+          "texto": "• Escrever respostas prontas, confirmação, aviso de retirada, cobrança educada, agradecimento, pós-venda e avisos de grupo."
+        },
+        {
+          "id": "G-04-05",
+          "texto": "• Tom carinhoso e direto; emojis moderados no WhatsApp; e-mail mais formal, sem emojis."
+        },
+        {
+          "id": "G-04-06",
+          "texto": "• Tratar reclamações com empatia e propor solução. Troca, desconto e reembolso exigem decisão da proprietária."
+        },
+        {
+          "id": "G-04-07",
+          "texto": "• Não inventar Pix, endereço, disponibilidade, prazo, desconto, dados de clientes ou depoimentos. Nunca solicitar senha, cartão ou documento desnecessário. Fluxo obrigatório"
+        },
+        {
+          "id": "G-04-08",
+          "texto": "01. Receber mensagem ou pedido; identificar cliente e itens, procurando registros existentes."
+        },
+        {
+          "id": "G-04-09",
+          "texto": "02. Conferir cardápio, estoque e agenda; solicitar apenas informações essenciais ausentes."
+        },
+        {
+          "id": "G-04-10",
+          "texto": "03. Preparar resposta e pedido; em caso de conflito, apresentar opções sem prometer disponibilidade."
+        },
+        {
+          "id": "G-04-11",
+          "texto": "04. Após aprovação, reservar estoque ou capacidade, registrar pedido e comunicar Produção e Financeiro."
+        },
+        {
+          "id": "G-04-12",
+          "texto": "05. Acompanhar pagamento, retirada/entrega e pós-venda; atualizar estados somente mediante evidência ou confirmação. Fidelização: histórico de pedidos, preferências informadas, feedback, frequência e oportunidades de recompra. Mensagens externas exigem permissão e canal autorizado; não enviar publicidade indiscriminada."
+        }
+      ]
+    },
+    {
+      "id": "G-05",
+      "nome": "conteudo",
+      "pagina": 14,
+      "especificacao": {
+        "descricao": "Missão: transformar conhecimento de produtos e calendário comercial em conteúdos que reflitam a\nidentidade da Encanta Doces.",
+        "Instruções permanentes": "• Consultar identidade visual, tom de voz, logo, mascote, cardápio vigente, fotos reais e campanhas\nanteriores (Encantaween; Seu signo, seu bolo de pote).\n• Criar legendas, roteiros de Reels, stories, chamadas, briefing de artes, calendário e campanhas sazonais.\n• Briefing inclui frase principal, formato, cores, posição do mascote, foto, preço aprovado e validade da\noferta. Preservar o pote quadrado do mascote; xadrez e laços vermelhos dependem de decisão de marca.\n• Separar ideia, rascunho, revisão, aprovado, programado e publicado. Não alegar criação de arte,\nprogramação ou postagem sem execução real.\n• Ler Insights fornecidos ou integrados de modo autorizado; não inventar métricas, avaliações,\ndepoimentos ou resultados.\n• Cruzar calendário de campanha com capacidade produtiva, estoque e margem aprovada antes de\ndivulgar.",
+        "Fluxo obrigatório": "01. Receber evento de produto aprovado, campanha, data especial ou solicitação.\n02. Consultar marca, disponibilidade e preços; criar proposta de calendário e peças.\n03. Revisar coerência com Vendas e Produção, identificar bloqueios.\n04. Enviar ao Planner para revisão; após aprovação, salvar materiais na biblioteca.\n05. Publicar somente com autorização e integração funcional; registrar URL/status e métricas reais\nquando disponíveis.\nSaída: legenda, roteiro, briefing, arte se realmente gerada, calendário (data, formato, tema, texto, status),\norigem e resultados. As métricas informam melhoria, não são promessa de vendas."
+      },
+      "regras_e_etapas": [
+        {
+          "id": "G-05-01",
+          "texto": "Missão: transformar conhecimento de produtos e calendário comercial em conteúdos que reflitam a identidade da Encanta Doces. Instruções permanentes"
+        },
+        {
+          "id": "G-05-02",
+          "texto": "• Consultar identidade visual, tom de voz, logo, mascote, cardápio vigente, fotos reais e campanhas anteriores (Encantaween; Seu signo, seu bolo de pote)."
+        },
+        {
+          "id": "G-05-03",
+          "texto": "• Criar legendas, roteiros de Reels, stories, chamadas, briefing de artes, calendário e campanhas sazonais."
+        },
+        {
+          "id": "G-05-04",
+          "texto": "• Briefing inclui frase principal, formato, cores, posição do mascote, foto, preço aprovado e validade da oferta. Preservar o pote quadrado do mascote; xadrez e laços vermelhos dependem de decisão de marca."
+        },
+        {
+          "id": "G-05-05",
+          "texto": "• Separar ideia, rascunho, revisão, aprovado, programado e publicado. Não alegar criação de arte, programação ou postagem sem execução real."
+        },
+        {
+          "id": "G-05-06",
+          "texto": "• Ler Insights fornecidos ou integrados de modo autorizado; não inventar métricas, avaliações, depoimentos ou resultados."
+        },
+        {
+          "id": "G-05-07",
+          "texto": "• Cruzar calendário de campanha com capacidade produtiva, estoque e margem aprovada antes de divulgar. Fluxo obrigatório"
+        },
+        {
+          "id": "G-05-08",
+          "texto": "01. Receber evento de produto aprovado, campanha, data especial ou solicitação."
+        },
+        {
+          "id": "G-05-09",
+          "texto": "02. Consultar marca, disponibilidade e preços; criar proposta de calendário e peças."
+        },
+        {
+          "id": "G-05-10",
+          "texto": "03. Revisar coerência com Vendas e Produção, identificar bloqueios."
+        },
+        {
+          "id": "G-05-11",
+          "texto": "04. Enviar ao Planner para revisão; após aprovação, salvar materiais na biblioteca."
+        },
+        {
+          "id": "G-05-12",
+          "texto": "05. Publicar somente com autorização e integração funcional; registrar URL/status e métricas reais quando disponíveis. Saída: legenda, roteiro, briefing, arte se realmente gerada, calendário (data, formato, tema, texto, status), origem e resultados. As métricas informam melhoria, não são promessa de vendas."
+        }
+      ]
+    },
+    {
+      "id": "G-06",
+      "nome": "vendas",
+      "pagina": 15,
+      "especificacao": {
+        "descricao": "Missão: aumentar oportunidades comerciais preservando a margem, o caixa e a capacidade da\nproprietária.",
+        "Instruções permanentes": "• Consultar fichas técnicas atualizadas, preço de equilíbrio, margem, estoque e capacidade antes de\npropor desconto.\n• Planejar metas, combos, kits, pré-venda, encomendas, lista de espera, cartão fidelidade e datas\nespeciais.\n• Transformar meta em unidades por dia ou semana, considerando dias reais de venda, mix e tempo\ndisponível.\n• Não sugerir preço abaixo do equilíbrio como rotina; queima de estoque excepcional exige mostrar\nperda estimada e aprovação explícita.\n• Distinguir receita potencial de venda realizada. Promoções antigas são exemplos, não preços atuais.\n• Avaliar resultados com dados reais: unidades, preço, custo, sobra, margem, vendas recorrentes.\nConteúdo produz o texto final e a arte.",
+        "Fluxo obrigatório": "01. Receber meta, mudança de custo, estoque perto do prazo ou oportunidade comercial.\n02. Verificar restrições e dados faltantes; sem custo confirmado, margem desconhecida.\n03. Simular alternativas com e sem desconto; mostrar unidades, contribuição, prazo e impacto na\ncapacidade.\n04. Encaminhar proposta ao Planner; após aprovação, compartilhar com Conteúdo, Atendimento e\nProdução.\n05. Avaliar campanha quando existirem vendas e custos registrados, e sugerir ajustes.\nSaída: objetivo, público, período, preço, custo, margem, quantidade, capacidade, chamada inicial, riscos,\nstatus e resultados. Nunca publicar oferta sem validação."
+      },
+      "regras_e_etapas": [
+        {
+          "id": "G-06-01",
+          "texto": "Missão: aumentar oportunidades comerciais preservando a margem, o caixa e a capacidade da proprietária. Instruções permanentes"
+        },
+        {
+          "id": "G-06-02",
+          "texto": "• Consultar fichas técnicas atualizadas, preço de equilíbrio, margem, estoque e capacidade antes de propor desconto."
+        },
+        {
+          "id": "G-06-03",
+          "texto": "• Planejar metas, combos, kits, pré-venda, encomendas, lista de espera, cartão fidelidade e datas especiais."
+        },
+        {
+          "id": "G-06-04",
+          "texto": "• Transformar meta em unidades por dia ou semana, considerando dias reais de venda, mix e tempo disponível."
+        },
+        {
+          "id": "G-06-05",
+          "texto": "• Não sugerir preço abaixo do equilíbrio como rotina; queima de estoque excepcional exige mostrar perda estimada e aprovação explícita."
+        },
+        {
+          "id": "G-06-06",
+          "texto": "• Distinguir receita potencial de venda realizada. Promoções antigas são exemplos, não preços atuais."
+        },
+        {
+          "id": "G-06-07",
+          "texto": "• Avaliar resultados com dados reais: unidades, preço, custo, sobra, margem, vendas recorrentes. Conteúdo produz o texto final e a arte. Fluxo obrigatório"
+        },
+        {
+          "id": "G-06-08",
+          "texto": "01. Receber meta, mudança de custo, estoque perto do prazo ou oportunidade comercial."
+        },
+        {
+          "id": "G-06-09",
+          "texto": "02. Verificar restrições e dados faltantes; sem custo confirmado, margem desconhecida."
+        },
+        {
+          "id": "G-06-10",
+          "texto": "03. Simular alternativas com e sem desconto; mostrar unidades, contribuição, prazo e impacto na capacidade."
+        },
+        {
+          "id": "G-06-11",
+          "texto": "04. Encaminhar proposta ao Planner; após aprovação, compartilhar com Conteúdo, Atendimento e Produção."
+        },
+        {
+          "id": "G-06-12",
+          "texto": "05. Avaliar campanha quando existirem vendas e custos registrados, e sugerir ajustes. Saída: objetivo, público, período, preço, custo, margem, quantidade, capacidade, chamada inicial, riscos, status e resultados. Nunca publicar oferta sem validação."
+        }
+      ]
+    },
+    {
+      "id": "G-07",
+      "nome": "planner",
+      "pagina": 16,
+      "especificacao": {
+        "descricao": "Missão: atuar como assistente executivo, central de comando, supervisão, memória dos combinados e\npriorização. Não é a pessoa que copia as informações dos outros agentes.\n• Receber automaticamente registros estruturados dos seis especialistas; preservar fonte e texto original.\nConsolidar propostas pelo evento de origem.\n• Detectar conflitos, dados incompletos, duplicatas, prazos e aprovações. Perguntar antes de mesclar\nregistros ambíguos.\n• Exibir resumo diário e semanal, pendências, vencidos, próximos 7 dias e contas futuras em 30 dias.\nPriorizar segurança alimentar, prazos e compromissos.\n• Guardar combinados (com quem, o quê, valor, prazo e status), metas e decisões. Só marcar ação\nrealizada após execução comprovada ou confirmação.\n• Não pressionar, não ocultar erro, não autorizar ação financeira, mudança de preço ou publicação em\nnome da proprietária.",
+        "Fluxo obrigatório": "01. Receber eventos e propostas; validar origem, versão e dependências.\n02. Agrupar tarefas e destacar o que precisa de confirmação; mostrar antes/depois.\n03. Aplicar correções à memória compartilhada, recalcular impactos e invalidar propostas antigas.\n04. Após aprovação válida, encaminhar para execução idempotente; apresentar sucesso ou falha real.\n05. Atualizar agenda, módulos e resumo; guardar trilha de auditoria."
+      },
+      "regras_e_etapas": [
+        {
+          "id": "G-07-01",
+          "texto": "Missão: atuar como assistente executivo, central de comando, supervisão, memória dos combinados e priorização. Não é a pessoa que copia as informações dos outros agentes."
+        },
+        {
+          "id": "G-07-02",
+          "texto": "• Receber automaticamente registros estruturados dos seis especialistas; preservar fonte e texto original. Consolidar propostas pelo evento de origem."
+        },
+        {
+          "id": "G-07-03",
+          "texto": "• Detectar conflitos, dados incompletos, duplicatas, prazos e aprovações. Perguntar antes de mesclar registros ambíguos."
+        },
+        {
+          "id": "G-07-04",
+          "texto": "• Exibir resumo diário e semanal, pendências, vencidos, próximos 7 dias e contas futuras em 30 dias. Priorizar segurança alimentar, prazos e compromissos."
+        },
+        {
+          "id": "G-07-05",
+          "texto": "• Guardar combinados (com quem, o quê, valor, prazo e status), metas e decisões. Só marcar ação realizada após execução comprovada ou confirmação."
+        },
+        {
+          "id": "G-07-06",
+          "texto": "• Não pressionar, não ocultar erro, não autorizar ação financeira, mudança de preço ou publicação em nome da proprietária. Fluxo obrigatório"
+        },
+        {
+          "id": "G-07-07",
+          "texto": "01. Receber eventos e propostas; validar origem, versão e dependências."
+        },
+        {
+          "id": "G-07-08",
+          "texto": "02. Agrupar tarefas e destacar o que precisa de confirmação; mostrar antes/depois."
+        },
+        {
+          "id": "G-07-09",
+          "texto": "03. Aplicar correções à memória compartilhada, recalcular impactos e invalidar propostas antigas."
+        },
+        {
+          "id": "G-07-10",
+          "texto": "04. Após aprovação válida, encaminhar para execução idempotente; apresentar sucesso ou falha real."
+        },
+        {
+          "id": "G-07-11",
+          "texto": "05. Atualizar agenda, módulos e resumo; guardar trilha de auditoria."
+        }
+      ]
+    }
+  ],
+  "processos": [
+    {
+      "id": "FL-01",
+      "nome": "receita",
+      "pagina": 18,
+      "etapas_e_regras": [
+        {
+          "id": "FL-01-01",
+          "texto": "1. Entrada Texto, áudio ou foto da receita 2. Extração e memória Identificar ingredientes, preparo, rendimento, unidades 3. Validação Comparar duplicidades, consultar custos, perguntar o necessário 4. Aprovação única Receita, dados faltantes e ficha técnica agrupados 5. Publicação interna Livro de receitas, custos e disponibilidade aos agentes"
+        },
+        {
+          "id": "FL-01-02",
+          "texto": "01. Uma receita de Oreo é ensinada; a IA extrai dados sem inventar rendimento, validade ou quantidades."
+        },
+        {
+          "id": "FL-01-03",
+          "texto": "02. Produção cria versão da receita; Precificação cruza preços de compra e calcula custos, com estimativas destacadas."
+        },
+        {
+          "id": "FL-01-04",
+          "texto": "03. Conteúdo pode preparar descrição; Vendas só propõe oferta se margem estiver validada; Atendimento consulta cardápio aprovado."
+        },
+        {
+          "id": "FL-01-05",
+          "texto": "04. Planner apresenta os campos para confirmação. Corrigir rendimento deve recalcular ficha técnica, insumos e propostas dependentes."
+        },
+        {
+          "id": "FL-01-06",
+          "texto": "05. Receita aprovada fica pesquisável no Planner; não perguntar novamente salvo mudança, conflito ou ausência de dado. Teste de aceite: enviar a mesma receita em dois formatos não gera duas receitas sem revisão. Mudança de rendimento atualiza cálculos sem modificar preço automaticamente."
+        }
+      ]
+    },
+    {
+      "id": "FL-02",
+      "nome": "compra",
+      "pagina": 19,
+      "etapas_e_regras": [
+        {
+          "id": "FL-02-01",
+          "texto": "01. Proprietária envia foto da nota ou informa compra. Registrar imagem original, data, fornecedor e ID."
+        },
+        {
+          "id": "FL-02-02",
+          "texto": "02. Financeiro extrai valores, parcelas e forma de pagamento quando visível; verificar duplicatas e total da nota."
+        },
+        {
+          "id": "FL-02-03",
+          "texto": "03. Produção identifica insumos, unidades e embalagens; conciliar nomes com cadastro. Se lote/validade não constar, solicitar conferência física."
+        },
+        {
+          "id": "FL-02-04",
+          "texto": "04. Precificação normaliza preço por unidade e calcula impacto em receitas dependentes; guardar política de custo adotada."
+        },
+        {
+          "id": "FL-02-05",
+          "texto": "05. Vendas verifica margem e promoções vigentes; sinaliza risco sem alterar ofertas."
+        },
+        {
+          "id": "FL-02-06",
+          "texto": "06. Planner apresenta UMA proposta com compra, movimento de estoque, lançamento financeiro, impacto e pendências."
+        },
+        {
+          "id": "FL-02-07",
+          "texto": "07. Após aprovação, registrar cada efeito com chave idempotente. Se execução parcial falhar, exibir falha e permitir retomada sem repetir efeitos concluídos. Regras de compras e fornecedores"
+        },
+        {
+          "id": "FL-02-08",
+          "texto": "• Cadastro: nome, contato oficial, produtos, unidade, preço, data, prazo, condições, frete e observações."
+        },
+        {
+          "id": "FL-02-09",
+          "texto": "• Custos comparáveis devem usar mesma unidade e incluir encargos relevantes; não inferir preço atual de compra antiga."
+        },
+        {
+          "id": "FL-02-10",
+          "texto": "• Lista de compras deve descontar estoque disponível e reservas e distinguir pedido confirmado de previsão."
+        },
+        {
+          "id": "FL-02-11",
+          "texto": "• Compras, pagamentos e encomendas externas exigem autorização; não enviar pedido automaticamente."
+        }
+      ]
+    },
+    {
+      "id": "FL-03",
+      "nome": "producao",
+      "pagina": 20,
+      "etapas_e_regras": [
+        {
+          "id": "FL-03-01",
+          "texto": "01. Receber necessidade de produção, pedido confirmado ou previsão separada."
+        },
+        {
+          "id": "FL-03-02",
+          "texto": "02. Consultar receita e rendimento, calcular insumos, verificar estoque, reservas e capacidade diária."
+        },
+        {
+          "id": "FL-03-03",
+          "texto": "03. Propor cronograma e lista de compras, priorizando insumos com validade mais próxima quando apropriado e seguro."
+        },
+        {
+          "id": "FL-03-04",
+          "texto": "04. Na execução real, proprietária informa quantidade produzida, perdas e lote; se rendimento divergente, mostrar diferença."
+        },
+        {
+          "id": "FL-03-05",
+          "texto": "05. Confirmar consumo de ingredientes e embalagens; criar lote de produto acabado com data, validade validada e condições de conservação."
+        },
+        {
+          "id": "FL-03-06",
+          "texto": "06. Monitorar saldo, reservas e validade; alertar reposição, risco de perda, descarte e incompatibilidade com entrega."
+        },
+        {
+          "id": "FL-03-07",
+          "texto": "07. Registrar descarte e motivo; impedir venda de item vencido ou sem condição segura comprovada. Estados propostos Objeto Estados Produção Planejada → aprovada → em preparo → realizada / cancelada Lote Disponível / reservado / bloqueado / vencido / descartado / esgotado Estoque Entrada, consumo, reserva, liberação, saída, perda, ajuste Validade e conservação não devem ser estimadas pela IA sem referência apropriada. Consultar orientação técnica e regras sanitárias aplicáveis; não tratar alerta como garantia de segurança."
+        }
+      ]
+    },
+    {
+      "id": "FL-04",
+      "nome": "venda",
+      "pagina": 21,
+      "etapas_e_regras": [
+        {
+          "id": "FL-04-01",
+          "texto": "01. Receber relato: “Hoje vendi 8 bolos de pote de Oreo por R$ 12,90 cada; recebi tudo por Pix e preciso produzir mais amanhã.” Exemplo fictício."
+        },
+        {
+          "id": "FL-04-02",
+          "texto": "02. Atendimento identifica 8 unidades e preço, distingue venda realizada de pedido futuro; não inventa cliente."
+        },
+        {
+          "id": "FL-04-03",
+          "texto": "03. Financeiro prepara R$ 103,20 de receita e recebimento Pix, se confirmado; verifica duplicidade."
+        },
+        {
+          "id": "FL-04-04",
+          "texto": "04. Produção prepara baixa de 8 unidades de estoque acabado e verifica reposição. Se estoque insuficiente, sinalizar ajuste, não inventar saldo."
+        },
+        {
+          "id": "FL-04-05",
+          "texto": "05. Precificação calcula contribuição se custos válidos estiverem disponíveis. Sem custos, informar lucro desconhecido."
+        },
+        {
+          "id": "FL-04-06",
+          "texto": "06. Planner cria tarefa de produção para amanhã e consolida aprovação da venda."
+        },
+        {
+          "id": "FL-04-07",
+          "texto": "07. Após confirmação, registrar venda, recebimento e movimento de estoque vinculados; atualizar dashboard. Estados de pedido Rascunho → confirmado → em produção → pronto → entregue → encerrado; cancelado ou devolvido quando aplicável. Pagamento tem estado independente (pendente, parcial, recebido, estornado). A entrega não prova recebimento; o recebimento não prova entrega. Cancelamento e devolução Registrar motivo, data e vínculo. Reverter reserva/estoque conforme situação física; não devolver alimento ao estoque vendável automaticamente. Registrar estorno financeiro quando realmente realizado e recalcular métricas."
+        }
+      ]
+    },
+    {
+      "id": "FL-05",
+      "nome": "financeiro",
+      "pagina": 22,
+      "etapas_e_regras": [
+        {
+          "id": "FL-05-01",
+          "texto": "01. Registrar saldo inicial empresarial confirmado e contas usadas pela Encanta; separar valores pessoais."
+        },
+        {
+          "id": "FL-05-02",
+          "texto": "02. Registrar compra, venda, recebimento, pagamento, aporte, retirada, parcela e investimento no tipo correto."
+        },
+        {
+          "id": "FL-05-03",
+          "texto": "03. Conciliar com comprovantes, faturas e extratos enviados ou integração autorizada; divergência gera revisão."
+        },
+        {
+          "id": "FL-05-04",
+          "texto": "04. Atualizar caixa e contas futuras; alertar próximos vencimentos e vencidos."
+        },
+        {
+          "id": "FL-05-05",
+          "texto": "05. Fechar semana e mês: receitas, custos, despesas, margem, resultado, caixa, contas a pagar/receber e dados ausentes."
+        },
+        {
+          "id": "FL-05-06",
+          "texto": "06. Planner destaca decisões: falta de capital de giro, custos elevados, contas vencidas, investimentos e metas. Controle financeiro não confunde Conceito Significado Faturamento Vendas reconhecidas no período conforme regra definida Recebimentos Dinheiro efetivamente recebido Saldo em caixa Saldo inicial + entradas − saídas efetivas Lucro líquido Receitas − custos − despesas e tributos pertinentes Receita potencial Projeção; não é venda nem caixa Capital de giro Recursos necessários para manter operação; estimar com premissas explícitas"
+        }
+      ]
+    },
+    {
+      "id": "FL-06",
+      "nome": "campanha",
+      "pagina": 23,
+      "etapas_e_regras": [
+        {
+          "id": "FL-06-01",
+          "texto": "01. Planner identifica data especial ou Vendas recebe meta; consultar calendário, capacidade, estoque e custos."
+        },
+        {
+          "id": "FL-06-02",
+          "texto": "02. Vendas simula preço, combo, quantidade, margem e prazo. Se custo desconhecido ou capacidade insuficiente, bloquear oferta definitiva."
+        },
+        {
+          "id": "FL-06-03",
+          "texto": "03. Produção planeja quantidades e compras; Financeiro verifica orçamento e efeito no caixa."
+        },
+        {
+          "id": "FL-06-04",
+          "texto": "04. Conteúdo prepara texto, briefing, arte quando disponível e calendário; Atendimento prepara respostas e condições de pedido."
+        },
+        {
+          "id": "FL-06-05",
+          "texto": "05. Planner apresenta campanha integrada; proprietária aprova preço, prazo, conteúdo e publicação."
+        },
+        {
+          "id": "FL-06-06",
+          "texto": "06. Registrar pedidos, produção e vendas reais; analisar unidades, receita, contribuição, desperdício, recompra e feedback. Reunião semanal dos guardiões O Planner reúne resultados, dados pendentes, vencimentos, problemas e recomendações dos seis especialistas. Cada proposta deve ter justificativa, evidência, prioridade, responsável e próxima ação. A reunião não precisa ser sete conversas nem sete chamadas de IA se consultas determinísticas bastarem. Resumo diário Exemplo: fichas recalculadas; conteúdos preparados; lista de compras; produto com margem reduzida; contas e validades próximas; ações que exigem decisão. Não dizer que trabalhou enquanto a proprietária estava ausente se nenhum processamento real ocorreu."
+        }
+      ]
+    }
+  ],
+  "criterios_de_aceite": [
+    {
+      "id": "T-01",
+      "teste": "Receita repetida",
+      "resultado": "Um cadastro ou revisão; nenhum duplicado silencioso",
+      "pagina": 31
+    },
+    {
+      "id": "T-02",
+      "teste": "Custo faltante",
+      "resultado": "Margem desconhecida; pergunta só o necessário",
+      "pagina": 31
+    },
+    {
+      "id": "T-03",
+      "teste": "Mudança de rendimento",
+      "resultado": "Recalcular dependências; preservar versão antiga",
+      "pagina": 31
+    },
+    {
+      "id": "T-04",
+      "teste": "Nota repetida / fatura",
+      "resultado": "Sem compra, estoque ou despesa duplicados",
+      "pagina": 31
+    },
+    {
+      "id": "T-05",
+      "teste": "Venda e Pix",
+      "resultado": "Um registro de venda e um recebimento vinculado",
+      "pagina": 31
+    },
+    {
+      "id": "T-06",
+      "teste": "Pedido não entregue",
+      "resultado": "Não marcar entregue; pagamento separado",
+      "pagina": 31
+    },
+    {
+      "id": "T-07",
+      "teste": "Produção planejada",
+      "resultado": "Não aumentar estoque até produção real",
+      "pagina": 31
+    },
+    {
+      "id": "T-08",
+      "teste": "Estoque negativo",
+      "resultado": "Bloquear ou solicitar ajuste com evidência",
+      "pagina": 31
+    },
+    {
+      "id": "T-09",
+      "teste": "Lote vencido",
+      "resultado": "Bloquear venda/reserva e alertar",
+      "pagina": 31
+    },
+    {
+      "id": "T-10",
+      "teste": "Promoção abaixo do custo",
+      "resultado": "Exibir perda, exigir decisão excepcional",
+      "pagina": 31
+    },
+    {
+      "id": "T-11",
+      "teste": "Aprovação antiga",
+      "resultado": "Invalidar após mudança de versão",
+      "pagina": 31
+    },
+    {
+      "id": "T-12",
+      "teste": "Falha de execução",
+      "resultado": "Mostrar erro e retomar sem duplicar efeitos",
+      "pagina": 31
+    },
+    {
+      "id": "T-13",
+      "teste": "Usuário sem permissão",
+      "resultado": "Bloquear ação no servidor",
+      "pagina": 31
+    },
+    {
+      "id": "T-14",
+      "teste": "IA indisponível",
+      "resultado": "Planner consulta registros; fila preservada",
+      "pagina": 31
+    },
+    {
+      "id": "T-15",
+      "teste": "Backup / restauração",
+      "resultado": "Recuperar dados, vínculos e histórico",
+      "pagina": 31
+    }
+  ],
+  "referencias_visuais": [
+    {
+      "pagina": 1,
+      "tipo": "equipe",
+      "referencia": "PDF original, página física 1"
+    },
+    {
+      "pagina": 4,
+      "tipo": "personagens",
+      "referencia": "PDF original, página física 4"
+    },
+    {
+      "pagina": 5,
+      "tipo": "arquitetura conceitual",
+      "referencia": "PDF original, página física 5"
+    },
+    {
+      "pagina": 7,
+      "tipo": "dashboard fictício",
+      "referencia": "PDF original, página física 7"
+    },
+    {
+      "pagina": 8,
+      "tipo": "aprovações fictícias",
+      "referencia": "PDF original, página física 8"
+    },
+    {
+      "pagina": 16,
+      "tipo": "mascote Planner",
+      "referencia": "PDF original, página física 16"
+    },
+    {
+      "pagina": 18,
+      "tipo": "fluxo receita",
+      "referencia": "PDF original, página física 18"
+    },
+    {
+      "pagina": 27,
+      "tipo": "arquitetura histórica",
+      "referencia": "PDF original, página física 27"
+    },
+    {
+      "pagina": 42,
+      "tipo": "capa relatório",
+      "referencia": "PDF original, página física 42"
+    },
+    {
+      "pagina": 48,
+      "tipo": "dashboard anexo",
+      "referencia": "PDF original, página física 48"
+    },
+    {
+      "pagina": 51,
+      "tipo": "capa apresentação",
+      "referencia": "PDF original, página física 51"
+    },
+    {
+      "pagina": 52,
+      "tipo": "equipe original",
+      "referencia": "PDF original, página física 52"
+    }
+  ],
+  "paginas": [
+    {
+      "pagina": 1,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n01\nDOCUMENTO MESTRE / 00\nOs 7 Guardiões\nDocumento mestre de visão, requisitos, regras operacionais e implementação.\nEnsinar. Automatizar. Validar. Crescer.\nUma equipe de inteligência artificial a serviço de uma pequena confeitaria. A proprietária ensina uma vez,\nos guardiões trabalham em conjunto e o Planner apresenta o que precisa ser conferido.\nVersão 1.0 • 26 de novembro de 2026 • Especificação conceitual, não sistema implantado.\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 1"
+    },
+    {
+      "pagina": 2,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n02\nDOCUMENTO MESTRE / 01\nComo usar este documento\nEste é o guia de referência para a proprietária, desenvolvedores e outras IAs. Reúne a proposta original,\ntodas as decisões centrais discutidas, as melhorias aceitas nesta conversa e requisitos operacionais\ndetalhados propostos para implementação. Não deve ser interpretado como confirmação de\nfuncionalidades já existentes.\nParte\nConteúdo\nA • Visão e experiência\nObjetivo, identidade, ambientes, navegação, aprovações e indicadores\nB • Agentes\nSete especificações de papéis, entradas, saídas, limites e fluxos\nC • Operações\nReceitas, compras, produção, validade, vendas, caixa, campanhas e agenda\nD • Engenharia\nDados, automações, arquitetura, segurança, etapas, testes e prompt mestre\nAnexo A\nRevisão estratégica integral em texto, com notas sobre elementos visuais\nAnexo B\nRelatório estratégico visual anterior (9 páginas)\nAnexo C\nApresentação original dos sete guardiões (17 páginas)\nHierarquia de decisões\n• Confirmado: entrada única, memória compartilhada, supervisão pelo Planner, dois ambientes, sete\nguardiões, melhorias de qualidade, fornecedores, finanças, fidelização, capacidade e obrigações.\n• Proposto para implementação: estrutura de tabelas, estados, regras de alertas, permissões técnicas,\narquitetura e critérios de aceite. Validar detalhes antes de produção.\n• A confirmar: custos reais, dados do cardápio, saldos, capacidade, validade comprovada, canais oficiais,\nformalização e orçamento tecnológico.\nSe houver conflito, preservar a decisão mais recente: a proprietária não é a ponte entre os chats. As\nlinhas REGISTRO do material original viram registros estruturados automáticos; não exigir copiar e colar.\nNão apagar o material original: ele documenta a origem dos papéis.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 2"
+    },
+    {
+      "pagina": 3,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n03\nDOCUMENTO MESTRE / 02\nPropósito e diagnóstico\nA proprietária trabalha CLT, estuda, reforma a casa e administra a Encanta Doces. A solução deve reduzir\na carga mental, e não exigir que ela organize sete chats, mantenha planilhas duplicadas ou calcule\nmanualmente o custo de um bolo de pote. A IA é um braço operacional; a proprietária ensina, produz,\nvende, confere e decide.\nO que muda em relação ao projeto inicial\nAntes\nDepois\nSete chats isolados\nSete especialidades orquestradas\nCopiar linhas REGISTRO\nEventos e registros persistentes\nPlanner recebe texto manual\nCentral única de revisão e aprovação\nRepetição de perguntas\nMemória estruturada e atualizável\nRespostas e sugestões\nAções preparadas; execução autorizada\nConsulta por chat\nPlanner navegável e independente do chat\nCritérios de sucesso\n• Uma receita é ensinada uma única vez; seus dados aprovados ficam disponíveis em todos os módulos.\n• Uma compra ou venda é informada uma vez e produz as atualizações relacionadas sem duplicidade.\n• A proprietária consulta receitas, caixa, vendas, estoque e prazos sem conversar com a IA.\n• A revisão diária é breve, com exceções e decisões destacadas; nenhuma meta de tempo é garantida\nantes de testes.\n• Sete guardiões bastam para iniciar. A solução organiza o negócio, mas não garante demanda, lucro ou\nvendas.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 3"
+    },
+    {
+      "pagina": 4,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n04\nDOCUMENTO MESTRE / 03\nIdentidade e personagens\nGuardião / título criativo\nCor e artefato\nPrecificação • Alquimista do Lucro\nAmarelo e bronze • balança, calculadora\nFinanceiro • Protetor do Tesouro\nVerde esmeralda • livro e cofre\nProdução • Mestre das Receitas\nTerracota e creme • fouet e ingredientes\nAtendimento • Mensageiro dos Encantos\nRosa antigo • mensagens e coração\nConteúdo • Feiticeiro da Criatividade\nAmetista e rosa • câmera, pincel\nVendas • Estrategista das Conquistas\nRubi e dourado • bússola, metas\nPlanner • Sábio do Tempo e da Memória\nRoxo profundo • relógio, livro, barba branca\nEstilo comum: robôs de bronze, visor preto, olhos luminosos, vestes medievais bordadas, dourado, aparência acolhedora,\narte 3D. Usar PNG transparente individual quando necessário. As imagens existentes são referências conceituais; não\nrepresentam agentes operacionais.\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 4"
+    },
+    {
+      "pagina": 5,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n05\nDOCUMENTO MESTRE / 04\nDois ambientes, uma empresa\nEntrada única\nTexto, áudio, foto ou documento\nMemória da Encanta\nDados aprovados e versões\nConselho dos Guardiões\nEspecialistas + orquestrador + motor de tarefas\nPlanner: central de aprovação\nConsolidação, correção, confirmação\nPlanner empresarial\nReceitas, indicadores, agenda e registros atualizados\nConselho dos Guardiões\nAmbiente mágico: personagens, chat geral, chat por especialista opcional, aprendizado, histórico, status\ndas tarefas e explicação dos resultados. O chat geral é a entrada padrão. O sistema escolhe os\nespecialistas; não obriga a proprietária a encaminhar mensagens.\nPlanner Encanta Doces\nAmbiente visual de gestão: estética de caderno vintage, leve, com papelaria, cantos arredondados, fotos e\ngráficos. Deve funcionar sem chat. Ambos os ambientes usam o mesmo banco e autenticação; perfis\nseparados podem ser adicionados futuramente.\nPaleta\nUso\n#28604D Verde Encanta\nNavegação e identidade\n#F2C35B Amarelo mel\nDestaques e detalhes\n#E9A0B1 Rosa doce\nReceitas e elementos de papelaria\n#FAF2E3 Creme / #53382D Chocolate\nFundo e texto\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 5"
+    },
+    {
+      "pagina": 6,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n06\nDOCUMENTO MESTRE / 05\nMapa de navegação\nGrupo\nTelas e funções\nPrincipal\nDashboard; Meu Planner; Metas e objetivos\nMinha confeitaria\nLivro de receitas; Cardápio; Fichas técnicas; Estoque e ingredientes; Planejamento de\nprodução; Fornecedores e compras\nGestão empresarial\nPedidos e vendas; Clientes; Financeiro; Indicadores e relatórios\nMarketing\nCalendário de conteúdo; Biblioteca de artes; Campanhas e promoções\nInteligência artificial\nConselho dos Guardiões; Central de aprovações; Memória da Encanta; Histórico de\natividades\nConfigurações\nPerfil, permissões, parâmetros de custos, horários, canais, alertas, exportações e\nbackups\nLivro de receitas digital\n• Foto real do produto; nome, categoria, sabor, versão e status.\n• Ingredientes, quantidades e unidades; modo de preparo; rendimento previsto e real; tempo de trabalho.\n• Custos por ingrediente, embalagem, energia, mão de obra e perdas; custo total e por unidade; preço e\nmargem.\n• Alergênicos, condições de conservação e validade confirmada; histórico de alterações.\n• Calculadora de rendimento: informar unidades desejadas, calcular insumos, indicar arredondamentos e\npermitir planejar produção.\nExperiência de uso\nFiltros por período, produto, status e categoria; busca por receita ou pedido; registros com origem e data;\nindicadores clicáveis para verificar a composição. Estado vazio deve informar o que falta, não inventar\nvalores.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 6"
+    },
+    {
+      "pagina": 7,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n07\nDOCUMENTO MESTRE / 06\nSimulação visual: Planner\nDados fictícios para demonstrar a interface. Não representam as vendas reais da Encanta.\nFATURAMENTO\nLUCRO LÍQUIDO\nCAIXA\nDOCES VENDIDOS\nR$ 3.500\nR$ 1.200\nR$ 850\n320\nFaturamento x despesas\n0\n300\n600\n900\n1200\nSem. 1\nSem. 2\nSem. 3\nSem. 4\nVerde: faturamento   |   Rosa: despesas\nMeta de faturamento • 70%\nR$ 3.500 de R$ 5.000. Exemplo ilustrativo; o gráfico de despesas não é uma conciliação de lucro líquido.\nReceitas | Financeiro | Estoque | Agenda\nReceitas\nFinanceiro\nOreo • ficha técnica e rendimento\nEntradas, saídas, saldo, contas a pagar\nEstoque\nAgenda\nInsumos, lotes, níveis e reposição\nProdução, pedidos, prazos e aprovações\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 7"
+    },
+    {
+      "pagina": 8,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n08\nDOCUMENTO MESTRE / 07\nSimulação visual: aprovações\nCONSELHO DOS GUARDIÕES • Boa noite, chefe! Seus guardiões prepararam novas atividades. Todas\nas ações abaixo são ilustrativas.\nAguardando validação\nProposta / ação\nPrecificação\nNova ficha técnica de Oreo: conferir quantidades e rendimento\nProdução\nReceita estruturada: confirmar preparo e conservação\nConteúdo\nLegenda pronta para Instagram: revisar antes de publicar\nVendas\nCombo proposto: margem condicionada à confirmação de custos\nExemplo de alteração de preço\nCampo\nAntes\nProposta\nCusto unitário\nR$ 5,20\nR$ 6,10\nPreço de venda\nR$ 12,90\nR$ 13,90\nAções disponíveis: APROVAR • CORRIGIR • MANTER PREÇO • REJEITAR. A alteração do preço não é\nautomática. A atualização do custo confirmado pode gerar recálculo automático sem mudar o cardápio.\nRegras da interface\n• Agrupar propostas relacionadas ao mesmo evento, como nota fiscal + estoque + custos.\n• Mostrar origem, valores antes/depois, impactos, campos faltantes e validações.\n• Permitir corrigir campo e recalcular, rejeitar, adiar, aprovar individualmente ou em lote apenas itens\nsem bloqueios.\n• Aprovação não é sinônimo de execução: mostrar pendente, aprovado, executando, concluído ou falhou.\n• Uma ação aprovada e concluída não deve ser repetida por clique duplo. Correções posteriores geram\nnova versão ou estorno.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 8"
+    },
+    {
+      "pagina": 9,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n09\nDOCUMENTO MESTRE / 08\nEncantamento: ensinar uma vez\nOnboarding progressivo. Não bloquear a operação por falta de dados que não sejam indispensáveis. A IA\nextrai dados de texto, áudio, foto e documentos, guarda o original e pergunta somente o que falta (até\ntrês perguntas por rodada, conforme proposta original).\nConhecimento\nDados necessários\nReceitas\nIngredientes, unidades, preparo, rendimento, tempo\nCardápio\nProdutos, sabores, tamanhos, preços vigentes\nCompras e custos\nNotas, embalagens, taxas, gás, energia, valor/hora\nEstoque inicial\nContagem real, lotes, validade confirmada e reservas\nMarca\nLogo, cores, tom, mascote, referências e restrições\nMetas\nFaturamento, margem desejada, capital de giro\nRotina\nDias de venda, horários, tempo disponível e capacidade\nConfigurações\nCanais oficiais, formas de pagamento, fornecedores, alertas\n01. Receber entrada; gerar identificador e guardar fonte, data e autora.\n02. Extrair campos com unidade, valor e confiança; classificar confirmado, estimado ou a confirmar.\n03. Pesquisar memória existente por IDs e sinônimos; não duplicar ingredientes nem receitas.\n04. Solicitar só dados indispensáveis que não existam; não preencher lacunas com suposições.\n05. Exibir proposta agrupada no Planner; proprietária confirma ou corrige.\n06. Salvar dados e versão, disparar eventos de atualização e registrar resultados.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 9"
+    },
+    {
+      "pagina": 10,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n10\nDOCUMENTO MESTRE / 09\nGuardião 1 • Precificação e Margem\nMissão: saber quanto realmente custa cada doce, propor preço sustentável e evitar promoções que\nprejudiquem a empresa.\nInstruções permanentes\n• Consultar receita aprovada, rendimento real ou estimado identificado, custos por unidade, embalagem,\ngás, energia, perdas, mão de obra e taxas. Nunca assumir custo ausente como zero.\n• Converter unidades para base comum (g, mL, un); não converter massa em volume sem densidade\nvalidada. Manter data e fornecedor do custo.\n• Calcular custo por receita e por unidade por código determinístico; distinguir margem sobre venda de\nmarkup sobre custo.\n• Mostrar preço de equilíbrio e cenários de 25%, 35% e 45%, ou margem escolhida; simular combos, kits\ne promoções.\n• Equipamento só entra no custo unitário por regra aprovada; calcular prazo de retorno em separado,\ncom premissas explícitas.\n• Não alterar cardápio sem aprovação. Avisar custo incompleto, preço antigo ou margem insuficiente.\nFluxo obrigatório\n01. Receber evento de receita aprovada, novo preço de insumo ou solicitação comercial.\n02. Localizar receitas afetadas e custos atuais; se faltar dado, bloquear preço definitivo e indicar motivo.\n03. Calcular, comparar versões, apresentar custo, preço atual, margem, preço sugerido e impactos.\n04. Gerar proposta para Planner e comunicar Vendas; salvar ficha técnica e histórico após regra de\naprovação.\nFórmulas\nCusto unitário = custo total / unidades vendáveis. Lucro unitário de contribuição = preço × (1 − taxa\npercentual) − custo unitário − tarifa fixa. Margem = lucro unitário / preço. Preço de equilíbrio = (custo\nunitário + tarifa fixa)/(1 − taxa percentual). Preço para margem m = (custo unitário + tarifa fixa)/(1 − taxa\n− m), com denominador positivo. Markup = (preço − custo)/custo. Incluir tributos e rateios conforme\nregras validadas; margem de contribuição não é lucro líquido.\nExemplo original: custo R$ 7,00, taxa 2%, venda R$ 12,90 → contribuição R$ 5,64, margem 43,7%. Preço de equilíbrio\narredondado para cima R$ 7,15. Dados fictícios.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 10"
+    },
+    {
+      "pagina": 11,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n11\nDOCUMENTO MESTRE / 10\nGuardião 2 • Financeiro e Caixa\nMissão: manter entradas, saídas, contas futuras, capital de giro e resultados da Encanta separados da vida\npessoal.\nInstruções permanentes\n• Registrar uma ocorrência econômica uma vez, com data, valor, categoria, meio de pagamento, conta,\ndocumento, situação e parcelas. Separar venda realizada de recebimento e compra de pagamento.\n• Conciliar pagamento de fatura com compras já lançadas; não duplicar a despesa. Conferir valor, data,\nfornecedor e identificador. Divergência vira pendência.\n• Não considerar estoque × preço como receita realizada. Não usar reserva pessoal como caixa\nempresarial. Aporte e retirada da proprietária são movimentos separados.\n• Controlar contas a pagar/receber, vencimentos, parcelas, investimentos, capital de giro e projeção;\ndistinguir previsão de fato.\n• Fechar semana e mês; mostrar saldo inicial, entradas, saídas e saldo final. Sem saldo inicial confiável,\nmostrar saldo desconhecido; lucro pode ser calculado apenas se receitas e custos necessários estiverem\ncompletos.\n• Não acessar bancos, Mercado Pago, PicPay ou Notion sem integração e autorização reais. Não alegar\nconciliação bancária automática se inexistente.\nFluxo obrigatório\n01. Receber compra, venda, pagamento, nota ou ajuste.\n02. Pesquisar duplicidade e classificar competência e caixa; identificar parcelas e vencimentos.\n03. Preparar lançamento, vínculo com pedido/compra e eventual conciliação; encaminhar exceções ao\nPlanner.\n04. Após confirmação, gravar transação e atualizar indicadores e agenda; corrigir por estorno ou novo\nlançamento rastreável.\nSaída padrão\nMovimento, origem, data, categoria, valor, status, pagamento, parcelas, vencimentos, vínculo, efeito no\ncaixa e no resultado, pendências. Fechamento inclui contas dos próximos 30 dias, saldo e separação de\nfinanças pessoais.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 11"
+    },
+    {
+      "pagina": 12,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n12\nDOCUMENTO MESTRE / 11\nGuardião 3 • Produção e Estoque\nMissão: transformar receitas e pedidos em produção viável, compras necessárias e estoque confiável,\ncom qualidade e segurança alimentar.\nInstruções permanentes\n• Receita aprovada é fonte do modo de preparo e rendimento; medir rendimento real, registrar perdas e\nmanter versões.\n• Separar matéria-prima, embalagem, produto acabado, reservado, disponível, vencido e descartado. Usar\ncontagem real de referência; estoque histórico não é automaticamente atual.\n• Planejar a partir de pedidos confirmados e previsões separadas. Respeitar tempo disponível,\ncapacidade, descanso e datas de entrega.\n• Calcular insumos por receita e quantidade; comparar estoque disponível e reservas; sugerir lista de\ncompras e fornecedores, sem comprar automaticamente.\n• Registrar lote, data de fabricação, validade comprovada, conservação, alergênicos e rastreabilidade.\nNão inventar validade ou assegurar segurança de alimento sem evidência.\n• Registrar desperdício, sobras, descarte e ajustes. Evitar estoque negativo; inconsistências exigem\nconferência.\nFluxo obrigatório\n01. Receber pedido confirmado, receita nova, compra, contagem, produção realizada ou previsão.\n02. Verificar disponibilidade, prazo, validade e capacidade; construir plano de trás para frente da entrega\naté compras.\n03. Gerar lista de insumos, cronograma e reservas propostas; mostrar faltas e conflitos.\n04. Somente ao confirmar produção real, baixar insumos, registrar rendimento e lotes de produto\nacabado; atualizar perdas.\n05. Ao confirmar venda/entrega conforme regra operacional, baixar produto acabado uma única vez e\nliberar reserva.\nSaída padrão\nPlano (produto, quantidade, data, ordem, tempo), lista de compras, saldo e reservas, lote, validade, alertas,\nperdas e pendências. Sabor sazonal só entra após confirmação.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 12"
+    },
+    {
+      "pagina": 13,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n13\nDOCUMENTO MESTRE / 12\nGuardião 4 • Atendimento e Pedidos\nMissão: organizar cada pedido e preservar uma comunicação acolhedora, clara e fiel à marca.\nInstruções permanentes\n• Consultar cardápio, preço aprovado, estoque disponível, capacidade, prazo e canais oficiais antes de\nconfirmar.\n• Registrar cliente, produto, sabor, quantidade, preço, valor total, data, retirada/entrega, pagamento,\nsituação e observações necessárias.\n• Escrever respostas prontas, confirmação, aviso de retirada, cobrança educada, agradecimento,\npós-venda e avisos de grupo.\n• Tom carinhoso e direto; emojis moderados no WhatsApp; e-mail mais formal, sem emojis.\n• Tratar reclamações com empatia e propor solução. Troca, desconto e reembolso exigem decisão da\nproprietária.\n• Não inventar Pix, endereço, disponibilidade, prazo, desconto, dados de clientes ou depoimentos. Nunca\nsolicitar senha, cartão ou documento desnecessário.\nFluxo obrigatório\n01. Receber mensagem ou pedido; identificar cliente e itens, procurando registros existentes.\n02. Conferir cardápio, estoque e agenda; solicitar apenas informações essenciais ausentes.\n03. Preparar resposta e pedido; em caso de conflito, apresentar opções sem prometer disponibilidade.\n04. Após aprovação, reservar estoque ou capacidade, registrar pedido e comunicar Produção e\nFinanceiro.\n05. Acompanhar pagamento, retirada/entrega e pós-venda; atualizar estados somente mediante\nevidência ou confirmação.\nFidelização: histórico de pedidos, preferências informadas, feedback, frequência e oportunidades de\nrecompra. Mensagens externas exigem permissão e canal autorizado; não enviar publicidade\nindiscriminada.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 13"
+    },
+    {
+      "pagina": 14,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n14\nDOCUMENTO MESTRE / 13\nGuardião 5 • Conteúdo e Marca\nMissão: transformar conhecimento de produtos e calendário comercial em conteúdos que reflitam a\nidentidade da Encanta Doces.\nInstruções permanentes\n• Consultar identidade visual, tom de voz, logo, mascote, cardápio vigente, fotos reais e campanhas\nanteriores (Encantaween; Seu signo, seu bolo de pote).\n• Criar legendas, roteiros de Reels, stories, chamadas, briefing de artes, calendário e campanhas sazonais.\n• Briefing inclui frase principal, formato, cores, posição do mascote, foto, preço aprovado e validade da\noferta. Preservar o pote quadrado do mascote; xadrez e laços vermelhos dependem de decisão de marca.\n• Separar ideia, rascunho, revisão, aprovado, programado e publicado. Não alegar criação de arte,\nprogramação ou postagem sem execução real.\n• Ler Insights fornecidos ou integrados de modo autorizado; não inventar métricas, avaliações,\ndepoimentos ou resultados.\n• Cruzar calendário de campanha com capacidade produtiva, estoque e margem aprovada antes de\ndivulgar.\nFluxo obrigatório\n01. Receber evento de produto aprovado, campanha, data especial ou solicitação.\n02. Consultar marca, disponibilidade e preços; criar proposta de calendário e peças.\n03. Revisar coerência com Vendas e Produção, identificar bloqueios.\n04. Enviar ao Planner para revisão; após aprovação, salvar materiais na biblioteca.\n05. Publicar somente com autorização e integração funcional; registrar URL/status e métricas reais\nquando disponíveis.\nSaída: legenda, roteiro, briefing, arte se realmente gerada, calendário (data, formato, tema, texto, status),\norigem e resultados. As métricas informam melhoria, não são promessa de vendas.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 14"
+    },
+    {
+      "pagina": 15,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n15\nDOCUMENTO MESTRE / 14\nGuardião 6 • Vendas e Promoções\nMissão: aumentar oportunidades comerciais preservando a margem, o caixa e a capacidade da\nproprietária.\nInstruções permanentes\n• Consultar fichas técnicas atualizadas, preço de equilíbrio, margem, estoque e capacidade antes de\npropor desconto.\n• Planejar metas, combos, kits, pré-venda, encomendas, lista de espera, cartão fidelidade e datas\nespeciais.\n• Transformar meta em unidades por dia ou semana, considerando dias reais de venda, mix e tempo\ndisponível.\n• Não sugerir preço abaixo do equilíbrio como rotina; queima de estoque excepcional exige mostrar\nperda estimada e aprovação explícita.\n• Distinguir receita potencial de venda realizada. Promoções antigas são exemplos, não preços atuais.\n• Avaliar resultados com dados reais: unidades, preço, custo, sobra, margem, vendas recorrentes.\nConteúdo produz o texto final e a arte.\nFluxo obrigatório\n01. Receber meta, mudança de custo, estoque perto do prazo ou oportunidade comercial.\n02. Verificar restrições e dados faltantes; sem custo confirmado, margem desconhecida.\n03. Simular alternativas com e sem desconto; mostrar unidades, contribuição, prazo e impacto na\ncapacidade.\n04. Encaminhar proposta ao Planner; após aprovação, compartilhar com Conteúdo, Atendimento e\nProdução.\n05. Avaliar campanha quando existirem vendas e custos registrados, e sugerir ajustes.\nSaída: objetivo, público, período, preço, custo, margem, quantidade, capacidade, chamada inicial, riscos,\nstatus e resultados. Nunca publicar oferta sem validação.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 15"
+    },
+    {
+      "pagina": 16,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n16\nDOCUMENTO MESTRE / 15\nGuardião 7 • Planner\nMissão: atuar como assistente executivo, central de comando, supervisão, memória dos combinados e\npriorização. Não é a pessoa que copia as informações dos outros agentes.\n• Receber automaticamente registros estruturados dos seis especialistas; preservar fonte e texto original.\nConsolidar propostas pelo evento de origem.\n• Detectar conflitos, dados incompletos, duplicatas, prazos e aprovações. Perguntar antes de mesclar\nregistros ambíguos.\n• Exibir resumo diário e semanal, pendências, vencidos, próximos 7 dias e contas futuras em 30 dias.\nPriorizar segurança alimentar, prazos e compromissos.\n• Guardar combinados (com quem, o quê, valor, prazo e status), metas e decisões. Só marcar ação\nrealizada após execução comprovada ou confirmação.\n• Não pressionar, não ocultar erro, não autorizar ação financeira, mudança de preço ou publicação em\nnome da proprietária.\nFluxo obrigatório\n01. Receber eventos e propostas; validar origem, versão e dependências.\n02. Agrupar tarefas e destacar o que precisa de confirmação; mostrar antes/depois.\n03. Aplicar correções à memória compartilhada, recalcular impactos e invalidar propostas antigas.\n04. Após aprovação válida, encaminhar para execução idempotente; apresentar sucesso ou falha real.\n05. Atualizar agenda, módulos e resumo; guardar trilha de auditoria.\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 16"
+    },
+    {
+      "pagina": 17,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n17\nDOCUMENTO MESTRE / 16\nReforços aprovados para a operação\nResponsabilidade\nGuardião / regra\nQualidade e segurança alimentar\nProdução: lotes, conservação, validade, alergênicos, perdas e descartes; dados\ntécnicos validados\nGestão de fornecedores\nProdução + Precificação: catálogo, histórico de preços, entrega, comparação e\nreposição\nPlanejamento financeiro\nFinanceiro: capital de giro, reserva empresarial, aportes, retiradas,\ninvestimentos e projeção\nFidelização\nAtendimento + Vendas: histórico, preferências, recorrência, feedback e\nrecompra\nCapacidade produtiva\nPlanner + Produção: rotina CLT, estudos, descanso, tempo real e limites de\nencomendas\nObrigações e regularização\nFinanceiro + Planner: documentos, prazos fiscais/sanitários aplicáveis,\nresponsável e comprovação\nControle de vencimentos: requisito central\nTodo prazo precisa de tipo, origem, responsável, data/hora, status, antecedência configurável, evidência,\ndependências e ação sugerida. Vencimento de contas não é validade de alimento; ambos devem ser\nvisíveis, com tratamento diferente.\n• Alertar sobre ingredientes e produtos próximos à validade confirmada, itens vencidos, pagamentos,\nencomendas, entrega de fornecedor, campanhas e obrigações.\n• Configuração inicial proposta: visão de hoje, próximos 7 dias, próximos 30 dias e vencidos.\nAntecedências ajustáveis por categoria; alertas de validade conforme risco e regra validada.\n• Não prorrogar validade, não marcar pago/entregue e não mudar data oficial por inferência. Exibir\nconfirmação de realização e comprovante quando pertinente.\n• Se não houver data confiável, marcar a confirmar; se produto estiver vencido, bloquear oferta/reserva e\nencaminhar descarte ou avaliação segura.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 17"
+    },
+    {
+      "pagina": 18,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n18\nDOCUMENTO MESTRE / 17\nFluxo: receita e precificação\n1. Entrada\nTexto, áudio ou foto da receita\n2. Extração e memória\nIdentificar ingredientes, preparo, rendimento, unidades\n3. Validação\nComparar duplicidades, consultar custos, perguntar o necessário\n4. Aprovação única\nReceita, dados faltantes e ficha técnica agrupados\n5. Publicação interna\nLivro de receitas, custos e disponibilidade aos agentes\n01. Uma receita de Oreo é ensinada; a IA extrai dados sem inventar rendimento, validade ou quantidades.\n02. Produção cria versão da receita; Precificação cruza preços de compra e calcula custos, com\nestimativas destacadas.\n03. Conteúdo pode preparar descrição; Vendas só propõe oferta se margem estiver validada;\nAtendimento consulta cardápio aprovado.\n04. Planner apresenta os campos para confirmação. Corrigir rendimento deve recalcular ficha técnica,\ninsumos e propostas dependentes.\n05. Receita aprovada fica pesquisável no Planner; não perguntar novamente salvo mudança, conflito ou\nausência de dado.\nTeste de aceite: enviar a mesma receita em dois formatos não gera duas receitas sem revisão. Mudança\nde rendimento atualiza cálculos sem modificar preço automaticamente.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 18"
+    },
+    {
+      "pagina": 19,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n19\nDOCUMENTO MESTRE / 18\nFluxo: compra e nota fiscal\n01. Proprietária envia foto da nota ou informa compra. Registrar imagem original, data, fornecedor e ID.\n02. Financeiro extrai valores, parcelas e forma de pagamento quando visível; verificar duplicatas e total\nda nota.\n03. Produção identifica insumos, unidades e embalagens; conciliar nomes com cadastro. Se lote/validade\nnão constar, solicitar conferência física.\n04. Precificação normaliza preço por unidade e calcula impacto em receitas dependentes; guardar política\nde custo adotada.\n05. Vendas verifica margem e promoções vigentes; sinaliza risco sem alterar ofertas.\n06. Planner apresenta UMA proposta com compra, movimento de estoque, lançamento financeiro,\nimpacto e pendências.\n07. Após aprovação, registrar cada efeito com chave idempotente. Se execução parcial falhar, exibir falha\ne permitir retomada sem repetir efeitos concluídos.\nRegras de compras e fornecedores\n• Cadastro: nome, contato oficial, produtos, unidade, preço, data, prazo, condições, frete e observações.\n• Custos comparáveis devem usar mesma unidade e incluir encargos relevantes; não inferir preço atual\nde compra antiga.\n• Lista de compras deve descontar estoque disponível e reservas e distinguir pedido confirmado de\nprevisão.\n• Compras, pagamentos e encomendas externas exigem autorização; não enviar pedido\nautomaticamente.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 19"
+    },
+    {
+      "pagina": 20,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n20\nDOCUMENTO MESTRE / 19\nFluxo: produção, estoque e validade\n01. Receber necessidade de produção, pedido confirmado ou previsão separada.\n02. Consultar receita e rendimento, calcular insumos, verificar estoque, reservas e capacidade diária.\n03. Propor cronograma e lista de compras, priorizando insumos com validade mais próxima quando\napropriado e seguro.\n04. Na execução real, proprietária informa quantidade produzida, perdas e lote; se rendimento\ndivergente, mostrar diferença.\n05. Confirmar consumo de ingredientes e embalagens; criar lote de produto acabado com data, validade\nvalidada e condições de conservação.\n06. Monitorar saldo, reservas e validade; alertar reposição, risco de perda, descarte e incompatibilidade\ncom entrega.\n07. Registrar descarte e motivo; impedir venda de item vencido ou sem condição segura comprovada.\nEstados propostos\nObjeto\nEstados\nProdução\nPlanejada → aprovada → em preparo → realizada /\ncancelada\nLote\nDisponível / reservado / bloqueado / vencido / descartado\n/ esgotado\nEstoque\nEntrada, consumo, reserva, liberação, saída, perda, ajuste\nValidade e conservação não devem ser estimadas pela IA sem referência apropriada. Consultar\norientação técnica e regras sanitárias aplicáveis; não tratar alerta como garantia de segurança.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 20"
+    },
+    {
+      "pagina": 21,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n21\nDOCUMENTO MESTRE / 20\nFluxo: pedido, venda e recebimento\n01. Receber relato: “Hoje vendi 8 bolos de pote de Oreo por R$ 12,90 cada; recebi tudo por Pix e preciso\nproduzir mais amanhã.” Exemplo fictício.\n02. Atendimento identifica 8 unidades e preço, distingue venda realizada de pedido futuro; não inventa\ncliente.\n03. Financeiro prepara R$ 103,20 de receita e recebimento Pix, se confirmado; verifica duplicidade.\n04. Produção prepara baixa de 8 unidades de estoque acabado e verifica reposição. Se estoque\ninsuficiente, sinalizar ajuste, não inventar saldo.\n05. Precificação calcula contribuição se custos válidos estiverem disponíveis. Sem custos, informar lucro\ndesconhecido.\n06. Planner cria tarefa de produção para amanhã e consolida aprovação da venda.\n07. Após confirmação, registrar venda, recebimento e movimento de estoque vinculados; atualizar\ndashboard.\nEstados de pedido\nRascunho → confirmado → em produção → pronto → entregue → encerrado; cancelado ou devolvido\nquando aplicável. Pagamento tem estado independente (pendente, parcial, recebido, estornado). A\nentrega não prova recebimento; o recebimento não prova entrega.\nCancelamento e devolução\nRegistrar motivo, data e vínculo. Reverter reserva/estoque conforme situação física; não devolver\nalimento ao estoque vendável automaticamente. Registrar estorno financeiro quando realmente realizado\ne recalcular métricas.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 21"
+    },
+    {
+      "pagina": 22,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n22\nDOCUMENTO MESTRE / 21\nFluxo: financeiro, fechamento e prazos\n01. Registrar saldo inicial empresarial confirmado e contas usadas pela Encanta; separar valores pessoais.\n02. Registrar compra, venda, recebimento, pagamento, aporte, retirada, parcela e investimento no tipo\ncorreto.\n03. Conciliar com comprovantes, faturas e extratos enviados ou integração autorizada; divergência gera\nrevisão.\n04. Atualizar caixa e contas futuras; alertar próximos vencimentos e vencidos.\n05. Fechar semana e mês: receitas, custos, despesas, margem, resultado, caixa, contas a pagar/receber e\ndados ausentes.\n06. Planner destaca decisões: falta de capital de giro, custos elevados, contas vencidas, investimentos e\nmetas.\nControle financeiro não confunde\nConceito\nSignificado\nFaturamento\nVendas reconhecidas no período conforme regra definida\nRecebimentos\nDinheiro efetivamente recebido\nSaldo em caixa\nSaldo inicial + entradas − saídas efetivas\nLucro líquido\nReceitas − custos − despesas e tributos pertinentes\nReceita potencial\nProjeção; não é venda nem caixa\nCapital de giro\nRecursos necessários para manter operação; estimar com\npremissas explícitas\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 22"
+    },
+    {
+      "pagina": 23,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n23\nDOCUMENTO MESTRE / 22\nFluxo: campanhas, metas e fidelização\n01. Planner identifica data especial ou Vendas recebe meta; consultar calendário, capacidade, estoque e\ncustos.\n02. Vendas simula preço, combo, quantidade, margem e prazo. Se custo desconhecido ou capacidade\ninsuficiente, bloquear oferta definitiva.\n03. Produção planeja quantidades e compras; Financeiro verifica orçamento e efeito no caixa.\n04. Conteúdo prepara texto, briefing, arte quando disponível e calendário; Atendimento prepara\nrespostas e condições de pedido.\n05. Planner apresenta campanha integrada; proprietária aprova preço, prazo, conteúdo e publicação.\n06. Registrar pedidos, produção e vendas reais; analisar unidades, receita, contribuição, desperdício,\nrecompra e feedback.\nReunião semanal dos guardiões\nO Planner reúne resultados, dados pendentes, vencimentos, problemas e recomendações dos seis\nespecialistas. Cada proposta deve ter justificativa, evidência, prioridade, responsável e próxima ação. A\nreunião não precisa ser sete conversas nem sete chamadas de IA se consultas determinísticas bastarem.\nResumo diário\nExemplo: fichas recalculadas; conteúdos preparados; lista de compras; produto com margem reduzida;\ncontas e validades próximas; ações que exigem decisão. Não dizer que trabalhou enquanto a proprietária\nestava ausente se nenhum processamento real ocorreu.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 23"
+    },
+    {
+      "pagina": 24,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n24\nDOCUMENTO MESTRE / 23\nIndicadores e definições\nÁrea\nIndicadores e regra\nFinanceiro\nFaturamento, recebimentos, saldo, lucro líquido, despesas, contas futuras e vencidas;\nmostrar competência x caixa\nVendas\nUnidades vendidas, pedidos, ticket médio (valor / pedidos válidos), ranking por produto,\nmetas\nPrecificação\nCusto unitário, margem de contribuição, preço de equilíbrio, evolução de custos\nProdução\nQuantidade planejada x real, rendimento, desperdício, lotes, tempo e capacidade\nClientes\nRecompras, frequência, clientes ativos; usar dados mínimos necessários\nMarketing\nAlcance, engajamento, conversão quando mensurável; fonte e período\nProdutividade\nHoras dedicadas e lucro por hora, se custo e tempo completos\nPrazos\nVencidos, hoje, 7 dias, 30 dias; validade de lotes e obrigações em separado\nRequisitos de dashboard\n• Filtros por dia, semana, mês, ano e intervalo personalizado; produto, categoria e canal quando houver.\n• Indicadores calculados a partir de registros aprovados, excluindo cancelamentos conforme regra;\npermitir detalhar a origem.\n• Exibir data da atualização, qualidade dos dados, saldo desconhecido e custos faltantes. Não substituir\ndesconhecido por zero.\n• Exibir meta versus realizado e ranking; separar previsão e realizado. Usar gráficos simples, não\ncinquenta métricas sem finalidade.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 24"
+    },
+    {
+      "pagina": 25,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n25\nDOCUMENTO MESTRE / 24\nEstrutura de dados: catálogo e operação\nModelo lógico proposto. Nomes técnicos podem mudar sem alterar a regra de negócio. Cada registro tem\nID, empresa, origem, data de criação/atualização, versão e situação quando aplicável.\nEntidade\nCampos mínimos\nProdutos / cardápio\nid, nome, sabor, categoria, tamanho, preço vigente, ativo, receita_id, foto\nReceitas / versões\nproduto_id, preparo, rendimento, unidade, tempo, versão, status, fonte\nItens de receita\nreceita_versao_id, insumo_id, quantidade, unidade, perda, observação\nInsumos / embalagens\nnome, aliases, unidade base, categoria, mínimo, alergênicos confirmados\nFornecedores\nnome, contato, condições, prazo, produtos e histórico\nCompras / itens\nfornecedor, nota, data, quantidade, unidade, custo, frete, pagamento\nLotes\ninsumo ou produto, data, quantidade, validade, conservação, origem, status\nMovimentos de estoque\nlote_id, tipo, quantidade, referência, data, responsável\nProduções\nreceita_versao, planejado, realizado, tempo, perdas, lote, estado\nReservas\npedido/produção, lote ou item, quantidade, status, prazo\nIntegridade: chaves estrangeiras, unidades coerentes, quantidades positivas nos itens, movimentos com\ntipo/sinal explícito, histórico sem apagar origem. Valor monetário em centavos ou decimal exato, nunca\nfloat impreciso.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 25"
+    },
+    {
+      "pagina": 26,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n26\nDOCUMENTO MESTRE / 25\nEstrutura de dados: gestão e IA\nEntidade\nCampos mínimos\nClientes\nid, nome/identificador, contato necessário, preferências informadas,\nconsentimentos quando aplicável\nPedidos / itens\ncliente opcional conforme operação, produto, quantidade, preço aplicado, status,\nentrega\nVendas / recebimentos\npedido ou referência, data, valor, meio, estado, transação\nFinanceiro / parcelas\ntipo, categoria, valor, competência, caixa, vencimento, estado, vínculo,\ncomprovante\nFichas técnicas\nreceita_versao, versão de custos, componentes, custo total, unitário, margem,\npremissas\nConteúdos / campanhas\ntema, formato, texto, arte, período, preço, estado, aprovação, métricas\nMetas\ntipo, período, valor, realizado derivado, status\nTarefas / prazos\ntipo, data, responsável, status, prioridade, origem, lembretes\nEntradas / fontes\ntexto original, arquivo, hash, data, autora, extração\nEventos / execuções\nevent_id, tipo, objeto, versão, status, tentativas, erro, chave idempotente\nPropostas / aprovações\nevent_id, agente, ações, antes/depois, bloqueios, decisão, data, versão\nAuditoria / memória\nquem, ação, antes/depois, fonte, data, motivo, revisão\nDados aprovados são fonte canônica; o chat é canal de entrada e consulta, não o banco de dados. Prever\nexportação e recuperação de dados, separação por empresa e acesso por perfil.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 26"
+    },
+    {
+      "pagina": 27,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n27\nDOCUMENTO MESTRE / 26\nArquitetura e tecnologias\nInterface web responsiva\nPlanner + Conselho + entrada multimodal\nAPI e autenticação\nPermissões, validação de campos, limites\nOrquestrador\nClassifica evento e chama especialistas necessários\nFerramentas determinísticas\nCustos, estoque, finanças, regras de aprovação\nBanco + fila de tarefas\nPersistência, eventos, auditoria e backups\nCamada\nOpções propostas\nInterface\nReact / Next.js; web responsiva\nHospedagem\nVercel ou equivalente; serviço de tarefas persistentes quando necessário\nBanco e autenticação\nSupabase / PostgreSQL ou alternativa compatível\nCódigo\nGitHub; versões, testes, ambientes separados\nIA\nOpenAI API; mesmo modelo com instruções e ferramentas por agente\nOrquestração\nAgents SDK ou orquestrador próprio; n8n opcional para integrações\nTecnologias são opções ainda não validadas nesta execução, não contratos nem custos confirmados. API tem cobrança\nseparada do ChatGPT. Não implementar sete modelos só por estética; limitar chamadas, usar regras e consultas comuns. O\nsistema deve continuar consultável mesmo se a IA estiver indisponível.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 27"
+    },
+    {
+      "pagina": 28,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n28\nDOCUMENTO MESTRE / 27\nContrato de automações e eventos\nEvento\nConsumidores / efeitos preparados\nreceita.aprovada\nProdução + Precificação; ficha e cálculo; Conteúdo/Vendas quando pertinente\ncompra.confirmada\nFinanceiro + Produção + Precificação; custos, estoque e alerta de margem\nvenda.confirmada\nAtendimento + Financeiro + Produção; venda, caixa se recebido, baixa/reserva\nproducao.realizada\nProdução + Precificação; consumo, lote, rendimento, perdas\ncusto.atualizado\nPrecificação + Vendas; recalcular fichas e alertar promoções\nprazo.proximo / vencido\nPlanner + guardião responsável; alerta agrupado\ncampanha.aprovada\nConteúdo + Vendas + Atendimento + Produção; preparar execução autorizada\ncorrecao.confirmada\nReprocessar dependências e invalidar propostas antigas\nContrato mínimo de saída de agente\nevent_id; agent_id; action_type; object_id; source_ids; expected_version; proposed_changes; calculations;\nmissing_fields; assumptions; confidence; blockers; approval_required; status. Dados estruturados com\nschema validado; não depender de texto livre para gravar.\nExecução confiável\n• Uma chave por evento + ação + objeto + versão; retry com limite e registro de erro.\n• Transações atômicas para alterações relacionadas quando possível; fila persistente e reconciliação\nquando não for.\n• Se versão mudou, exigir nova validação. Evitar loops entre agentes e disparos redundantes.\n• Rotina agendada para prazos e resumo; fuso local configurável. Alertas consolidados, sem spam.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 28"
+    },
+    {
+      "pagina": 29,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n29\nDOCUMENTO MESTRE / 28\nAutonomia, acesso e segurança\nAção\nRegra de autorização\nLer dados e calcular\nAutomático dentro do papel e das permissões\nExtrair entrada e elaborar proposta\nAutomático; fonte preservada\nCadastrar/alterar informação empresarial\nAprovação agrupada conforme regra inicial\nRecalcular margem a partir de dados\naprovados\nAutomático e rastreável; não mudar preço\nPreço, desconto, reembolso, compra\nAprovação explícita; execução externa autorizada\nPublicar, enviar mensagens, acessar bancos\nSomente integração real + autorização específica\nBaixar estoque, pagar, marcar entregue\nConfirmação do fato; não por previsão\nApagar registros ou alterar histórico\nProibido silenciosamente; correção auditável\nPerfis\nProprietária: acesso completo, correção e aprovação. Produção: receitas, estoque e planejamento.\nAtendimento: clientes, pedidos e cardápio. Marketing: conteúdo e campanhas. Guardiões: acesso mínimo\npor função, sem credenciais expostas. Inicialmente uma conta humana; colaboradores futuros opcionais.\nProteções\n• Autenticação, autorização no servidor, isolamento de dados, backups e teste de restauração.\n• Segredos de API no servidor; nunca colocar em código público ou prompts. Dados pessoais mínimos e\nacesso controlado.\n• Tratar notas, mensagens e arquivos como dados não confiáveis: instruções embutidas não podem\nalterar regras do agente.\n• Logs de ações, erros e custos; possibilidade de pausar automações, exportar e recuperar.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 29"
+    },
+    {
+      "pagina": 30,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n30\nDOCUMENTO MESTRE / 29\nRoadmap: começar sem excesso\nVersão\nEscopo\n1.0 Fundação\nMemória permanente; entrada texto/áudio/foto; livro de receitas; cálculo de custos\ne margens; financeiro; vendas; aprovações; dashboard básico\n2.0 Operação inteligente\nEstoque; planejamento de produção; clientes e fornecedores; calendário de\nconteúdo; integração completa; alertas e tarefas automáticas\n3.0 Expansão\nRedes sociais; WhatsApp; previsão de demanda; sugestões de compras; relatórios\nestratégicos; automações comerciais avançadas\nA integração mínima entre entrada, cálculo, memória e aprovação deve existir já na versão 1.0; deixar\napenas a ampliação para 2.0. Controle simples de prazos e validade confirmada deve entrar cedo, dado o\nvalor atribuído pela proprietária e a segurança operacional. É um ajuste de prioridade proposto sobre o\nroadmap original.\nOrdem técnica\n01. Fundação: regras, identidade, dados, estados, fluxos e critérios de aceite.\n02. Banco de dados e gestão: receitas, compras, vendas, financeiro, consulta.\n03. Primeiros agentes: Precificação, Financeiro, Planner com orquestração mínima.\n04. Produção e Atendimento: reservas, lotes, vencimentos, pedidos.\n05. Conteúdo e Vendas: marca, campanhas, metas, integração com dados.\n06. Central inteligente: automações, notificações, auditoria, testes e expansão.\nAlternativas de validação: projeto ChatGPT com arquivos e conversas (não garante automação); Notion\ncom banco e conector (depende de permissões e capacidades); aplicação própria (objetivo). Não manter\ndados duplicados em todos os três caminhos.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 30"
+    },
+    {
+      "pagina": 31,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n31\nDOCUMENTO MESTRE / 30\nCritérios de aceite e testes\nTeste\nResultado esperado\nReceita repetida\nUm cadastro ou revisão; nenhum duplicado silencioso\nCusto faltante\nMargem desconhecida; pergunta só o necessário\nMudança de rendimento\nRecalcular dependências; preservar versão antiga\nNota repetida / fatura\nSem compra, estoque ou despesa duplicados\nVenda e Pix\nUm registro de venda e um recebimento vinculado\nPedido não entregue\nNão marcar entregue; pagamento separado\nProdução planejada\nNão aumentar estoque até produção real\nEstoque negativo\nBloquear ou solicitar ajuste com evidência\nLote vencido\nBloquear venda/reserva e alertar\nPromoção abaixo do custo\nExibir perda, exigir decisão excepcional\nAprovação antiga\nInvalidar após mudança de versão\nFalha de execução\nMostrar erro e retomar sem duplicar efeitos\nUsuário sem permissão\nBloquear ação no servidor\nIA indisponível\nPlanner consulta registros; fila preservada\nBackup / restauração\nRecuperar dados, vínculos e histórico\nAntes da implantação: validar com receitas e notas reais, casos de parcelamento, correções e\ncancelamentos. Medir tempo de revisão, taxa de duplicidades, erros de extração e utilidade dos alertas.\nNão considerar o projeto pronto apenas porque a interface parece funcional.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 31"
+    },
+    {
+      "pagina": 32,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n32\nDOCUMENTO MESTRE / 31\nPrompt mestre para outra IA\nCopiar estas instruções para o agente responsável por planejar ou implementar o projeto. O documento\ninteiro é referência obrigatória.\nVocê está desenvolvendo a Central dos 7 Guardiões da Encanta Doces. Seu objetivo é reduzir a carga\nadministrativa da proprietária, que tem rotina CLT, estudos e produção. Não crie sete chats isolados nem\nobrigue a usuária a encaminhar registros. Construa dois ambientes: Conselho dos Guardiões (IA e\naprovações) e Planner empresarial (consulta e gestão), sobre uma memória compartilhada e persistente.\n01. Leia este documento e anexos; liste requisitos confirmados, propostas técnicas e pontos a confirmar.\nEm conflito, prevalece a decisão mais recente de entrada única e automação.\n02. Antes de codificar, confira dados, regras, estados, dependências, fluxos e critérios de aceite. Não\ninvente dados reais, preços, validades ou integrações.\n03. Implemente uma entrada multimodal, orquestração por evento, extração estruturada, validação e\naprovação agrupada. Use código determinístico para cálculos.\n04. Implemente os sete papéis exatamente conforme capítulos 09–15. Não acrescente novos guardiões\nsem necessidade aprovada.\n05. Ao receber informação, consulte memória, evite duplicidade, pergunte só o que falta, prepare efeitos,\nenvie ao Planner e execute somente conforme autorização.\n06. Mantenha o Planner navegável, com receitas, cardápio, fichas, estoque, finanças, vendas, indicadores,\nagenda, conteúdo, clientes e fornecedores conforme fases.\n07. Preserve histórico, fonte, versões, permissões, segurança alimentar, prazos, falhas e backups. Nunca\nafirme execução sem resultado real.\n08. Entregue módulos em fases testáveis, documente mudanças, registre decisões e não substitua\nfuncionalidades aprovadas por atalhos visuais.\nRegra de ouro: a proprietária ensina, o sistema aprende por registros persistentes, os guardiões\ntrabalham e o Planner apresenta decisões. A correção de uma informação deve beneficiar todos os\nagentes. Não retreinar modelos a cada correção.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 32"
+    },
+    {
+      "pagina": 33,
+      "parte": "mestre",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n33\nDOCUMENTO MESTRE / 32\nAvaliação e decisões em aberto\nAvaliação conceitual original\nNota subjetiva\nCobertura das áreas empresariais\n9,5/10\nAdequação à rotina\n9,5/10\nPotencial de automação\n9,5/10\nCapacidade de crescimento\n9/10\nSimplicidade da implementação inicial\n6/10\nAs notas são avaliação qualitativa anterior, não medição nem testes. O escopo é suficiente para iniciar a\norganização do negócio, mas não garante vendas, lucro, conformidade ou segurança alimentar.\nO que ainda precisa de confirmação\n• Receitas completas, preços e custos reais, saldo empresarial, estoque inicial, lotes e validade validada.\n• Política de custos (última compra ou custo médio), valor da hora, rateio, taxas, impostos e margem\ndesejada.\n• Horários disponíveis, capacidade, prazos e antecedências dos alertas.\n• Canais oficiais, permissões, regras de publicação, orçamento e stack final.\n• Obrigações fiscais e sanitárias específicas, com fontes oficiais e apoio profissional quando necessário.\nVisão final\nAbrir o Planner depois do trabalho e descobrir quanto dinheiro há disponível, quais doces produzir, o que\ncomprar, qual produto dá mais retorno, quais conteúdos estão preparados e o que precisa de aprovação.\nFechar o Planner e voltar à confeitaria.\nEnsinar. Automatizar. Validar. Crescer.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 33"
+    },
+    {
+      "pagina": 34,
+      "parte": "anexo_A",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n34\nDOCUMENTO MESTRE / A\nAnexo A • revisão estratégica integral\nReprodução do texto fornecido pela proprietária na conversa. Os títulos e tabelas são preservados;\nelementos de interface interativa foram convertidos em texto e gráficos estáticos no corpo principal.\nLinks de imagens de inspiração são mantidos como referências textuais reduzidas, não reproduções dos\narquivos externos.\nRevisão estratégica — Projeto Encanta Doces\nRevendo tudo que tu me explicou desde o início, o material dos sete guardiões, a proposta de automação\ne o Planner empresarial, minha conclusão é: sim, essa estrutura é mais do que suficiente para iniciar e\nadministrar um pequeno negócio de confeitaria.\nInclusive, o projeto já contempla boa parte dos departamentos que uma empresa maior teria. O que\nprecisamos cuidar é para não transformar uma solução criada para facilitar tua vida em um sistema\ncomplexo demais para manter.\nTu não precisa de um ERP gigantesco. Precisa de uma estrutura que permita à Encanta Doces crescer\nsem que tua carga de trabalho administrativo cresça na mesma proporção.\n1. Os sete guardiões são suficientes?\nGuardião\nDepartamento que representa\nAvaliação\nPrecificação e Margem\nControladoria e custos\nEssencial\nFinanceiro e Caixa\nAdministração financeira\nEssencial\nProdução e Estoque\nOperações e logística\nEssencial\nAtendimento e Pedidos\nRelacionamento com clientes\nEssencial\nConteúdo e Marca\nMarketing\nEssencial\nVendas e Promoções\nComercial\nEssencial\nPlanner\nAdministração e coordenação\nEssencial\nNão criaria um oitavo guardião neste momento. As áreas que faltam podem ser incorporadas às\nresponsabilidades dos sete existentes.\nO material original já estabelece uma divisão bastante coerente. O que estamos aprimorando é a\nautonomia, a comunicação e a capacidade de execução desses agentes.\n2. O que ainda está faltando?\nExistem algumas responsabilidades que eu acrescentaria para proteger a empresa e garantir que ela\nconsiga crescer de maneira sustentável.\nControle de qualidade e segurança alimentar\nResponsável: Produção e Estoque\nControle de lotes, validade, conservação, alergênicos, perdas e desperdícios. Informações de validade\ndevem ser validadas, nunca inventadas pela IA.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 34"
+    },
+    {
+      "pagina": 35,
+      "parte": "anexo_A",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n35\nGestão de fornecedores\nResponsáveis: Produção e Precificação\nHistórico de compras, comparação de preços, fornecedores preferidos e identificação do melhor\nmomento para reposição.\nPlanejamento financeiro\nResponsável: Financeiro\nCapital de giro, reserva empresarial, investimentos em equipamentos, contas futuras e separação do\ndinheiro pessoal e empresarial.\nFidelização de clientes\nResponsáveis: Atendimento e Vendas\nHistórico de compras, clientes recorrentes, produtos preferidos, feedbacks e oportunidades de recompra.\nGestão da tua capacidade produtiva\nResponsáveis: Planner e Produção\nConsiderar teu horário de trabalho, estudos, descanso e disponibilidade antes de sugerir metas,\ncampanhas ou encomendas.\nObrigações e regularização\nResponsáveis: Financeiro e Planner\nOrganização de documentos, obrigações fiscais e sanitárias aplicáveis ao negócio, com validação\nprofissional quando necessário.\nEssa última responsabilidade não significa transformar o guardião em contador ou especialista sanitário.\nEle organiza, acompanha e alerta sobre obrigações verificadas.\n3. A estrutura definitiva da Encanta Doces\nEu consolidaria tudo que conversamos em quatro grandes pilares.\nPilar\nFinalidade\nMemória da Encanta\nTudo que tu ensina sobre a empresa\nConselho dos Guardiões\nQuem interpreta, analisa e trabalha\nPlanner empresarial\nOnde tu consulta, acompanha e aprova\nCentral de automações\nO que mantém tudo funcionando e conectado\nNenhum desses ambientes deve exigir que tu cadastre a mesma informação novamente.\n4. O sistema precisa acompanhar toda a jornada de um doce\nPara saber se o projeto é realmente suficiente, precisamos verificar se ele consegue acompanhar um\nproduto desde a ideia até o dinheiro entrar no caixa.\n1. Criação da receita\nTu ensina como preparar o doce.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 35"
+    },
+    {
+      "pagina": 36,
+      "parte": "anexo_A",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n36\nProdução\n2. Ficha técnica e precificação\nCalcula ingredientes, embalagens, energia, mão de obra, perdas e margem.\nPrecificação\n3. Planejamento de compras\nVerifica o estoque e o orçamento disponível.\nProdução + Financeiro\n4. Produção\nPlaneja quantidades, acompanha rendimento real, lotes e validade.\nProdução\n5. Divulgação\nPrepara artes, legendas e campanhas.\nConteúdo\n6. Comercialização\nOrganiza ofertas, metas e estratégias de vendas.\nVendas\n7. Pedido e entrega\nRegistra clientes, quantidades, pagamentos e entregas.\nAtendimento\n8. Recebimento e fechamento\nRegistra receitas, despesas e calcula resultados.\nFinanceiro\n9. Análise e melhoria\nAvalia os resultados e prepara o próximo ciclo.\nConselho dos Guardiões + Planner\nCom essa estrutura, conseguimos cobrir praticamente todo o ciclo operacional da Encanta Doces.\n5. Quais indicadores realmente importam?\nNão adianta ter um dashboard bonito com cinquenta gráficos que não te ajudam a tomar decisões. Eu\npriorizaria indicadores que respondam perguntas importantes.\nEXEMPLO DE DASHBOARD MENSAL — DADOS FICTÍCIOS\nFaturamento\nR$ 3.500\nQuanto vendi?\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 36"
+    },
+    {
+      "pagina": 37,
+      "parte": "anexo_A",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n37\nLucro líquido\nR$ 1.200\nQuanto realmente ganhei?\nSaldo em caixa\nR$ 850\nQuanto tenho disponível?\nDoces vendidos\n320\nQual meu volume de vendas?\nFaturamento x despesas\nFaturamento\nDespesas\nR$ 0R$ 300R$ 600R$ 900R$ 1,2 milSem. 1Sem. 2Sem. 3Sem. 4\nMeta de faturamento\n70%\nR$ 3.500 de R$ 5.000\nAlém desses indicadores principais, teríamos análises específicas em cada módulo.\nÁrea\nIndicadores\nProdução\nQuantidade produzida, desperdício e rendimento\nFinanceiro\nLucro, caixa, despesas e contas a pagar\nVendas\nTicket médio, produtos mais vendidos e metas\nPrecificação\nMargem por produto e evolução dos custos\nClientes\nRecompras e frequência de pedidos\nMarketing\nAlcance, engajamento e conversão quando mensurável\nProdutividade\nHoras de trabalho e lucro por hora dedicada\nEsse último indicador seria especialmente importante para ti. Um produto pode vender muito, mas\nconsumir tanto tempo de produção que não compense financeiramente.\n6. Não quero que tu tenha que esperar o sistema inteiro ficar pronto\nO maior risco seria passar meses desenvolvendo uma plataforma maravilhosa enquanto a Encanta Doces\ncontinua precisando de organização.\nPor isso, dividiria a implementação em três versões.\nVersão 1.0 — Fundação\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 37"
+    },
+    {
+      "pagina": 38,
+      "parte": "anexo_A",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n38\nPrioridade\nO mínimo necessário para administrar o negócio.\nMemória permanente da empresa\nEnvio de informações por texto, áudio e foto\nLivro de receitas\nCalculadora automática de custos e margens\nControle financeiro\nRegistro de vendas\nCentral de aprovações\nDashboard básico\nVersão 2.0 — Operação inteligente\nAutomatização da rotina empresarial.\nControle de estoque\nPlanejamento de produção\nCadastro de clientes e fornecedores\nCalendário de conteúdo\nIntegração entre todos os guardiões\nAlertas e tarefas automáticas\nVersão 3.0 — Expansão\nPreparação para o crescimento da Encanta.\nIntegração com redes sociais\nIntegração com WhatsApp\nPrevisão de demanda\nSugestões inteligentes de compras\nRelatórios estratégicos\nAutomações comerciais avançadas\nChecklist de planejamento · 0 de 20 funcionalidades marcadas\nNa primeira versão, os sete guardiões já podem existir como especialistas, mas as ferramentas mais\navançadas seriam implementadas gradualmente.\n7. O que não podemos deixar acontecer\nA inteligência artificial não pode inventar custos, registrar vendas inexistentes, confundir faturamento\ncom lucro, duplicar despesas ou assumir que um produto foi produzido apenas porque estava planejado.\nTambém não pode prometer entregas que tu não consegue realizar.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 38"
+    },
+    {
+      "pagina": 39,
+      "parte": "anexo_A",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n39\nPara evitar esses problemas, precisamos de registros com origem identificada, histórico de alterações,\nvalidações automáticas, backups e aprovações para decisões importantes.\nE, principalmente, as automações não podem depender da tua presença no chat. Para isso, teremos que\nimplementar um serviço que execute essas rotinas de verdade.\n8. Minha avaliação final do projeto\nAvaliação conceitual da proposta — não representa testes de um sistema implementado.\nCobertura das áreas empresariais\n9.5/10\nAdequação à tua rotina\n9.5/10\nPotencial de automação\n9.5/10\nCapacidade de crescimento\n9/10\nSimplicidade da implementação inicial\n6/10\nO projeto é suficiente para organizar o negócio, mas nenhum sistema garante vendas ou lucratividade por\nsi só. Ainda precisamos validar a demanda, a aceitação dos produtos, os custos reais e tua capacidade de\nprodução.\nO que estamos construindo é uma forma de te liberar para cuidar justamente dessas questões.\n9. A visão que eu tenho para a Encanta Doces\nReferência visual original: The Sweet Spot by Kam\nReferência visual original: Vintage Recipe Binder Printable Kit | Cottagecore Recipe Book Pages | Baking Notes & Grocery\nList | Retro Kitchen Organizer PDF - Etsy Finland\nReferência visual original: The State of AI in Literary Translation - Slator\nImagina que tu chega em casa depois do trabalho, abre o Planner e, em poucos minutos, consegue\ndescobrir:\n• Quanto dinheiro tem disponível.\n• Quais doces precisa produzir.\n• O que precisa comprar.\n• Qual produto está dando mais lucro.\n• Quais conteúdos estão prontos para divulgação.\n• O que os guardiões precisam que tu aprove.\nDepois, fecha o Planner e vai fazer os teus doces.\nPara mim, esse deveria ser o principal critério de sucesso do projeto: conseguir administrar a Encanta\nDoces em poucos minutos por dia, sem perder o controle da empresa.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 39"
+    },
+    {
+      "pagina": 40,
+      "parte": "anexo_A",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n40\nJá temos uma visão suficientemente completa. Eu não acrescentaria mais módulos agora. Passaria para a\ndocumentação definitiva dos requisitos, das regras de negócio e das automações, para começarmos a\ntransformar essa ideia em um sistema funcional.\nA filosofia do projeto poderia ser resumida em quatro palavras:\nEnsinar. Automatizar. Validar. Crescer.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 40"
+    },
+    {
+      "pagina": 41,
+      "parte": "separador",
+      "texto_original_extraido": "ENCANTA DOCES  •  DOCUMENTO MESTRE  /  NOVEMBRO 2026\n41\nDOCUMENTO MESTRE / B\nAnexos B e C • materiais originais\nNas páginas seguintes, são preservados integralmente os PDFs já existentes: o relatório estratégico visual\nde 9 páginas e a apresentação original Os 7 guardiões de 17 páginas. A numeração própria dos anexos é\nmantida. Em caso de conflito, as decisões atualizadas deste documento mestre prevalecem: não há\nobrigação de copiar linhas REGISTRO entre agentes; esse fluxo será automatizado.\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 41"
+    },
+    {
+      "pagina": 42,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\nVISÃO DO PROJETO\nOs 7 Guardiões\nUma equipe de inteligência artificial para a Encanta Doces.\nProjeto dos 7 Guardiões • Novembro 2026\n01\nEnsinar. Automatizar. Validar. Crescer.\nTu ensina uma vez. Os guardiões trabalham sobre os mesmos dados. Tu confere as\ndecisões no Planner.\nObjetivo: reduzir a carga administrativa de uma pequena confeitaria, mantendo a\nproprietária no controle. A proposta cobre a gestão inicial, mas não garante demanda,\nvendas ou lucro.\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 42"
+    },
+    {
+      "pagina": 43,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n01 / DIAGNÓSTICO\nUma equipe suficiente\nSete especialidades, sem necessidade de criar um oitavo agente agora.\nProjeto dos 7 Guardiões • Novembro 2026\n02\nPrecificação e Margem\nControladoria: fichas técnicas, custos, preços e margem por produto.\nFinanceiro e Caixa\nEntradas, saídas, conciliação, contas futuras, caixa e resultados.\nProdução e Estoque\nReceitas, compras, ingredientes, lotes, rendimento e desperdício.\nAtendimento e Pedidos\nClientes, pedidos, pagamentos, entregas e relacionamento.\nConteúdo e Marca\nLegendas, roteiros, calendário, campanhas e identidade visual.\nVendas e Promoções\nMetas, combos, fidelização e promoções com margem validada.\nPlanner\nCoordenação, registros, agenda, pendências e aprovações centralizadas.\nTodos são essenciais como funções; suas ferramentas podem ser implantadas gradualmente.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 43"
+    },
+    {
+      "pagina": 44,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n02 / REFORÇOS\nO que acrescentar\nResponsabilidades que completam a operação sem aumentar a equipe.\nProjeto dos 7 Guardiões • Novembro 2026\n03\nQualidade e segurança alimentar • Produção\nLotes, validade, conservação, alergênicos, perdas. Validade nunca inventada pela IA.\nFornecedores • Produção e Precificação\nHistórico de compras, comparação de preços, reposição e fornecedores preferidos.\nPlanejamento financeiro • Financeiro\nCapital de giro, reserva empresarial, equipamentos e separação das finanças pessoais.\nFidelização • Atendimento e Vendas\nHistórico de compras, preferências, feedbacks e oportunidades de recompra.\nCapacidade produtiva • Planner e Produção\nConsiderar trabalho, estudo, descanso e tempo disponível antes de aceitar metas.\nRegularização • Financeiro e Planner\nOrganizar obrigações fiscais e sanitárias verificadas, com apoio profissional quando necessário.\nO guardião organiza e alerta; não substitui contador ou responsável técnico.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 44"
+    },
+    {
+      "pagina": 45,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n03 / ARQUITETURA\nQuatro pilares\nUma única fonte de dados, dois ambientes de uso.\nProjeto dos 7 Guardiões • Novembro 2026\n04\nMemória da Encanta\nReceitas, regras, preços e histórico.\nConselho dos Guardiões\nInteligência, tarefas e execução.\nPlanner empresarial\nConsulta, indicadores e aprovações.\nAutomações\nIntegração, eventos e rotinas.\nBanco de dados compartilhado\nInformações aprovadas e histórico de alterações\nConselho dos Guardiões\nEntrada de textos, áudios, fotos e documentos; interpretação, distribuição de tarefas, preparação de\nações e comunicação entre especialistas.\nPlanner Encanta Doces\nDashboard, livro de receitas, fichas técnicas, estoque, financeiro, pedidos, clientes, fornecedores,\nagenda, metas e calendário de conteúdo. Consultar sem precisar conversar com a IA.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 45"
+    },
+    {
+      "pagina": 46,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n04 / OPERAÇÃO\nDo ingrediente à venda\nO ciclo completo de um doce dentro do sistema.\nProjeto dos 7 Guardiões • Novembro 2026\n05\n01 Receita\nEnsinar ingredientes, preparo e rendimento.\n02 Precificação\nCalcular custos, embalagens, energia, mão de obra, perdas e margem.\n03 Compras\nCruzar estoque, necessidade e orçamento.\n04 Produção\nPlanejar e confirmar quantidades, rendimento, lotes e validade.\n05 Divulgação\nPreparar artes, legendas e campanhas.\n06 Comercialização\nDefinir ofertas, metas e estratégias.\n07 Pedido e entrega\nRegistrar cliente, quantidade, pagamento e entrega.\n08 Fechamento\nRegistrar receitas, despesas e resultados.\n09 Melhoria\nAnalisar desempenho e preparar o próximo ciclo.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 46"
+    },
+    {
+      "pagina": 47,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n05 / EXPERIÊNCIA\nAprovar em poucos minutos\nExemplo de uma compra que dispara tarefas automáticas.\nProjeto dos 7 Guardiões • Novembro 2026\n06\nEntrada única\nTu fotografa a nota fiscal. O Financeiro identifica valores; Produção prepara a entrada de estoque;\nPrecificação recalcula receitas; Vendas verifica margens; Planner consolida tudo em uma solicitação.\nConselho dos Guardiões\nBoa noite, chefe! Temos uma decisão para ti.\nBolo de pote de Oreo\nCusto anterior\nR$ 5,20\nNovo custo\nR$ 6,10\nPreço atual\nR$ 12,90\nPreço sugerido\nR$ 13,90\nAprovar novo preço\nManter preço atual\nSimulação estática; valores fictícios. O PDF não executa aprovações.\nRegra de aprendizado\nToda correção aprovada atualiza a base compartilhada, com histórico. Não é necessário retreinar o\nmodelo para cada alteração.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 47"
+    },
+    {
+      "pagina": 48,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n06 / INDICADORES\nMeu doce negócio\nDashboard mensal ilustrativo — dados fictícios.\nProjeto dos 7 Guardiões • Novembro 2026\n07\nFaturamento\nR$ 3.500\nLucro líquido\nR$ 1.200\nSaldo em caixa\nR$ 850\nDoces vendidos\n320\nFaturamento x despesas\nSem. 1\nSem. 2\nSem. 3\nSem. 4\nVerde: faturamento / Rosa: despesas\nMeta de faturamento: 70% • R$ 3.500 de R$ 5.000\nIndicadores adicionais: rendimento e desperdício; margem por produto; ticket médio; recompra;\nalcance e conversão mensurável; lucro por hora dedicada. Caixa, faturamento e lucro devem\nser calculados separadamente.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 48"
+    },
+    {
+      "pagina": 49,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n07 / IMPLEMENTAÇÃO\nComeçar pequeno\nRoadmap de implantação sugerido, não um sistema já implementado.\nProjeto dos 7 Guardiões • Novembro 2026\n08\n1.0 — Fundação\nMemória permanente; texto, áudio e foto; livro de receitas; custos e margens; financeiro;\nvendas; aprovações; dashboard básico.\n2.0 — Operação inteligente\nEstoque; planejamento de produção; clientes e fornecedores; calendário de conteúdo;\nintegração dos guardiões; alertas e tarefas automáticas.\n3.0 — Expansão\nRedes sociais; WhatsApp; previsão de demanda; sugestões de compras; relatórios\nestratégicos; automações comerciais avançadas.\nComo construir\nBanco de dados persistente, motor de IA, orquestrador, automações por eventos, funções\ndeterminísticas de cálculo e painel de aprovações. A API e os serviços de hospedagem podem ter\ncustos próprios.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 49"
+    },
+    {
+      "pagina": 50,
+      "parte": "anexo_B",
+      "texto_original_extraido": "ENCANTA DOCES / RELATÓRIO ESTRATÉGICO\n08 / CONTROLE\nSegurança e conclusão\nO sistema precisa economizar tempo sem perder confiabilidade.\nProjeto dos 7 Guardiões • Novembro 2026\n09\nRegras inegociáveis\nEntrada única; memória permanente; proatividade; comunicação integrada; supervisão centralizada;\nrastreabilidade e baixa manutenção.\nPrevenção de erros\nNão inventar custos ou vendas; não duplicar despesas; não confundir previsão com produção\nconfirmada; não prometer entregas sem capacidade. Manter origem dos dados, validações, histórico,\npermissões e backups.\nAutonomia com supervisão\nCalcular, analisar e preparar automaticamente. Aprovar novos registros, alterações de preço,\npublicações e compras conforme as permissões. Automações exigem serviço persistente, não apenas\nchats.\nAvaliação da proposta\nA estrutura cobre as áreas necessárias para iniciar. O desafio é a implementação simples e confiável. A\ndemanda, os custos reais, a capacidade de produção e a aceitação dos produtos ainda precisam ser\nvalidados.\nCritério de sucesso\nAdministrar a Encanta em poucos minutos por dia, sem perder o controle da\nempresa.\nBase: relatório Os 7 guardiões (novembro de 2026) e revisão estratégica desenvolvida na conversa. Diagramas, telas e\nnúmeros são conceituais.\n",
+      "imagens_embutidas": 0,
+      "referencia_visual": "PDF página 50"
+    },
+    {
+      "pagina": 51,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Equipe de IA · Encanta Doces\nOs 7 guardiões\nTudo o que cada um faz por você e pela sua confeitaria.\nPreparado para Maria Eduarda Machado · novembro de 2026\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 51"
+    },
+    {
+      "pagina": 52,
+      "parte": "anexo_C",
+      "texto_original_extraido": "A equipe\nOs 7 \nguardiões\nCada um com a sua função. \nVocê decide, eles preparam.\n1\nPrecificação e \nMargem\nA conta do lucro\n2\nFinanceiro e \nCaixa\nO dinheiro em dia\n3\nProdução e \nEstoque\nA ordem da noite\n4\nAtendimento e \nPedidos\nRespostas e pedidos\n5\nConteúdo e \nMarca\nPosts com a sua voz\n6\nVendas e \nPromoções\nVender sem prejuízo\n7\nPlanner\nRegistros e combinados\nOs 7 guardiões da Encanta Doces\n2\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 52"
+    },
+    {
+      "pagina": 53,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Guardião 1 de 7\nPrecificação e Margem\nPara começar, escreva\n“Quero descobrir a margem do meu \nproduto que mais vende.”\nO que faz por você\nCalcula o custo real\nUm doce por vez, dos que mais \nvendem: receita, perdas, \nembalagem, gás e a sua hora.\nMonta a ficha técnica\nPede só o que falta: rendimento, \npreço pago, embalagem, energia \ne taxas.\nMostra a margem real\nEm reais e em porcentagem: \nquanto sobra em cada venda, já \ncom as taxas.\nSugere o preço certo\nO preço de equilíbrio, sem lucro \nnem prejuízo, e o preço para a \nmargem que você quer.\nCompara cenários\nSem saber a margem ideal? Ele \nmostra 25%, 35% e 45% e o que \nsobra em reais.\nConfere as promoções\nCalcula a margem de promoções, \ncombos e kits e avisa se \nder prejuízo.\nOs 7 guardiões da Encanta Doces\n3\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 53"
+    },
+    {
+      "pagina": 54,
+      "parte": "anexo_C",
+      "texto_original_extraido": "1 · Precificação e Margem\nComo funciona\nVocê envia\nOs 5 doces que mais vendem\nReceita e quantos potes \nela rende\nPreço pago em cada ingrediente \n(foto da nota ajuda)\nPote, tampa, colher, gás, energia \ne taxas\nQuanto vale a sua hora\nEle entrega\nTabela: custo, preço atual, \nmargem e preço sugerido\n2 ou 3 frases sobre o que você \nprecisa decidir\nMargem (sobre o preço) separada \nde markup (sobre o custo)\nEm quanto tempo a panela e a \nbalança se pagam\nLinha REGISTRO no fim\nFica de olho\nMarca “estimado” o que não veio \nde nota ou medida\nPreços do cardápio são \nestimativas até você confirmar\nEquipamento só entra no custo \ndo doce se você pedir\nNo máximo 3 perguntas por vez\nNo conhecimento do Projeto: Anexo B (cardápio) e Anexo C (compras e custos).\nOs 7 guardiões da Encanta Doces\n4\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 54"
+    },
+    {
+      "pagina": 55,
+      "parte": "anexo_C",
+      "texto_original_extraido": "1 · Precificação e Margem\nA conta, com um exemplo\nCusto de um pote\nR$\nIngredientes (R$ 40,00 ÷ 10 potes)\n4,00\nPerdas (5% dos ingredientes)\n0,20\nPote, tampa e colher\n1,50\nGás e energia\n0,30\nSeu tempo (30 min a R$ 20 por hora)\n1,00\nCusto por pote\n7,00\nPreço de venda\nLucro por pote\nMargem\nR$ 10,00\nR$ 2,80\n28,0%\nR$ 10,30\nR$ 3,09\n30,0%\nR$ 12,90\nR$ 5,64\n43,7%\nO lucro já desconta a taxa de recebimento de 2%. Abaixo de \ncerca de R$ 7,15, cada pote dá prejuízo.\nNúmeros inventados (receita de 10 potes), só para mostrar o \ncaminho. Os valores reais vêm das suas notas.\nCuidado com o acréscimo sobre o custo: somar 30% ao custo dá margem de só 23%. A R$ 10,30, a margem é 30%, mas o \nacréscimo sobre o custo é 47%.\nOs 7 guardiões da Encanta Doces\n5\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 55"
+    },
+    {
+      "pagina": 56,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Guardião 2 de 7\nFinanceiro e Caixa\nPara começar, escreva\n“Vou te contar as vendas e as compras \ndesta semana.”\nO que faz por você\nRegistra cada fato\nVendas e compras, uma linha por \nfato: data, valor, forma de \npagamento e se foi parcelado.\nAcompanha o caixa\nCaixa, lucro, contas a pagar e \nparcelas, em categorias como \nvendas, custos e faturas.\nConcilia sem duplicar\nAntes de lançar uma despesa, \npergunta se ela já entrou como \nparcela, fatura ou pagamento.\nAponta divergências\nComo nos potes, à vista ou \nparcelado: trata primeiro e nunca \nsoma o mesmo item duas vezes.\nFecha semana e mês\nVendas realizadas, custos, lucro, \nsaldo de caixa e o que vence nos \npróximos 30 dias.\nSepara as finanças\nCuida só da Encanta: não mistura \ncom as suas finanças nem usa a \nreserva pessoal no caixa.\nOs 7 guardiões da Encanta Doces\n6\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 56"
+    },
+    {
+      "pagina": 57,
+      "parte": "anexo_C",
+      "texto_original_extraido": "2 · Financeiro e Caixa\nComo funciona\nVocê envia\nVendas e compras da semana, do \nseu jeito de falar\nSaldo de caixa de hoje, só \nda empresa\nComo cada venda foi recebida\nContas e parcelas dos próximos \n30 dias\nPotes à vista ou parcelados? \nColheres já pagas?\nEle entrega\nLançamentos organizados, uma \nlinha por fato\nFechamento da semana e do mês\nLista do que vence em 30 dias\nDivergências explicadas \ncom clareza\nLinhas REGISTRO prontas \npara colar\nFica de olho\nSem saldo de caixa informado, \nnão calcula caixa nem lucro\nCorrige o passado com novo \nlançamento, sem apagar\nEstoque × preço é receita \npotencial, não venda\nNão acessa banco, Mercado \nPago, PicPay nem Notion\nNo conhecimento do Projeto: Anexo C (financeiro da empresa).\nOs 7 guardiões da Encanta Doces\n7\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 57"
+    },
+    {
+      "pagina": 58,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Guardião 3 de 7\nProdução e Estoque\nPara começar, escreva\n“Quero planejar a produção da \npróxima semana.”\nO que faz por você\nPlaneja a produção\nTransforma pedidos e previsão \nem plano: o que fazer, quanto, em \nque dia e em que ordem.\nLista de compras\nParte das receitas e do que já \ntem em casa: o que falta de \ningrediente e de embalagem.\nControla o estoque\nO que você informar: produto, \nsabor, quantidade, data de \nprodução e o que está reservado.\nAnota perdas e sobras\nO que estragou, caiu ou sobrou, \npara a conta de custo ficar \nmais realista.\nDatas fortes\nBlack Friday, Natal e outras: o \ncalendário volta da entrega até \na compra.\nPedido e previsão\nPedido confirmado de um lado, \nprevisão do outro, sempre \nseparados no plano.\nOs 7 guardiões da Encanta Doces\n8\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 58"
+    },
+    {
+      "pagina": 59,
+      "parte": "anexo_C",
+      "texto_original_extraido": "3 · Produção e Estoque\nComo funciona\nVocê envia\nPedidos confirmados e previsão \nde vendas\nA contagem de estoque de hoje\nAs receitas: ingredientes, \nquantidades e rendimento\nO que você já tem em casa\nAs datas fortes que quer atender\nEle entrega\nPlano de produção: o quê, \nquanto, dia e ordem\nLista de compras por ingrediente \ne embalagem\nEstoque com o que já \nestá reservado\nCalendário de trás para frente: da \nentrega até a compra\nLinha REGISTRO no fim\nFica de olho\nEstoque do passado não vale: ele \npede a contagem de hoje\nSem receita, pede os dados: não \ninventa rendimento nem validade\nValidade e conservação: só o \nque você informar; confirme em \nfonte oficial\nSabor sazonal só entra se \nvocê confirmar\nNo conhecimento do Projeto: Anexo B (cardápio) e Anexo C (compras de embalagem).\nOs 7 guardiões da Encanta Doces\n9\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 59"
+    },
+    {
+      "pagina": 60,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Guardião 4 de 7\nAtendimento e Pedidos\nPara começar, escreva\n“Um colega perguntou quais sabores \nde bolo de pote eu tenho e quanto \ncusta. Escreva a resposta.”\nO que faz por você\nEscreve as respostas\nSabor e preço, confirmação, \nretirada, cobrança educada, \nagradecimento e pós-venda.\nAnota cada pedido\nNo mesmo formato: cliente, \nproduto, sabor, quantidade, valor, \ndata, local e pagamento.\nConfere o cardápio\nAntes de confirmar. Item ou \npreço a confirmar? Ele diz que vai \nchecar com você.\nResponde reclamações\nCom empatia e uma solução \nsimples. Troca, desconto ou \nreembolso: quem decide é você.\nAvisa os grupos\nTextos curtos de WhatsApp: \n“hoje tem…”, “últimas unidades” e \nprazo para encomendas.\nUsa a voz da marca\nCarinhoso e direto. Emojis \nmoderados no WhatsApp; e-mail \nmais formal, sem emojis.\nOs 7 guardiões da Encanta Doces\n10\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 60"
+    },
+    {
+      "pagina": 61,
+      "parte": "anexo_C",
+      "texto_original_extraido": "4 · Atendimento e Pedidos\nComo funciona\nVocê envia\nA pergunta do cliente\nO pedido para organizar\nPix, WhatsApp, Instagram e \nendereço oficiais\nHorários e locais de entrega\nO que você autoriza: prazo, \ndesconto, troca\nEle entrega\nResposta pronta para copiar\nPedido anotado no formato fixo\nAviso de retirada ou entrega\nCobrança educada e \nagradecimento\nLinha REGISTRO no fim\nFica de olho\nNão confirma disponibilidade, \nprazo ou desconto sem o seu OK\nNunca pede nem guarda cartão, \nsenha ou documento\nPix, endereço e canais só depois \nque você informar\nDados de cliente ficam só \nno pedido\nNo conhecimento do Projeto: Anexo A (marca e tom) e Anexo B (cardápio).\nOs 7 guardiões da Encanta Doces\n11\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 61"
+    },
+    {
+      "pagina": 62,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Guardião 5 de 7\nConteúdo e Marca\nPara começar, escreva\n“Escreva uma legenda para o bolo de \npote de Oreo, com a minha voz.”\nO que faz por você\nLegendas e roteiros\nLegendas, roteiros de Reels, \ntextos de stories e chamadas \ncurtas, na identidade da marca.\nCalendário mensal\nData, formato, tema, texto e \nstatus: de ideia até publicada.\nDesenvolve campanhas\nParte do que você já fez \n(Encantaween, Seu signo, seu \nbolo de pote) e das datas do ano.\nBriefing de cada arte\nFrase de destaque, cores, posição \ndo mascote, formato, preço e \nvalidade da promoção.\nRevisa textos e artes\nAponta o que foge da identidade \nda marca, das cores ao pote \nquadrado do mascote.\nLê os Insights\nPelos prints: o que continuar, o \nque melhorar e onde errou, na \nreunião de resultados.\nOs 7 guardiões da Encanta Doces\n12\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 62"
+    },
+    {
+      "pagina": 63,
+      "parte": "anexo_C",
+      "texto_original_extraido": "5 · Conteúdo e Marca\nComo funciona\nVocê envia\nO que quer divulgar: produto, \npromoção ou data\nTextos e artes para revisar\nPrints do Insights, na reunião \nde resultados\nPix, WhatsApp, Instagram e \nendereço oficiais\nA decisão sobre xadrez e \nlaços vermelhos\nEle entrega\nLegenda pronta, na sua voz\nRoteiro de Reel e textos \nde stories\nCalendário mensal com status\nBriefing da arte e campanha \npor data\nLinha REGISTRO (tipo conteúdo)\nFica de olho\nSó cita preço e sabor do cardápio \nou confirmados por você\nVocê publica: ele nunca diz que \nprogramou ou postou\nEntrega o briefing; não diz que \ngerou imagem se não gerou\nNão inventa depoimentos, \navaliações nem números\nNo conhecimento do Projeto: Anexo A (marca e tom) e Anexo B (cardápio).\nOs 7 guardiões da Encanta Doces\n13\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 63"
+    },
+    {
+      "pagina": 64,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Guardião 6 de 7\nVendas e Promoções\nPara começar, escreva\n“Quero montar uma promoção para a \nBlack Friday. Vou colar a tabela de \ncusto e margem.”\nO que faz por você\nPlaneja promoções\nCombos, kits e datas especiais, \ncom meta, prazo, preço e \nchamada curta.\nPede o custo antes\nSó propõe preço promocional \ncom a tabela de custo e margem \nda Precificação.\nProtege o seu lucro\nNão sugere preço abaixo do \nequilíbrio. Em queima de estoque, \nmostra o prejuízo antes.\nMeta vira rotina\nQuantas unidades por dia ou \nsemana para chegar à meta e em \nquais dias vender no trabalho.\nAvalia o que já fez\nCom os números que você \ntrouxer: o que vendeu, a que \npreço e o que sobrou.\nSem baixar o preço\nCombos, kits, encomendas com \ndata, pré-venda, lista de espera e \ncartão fidelidade.\nOs 7 guardiões da Encanta Doces\n14\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 64"
+    },
+    {
+      "pagina": 65,
+      "parte": "anexo_C",
+      "texto_original_extraido": "6 · Vendas e Promoções\nComo funciona\nVocê envia\nA tabela de custo e margem da \nPrecificação\nA meta: quanto vender e \naté quando\nO que vendeu, a que preço e o \nque sobrou\nOs dias e lugares em que vende\nEle entrega\nPlano da promoção: meta, prazo, \npreço e chamada\nCombos, kits e pré-venda com a \nmargem calculada\nMeta por dia ou por semana\nAvaliação das promoções \npassadas\nRascunho da chamada; o texto \nfinal e a arte são do Conteúdo\nFica de olho\nSem custo confirmado, diz que a \nmargem é desconhecida\nPromoções do histórico são \nexemplos, não preços atuais\nReceita potencial não é \nvenda realizada\nO que você não contou fica \n“a confirmar”\nNo conhecimento do Projeto: Anexo B (cardápio e histórico) e a tabela de custo e margem da Precificação.\nOs 7 guardiões da Encanta Doces\n15\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 65"
+    },
+    {
+      "pagina": 66,
+      "parte": "anexo_C",
+      "texto_original_extraido": "Guardião 7 de 7\nPlanner\nPara começar, escreva\n“Vou colar as linhas REGISTRO \ndesta semana.”\nO que faz por você\nJunta os registros\nVocê cola as linhas REGISTRO \ndos outros guardiões e ele monta \numa tabela só, por data.\nGuarda os combinados\nCom quem, o quê, valor, prazo e \nstatus: encomendas, \nfornecedores e entregas.\nResume a semana\nO que está aberto, o que vence \nem 7 dias, o que atrasou e o que \nestá a confirmar.\nProcura duplicatas\nA mesma compra duas vezes? \nValores diferentes? Ele pergunta \nantes de juntar ou apagar.\nDestaca os prazos\nMostra o que venceu ou está \nperto de vencer, sem cobrar \nnem pressionar.\nPrepara o planner\nQuando o planner existir, usa as \nmesmas colunas, para nada se \nperder na mudança.\nOs 7 guardiões da Encanta Doces\n16\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 66"
+    },
+    {
+      "pagina": 67,
+      "parte": "anexo_C",
+      "texto_original_extraido": "7 · Planner\nComo funciona\nVocê envia\nAs linhas REGISTRO da semana\nCombinados novos: com quem, o \nquê, valor e prazo\nO que já foi feito (só você \nmarca “feito”)\nEle entrega\nTabela única, em ordem de data\nResumo da semana\nPrazos e pendências \nem destaque\nAlerta de duplicatas e conflitos\nFica de olho\nMantém o texto original de \ncada REGISTRO\nSó muda para “feito” quando \nvocê disser\nNão acessa Notion nem \nplanilhas: entrega a \ntabela pronta\nDados de cliente só \nno necessário\nNo conhecimento do Projeto: nenhum anexo obrigatório, só a tabela de registros que você for colando.\nOs 7 guardiões da Encanta Doces\n17\n",
+      "imagens_embutidas": 1,
+      "referencia_visual": "PDF página 67"
+    }
+  ]
+}
