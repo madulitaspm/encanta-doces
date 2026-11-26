@@ -11,3 +11,6 @@ O JSON preserva o texto extraído das 67 páginas e organiza requisitos, guardi�
 
 ## Identidade visual obrigatória
 Antes de desenvolver ou alterar interfaces, consultar docs/BRAND_GUIDELINES.md, docs/VISUAL_IDENTITY.json e docs/DESIGN_SYSTEM.md. A paleta comercial da prancha enviada prevalece sobre aproximações antigas. Preservar a distinção Planner/Conselho, os mascotes e as artes originais. Não inventar ativos existentes; imagens binárias, hierarquia final de logos e tipografia ainda pendentes. Apresentar protótipos e evidências de acessibilidade para aprovação.
+
+## Central de Aprovações e Fase 02
+Q10 e as seis decisões da Central foram aprovadas em 26/11/2026. Consultar docs/APPROVAL_CENTER.md e docs/PHASE_02_PLAN.md, além dos requisitos específicos e docs/RASTREABILIDADE.md. Fase 01 integrada à main; criar nova branch a partir da main somente após autorização de implementação. Começar pelo planejamento do recorte 02A. Não repetir integralmente análises já registradas sem necessidade; consultar fontes pertinentes e revalidar JSON quando houver alteração, preservando o contrato documental e as sete configurações. Não habilitar IA real, deploy, recursos remotos ou gastos; manter os bloqueios da Auditoria 004. Q7/Q9 e parâmetros não aprovados permanecem pendentes.
