@@ -83,3 +83,6 @@ Ajustes em testes anteriores, **sem mudança de asserções existentes**:
 - `guardioes.test.ts`: novos casos (allowlist exata, catálogo 39 → 41, leituras e 81 regras inalteradas).
 
 Um teste do domínio da Fase 01 (perda acima do saldo → `ESTOQUE_NEGATIVO`) foi preservado reordenando a verificação de evidência para depois da de saldo.
+
+## Auditoria 009 — correções pontuais da 02B (2026-11-26) — aguardando Auditoria 010
+Mesma branch `claude/fase-02b-compras-estoque`. Correções 1–5 conforme adendo do ADR 0007; migração aditiva `0007_auditoria_009.sql` (0001–0006 intactas). Testes em `apps/api/test/auditoria-009.test.ts`. Os 289 testes anteriores foram preservados sem alteração. Defeito adicional encontrado e corrigido: compra bloqueada só por fornecedor/itens travava o processamento da entrada.

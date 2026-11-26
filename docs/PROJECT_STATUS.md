@@ -72,3 +72,6 @@ Branch `claude/fase-02b-compras-estoque`, criada a partir da main `870a5e8`. Sem
 **Testes:** 289 locais (247 anteriores preservados + 42 novos). Detalhes em ADR 0007 e RASTREABILIDADE.md.
 
 **Pendências:** Q7, Q9, antecedências de alerta provisórias, 02C, interface, D1 remoto, T-15, autenticação de produção, IA real (P1 da Auditoria 004).
+
+## Auditoria 009 — correções pontuais (2026-11-26) — aguardando Auditoria 010
+Correções de dimensão, versão esperada do lote, alertas recorrentes e "não aplicável" aplicadas na mesma branch, com migração aditiva 0007. Testes: 309 (289 preservados + 20 novos). Sem merge, deploy, IA real ou 02C.

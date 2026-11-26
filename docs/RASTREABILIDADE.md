@@ -212,3 +212,6 @@ Testes: `apps/api/test/fluxos-02b.test.ts` (`api/02b`), `apps/api/test/migracoes
 | T-13 Sem permissão | F02B (pagamento oculto para produção; isolamento) | `api/02b` |
 
 Não declarado: 02C (vendas, contas, conciliação), lista de compras (V2), plano de produção de trás para frente (V2), interface, multimodal, D1 remoto.
+
+### Atualização — Auditoria 009 (2026-11-26)
+Testes em `apps/api/test/auditoria-009.test.ts` (`a009`): dimensão em movimentos (RF-33, G-01-03 sem conversão implícita); versão esperada do lote na decisão e na execução (T-11, RNF-05); alertas recorrentes com histórico (RF-49); "não aplicável" só para embalagem, conservação obrigatória e reclassificação concorrente (RF-34, RF-65); caminhos do guardião de estoque (fornecedor semelhante, estorno de ajuste, liberação de reserva, soma de lotes, produção já realizada).

@@ -39,3 +39,10 @@
 - Antecedência de alertas, Q7 e Q9 seguem provisórias/pendentes.
 - O Cron do Worker passa a rodar backfill e alertas; nada foi implantado.
 - Multietapas: a compra tem duas etapas (documento+estoque; custos). Falha no custo deixa a compra concluída e o custo `falhou`, retomável.
+
+## Adendo — Auditoria 009 (correções pontuais)
+1. **Dimensão.** Todo movimento (perda, descarte, ajustes, estorno) carrega a dimensão do item do lote; o guardião bloqueia unidade incompatível e a guarda atômica compara com a dimensão do insumo (produto acabado = unidade). Dimensão ausente → guarda falha (fail-closed).
+2. **Versão esperada do lote.** `movimento.registrar`, `reserva.criar` e os consumos de `producao.realizar` guardam `versao = esperada`. A mesma guarda roda na revalidação da decisão (aprovação recusada com `409 OBSOLETA`, proposta permanece pendente, nada aplicado — comportamento da Central 02A) e no lote atômico da execução (invalidada/falhou, nada aplicado). Uma reserva não pode repetir o mesmo lote.
+3. **Alertas recorrentes** (migração 0007): `chave_base` (domínio + item + janela) com índice único parcial só sobre alertas abertos; `chave_dedupe` passa a identificar a ocorrência. Resolvido → nova ocorrência cria novo alerta. Histórico imutável (só aberto → resolvido; sem DELETE).
+4. **"Não aplicável".** Só para **embalagem** classificada (guardião, guarda e triggers da 0007); alimento nunca. Dispensa apenas a validade: a conservação continua obrigatória. A liberação (`SQL_LOTE_LIBERADO`), as consultas e os alertas usam a classificação **vigente**: revogada, o lote deixa de ser usável na hora e entra em alerta "a confirmar". Reclassificação entre proposta, decisão e execução invalida compra, confirmação e reserva.
+5. **Defeito encontrado pelos novos testes:** bloqueios vindos só do fornecedor ou dos itens eram anexados à compra depois da saída p.28, que era recusada e deixava a entrada presa. Agora entram antes.
