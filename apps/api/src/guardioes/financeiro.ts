@@ -32,7 +32,8 @@ export async function proporCompra(
   ctx.usar('avaliar_duplicidade_compra');
   ctx.usar('propor_compra');
   const bloqueios: string[] = [];
-  if (c.chave_nfe && !chaveNFeValida(c.chave_nfe)) bloqueios.push('Chave NF-e inválida (dígito verificador).');
+  if (c.chave_nfe && !chaveNFeValida(c.chave_nfe))
+    bloqueios.push('Chave NF-e inválida (dígito verificador).');
   const numero = numeroNormalizado(c.numero);
   const serie = numeroNormalizado(c.serie);
   const conhecidas = c.identidade?.compras_conhecidas ?? [];
@@ -47,7 +48,9 @@ export async function proporCompra(
     hash: ctx.meta.hash,
   });
   if (av.resultado === 'duplicata_confirmada')
-    bloqueios.push(`DUPLICATA: mesma nota já registrada (${av.referencias.join(', ')}). Não é possível registrar novamente.`);
+    bloqueios.push(
+      `DUPLICATA: mesma nota já registrada (${av.referencias.join(', ')}). Não é possível registrar novamente.`,
+    );
   else if (av.resultado !== 'nova') {
     const novos = av.referencias.filter((r) => !conhecidas.includes(r));
     if (novos.length)
@@ -58,7 +61,9 @@ export async function proporCompra(
   }
   const soma = itens.reduce((t, i) => t + i.preco, 0);
   if (c.total_centavos !== undefined && c.total_centavos !== soma)
-    bloqueios.push(`TOTAL_DIVERGENTE: soma dos itens ${soma} ≠ total informado ${c.total_centavos} (centavos).`);
+    bloqueios.push(
+      `TOTAL_DIVERGENTE: soma dos itens ${soma} ≠ total informado ${c.total_centavos} (centavos).`,
+    );
   const pagamento = c.pagamento ?? null;
   const dados = {
     id: compraId,
@@ -72,9 +77,19 @@ export async function proporCompra(
     hash: ctx.meta.hash,
     entradaId: ctx.meta.entradaId,
     conhecidas,
-    itens: itens.map((i) => ({ id: i.compraItemId, insumoId: i.insumoId, ordem: i.ordem, q: i.q, dimensao: i.dimensao, preco: i.preco, loteFornecedor: i.loteFornecedor })),
+    itens: itens.map((i) => ({
+      id: i.compraItemId,
+      insumoId: i.insumoId,
+      ordem: i.ordem,
+      q: i.q,
+      dimensao: i.dimensao,
+      preco: i.preco,
+      loteFornecedor: i.loteFornecedor,
+    })),
   };
-  const premissas = ['Pagamento apenas INFORMADO; status "não confirmado". Nenhuma conta a pagar é criada (Fase 02C).'];
+  const premissas = [
+    'Pagamento apenas INFORMADO; status "não confirmado". Nenhuma conta a pagar é criada (Fase 02C).',
+  ];
   return {
     chave: 'compra',
     agente: 'financeiro',
@@ -89,12 +104,23 @@ export async function proporCompra(
       objetoId: compraId,
       expectedVersion: 0,
       mudancas: [{ campo: 'compra', antes: null, depois: { ...dados, itens: itens.length } }],
-      calculos: { soma_itens_centavos: soma, total_informado_centavos: c.total_centavos ?? null, identidade: av.resultado },
+      calculos: {
+        soma_itens_centavos: soma,
+        total_informado_centavos: c.total_centavos ?? null,
+        identidade: av.resultado,
+      },
       bloqueios,
       premissas,
     }),
     antes: null,
-    depois: { fornecedor: c.fornecedor, data: c.data_compra, total_centavos: c.total_centavos ?? null, pagamento, status_pagamento: 'nao_confirmado', itens: itens.length },
+    depois: {
+      fornecedor: c.fornecedor,
+      data: c.data_compra,
+      total_centavos: c.total_centavos ?? null,
+      pagamento,
+      status_pagamento: 'nao_confirmado',
+      itens: itens.length,
+    },
     bloqueios,
     faltantes: [],
     efeitos: [{ etapa: 1, tipo: 'compra.registrar', obrigatorio: true, dados }],

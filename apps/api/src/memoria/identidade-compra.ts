@@ -1,4 +1,8 @@
-import { avaliarCompra, normalizarNumeroDocumento, type AvaliacaoDuplicidade } from '@encanta/domain';
+import {
+  avaliarCompra,
+  normalizarNumeroDocumento,
+  type AvaliacaoDuplicidade,
+} from '@encanta/domain';
 import type { MemoriaEmpresa } from './memoria';
 
 /**
@@ -18,7 +22,10 @@ export interface CompraNova {
   hash: string;
 }
 
-export async function candidatosCompra(memoria: MemoriaEmpresa, nova: CompraNova): Promise<AvaliacaoDuplicidade> {
+export async function candidatosCompra(
+  memoria: MemoriaEmpresa,
+  nova: CompraNova,
+): Promise<AvaliacaoDuplicidade> {
   const existentes = (await memoria.comprasParaIdentidade())
     .filter((c) => c.id !== nova.id)
     .map((c) => ({

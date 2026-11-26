@@ -34,7 +34,19 @@ export const SQL_LOTE_LIBERADO = `estado = 'disponivel' AND conservacao_status I
 
 function movimento(
   c: ContextoEstoque,
-  m: { id: string; loteId: string; tipo: string; q: number; fisico: number; reservado: number; refTipo: string; refId: string; evidencia?: unknown; motivo?: unknown; estornoDe?: unknown },
+  m: {
+    id: string;
+    loteId: string;
+    tipo: string;
+    q: number;
+    fisico: number;
+    reservado: number;
+    refTipo: string;
+    refId: string;
+    evidencia?: unknown;
+    motivo?: unknown;
+    estornoDe?: unknown;
+  },
 ) {
   return c.db
     .prepare(
@@ -42,11 +54,33 @@ function movimento(
          referencia_tipo, referencia_id, evidencia, motivo, autor_id, estorno_de, proposta_id, criado_em)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .bind(m.id, c.proposta.empresa_id, m.loteId, m.tipo, m.q, m.fisico * m.q, m.reservado * m.q, m.refTipo, m.refId, n(m.evidencia), n(m.motivo), 'central', n(m.estornoDe), c.proposta.id, c.agora);
+    .bind(
+      m.id,
+      c.proposta.empresa_id,
+      m.loteId,
+      m.tipo,
+      m.q,
+      m.fisico * m.q,
+      m.reservado * m.q,
+      m.refTipo,
+      m.refId,
+      n(m.evidencia),
+      n(m.motivo),
+      'central',
+      n(m.estornoDe),
+      c.proposta.id,
+      c.agora,
+    );
 }
 
 /** Atualiza saldo/reservado do lote (versão +1) e o estado esgotado/disponível/descartado. */
-function atualizarLote(c: ContextoEstoque, loteId: string, dFisico: number, dReservado: number, descartar = false) {
+function atualizarLote(
+  c: ContextoEstoque,
+  loteId: string,
+  dFisico: number,
+  dReservado: number,
+  descartar = false,
+) {
   return c.db
     .prepare(
       `UPDATE lotes SET saldo_milesimos = saldo_milesimos + ?1, reservado_milesimos = reservado_milesimos + ?2, versao = versao + 1,
@@ -63,29 +97,72 @@ function atualizarLote(c: ContextoEstoque, loteId: string, dFisico: number, dRes
     .bind(dFisico, dReservado, descartar ? 1 : 0, c.proposta.empresa_id, loteId);
 }
 
-export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): InstrucoesEfeito | null {
+export function instrucoesEstoque(
+  c: ContextoEstoque,
+  efeito: EfeitoBanco,
+): InstrucoesEfeito | null {
   const { db, proposta: p, agora } = c;
   const emp = p.empresa_id;
   const d = JSON.parse(efeito.dados) as D;
   const audit = (acao: string, entidade: string, id: string, depois: unknown, antes?: unknown) =>
-    auditoria(db, { empresaId: emp, agora, atorTipo: 'sistema', atorId: 'central', acao, entidade, entidadeId: id, depois, antes, fonte: `proposta:${p.id}` });
+    auditoria(db, {
+      empresaId: emp,
+      agora,
+      atorTipo: 'sistema',
+      atorId: 'central',
+      acao,
+      entidade,
+      entidadeId: id,
+      depois,
+      antes,
+      fonte: `proposta:${p.id}`,
+    });
   const ev = (tipo: string, objetoTipo: string, objetoId: string, payload: unknown) =>
-    evento(db, { empresaId: emp, agora, tipo, objetoTipo, objetoId, objetoVersao: 1, correlacaoId: c.correlacaoId, causaId: p.id, payload });
+    evento(db, {
+      empresaId: emp,
+      agora,
+      tipo,
+      objetoTipo,
+      objetoId,
+      objetoVersao: 1,
+      correlacaoId: c.correlacaoId,
+      causaId: p.id,
+      payload,
+    });
 
   switch (efeito.tipo as string) {
     case 'fornecedor.criar':
       return {
-        guardas: [guardaCondicao(db, 'fornecedor_inedito', `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM fornecedores WHERE empresa_id = ? AND (id = ? OR nome_normalizado = ?))`, emp, d.id, d.nomeNormalizado)],
+        guardas: [
+          guardaCondicao(
+            db,
+            'fornecedor_inedito',
+            `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM fornecedores WHERE empresa_id = ? AND (id = ? OR nome_normalizado = ?))`,
+            emp,
+            d.id,
+            d.nomeNormalizado,
+          ),
+        ],
         escritas: [
           db
-            .prepare(`INSERT INTO fornecedores (id, empresa_id, nome, nome_normalizado, contato_oficial, condicoes, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+            .prepare(
+              `INSERT INTO fornecedores (id, empresa_id, nome, nome_normalizado, contato_oficial, condicoes, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
             .bind(d.id, emp, d.nome, d.nomeNormalizado, n(d.contato), n(d.condicoes), p.id, agora),
           audit('fornecedor.criado', 'fornecedores', d.id as string, { nome: d.nome }),
         ],
       };
 
     case 'compra.registrar': {
-      const itens = d.itens as { id: string; insumoId: string; ordem: number; q: number; dimensao: string; preco: number; loteFornecedor: string | null }[];
+      const itens = d.itens as {
+        id: string;
+        insumoId: string;
+        ordem: number;
+        q: number;
+        dimensao: string;
+        preco: number;
+        loteFornecedor: string | null;
+      }[];
       return {
         // Identidade (Auditoria 008): forte e fraca, excluindo só as compras conhecidas e confirmadas.
         guardas: [
@@ -101,12 +178,20 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
                OR (? IS NOT NULL AND c.hash_documento = ?)))`,
             emp,
             JSON.stringify(d.conhecidas ?? []),
-            n(d.chaveNfe), n(d.chaveNfe),
-            d.fornecedorId, n(d.numero), n(d.numero),
-            n(d.serie), n(d.serie),
-            n(d.chaveNfe), d.fornecedorId, d.dataCompra,
-            n(d.totalCentavos), n(d.totalCentavos),
-            n(d.hash), n(d.hash),
+            n(d.chaveNfe),
+            n(d.chaveNfe),
+            d.fornecedorId,
+            n(d.numero),
+            n(d.numero),
+            n(d.serie),
+            n(d.serie),
+            n(d.chaveNfe),
+            d.fornecedorId,
+            d.dataCompra,
+            n(d.totalCentavos),
+            n(d.totalCentavos),
+            n(d.hash),
+            n(d.hash),
           ),
         ],
         escritas: [
@@ -116,23 +201,56 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
                  pagamento_informado, status_pagamento, hash_documento, entrada_id, proposta_id, criado_em)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'nao_confirmado', ?, ?, ?, ?)`,
             )
-            .bind(d.id, emp, d.fornecedorId, n(d.chaveNfe), n(d.numero), n(d.serie), d.dataCompra, n(d.totalCentavos), d.pagamento ? JSON.stringify(d.pagamento) : null, n(d.hash), n(d.entradaId), p.id, agora),
+            .bind(
+              d.id,
+              emp,
+              d.fornecedorId,
+              n(d.chaveNfe),
+              n(d.numero),
+              n(d.serie),
+              d.dataCompra,
+              n(d.totalCentavos),
+              d.pagamento ? JSON.stringify(d.pagamento) : null,
+              n(d.hash),
+              n(d.entradaId),
+              p.id,
+              agora,
+            ),
           ...itens.map((i) =>
             db
               .prepare(
                 `INSERT INTO compra_itens (id, empresa_id, compra_id, insumo_id, ordem, quantidade_milesimos, dimensao, preco_total_centavos, lote_fornecedor)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               )
-              .bind(i.id, emp, d.id, i.insumoId, i.ordem, i.q, i.dimensao, i.preco, i.loteFornecedor),
+              .bind(
+                i.id,
+                emp,
+                d.id,
+                i.insumoId,
+                i.ordem,
+                i.q,
+                i.dimensao,
+                i.preco,
+                i.loteFornecedor,
+              ),
           ),
-          audit('compra.registrada', 'compras', d.id as string, { itens: itens.length, status_pagamento: 'nao_confirmado' }),
+          audit('compra.registrada', 'compras', d.id as string, {
+            itens: itens.length,
+            status_pagamento: 'nao_confirmado',
+          }),
           ev('compra.confirmada', 'compra', d.id as string, { compraId: d.id }),
         ],
       };
     }
 
     case 'lote.criar': {
-      const m = d.movimento as { id: string; tipo: string; evidencia?: string; refTipo: string; refId: string };
+      const m = d.movimento as {
+        id: string;
+        tipo: string;
+        evidencia?: string;
+        refTipo: string;
+        refId: string;
+      };
       return {
         guardas: [],
         escritas: [
@@ -143,15 +261,50 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
                  versao, proposta_id, criado_em)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)`,
             )
-            .bind(d.id, emp, d.itemTipo, n(d.insumoId), n(d.produtoId), d.origem, n(d.compraItemId), n(d.producaoId), n(d.fabricadoEm), n(d.validade), d.validadeStatus, n(d.conservacao), d.conservacaoStatus, d.alergenicos ? JSON.stringify(d.alergenicos) : null, d.estado, d.q, p.id, agora),
-          movimento(c, { id: m.id, loteId: d.id as string, tipo: m.tipo, q: d.q as number, fisico: 1, reservado: 0, refTipo: m.refTipo, refId: m.refId, evidencia: m.evidencia }),
-          audit('lote.criado', 'lotes', d.id as string, { estado: d.estado, validade_status: d.validadeStatus, conservacao_status: d.conservacaoStatus }),
+            .bind(
+              d.id,
+              emp,
+              d.itemTipo,
+              n(d.insumoId),
+              n(d.produtoId),
+              d.origem,
+              n(d.compraItemId),
+              n(d.producaoId),
+              n(d.fabricadoEm),
+              n(d.validade),
+              d.validadeStatus,
+              n(d.conservacao),
+              d.conservacaoStatus,
+              d.alergenicos ? JSON.stringify(d.alergenicos) : null,
+              d.estado,
+              d.q,
+              p.id,
+              agora,
+            ),
+          movimento(c, {
+            id: m.id,
+            loteId: d.id as string,
+            tipo: m.tipo,
+            q: d.q as number,
+            fisico: 1,
+            reservado: 0,
+            refTipo: m.refTipo,
+            refId: m.refId,
+            evidencia: m.evidencia,
+          }),
+          audit('lote.criado', 'lotes', d.id as string, {
+            estado: d.estado,
+            validade_status: d.validadeStatus,
+            conservacao_status: d.conservacaoStatus,
+          }),
         ],
       };
     }
 
     case 'movimento.registrar': {
-      const saida = ['perda', 'descarte', 'ajuste_negativo', 'estorno_saida'].includes(d.tipo as string);
+      const saida = ['perda', 'descarte', 'ajuste_negativo', 'estorno_saida'].includes(
+        d.tipo as string,
+      );
       const sinal = saida ? -1 : 1;
       return {
         guardas: [
@@ -165,13 +318,37 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
             d.q,
           ),
           ...(d.estornoDe
-            ? [guardaCondicao(db, 'estorno_unico', `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM movimentos_estoque WHERE empresa_id = ? AND estorno_de = ?)`, emp, d.estornoDe)]
+            ? [
+                guardaCondicao(
+                  db,
+                  'estorno_unico',
+                  `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM movimentos_estoque WHERE empresa_id = ? AND estorno_de = ?)`,
+                  emp,
+                  d.estornoDe,
+                ),
+              ]
             : []),
         ],
         escritas: [
-          movimento(c, { id: d.id as string, loteId: d.loteId as string, tipo: d.tipo as string, q: d.q as number, fisico: sinal, reservado: 0, refTipo: d.estornoDe ? 'estorno' : 'ajuste', refId: (d.estornoDe as string) ?? (d.id as string), evidencia: d.evidencia, motivo: d.motivo, estornoDe: d.estornoDe }),
+          movimento(c, {
+            id: d.id as string,
+            loteId: d.loteId as string,
+            tipo: d.tipo as string,
+            q: d.q as number,
+            fisico: sinal,
+            reservado: 0,
+            refTipo: d.estornoDe ? 'estorno' : 'ajuste',
+            refId: (d.estornoDe as string) ?? (d.id as string),
+            evidencia: d.evidencia,
+            motivo: d.motivo,
+            estornoDe: d.estornoDe,
+          }),
           atualizarLote(c, d.loteId as string, sinal * (d.q as number), 0, d.tipo === 'descarte'),
-          audit(`estoque.${d.tipo as string}`, 'movimentos_estoque', d.id as string, { lote: d.loteId, quantidade: d.q, motivo: d.motivo }),
+          audit(`estoque.${d.tipo as string}`, 'movimentos_estoque', d.id as string, {
+            lote: d.loteId,
+            quantidade: d.q,
+            motivo: d.motivo,
+          }),
         ],
       };
     }
@@ -179,70 +356,215 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
     case 'reserva.criar':
       return {
         guardas: [
-          guardaCondicao(db, 'reserva_lote_liberado', `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`, emp, d.loteId, c.hoje, d.q),
-          guardaCondicao(db, 'reserva_producao_planejada', `SELECT 1 FROM producoes WHERE empresa_id = ? AND id = ? AND estado = 'planejada'`, emp, d.producaoId),
+          guardaCondicao(
+            db,
+            'reserva_lote_liberado',
+            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`,
+            emp,
+            d.loteId,
+            c.hoje,
+            d.q,
+          ),
+          guardaCondicao(
+            db,
+            'reserva_producao_planejada',
+            `SELECT 1 FROM producoes WHERE empresa_id = ? AND id = ? AND estado = 'planejada'`,
+            emp,
+            d.producaoId,
+          ),
         ],
         escritas: [
           db
-            .prepare(`INSERT INTO reservas (id, empresa_id, lote_id, producao_id, quantidade_milesimos, restante_milesimos, estado, versao, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'ativa', 1, ?, ?)`)
+            .prepare(
+              `INSERT INTO reservas (id, empresa_id, lote_id, producao_id, quantidade_milesimos, restante_milesimos, estado, versao, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'ativa', 1, ?, ?)`,
+            )
             .bind(d.id, emp, d.loteId, d.producaoId, d.q, d.q, p.id, agora),
-          movimento(c, { id: d.movimentoId as string, loteId: d.loteId as string, tipo: 'reserva', q: d.q as number, fisico: 0, reservado: 1, refTipo: 'reserva', refId: d.id as string }),
+          movimento(c, {
+            id: d.movimentoId as string,
+            loteId: d.loteId as string,
+            tipo: 'reserva',
+            q: d.q as number,
+            fisico: 0,
+            reservado: 1,
+            refTipo: 'reserva',
+            refId: d.id as string,
+          }),
           atualizarLote(c, d.loteId as string, 0, d.q as number),
-          audit('reserva.criada', 'reservas', d.id as string, { lote: d.loteId, producao: d.producaoId, quantidade: d.q }),
+          audit('reserva.criada', 'reservas', d.id as string, {
+            lote: d.loteId,
+            producao: d.producaoId,
+            quantidade: d.q,
+          }),
         ],
       };
 
     case 'reserva.liberar':
       return {
-        guardas: [guardaCondicao(db, 'reserva_ativa', `SELECT 1 FROM reservas WHERE empresa_id = ? AND id = ? AND estado = 'ativa' AND restante_milesimos = ? AND versao = ?`, emp, d.reservaId, d.restante, d.versaoEsperada)],
+        guardas: [
+          guardaCondicao(
+            db,
+            'reserva_ativa',
+            `SELECT 1 FROM reservas WHERE empresa_id = ? AND id = ? AND estado = 'ativa' AND restante_milesimos = ? AND versao = ?`,
+            emp,
+            d.reservaId,
+            d.restante,
+            d.versaoEsperada,
+          ),
+        ],
         escritas: [
-          movimento(c, { id: d.movimentoId as string, loteId: d.loteId as string, tipo: 'liberacao_reserva', q: d.restante as number, fisico: 0, reservado: -1, refTipo: 'reserva', refId: d.reservaId as string, motivo: d.motivo }),
+          movimento(c, {
+            id: d.movimentoId as string,
+            loteId: d.loteId as string,
+            tipo: 'liberacao_reserva',
+            q: d.restante as number,
+            fisico: 0,
+            reservado: -1,
+            refTipo: 'reserva',
+            refId: d.reservaId as string,
+            motivo: d.motivo,
+          }),
           atualizarLote(c, d.loteId as string, 0, -(d.restante as number)),
-          db.prepare(`UPDATE reservas SET restante_milesimos = 0, estado = 'liberada', versao = versao + 1 WHERE empresa_id = ? AND id = ?`).bind(emp, d.reservaId),
-          audit('reserva.liberada', 'reservas', d.reservaId as string, { quantidade: d.restante, motivo: d.motivo }),
+          db
+            .prepare(
+              `UPDATE reservas SET restante_milesimos = 0, estado = 'liberada', versao = versao + 1 WHERE empresa_id = ? AND id = ?`,
+            )
+            .bind(emp, d.reservaId),
+          audit('reserva.liberada', 'reservas', d.reservaId as string, {
+            quantidade: d.restante,
+            motivo: d.motivo,
+          }),
         ],
       };
 
     case 'producao.planejar':
       return {
-        guardas: [guardaCondicao(db, 'producao_versao_vigente', `SELECT 1 FROM receita_versoes WHERE empresa_id = ? AND id = ? AND status = 'vigente'`, emp, d.receitaVersaoId)],
+        guardas: [
+          guardaCondicao(
+            db,
+            'producao_versao_vigente',
+            `SELECT 1 FROM receita_versoes WHERE empresa_id = ? AND id = ? AND status = 'vigente'`,
+            emp,
+            d.receitaVersaoId,
+          ),
+        ],
         escritas: [
           db
-            .prepare(`INSERT INTO producoes (id, empresa_id, receita_versao_id, produto_id, unidades_planejadas, data_planejada, estado, versao, proposta_planejamento_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'planejada', 1, ?, ?)`)
+            .prepare(
+              `INSERT INTO producoes (id, empresa_id, receita_versao_id, produto_id, unidades_planejadas, data_planejada, estado, versao, proposta_planejamento_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, 'planejada', 1, ?, ?)`,
+            )
             .bind(d.id, emp, d.receitaVersaoId, n(d.produtoId), d.unidades, d.data, p.id, agora),
-          audit('producao.planejada', 'producoes', d.id as string, { unidades: d.unidades, data: d.data, movimenta_estoque: false }),
+          audit('producao.planejada', 'producoes', d.id as string, {
+            unidades: d.unidades,
+            data: d.data,
+            movimenta_estoque: false,
+          }),
         ],
       };
 
     case 'producao.realizar': {
-      const consumos = d.consumos as { movimentoId: string; consumoId: string; loteId: string; insumoId: string; q: number; reservaId: string | null }[];
-      const reservas = d.reservas as { reservaId: string; loteId: string; restante: number; versao: number; consumido: number; liberacaoMovId: string }[];
+      const consumos = d.consumos as {
+        movimentoId: string;
+        consumoId: string;
+        loteId: string;
+        insumoId: string;
+        q: number;
+        reservaId: string | null;
+      }[];
+      const reservas = d.reservas as {
+        reservaId: string;
+        loteId: string;
+        restante: number;
+        versao: number;
+        consumido: number;
+        liberacaoMovId: string;
+      }[];
       const lote = d.loteProduto as D & { id: string; movimentoId: string; q: number };
       const guardas: D1PreparedStatement[] = [];
       if (d.planejada)
-        guardas.push(guardaCondicao(db, 'producao_planejada', `SELECT 1 FROM producoes WHERE empresa_id = ? AND id = ? AND estado = 'planejada' AND versao = ?`, emp, d.producaoId, d.versaoEsperada));
+        guardas.push(
+          guardaCondicao(
+            db,
+            'producao_planejada',
+            `SELECT 1 FROM producoes WHERE empresa_id = ? AND id = ? AND estado = 'planejada' AND versao = ?`,
+            emp,
+            d.producaoId,
+            d.versaoEsperada,
+          ),
+        );
       for (const r of reservas)
-        guardas.push(guardaCondicao(db, 'reserva_propria_ativa', `SELECT 1 FROM reservas WHERE empresa_id = ? AND id = ? AND producao_id = ? AND estado = 'ativa' AND restante_milesimos = ? AND versao = ?`, emp, r.reservaId, d.producaoId, r.restante, r.versao));
+        guardas.push(
+          guardaCondicao(
+            db,
+            'reserva_propria_ativa',
+            `SELECT 1 FROM reservas WHERE empresa_id = ? AND id = ? AND producao_id = ? AND estado = 'ativa' AND restante_milesimos = ? AND versao = ?`,
+            emp,
+            r.reservaId,
+            d.producaoId,
+            r.restante,
+            r.versao,
+          ),
+        );
       // Lotes efetivamente usados: liberados HOJE e com quantidade disponível (fora de reservas alheias).
       const porLote = new Map<string, { livre: number }>();
-      for (const k of consumos) if (!k.reservaId) porLote.set(k.loteId, { livre: (porLote.get(k.loteId)?.livre ?? 0) + k.q });
+      for (const k of consumos)
+        if (!k.reservaId)
+          porLote.set(k.loteId, { livre: (porLote.get(k.loteId)?.livre ?? 0) + k.q });
       for (const k of new Set(consumos.map((x) => x.loteId)))
-        guardas.push(guardaCondicao(db, 'consumo_lote_liberado', `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`, emp, k, c.hoje, porLote.get(k)?.livre ?? 0));
+        guardas.push(
+          guardaCondicao(
+            db,
+            'consumo_lote_liberado',
+            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`,
+            emp,
+            k,
+            c.hoje,
+            porLote.get(k)?.livre ?? 0,
+          ),
+        );
       const escritas: D1PreparedStatement[] = [
         d.planejada
           ? db
-              .prepare(`UPDATE producoes SET estado = 'realizada', unidades_produzidas = ?, perdas_unidades = ?, evidencia = ?, lote_produto_id = ?, versao = versao + 1, proposta_realizacao_id = ?, realizada_em = ? WHERE empresa_id = ? AND id = ?`)
+              .prepare(
+                `UPDATE producoes SET estado = 'realizada', unidades_produzidas = ?, perdas_unidades = ?, evidencia = ?, lote_produto_id = ?, versao = versao + 1, proposta_realizacao_id = ?, realizada_em = ? WHERE empresa_id = ? AND id = ?`,
+              )
               .bind(d.unidades, n(d.perdas), d.evidencia, lote.id, p.id, agora, emp, d.producaoId)
           : db
-              .prepare(`INSERT INTO producoes (id, empresa_id, receita_versao_id, produto_id, estado, unidades_produzidas, perdas_unidades, evidencia, lote_produto_id, versao, proposta_realizacao_id, criado_em, realizada_em) VALUES (?, ?, ?, ?, 'realizada', ?, ?, ?, ?, 1, ?, ?, ?)`)
-              .bind(d.producaoId, emp, d.receitaVersaoId, d.produtoId, d.unidades, n(d.perdas), d.evidencia, lote.id, p.id, agora, agora),
+              .prepare(
+                `INSERT INTO producoes (id, empresa_id, receita_versao_id, produto_id, estado, unidades_produzidas, perdas_unidades, evidencia, lote_produto_id, versao, proposta_realizacao_id, criado_em, realizada_em) VALUES (?, ?, ?, ?, 'realizada', ?, ?, ?, ?, 1, ?, ?, ?)`,
+              )
+              .bind(
+                d.producaoId,
+                emp,
+                d.receitaVersaoId,
+                d.produtoId,
+                d.unidades,
+                n(d.perdas),
+                d.evidencia,
+                lote.id,
+                p.id,
+                agora,
+                agora,
+              ),
       ];
       for (const k of consumos) {
         const reservado = k.reservaId !== null;
         escritas.push(
-          movimento(c, { id: k.movimentoId, loteId: k.loteId, tipo: reservado ? 'consumo_producao_reservado' : 'consumo_producao', q: k.q, fisico: -1, reservado: reservado ? -1 : 0, refTipo: 'producao', refId: d.producaoId as string }),
+          movimento(c, {
+            id: k.movimentoId,
+            loteId: k.loteId,
+            tipo: reservado ? 'consumo_producao_reservado' : 'consumo_producao',
+            q: k.q,
+            fisico: -1,
+            reservado: reservado ? -1 : 0,
+            refTipo: 'producao',
+            refId: d.producaoId as string,
+          }),
           atualizarLote(c, k.loteId, -k.q, reservado ? -k.q : 0),
-          db.prepare(`INSERT INTO producao_consumos (id, empresa_id, producao_id, insumo_id, lote_id, quantidade_milesimos, movimento_id) VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(k.consumoId, emp, d.producaoId, k.insumoId, k.loteId, k.q, k.movimentoId),
+          db
+            .prepare(
+              `INSERT INTO producao_consumos (id, empresa_id, producao_id, insumo_id, lote_id, quantidade_milesimos, movimento_id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(k.consumoId, emp, d.producaoId, k.insumoId, k.loteId, k.q, k.movimentoId),
         );
       }
       // Reservas próprias: o que não foi consumido é liberado no MESMO lote atômico.
@@ -250,11 +572,24 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
         const sobra = r.restante - r.consumido;
         if (sobra > 0)
           escritas.push(
-            movimento(c, { id: r.liberacaoMovId, loteId: r.loteId, tipo: 'liberacao_reserva', q: sobra, fisico: 0, reservado: -1, refTipo: 'producao', refId: d.producaoId as string }),
+            movimento(c, {
+              id: r.liberacaoMovId,
+              loteId: r.loteId,
+              tipo: 'liberacao_reserva',
+              q: sobra,
+              fisico: 0,
+              reservado: -1,
+              refTipo: 'producao',
+              refId: d.producaoId as string,
+            }),
             atualizarLote(c, r.loteId, 0, -sobra),
           );
         escritas.push(
-          db.prepare(`UPDATE reservas SET restante_milesimos = 0, estado = ?, versao = versao + 1 WHERE empresa_id = ? AND id = ?`).bind(r.consumido > 0 ? 'consumida' : 'liberada', emp, r.reservaId),
+          db
+            .prepare(
+              `UPDATE reservas SET restante_milesimos = 0, estado = ?, versao = versao + 1 WHERE empresa_id = ? AND id = ?`,
+            )
+            .bind(r.consumido > 0 ? 'consumida' : 'liberada', emp, r.reservaId),
         );
       }
       if (lote.q > 0)
@@ -265,12 +600,44 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
                  conservacao_status, alergenicos, estado, saldo_milesimos, reservado_milesimos, versao, proposta_id, criado_em)
                VALUES (?, ?, 'produto', ?, 'producao', ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?)`,
             )
-            .bind(lote.id, emp, d.produtoId, d.producaoId, d.dataFabricacao, n(lote.validade), lote.validadeStatus, n(lote.conservacao), lote.conservacaoStatus, JSON.stringify(lote.alergenicos), lote.estado, lote.q, p.id, agora),
-          movimento(c, { id: lote.movimentoId, loteId: lote.id, tipo: 'entrada_producao', q: lote.q, fisico: 1, reservado: 0, refTipo: 'producao', refId: d.producaoId as string }),
+            .bind(
+              lote.id,
+              emp,
+              d.produtoId,
+              d.producaoId,
+              d.dataFabricacao,
+              n(lote.validade),
+              lote.validadeStatus,
+              n(lote.conservacao),
+              lote.conservacaoStatus,
+              JSON.stringify(lote.alergenicos),
+              lote.estado,
+              lote.q,
+              p.id,
+              agora,
+            ),
+          movimento(c, {
+            id: lote.movimentoId,
+            loteId: lote.id,
+            tipo: 'entrada_producao',
+            q: lote.q,
+            fisico: 1,
+            reservado: 0,
+            refTipo: 'producao',
+            refId: d.producaoId as string,
+          }),
         );
       escritas.push(
-        audit('producao.realizada', 'producoes', d.producaoId as string, { unidades: d.unidades, perdas: d.perdas, lotes_consumidos: consumos.map((k) => k.loteId), lote_produto: lote.id }),
-        ev('producao.realizada', 'producao', d.producaoId as string, { producaoId: d.producaoId, receitaVersaoId: d.receitaVersaoId }),
+        audit('producao.realizada', 'producoes', d.producaoId as string, {
+          unidades: d.unidades,
+          perdas: d.perdas,
+          lotes_consumidos: consumos.map((k) => k.loteId),
+          lote_produto: lote.id,
+        }),
+        ev('producao.realizada', 'producao', d.producaoId as string, {
+          producaoId: d.producaoId,
+          receitaVersaoId: d.receitaVersaoId,
+        }),
       );
       return { guardas, escritas };
     }
@@ -278,9 +645,24 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
     case 'lote.confirmar':
       return {
         guardas: [
-          guardaCondicao(db, 'lote_versao', `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND versao = ? AND estado <> 'descartado'`, emp, d.loteId, d.versaoEsperada),
+          guardaCondicao(
+            db,
+            'lote_versao',
+            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND versao = ? AND estado <> 'descartado'`,
+            emp,
+            d.loteId,
+            d.versaoEsperada,
+          ),
           ...(d.validadeStatus === 'nao_aplicavel'
-            ? [guardaCondicao(db, 'validade_nao_aplicavel_classificada', `SELECT 1 FROM lotes l JOIN insumos i ON i.id = l.insumo_id AND i.empresa_id = l.empresa_id WHERE l.empresa_id = ? AND l.id = ? AND i.validade_aplicavel = 'nao_aplicavel'`, emp, d.loteId)]
+            ? [
+                guardaCondicao(
+                  db,
+                  'validade_nao_aplicavel_classificada',
+                  `SELECT 1 FROM lotes l JOIN insumos i ON i.id = l.insumo_id AND i.empresa_id = l.empresa_id WHERE l.empresa_id = ? AND l.id = ? AND i.validade_aplicavel = 'nao_aplicavel'`,
+                  emp,
+                  d.loteId,
+                ),
+              ]
             : []),
         ],
         escritas: [
@@ -288,9 +670,23 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
             .prepare(
               `INSERT INTO lote_confirmacoes (id, empresa_id, lote_id, versao_lote, validade_anterior, validade_nova, validade_status_novo, conservacao_nova,
                  conservacao_status_novo, evidencia, proposta_id, criado_em)
-               VALUES (?, ?, ?, ?, (SELECT validade FROM lotes WHERE id = ?), ?, ?, ?, ?, ?, ?, ?)`,
+               VALUES (?, ?, ?, ?, (SELECT validade FROM lotes WHERE empresa_id = ? AND id = ?), ?, ?, ?, ?, ?, ?, ?)`,
             )
-            .bind(d.confirmacaoId, emp, d.loteId, (d.versaoEsperada as number) + 1, d.loteId, n(d.validade), d.validadeStatus, n(d.conservacao), d.conservacaoStatus, d.evidencia, p.id, agora),
+            .bind(
+              d.confirmacaoId,
+              emp,
+              d.loteId,
+              (d.versaoEsperada as number) + 1,
+              emp,
+              d.loteId,
+              n(d.validade),
+              d.validadeStatus,
+              n(d.conservacao),
+              d.conservacaoStatus,
+              d.evidencia,
+              p.id,
+              agora,
+            ),
           db
             .prepare(
               `UPDATE lotes SET validade = ?, validade_status = ?, conservacao = COALESCE(?, conservacao), conservacao_status = ?, versao = versao + 1,
@@ -299,14 +695,37 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
                    ELSE estado END
                WHERE empresa_id = ? AND id = ?`,
             )
-            .bind(n(d.validade), d.validadeStatus, n(d.conservacao), d.conservacaoStatus, d.validadeStatus, d.conservacaoStatus, emp, d.loteId),
-          audit('lote.confirmado', 'lotes', d.loteId as string, { validade: d.validade, validade_status: d.validadeStatus, conservacao_status: d.conservacaoStatus, evidencia: d.evidencia }),
+            .bind(
+              n(d.validade),
+              d.validadeStatus,
+              n(d.conservacao),
+              d.conservacaoStatus,
+              d.validadeStatus,
+              d.conservacaoStatus,
+              emp,
+              d.loteId,
+            ),
+          audit('lote.confirmado', 'lotes', d.loteId as string, {
+            validade: d.validade,
+            validade_status: d.validadeStatus,
+            conservacao_status: d.conservacaoStatus,
+            evidencia: d.evidencia,
+          }),
         ],
       };
 
     case 'insumo.parametros':
       return {
-        guardas: [guardaCondicao(db, 'insumo_versao', `SELECT 1 FROM insumos WHERE empresa_id = ? AND id = ? AND versao = ?`, emp, d.insumoId, d.versaoEsperada)],
+        guardas: [
+          guardaCondicao(
+            db,
+            'insumo_versao',
+            `SELECT 1 FROM insumos WHERE empresa_id = ? AND id = ? AND versao = ?`,
+            emp,
+            d.insumoId,
+            d.versaoEsperada,
+          ),
+        ],
         escritas: [
           db
             .prepare(
@@ -315,8 +734,25 @@ export function instrucoesEstoque(c: ContextoEstoque, efeito: EfeitoBanco): Inst
                  versao = versao + 1
                WHERE empresa_id = ? AND id = ?`,
             )
-            .bind(n(d.validadeAplicavel), n(d.estoqueMinimo), d.alergenicos ? JSON.stringify(d.alergenicos) : null, d.alergenicos ? 1 : null, emp, d.insumoId),
-          audit('insumo.parametros', 'insumos', d.insumoId as string, { validade_aplicavel: d.validadeAplicavel, estoque_minimo: d.estoqueMinimo, alergenicos: d.alergenicos }, d.antes),
+            .bind(
+              n(d.validadeAplicavel),
+              n(d.estoqueMinimo),
+              d.alergenicos ? JSON.stringify(d.alergenicos) : null,
+              d.alergenicos ? 1 : null,
+              emp,
+              d.insumoId,
+            ),
+          audit(
+            'insumo.parametros',
+            'insumos',
+            d.insumoId as string,
+            {
+              validade_aplicavel: d.validadeAplicavel,
+              estoque_minimo: d.estoqueMinimo,
+              alergenicos: d.alergenicos,
+            },
+            d.antes,
+          ),
         ],
       };
 

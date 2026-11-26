@@ -30,7 +30,13 @@ const s = (v: unknown) => (v === undefined ? null : (v as string | number | null
 
 export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1PreparedStatement[] {
   const estoque = instrucoesEstoque(
-    { db: ctx.db, proposta: ctx.proposta, correlacaoId: ctx.correlacaoId, agora: ctx.agora, hoje: ctx.hoje ?? '9999-12-31' },
+    {
+      db: ctx.db,
+      proposta: ctx.proposta,
+      correlacaoId: ctx.correlacaoId,
+      agora: ctx.agora,
+      hoje: ctx.hoje ?? '9999-12-31',
+    },
     efeito,
   );
   if (estoque) return [...estoque.guardas, ...estoque.escritas];

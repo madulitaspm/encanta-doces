@@ -324,3 +324,49 @@ export async function proporParametros(
     ferramentas: ctx.ferramentas(),
   };
 }
+
+/**
+ * Fase 02B — custo por item de compra (Auditoria 008): etapa SEPARÁVEL e retomável da compra.
+ * Cada preço aponta para um único item (origem unívoca, índice único em compra_item_id);
+ * o registro dispara o recálculo das fichas sem alterar preço de venda (G-01-07).
+ */
+export async function proporCustosCompra(
+  ctx: ContextoGuardiao,
+  compraChave: string,
+  dataCompra: string,
+  fornecedor: string,
+  itens: {
+    compraItemId: string;
+    insumoId: string;
+    dimensao: 'massa' | 'volume' | 'unidade';
+    preco: number;
+    entrada: { insumo: string; quantidade: string; unidade: string };
+  }[],
+): Promise<PropostaRascunho[]> {
+  const r: PropostaRascunho[] = [];
+  for (const [n, i] of itens.entries()) {
+    const p = await proporPrecoInsumo(
+      ctx,
+      {
+        tipo: 'preco_insumo',
+        insumo: i.entrada.insumo,
+        insumo_id: i.insumoId,
+        preco_centavos: i.preco,
+        conteudo: i.entrada.quantidade,
+        unidade: i.entrada.unidade,
+        data_referencia: dataCompra,
+        fornecedor,
+      } as PrecoInsumoEntrada,
+      { id: i.insumoId, dimensao: i.dimensao, chave: null },
+    );
+    const efeito = p.efeitos[0]!;
+    efeito.dados = { ...efeito.dados, compraItemId: i.compraItemId };
+    r.push({
+      ...p,
+      chave: `custo_compra_${n + 1}`,
+      depois: { ...(p.depois as object), compraItemId: i.compraItemId },
+      dependencias: [{ chave: compraChave, inseparavel: false }],
+    });
+  }
+  return r;
+}

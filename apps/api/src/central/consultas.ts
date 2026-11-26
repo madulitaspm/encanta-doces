@@ -97,7 +97,14 @@ export async function correlacaoDoGrupo(
 }
 
 /** Data local da empresa (fuso cadastrado) — base da política de validade (Auditoria 008). */
-export async function hojeDaEmpresa(db: D1Database, empresaId: string, agora: number): Promise<string> {
-  const e = await db.prepare(`SELECT fuso FROM empresas WHERE id = ?`).bind(empresaId).first<{ fuso: string }>();
+export async function hojeDaEmpresa(
+  db: D1Database,
+  empresaId: string,
+  agora: number,
+): Promise<string> {
+  const e = await db
+    .prepare(`SELECT fuso FROM empresas WHERE id = ?`)
+    .bind(empresaId)
+    .first<{ fuso: string }>();
   return dataLocal(agora, e?.fuso ?? 'America/Sao_Paulo');
 }

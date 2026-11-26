@@ -40,7 +40,17 @@ export interface PropostaRascunho {
   actionType: string;
   nivel: 'aprovacao' | 'sensivel';
   individual: boolean;
-  objetoTipo: 'receita' | 'insumo' | 'produto' | 'parametros' | 'compra' | 'fornecedor' | 'lote' | 'producao' | 'reserva' | 'movimento';
+  objetoTipo:
+    | 'receita'
+    | 'insumo'
+    | 'produto'
+    | 'parametros'
+    | 'compra'
+    | 'fornecedor'
+    | 'lote'
+    | 'producao'
+    | 'reserva'
+    | 'movimento';
   objetoId: string;
   expectedVersion: number;
   saida: SaidaAgente;

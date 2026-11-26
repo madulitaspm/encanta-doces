@@ -5,7 +5,13 @@ import { calcularFicha, type ItemCalculavel } from '../fichas/calculo';
 import { guardasConsistenciaFicha } from '../fichas/consistencia';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import { auditoria } from './auditar';
-import { arestasDoFecho, carregarEfeitos, carregarPropostas, correlacaoDoGrupo, hojeDaEmpresa } from './consultas';
+import {
+  arestasDoFecho,
+  carregarEfeitos,
+  carregarPropostas,
+  correlacaoDoGrupo,
+  hojeDaEmpresa,
+} from './consultas';
 import { instrucoesEfeito } from './efeitos';
 import { revalidar } from './revalidacao';
 import type { EfeitoBanco, PropostaBanco } from './tipos';

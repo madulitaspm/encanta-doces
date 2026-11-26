@@ -198,8 +198,12 @@ export async function revalidar(
     for (const g of est?.guardas ?? []) {
       const r = await executarLote(db, [g]);
       if (r.ok) continue;
-      if (e.tipo === 'compra.registrar') candidatos = true, detalhesCandidatos.push('compra semelhante registrada depois da proposta (exige nova confirmação)');
-      else detalhes.push(`condição de ${e.tipo} mudou (lote, reserva, produção ou versão)`);
+      if (e.tipo === 'compra.registrar') {
+        candidatos = true;
+        detalhesCandidatos.push(
+          'compra semelhante registrada depois da proposta (exige nova confirmação)',
+        );
+      } else detalhes.push(`condição de ${e.tipo} mudou (lote, reserva, produção ou versão)`);
     }
   }
   if (detalhes.length) return { ok: false, motivo: 'OBSOLETA', detalhes };

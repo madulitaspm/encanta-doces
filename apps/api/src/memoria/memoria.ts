@@ -359,7 +359,9 @@ export class MemoriaEmpresa {
   async fornecedorPorNome(nome: string): Promise<FornecedorMemoria | null> {
     this.exigir('fornecedores');
     return this.db
-      .prepare(`SELECT id, nome, nome_normalizado FROM fornecedores WHERE empresa_id = ? AND nome_normalizado = ?`)
+      .prepare(
+        `SELECT id, nome, nome_normalizado FROM fornecedores WHERE empresa_id = ? AND nome_normalizado = ?`,
+      )
       .bind(this.empresaId, normalizarNome(nome))
       .first<FornecedorMemoria>();
   }
@@ -367,14 +369,18 @@ export class MemoriaEmpresa {
   async fornecedorPorId(id: string): Promise<FornecedorMemoria | null> {
     this.exigir('fornecedores');
     return this.db
-      .prepare(`SELECT id, nome, nome_normalizado FROM fornecedores WHERE empresa_id = ? AND id = ?`)
+      .prepare(
+        `SELECT id, nome, nome_normalizado FROM fornecedores WHERE empresa_id = ? AND id = ?`,
+      )
       .bind(this.empresaId, id)
       .first<FornecedorMemoria>();
   }
 
   async fornecedoresSemelhantes(nome: string): Promise<FornecedorMemoria[]> {
     this.exigir('fornecedores');
-    const palavras = normalizarNome(nome).split(' ').filter((p) => p.length >= 3);
+    const palavras = normalizarNome(nome)
+      .split(' ')
+      .filter((p) => p.length >= 3);
     if (!palavras.length) return [];
     const r = await this.db
       .prepare(
@@ -421,7 +427,10 @@ export class MemoriaEmpresa {
 
   async lote(id: string): Promise<LoteMemoria | null> {
     this.exigir('lotes');
-    return this.db.prepare(`SELECT * FROM lotes WHERE empresa_id = ? AND id = ?`).bind(this.empresaId, id).first<LoteMemoria>();
+    return this.db
+      .prepare(`SELECT * FROM lotes WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<LoteMemoria>();
   }
 
   /** Lotes de um item com saldo, ordenados por validade (FEFO: mais próxima primeiro). */
@@ -437,7 +446,9 @@ export class MemoriaEmpresa {
     return r.results;
   }
 
-  async listarLotes(filtro: { insumoId?: string; produtoId?: string } = {}): Promise<LoteMemoria[]> {
+  async listarLotes(
+    filtro: { insumoId?: string; produtoId?: string } = {},
+  ): Promise<LoteMemoria[]> {
     this.exigir('lotes');
     const r = await this.db
       .prepare(
@@ -460,7 +471,9 @@ export class MemoriaEmpresa {
   async movimentosDoLote(loteId: string): Promise<MovimentoMemoria[]> {
     this.exigir('estoque');
     const r = await this.db
-      .prepare(`SELECT * FROM movimentos_estoque WHERE empresa_id = ? AND lote_id = ? ORDER BY criado_em, rowid`)
+      .prepare(
+        `SELECT * FROM movimentos_estoque WHERE empresa_id = ? AND lote_id = ? ORDER BY criado_em, rowid`,
+      )
       .bind(this.empresaId, loteId)
       .all<MovimentoMemoria>();
     return r.results;
@@ -468,13 +481,18 @@ export class MemoriaEmpresa {
 
   async producao(id: string): Promise<ProducaoMemoria | null> {
     this.exigir('producao');
-    return this.db.prepare(`SELECT * FROM producoes WHERE empresa_id = ? AND id = ?`).bind(this.empresaId, id).first<ProducaoMemoria>();
+    return this.db
+      .prepare(`SELECT * FROM producoes WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<ProducaoMemoria>();
   }
 
   async reservasAtivasDaProducao(producaoId: string): Promise<ReservaMemoria[]> {
     this.exigir('producao');
     const r = await this.db
-      .prepare(`SELECT * FROM reservas WHERE empresa_id = ? AND producao_id = ? AND estado = 'ativa' ORDER BY id`)
+      .prepare(
+        `SELECT * FROM reservas WHERE empresa_id = ? AND producao_id = ? AND estado = 'ativa' ORDER BY id`,
+      )
       .bind(this.empresaId, producaoId)
       .all<ReservaMemoria>();
     return r.results;
@@ -482,7 +500,10 @@ export class MemoriaEmpresa {
 
   async reserva(id: string): Promise<ReservaMemoria | null> {
     this.exigir('producao');
-    return this.db.prepare(`SELECT * FROM reservas WHERE empresa_id = ? AND id = ?`).bind(this.empresaId, id).first<ReservaMemoria>();
+    return this.db
+      .prepare(`SELECT * FROM reservas WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<ReservaMemoria>();
   }
 }
 
