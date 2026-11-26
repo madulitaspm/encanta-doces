@@ -23,3 +23,6 @@ Fase 02A integrada à main (PR #2). Proprietária aprovou o plano condicionado e
 
 ## Gate 02C — planejamento em revisão
 Fase 02B integrada à main (PR #3). Consulte docs/PHASE_02C_PLAN.md e decisões Q9/separação financeira em docs/DECISIONS.md. Aguardar decisões B1–B4, conclusão da Auditoria 011 e autorização explícita antes de criar branch de implementação. Preservar 309 testes, sete guardiões, 81 regras, ferramentas autorizadas, migrações anteriores e bloqueios de produção/IA real. Não iniciar fases posteriores.
+
+## Gate 02C — Auditoria 011 aprovada
+Consultar docs/AUDIT.md (Auditoria 011), docs/DECISIONS.md e docs/PHASE_02C_PLAN.md. B1–B4 e Q9 aprovadas, Q7 pendente. Ao receber autorização, criar nova branch da main atualizada e implementar exclusivamente 02C em recortes, respeitando dependências atômicas e critérios de aceite. Preservar sete guardiões, 81 regras, catálogo autorizado, Documento Mestre, migrações anteriores e 309 testes. Não ampliar permissões de agentes; se faltar ferramenta, solicitar decisão. Sem dados reais, IA real, D1 remoto, recursos pagos, merge, deploy ou Fase 03. Entregar relatório compacto para Auditoria 012.
