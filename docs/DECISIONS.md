@@ -19,3 +19,6 @@ Pendências: autenticação, modelo/API, esquema definitivo, custos de infraestr
   - oferta no dia da validade (padrão: **não**);
   - orçamento de IA (padrão 0).
 - **Ainda pendentes:** autenticação de produção, fornecedor de IA, política de custo (Q7), reconhecimento do faturamento (Q9), estados de aprovação (Q10), D1 remoto.
+
+## Central de Aprovações — Q10 (2026-11-26)
+A proprietária aprovou explicitamente os três níveis de autonomia, a Central única acessível pelo Planner e Conselho (Q11), a separação entre estados de decisão e execução (Q10), agrupamento por origem, aprendizado permanente por correções aprovadas e aprovação em lote com validação de dependências. Consultar APPROVAL_CENTER.md. Q10 está resolvida; os detalhes técnicos de transição devem ser validados na proposta 02A. A aprovação não autoriza integração externa, IA real, recursos remotos, gastos ou início de programação da Fase 02. Q7/Q9 e demais parâmetros pendentes não foram decididos.
