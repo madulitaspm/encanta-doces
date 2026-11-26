@@ -185,3 +185,30 @@ Testes em `apps/api/test/auditoria-006.test.ts` (`a006`):
 | RNF-05 / RNF-30 execução | F02A, reforçado: revalidação por etapa, conjunto completo, transições guardadas, auditoria efetiva, concorrência e retomada | `a006` §3 |
 | RNF-29 isolamento | F02A, confirmado: verificação estática de SQL e verificação dinâmica de tarefas, eventos e auditoria | `a006` isolamento |
 | Ferramentas dos guardiões | Mapeamento semântico documentado, sem alterar o catálogo | `MAPEAMENTO_FERRAMENTAS_02A.md` |
+
+### Atualização — Fase 02B (2026-11-26) — aguardando Auditoria 009
+Testes: `apps/api/test/fluxos-02b.test.ts` (`api/02b`), `apps/api/test/migracoes-02b.test.ts` (`bd/02b`), `packages/domain/src/estoque-02b.test.ts` (`dom/02b`), `packages/guardians/src/guardioes.test.ts` (allowlist). Decisões técnicas em ADR 0007.
+
+| Item | Status | Evidência |
+|---|---|---|
+| RF-26 / RF-61 compra/nota (FL-02) | F02B: documento atômico, identidade forte/fraca, pagamento não confirmado, custo separável | `api/02b` compra e T-04 |
+| RF-27 fornecedores | F02B-parcial: cadastro mínimo e vínculo com compra e custo; histórico de preços por item | `api/02b` compra |
+| RF-29 / RF-63 estoque por natureza e estado | F02B: físico, reservado, disponível, bloqueado, vencido, descartado (derivado dos movimentos) | `api/02b` reconciliação; `/api/estoque` |
+| RF-31 / RF-64 baixa só na produção real | F02B: consumo real por lote, vínculos, reservas próprias | `api/02b` produção; T-07 |
+| RF-32 estados de produção, lote e movimento | F02B (triggers + paridade) | `bd/02b` paridade |
+| RF-33 estoque negativo / evidência | F02B (CHECK, guardas, evidência obrigatória) | `api/02b` T-08; `dom/02b` |
+| RF-34 / RF-65 segurança alimentar, lotes e validade | F02B: política conservadora, não aplicável classificado, conservação, alergênicos com incerteza | `api/02b` validade; `dom/02b` |
+| RF-49 / RF-50 alertas deduplicados; vencido bloqueia | F02B: validade e estoque mínimo, dedupe por janela | `api/02b` T-09 e estoque mínimo |
+| Ressalva pré-0005 (Auditoria 007) | F02B: backfill determinístico e imutável | `bd/02b` backfill |
+
+| Teste (p.31) | Status após 02B | Evidência |
+|---|---|---|
+| T-04 Nota repetida | F02B (chave forte atômica; candidatos; concorrência) | `api/02b` |
+| T-07 Produção planejada | F02B | `api/02b` |
+| T-08 Estoque negativo | F02B | `api/02b`, `dom/02b` |
+| T-09 Lote vencido | F02B (venda fica para a 02C; reserva/uso bloqueados e alerta) | `api/02b` |
+| T-11 Aprovação antiga | F02B (alocação de lote mudou → invalidada) | `api/02b` |
+| T-12 Falha de execução | F02B (realização atômica; custo separável retomável) | `api/02b` |
+| T-13 Sem permissão | F02B (pagamento oculto para produção; isolamento) | `api/02b` |
+
+Não declarado: 02C (vendas, contas, conciliação), lista de compras (V2), plano de produção de trás para frente (V2), interface, multimodal, D1 remoto.

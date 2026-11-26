@@ -74,3 +74,12 @@ Plano técnico do Claude (somente leitura, base main 677ae7e) aprovado com condi
 - Permissões: novas ferramentas de proposta somente `propor_compra` (G-02) e `propor_fornecedor` (G-03/G-01); sem escrita direta ou ampliação de leitura. Registrar referências e testes de allowlist exata, preservar 81 regras. Uso de plano básico não antecipa V2. Financeiro interpreta documento sem presumir pagamento; demais guardiões mantêm configuração e roteamento. Isolamento por empresa em consultas, vínculos, efeitos, tarefas/eventos/auditoria; RBAC e ocultação de dados de pagamento para produção, DEV local e produção fail-closed.
 - Resolver ressalva pré-0005: backfill determinístico e verificável das assinaturas de receitas antigas, inclusive migração de base com registros existentes; preservar conteúdo e imutabilidade depois do preenchimento, não alterar migrações antigas. Validar ausência de lacunas e guarda concorrente por composição.
 - Aceite: preservar 247 testes anteriores, justificar ajustes autorizados de allowlist sem enfraquecer asserções; T-04 (compra, conciliação financeira completa fica 02C), T-07/T-08/T-09/T-11/T-12/T-13 no escopo 02B, mais testes de todos os condicionantes acima. Verificar execução multietapas, estados de falha e conclusão somente com todos os efeitos obrigatórios confirmados, conforme Auditoria 007. Usar dados fictícios, D1 local, migrações aditivas e pipeline CI. Nova branch a partir da main atualizada; relatório compacto de commits, diff, testes, cobertura, CI, riscos e pendências para Auditoria 009. Não mergear, implantar, habilitar IA real, criar recursos remotos, contratar ou iniciar 02C. Q7/Q9, T-15, autenticação produtiva e bloqueios da Auditoria 004 permanecem.
+
+## Fase 02B — entrega para a Auditoria 009 (2026-11-26)
+Implementação local na branch `claude/fase-02b-compras-estoque`, cobrindo as condicionantes da Auditoria 008 (ver ADR 0007, MAPEAMENTO_FERRAMENTAS_02B.md e RASTREABILIDADE.md). Aguarda auditoria independente; sem merge.
+
+Ajustes em testes anteriores, **sem mudança de asserções existentes**:
+- `auditoria-003.test.ts`: lista de rotas enumeradas acrescida das 10 rotas de leitura da 02B (a verificação de 503 em host remoto passa a cobrir todas).
+- `guardioes.test.ts`: novos casos (allowlist exata, catálogo 39 → 41, leituras e 81 regras inalteradas).
+
+Um teste do domínio da Fase 01 (perda acima do saldo → `ESTOQUE_NEGATIVO`) foi preservado reordenando a verificação de evidência para depois da de saldo.
