@@ -1,0 +1,248 @@
+{
+  "version": "1.0",
+  "status": "diretrizes iniciais aprovadas para documentação; escolhas pendentes explicitadas",
+  "brand": {
+    "name": "Encanta Doces",
+    "slogan": "Doces que encantam",
+    "established_label": "Est 2024",
+    "personality": [
+      "artesanal",
+      "retrô",
+      "afetiva",
+      "alegre",
+      "acolhedora",
+      "scrapbook"
+    ],
+    "palette": [
+      {
+        "role": "verde principal",
+        "hex": "#2F6B57"
+      },
+      {
+        "role": "amarelo destaque",
+        "hex": "#F2C14E"
+      },
+      {
+        "role": "rosa apoio",
+        "hex": "#FF6B9A"
+      },
+      {
+        "role": "creme base",
+        "hex": "#FAE9D7"
+      },
+      {
+        "role": "marrom apoio",
+        "hex": "#4B2E1F"
+      }
+    ],
+    "palette_source": "Prancha de identidade visual enviada; substitui valores aproximados anteriores como referência comercial. Variantes de interface são propostas, não substituições automáticas.",
+    "logos": {
+      "primary_candidate": "wordmark retrô Encanta creme e Doces rosa, contorno verde/escuro",
+      "institutional_badge": "selo circular verde com mascote do pote, lettering creme, Est 2024 e slogan",
+      "variants": [
+        "horizontal",
+        "circular sem mascote",
+        "selo recortado",
+        "monograma E com coração e brilhos",
+        "assinatura com slogan"
+      ],
+      "rules": [
+        "usar arte original sem redesenhar",
+        "preservar proporções e cores",
+        "não esticar, cortar ou substituir lettering por fonte genérica"
+      ],
+      "pending": "hierarquia final e arquivos individuais de cada versão"
+    },
+    "mascots": {
+      "primary": {
+        "name": "Potinho",
+        "description": "Pote de bolo com camadas de creme e chocolate, formato quadrado arredondado, tampa rosa, lacre amarelo com coração, olhos expressivos, luvas creme e sapatos rosa",
+        "expressions": [
+          "feliz",
+          "piscando",
+          "apaixonado"
+        ]
+      },
+      "secondary": {
+        "name": "Coxinha",
+        "scope": "linha de salgados, sem presumir lançamento ou disponibilidade",
+        "description": "coxinha dourada, touca rosa, luvas e sapatos rosa",
+        "status": "classificação proposta; nome definitivo a confirmar"
+      }
+    },
+    "elements": [
+      "corações",
+      "estrelas de quatro pontas",
+      "ondas orgânicas",
+      "espiral retrô",
+      "papel texturizado",
+      "recortes",
+      "washi tape",
+      "quadriculado rosa",
+      "anotações manuscritas"
+    ],
+    "support_copy": [
+      "Mais doce por aqui",
+      "Doce é sempre uma boa ideia",
+      "Pequenos detalhes, grandes felicidades",
+      "Feito com ingredientes selecionados e muito amor"
+    ],
+    "applications": [
+      "posts",
+      "adesivos",
+      "embalagens",
+      "avental",
+      "sacola",
+      "caneca",
+      "caderno"
+    ],
+    "typography": {
+      "brand": "lettering retrô arredondado e frases manuscritas; família exata não identificada",
+      "ui": "a definir; priorizar legibilidade; não presumir licença de fonte"
+    }
+  },
+  "ui": {
+    "planner": {
+      "style": "caderno de confeitaria vintage, scrapbook discreto",
+      "rules": [
+        "creme como base, verde na navegação, rosa e amarelo em destaques",
+        "dados e gráficos legíveis, decoração subordinada à tarefa",
+        "receitas com fotos reais e filtros",
+        "responsivo para celular e desktop"
+      ]
+    },
+    "council": {
+      "style": "fantasia medieval steampunk acolhedora",
+      "rules": [
+        "bronze, dourado, visor preto e olhos luminosos",
+        "personagens com artefatos por função",
+        "não substituir mascote comercial por robôs",
+        "mesma identidade institucional nos dois ambientes"
+      ]
+    },
+    "design_system_proposed": {
+      "spacing_px": [
+        4,
+        8,
+        12,
+        16,
+        24,
+        32
+      ],
+      "radius_px": [
+        8,
+        12,
+        16
+      ],
+      "components": [
+        "botão primário verde",
+        "botão secundário contornado",
+        "cartões",
+        "tabelas",
+        "filtros",
+        "campos",
+        "alertas",
+        "estados vazio/carregando/erro/sucesso",
+        "aprovação com antes/depois"
+      ],
+      "accessibility": [
+        "contraste WCAG AA como meta de teste",
+        "não depender exclusivamente de cor",
+        "foco visível e navegação por teclado",
+        "texto legível e alvos de toque adequados"
+      ],
+      "data_rules": [
+        "dados fictícios rotulados",
+        "nunca exibir desconhecido como zero",
+        "estados de execução distintos de aprovação"
+      ]
+    }
+  },
+  "guardians": [
+    {
+      "id": "precificacao",
+      "title": "Alquimista do Lucro",
+      "color": "amarelo dourado e bronze",
+      "props": "balança, calculadora, pergaminhos"
+    },
+    {
+      "id": "financeiro",
+      "title": "Protetor do Tesouro",
+      "color": "verde esmeralda e dourado",
+      "props": "livro, moedas, cofre"
+    },
+    {
+      "id": "producao",
+      "title": "Mestre das Receitas",
+      "color": "terracota, creme e cobre",
+      "props": "fouet, avental, ingredientes"
+    },
+    {
+      "id": "atendimento",
+      "title": "Mensageiro dos Encantos",
+      "color": "rosa antigo, creme e dourado",
+      "props": "mensagens, coração, bolsa"
+    },
+    {
+      "id": "conteudo",
+      "title": "Feiticeiro da Criatividade",
+      "color": "ametista, rosa e dourado",
+      "props": "câmera, pincel mágico"
+    },
+    {
+      "id": "vendas",
+      "title": "Estrategista das Conquistas",
+      "color": "rubi e dourado",
+      "props": "bússola, mapa de metas, etiquetas"
+    },
+    {
+      "id": "planner",
+      "title": "Sábio do Tempo e da Memória",
+      "color": "roxo profundo, bronze e dourado",
+      "props": "relógio, livro, barba branca"
+    }
+  ],
+  "assets": {
+    "status": "imagens binárias ainda não enviadas; caminhos planejados não representam arquivos existentes",
+    "references": [
+      {
+        "file": "4998.png",
+        "description": "selo circular com mascote"
+      },
+      {
+        "file": "5001.png",
+        "description": "prancha da marca, paleta e elementos"
+      },
+      {
+        "file": "5004.png",
+        "description": "post bolo de pote fresquinho"
+      },
+      {
+        "file": "4989.png",
+        "description": "prancha mascote coxinha"
+      },
+      {
+        "file": "4992.png",
+        "description": "mockups de aplicações"
+      },
+      {
+        "file": "4995.png",
+        "description": "variações de logotipo"
+      }
+    ],
+    "guardian_reference": "Documento Mestre, páginas 1, 4 e 16; arte coletiva conceitual, PNGs individuais pendentes",
+    "planned_paths": [
+      "assets/brand/logos/",
+      "assets/brand/mascotes/",
+      "assets/brand/referencias/",
+      "assets/guardioes/"
+    ]
+  },
+  "pending": [
+    "hierarquia definitiva dos logos",
+    "famílias tipográficas e licenças",
+    "nome final e regras da linha de salgados",
+    "arquivos individuais transparentes",
+    "aprovação de protótipos e tokens finais de interface"
+  ]
+}
