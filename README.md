@@ -1,7 +1,7 @@
 # encanta-doces
 Sistema de gestão empresarial inteligente da Encanta Doces, composto por sete agentes de IA, Planner empresarial, memória compartilhada e automações operacionais.
 
-> **Estado:** Fase 01 (fundação determinística), aguardando auditoria. Nenhum deploy. Autenticação DEV e IA **SIMULADA** apenas em ambiente local. Leia `CLAUDE.md` e `docs/PROJECT_STATUS.md`.
+> **Estado:** Fase 02A (memória, receitas, fichas e núcleo da Central de Aprovações) implementada localmente, aguardando auditoria. Nenhum deploy. Autenticação DEV e IA **SIMULADA** apenas em ambiente local. Leia `CLAUDE.md` e `docs/PROJECT_STATUS.md`.
 
 ## Requisitos
 Node.js 22+ e pnpm 10 (`corepack enable`). Nenhuma conta ou serviço pago é necessário.
@@ -18,9 +18,10 @@ Execução local da API (D1 local, autenticação DEV, IA simulada):
 ```bash
 pnpm --filter @encanta/web build
 pnpm --filter @encanta/api db:migrate:local
+pnpm --filter @encanta/api db:seed:local   # empresas e usuários FICTÍCIOS (seed/dev.sql)
 pnpm --filter @encanta/api dev
 curl http://127.0.0.1:8787/api/saude
-curl -H "x-dev-usuario: dona" -H "x-dev-perfil: proprietaria" http://127.0.0.1:8787/api/sessao
+curl -H "x-dev-usuario: dona" http://127.0.0.1:8787/api/sessao   # perfil e empresa vêm do banco
 ```
 
 ## Estrutura

@@ -39,3 +39,21 @@ Fase 01 integrada à main por PR #1, merge 7600814c4dc9afe06a72e98cff57502a32fd2
 
 ## Atualização — Auditoria 005 (2026-11-26)
 Planejamento 02A revisado com condicionantes. Proprietária aprovou recálculo automático de fichas, preços com aprovação individual, sem expiração padrão (revalidar) e nova branch. Decisões/condicionantes registradas em DECISIONS.md, APPROVAL_CENTER.md, AUDIT.md e PHASE_02_PLAN.md. Próxima etapa: Claude recebe autorização restrita de implementação 02A em branch nova; nenhum código 02A implementado nesta atualização. Sem merge automático, deploy, dados reais, D1 remoto, IA real ou contratação. Q7/Q9, autenticação produtiva, T-15 e bloqueios da Auditoria 004 permanecem.
+
+## Fase 02A — implementação local (2026-11-26) — aguardando auditoria
+Branch `claude/fase-02a-memoria-receitas`, criada a partir da main `8bfb6ae`; a branch anterior foi preservada. Sem merge, deploy, recursos remotos, gastos ou IA real.
+
+**Entregue:**
+- memória empresarial compartilhada, isolada por empresa;
+- insumos, embalagens e aliases;
+- histórico de custos;
+- parâmetros de custo provisórios;
+- produtos e preço com decisão individual;
+- receitas versionadas e imutáveis;
+- fichas técnicas derivadas com recálculo automático;
+- núcleo da Central (Q10) com lote, correção, cascata, retomada e revalidação;
+- Produção, Precificação e Planner integrados; os outros quatro guardiões preservados e roteados.
+
+**Testes:** 233 locais (177 anteriores + 56 novos). Detalhes em ADR 0006 e RASTREABILIDADE.md.
+
+**Pendências:** Q7 (fichas ficam no máximo provisórias), Q9, D1 remoto, T-15, autenticação de produção, IA real (P1 da Auditoria 004), interface (Fase 03), 02B/02C.

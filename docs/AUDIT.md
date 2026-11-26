@@ -38,3 +38,15 @@ Plano técnico apresentado pelo Claude em modo leitura, baseado na main c9611ee.
 - Branch nova a partir da main atualizada, preservar branch anterior e histórico. Não iniciar 02B/02C, não mergear nem implantar.
 - Aceite adicional: testes de isolamento entre empresas e referências, usuário inativo/perfil forjado, receitas semelhantes mas distintas (mesmos itens/preparos diferentes), reenvio e revisão confirmados, dependências inseparáveis/rollback, ciclos, aprovação obsoleta entre decisão e execução, transições legítimas/impossíveis e uma única versão vigente, preço em lote recusado, recálculo sem alteração de preço, ausência de expiração padrão, recuperação da fila e regressão dos 177 testes da Fase 01. Atualizar rastreabilidade sem declarar multimodal ou V1 completa.
 As quatro decisões foram confirmadas pela proprietária. Autorização de implementação 02A preparada; execução ainda não iniciada pelo auditor. P1 de IA real, D1 remoto/T-15, autenticação produtiva e Q7/Q9 continuam pendentes nos seus respectivos gates.
+
+## Fase 02A — entrega para a Auditoria 006 (2026-11-26)
+Implementação local na branch `claude/fase-02a-memoria-receitas`, cobrindo as condicionantes da Auditoria 005 (ver ADR 0006 e RASTREABILIDADE.md).
+
+Defeitos encontrados pelos próprios testes durante a implementação e corrigidos antes do commit:
+- CHECK de justificativa de expiração que aceitava NULL;
+- ordem dos efeitos no lote (violação de chave estrangeira);
+- conclusão de proposta sem efeitos pendentes ("manter preço").
+
+Dois testes da Fase 01 tiveram ajuste **somente no apoio**, sem mudança de asserções:
+- `api.test.ts`: o auxiliar `como()` agora usa usuários fictícios cadastrados, porque o perfil passou a vir do banco;
+- `auditoria-003.test.ts`: lista de rotas enumeradas atualizada; a verificação de 503 em host remoto vale para todas as 19 rotas.
