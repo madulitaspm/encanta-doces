@@ -1,1 +1,1 @@
-export {};
+export * from './saida-agente';

@@ -9,7 +9,5 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
   },
-  "dependencies": {
-    "@encanta/schemas": "workspace:*"
-  }
+  "dependencies": {}
 }
