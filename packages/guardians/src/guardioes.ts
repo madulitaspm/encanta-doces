@@ -49,6 +49,7 @@ export const GUARDIOES: Readonly<Record<IdGuardiao, ConfigGuardiao>> = {
       'simular_promocao',
       'calcular_rendimento',
       'propor_ficha_tecnica',
+      'propor_fornecedor',
     ],
     leitura: ['receitas', 'custos', 'cardapio', 'compras', 'fornecedores', 'vendas', 'propostas'],
     acoesPropostas: ['ficha_tecnica.salvar', 'preco.alterar', 'custo.politica_registrar'],
@@ -105,6 +106,7 @@ export const GUARDIOES: Readonly<Record<IdGuardiao, ConfigGuardiao>> = {
       'gerar_alertas_prazos',
       'propor_lancamento_financeiro',
       'propor_prazo',
+      'propor_compra',
     ],
     leitura: ['financeiro', 'compras', 'vendas', 'pedidos', 'prazos', 'propostas'],
     acoesPropostas: [
@@ -193,6 +195,7 @@ export const GUARDIOES: Readonly<Record<IdGuardiao, ConfigGuardiao>> = {
       'propor_lote_producao',
       'propor_prazo',
       'propor_plano_producao',
+      'propor_fornecedor',
     ],
     leitura: [
       'receitas',

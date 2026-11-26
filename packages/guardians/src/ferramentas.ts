@@ -172,6 +172,23 @@ export const FERRAMENTAS = [
     ['p.11'],
   ),
   f('propor_receita_versao', 'proposta', 'V1', null, 'Nova receita ou versão', ['p.12', 'p.18']),
+  // Autorizadas na Auditoria 008 (DECISIONS.md): somente PROPOSTA, sem compra externa nem pagamento.
+  f(
+    'propor_compra',
+    'proposta',
+    'V1',
+    null,
+    'Registro de compra/nota como documento, sem presumir pagamento',
+    ['p.11', 'p.19', 'G-02-02', 'G-02-09', 'Auditoria 008'],
+  ),
+  f(
+    'propor_fornecedor',
+    'proposta',
+    'V1',
+    null,
+    'Cadastro mínimo de fornecedor (nome e contato oficial)',
+    ['p.17', 'p.19', 'Auditoria 008'],
+  ),
   f(
     'propor_movimento_estoque',
     'proposta',
