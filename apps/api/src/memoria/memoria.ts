@@ -175,7 +175,7 @@ export class MemoriaEmpresa {
         `SELECT id, insumo_id, preco_centavos, conteudo_milesimos, dimensao, data_referencia, qualidade,
                 fornecedor_texto, registrado_em
            FROM precos_insumo WHERE empresa_id = ? AND insumo_id = ?
-          ORDER BY data_referencia DESC, registrado_em DESC`,
+          ORDER BY data_referencia DESC, registrado_em DESC, id DESC`,
       )
       .bind(this.empresaId, insumoId)
       .all<PrecoInsumoMemoria>();
@@ -317,7 +317,7 @@ export class MemoriaEmpresa {
     this.exigir('receitas');
     const r = await this.db
       .prepare(
-        `SELECT * FROM fichas_tecnicas WHERE empresa_id = ? AND receita_versao_id = ? ORDER BY calculada_em, id`,
+        `SELECT * FROM fichas_tecnicas WHERE empresa_id = ? AND receita_versao_id = ? ORDER BY calculada_em, rowid`,
       )
       .bind(this.empresaId, versaoId)
       .all<Record<string, unknown>>();

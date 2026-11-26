@@ -1,6 +1,5 @@
 import {
   assinaturaItens,
-  avaliarIdentidadeReceita,
   conhecido,
   desconhecido,
   normalizarNome,
@@ -12,6 +11,7 @@ import type { ReceitaEntrada } from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
 import type { ItemCalculavel, VersaoCalculavel } from '../fichas/calculo';
 import type { ContextoGuardiao } from './contexto';
+import { assinaturaVersao, candidatosIdentidade } from '../memoria/identidade';
 
 /**
  * Guardião 3 — Produção e Estoque (Mestre das Receitas). Na Fase 02A:
@@ -183,6 +183,7 @@ export async function proporReceita(
   let anterior: { versaoId: string; numero: number } | null = null;
   let criar = true;
   let identidadeConfirmada = false;
+  let candidatosConhecidos: string[] = [];
   if (r.identidade?.tipo === 'revisar') {
     const alvo = await m.receitaPorId(r.identidade.receita_id);
     if (!alvo) bloqueios.push('A receita indicada para revisão não existe nesta empresa.');
@@ -229,36 +230,24 @@ export async function proporReceita(
           };
       }
     }
-  } else if (r.identidade?.tipo === 'nova') {
-    identidadeConfirmada = true;
   } else {
-    const existentes = (await m.receitasVigentesComItens()).map((x) => ({
-      receitaId: x.receita.id,
-      nome: x.receita.nome,
-      produtoId: x.receita.produto_id,
-      preparo: x.versao.preparo,
-      rendimento: x.versao.rendimento_unidades,
-      itens: x.itens.map((i) => ({
-        insumoId: i.insumo_id,
-        quantidadeMilesimos: BigInt(i.quantidade_milesimos),
+    // Mesma busca usada na revalidação (Auditoria 006): nome, composição e origem.
+    const av = await candidatosIdentidade(m, {
+      nome: r.nome,
+      produtoId: produto?.id ?? null,
+      preparo: valor(valores.preparo),
+      rendimento: valor(valores.rendimento),
+      itens: itens.map((x) => ({
+        insumoId: x.insumoId,
+        quantidadeMilesimos: x.quantidadeMilesimos,
       })),
-      ...(x.hashEntrada ? { hashEntrada: x.hashEntrada } : {}),
-    }));
-    const av = avaliarIdentidadeReceita(
-      {
-        nome: r.nome,
-        produtoId: produto?.id ?? null,
-        preparo: valor(valores.preparo),
-        rendimento: valor(valores.rendimento),
-        itens: itens.map((x) => ({
-          insumoId: x.insumoId,
-          quantidadeMilesimos: x.quantidadeMilesimos,
-        })),
-        hashEntrada: ctx.meta.hash,
-      },
-      existentes,
-    );
-    if (av.resultado === 'exige_confirmacao')
+      hashEntrada: ctx.meta.hash,
+    });
+    if (r.identidade?.tipo === 'nova') {
+      // Confirmação humana vale para os candidatos conhecidos agora; novos exigem reconfirmação.
+      identidadeConfirmada = true;
+      candidatosConhecidos = av.candidatos.map((c) => c.receitaId);
+    } else if (av.resultado === 'exige_confirmacao')
       bloqueios.push(
         'IDENTIDADE_A_CONFIRMAR: receitas semelhantes — ' +
           av.candidatos
@@ -290,6 +279,13 @@ export async function proporReceita(
         produtoId: produto?.id ?? null,
         entradaId: ctx.meta.entradaId,
         identidadeConfirmada,
+        candidatosConhecidos,
+        hashEntrada: ctx.meta.hash,
+        preparo: valor(valores.preparo),
+        assinatura: assinaturaVersao(
+          itens.map((x) => ({ insumoId: x.insumoId, quantidadeMilesimos: x.quantidadeMilesimos })),
+          valor(valores.rendimento),
+        ),
       },
     });
   efeitos.push({
@@ -314,12 +310,18 @@ export async function proporReceita(
       energiaQualidade: qualidade(valores.energia),
       embalagemDispensada: Boolean(r.embalagem_dispensada),
       entradaId: ctx.meta.entradaId,
+      assinatura: assinaturaVersao(
+        itens.map((x) => ({ insumoId: x.insumoId, quantidadeMilesimos: x.quantidadeMilesimos })),
+        valor(valores.rendimento),
+      ),
       itens: itens.map((x) => ({
         id: x.itemId,
         insumoId: x.insumoId,
         ordem: x.ordem,
         quantidadeMilesimos: String(x.quantidadeMilesimos),
         dimensao: x.dimensao,
+        tipo: x.tipo,
+        nome: x.nome,
       })),
     },
   });

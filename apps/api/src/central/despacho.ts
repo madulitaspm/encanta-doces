@@ -51,8 +51,10 @@ export async function despacharEventos(
     }
     instrucoes.push(
       db
-        .prepare(`UPDATE eventos SET status = 'despachado' WHERE id = ? AND status = 'pendente'`)
-        .bind(e.id),
+        .prepare(
+          `UPDATE eventos SET status = 'despachado' WHERE empresa_id = ? AND id = ? AND status = 'pendente'`,
+        )
+        .bind(e.empresa_id, e.id),
       auditoria(db, {
         empresaId: e.empresa_id,
         agora,

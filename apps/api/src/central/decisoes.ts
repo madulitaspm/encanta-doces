@@ -188,6 +188,17 @@ async function instrucoesCascata(
         (p.estado_decisao === 'aprovada' && ['nao_iniciada', 'falhou'].includes(p.estado_execucao)),
     )
     .flatMap((p) => [
+      // Guarda: a invalidação em cascata só vale se a proposta ainda está no estado lido.
+      guardaCondicao(
+        db,
+        'cascata_estado_lido',
+        `SELECT 1 FROM propostas WHERE empresa_id = ? AND id = ? AND versao = ? AND estado_decisao = ? AND estado_execucao = ?`,
+        empresaId,
+        p.id,
+        p.versao,
+        p.estado_decisao,
+        p.estado_execucao,
+      ),
       db
         .prepare(
           `UPDATE propostas SET estado_decisao = 'invalidada', versao = versao + 1, atualizado_em = ?,

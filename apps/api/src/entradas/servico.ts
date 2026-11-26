@@ -5,7 +5,7 @@ import type { PrincipalUsuario } from '../auth/rbac';
 import type { Configuracao } from '../config';
 import { RegistroConsumoD1 } from '../ai/registro-d1';
 import { FIXTURES_SIMULADAS } from '../ai/fixtures-simuladas';
-import { executarLote } from '../db/lote';
+import { executarLote, guardaCondicao } from '../db/lote';
 import { instrucaoEnfileirar, type Manipulador } from '../engine/tarefas';
 import { auditoria } from '../central/auditar';
 import { persistirGrupo } from '../central/grupos';
@@ -110,6 +110,15 @@ export async function registrarEntrada(
       if (pedido.corrige.versoes[p.id] !== p.versao)
         throw new ErroCentral(409, 'VERSAO_OBSOLETA', { proposta: p.id, versao_atual: p.versao });
       instrucoes.push(
+        guardaCondicao(
+          db,
+          'correcao_versao',
+          `SELECT 1 FROM propostas WHERE empresa_id = ? AND id = ? AND versao = ?
+             AND (estado_decisao IN ('pendente', 'em_revisao', 'adiada') OR (estado_decisao = 'aprovada' AND estado_execucao = 'nao_iniciada'))`,
+          u.empresaId,
+          p.id,
+          p.versao,
+        ),
         db
           .prepare(
             `UPDATE propostas SET estado_decisao = 'invalidada', versao = versao + 1, atualizado_em = ?, motivo_estado = ?

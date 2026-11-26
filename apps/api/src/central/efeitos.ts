@@ -15,6 +15,11 @@ export interface ContextoEfeito {
   componente: readonly string[];
   correlacaoId: string;
   agora: number;
+  /** Ficha recalculada no momento da execução (dados atuais + guardas de consistência). */
+  fichasAtuais?: ReadonlyMap<
+    string,
+    { dados: Record<string, unknown>; guardas: D1PreparedStatement[] }
+  >;
 }
 
 type Dados = Record<string, unknown>;
@@ -138,6 +143,25 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
       ];
     case 'receita.criar':
       return [
+        // Revalidação ATÔMICA de identidade (Auditoria 006): nenhuma receita vigente nova com o
+        // mesmo nome, a mesma composição ou a mesma origem, além das já confirmadas.
+        guardaCondicao(
+          db,
+          'identidade_sem_novos_candidatos',
+          `SELECT 1 WHERE NOT EXISTS (
+             SELECT 1 FROM receitas r JOIN receita_versoes v ON v.id = r.versao_vigente_id AND v.empresa_id = r.empresa_id
+              WHERE r.empresa_id = ? AND r.id <> ? AND r.id NOT IN (SELECT value FROM json_each(?))
+                AND (r.nome_normalizado = ?
+                     OR v.assinatura = ?
+                     OR EXISTS (SELECT 1 FROM entradas e WHERE e.empresa_id = v.empresa_id
+                           AND e.id = v.origem_entrada_id AND e.sha256 = ?)))`,
+          emp,
+          d.id,
+          JSON.stringify((d.candidatosConhecidos as string[] | undefined) ?? []),
+          d.nomeNormalizado,
+          s(d.assinatura),
+          s(d.hashEntrada),
+        ),
         db
           .prepare(
             `INSERT INTO receitas (id, empresa_id, produto_id, nome, nome_normalizado, versao_vigente_id, versao,
@@ -182,8 +206,8 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
             `INSERT INTO receita_versoes (id, empresa_id, receita_id, numero, preparo, preparo_qualidade,
                rendimento_unidades, rendimento_qualidade, tempo_minutos, tempo_qualidade, perda_pb, perda_qualidade,
                energia_centavos, energia_qualidade, embalagem_dispensada, qtd_itens, status, origem_entrada_id,
-               proposta_id, criada_em)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'vigente', ?, ?, ?)`,
+               proposta_id, criada_em, assinatura)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'vigente', ?, ?, ?, ?)`,
           )
           .bind(
             d.id,
@@ -205,6 +229,7 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
             s(d.entradaId),
             p.id,
             agora,
+            s(d.assinatura),
           ),
         ...itens.map((i) =>
           db
@@ -232,14 +257,22 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
         db
           .prepare(
             `UPDATE propostas SET estado_decisao = 'invalidada', versao = versao + 1, atualizado_em = ?,
-               motivo_estado = 'OBSOLETA: receita recebeu nova versão'
+               motivo_estado = 'OBSOLETA: receita recebeu nova versão ' || ?
              WHERE empresa_id = ? AND objeto_tipo = 'receita' AND objeto_id = ?
                AND id NOT IN (SELECT value FROM json_each(?))
                AND (estado_decisao IN ('pendente', 'em_revisao', 'adiada')
                     OR (estado_decisao = 'aprovada' AND estado_execucao IN ('nao_iniciada', 'falhou')
                         AND NOT EXISTS (SELECT 1 FROM proposta_efeitos e WHERE e.proposta_id = propostas.id AND e.estado = 'concluido')))`,
           )
-          .bind(agora, emp, d.receitaId, JSON.stringify(componente)),
+          .bind(agora, d.id, emp, d.receitaId, JSON.stringify(componente)),
+        // Auditoria somente das linhas efetivamente invalidadas por este lote (marcador = versão nova).
+        db
+          .prepare(
+            `INSERT INTO auditoria (id, ocorrido_em, ator_tipo, ator_id, acao, entidade, entidade_id, fonte, motivo, empresa_id)
+             SELECT lower(hex(randomblob(16))), ?, 'sistema', 'central', 'proposta.invalidada', 'propostas', id, ?, motivo_estado, empresa_id
+               FROM propostas WHERE empresa_id = ? AND motivo_estado = 'OBSOLETA: receita recebeu nova versão ' || ?`,
+          )
+          .bind(agora, `proposta:${p.id}`, emp, d.id),
         audit(
           anterior ? 'receita.versionada' : 'receita.primeira_versao',
           'receita_versoes',
@@ -263,8 +296,12 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
         ),
       ];
     }
-    case 'ficha.registrar':
+    case 'ficha.registrar': {
+      // Ficha recalculada na execução substitui o retrato da proposta (Auditoria 006).
+      const atual = ctx.fichasAtuais?.get(efeito.id);
+      if (atual) Object.assign(d, atual.dados);
       return [
+        ...(atual?.guardas ?? []),
         db
           .prepare(
             `INSERT INTO fichas_tecnicas (id, empresa_id, receita_versao_id, parametros_id, status, total_exato, unitario_exato,
@@ -295,8 +332,10 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
         audit('ficha.registrada', 'fichas_tecnicas', d.id as string, {
           versaoId: d.versaoId,
           status: d.status,
+          recalculada_na_execucao: Boolean(atual),
         }),
       ];
+    }
     case 'preco_produto.registrar':
       return [
         guardaCondicao(

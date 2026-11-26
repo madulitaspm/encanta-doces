@@ -1,5 +1,7 @@
 import type { Aresta } from '@encanta/domain';
 import { carregarEfeitos, carregarPropostas } from './consultas';
+import { candidatosIdentidade } from '../memoria/identidade';
+import { MemoriaEmpresa } from '../memoria/memoria';
 import type { PropostaBanco } from './tipos';
 
 /**
@@ -72,6 +74,7 @@ export async function revalidar(
       .first()) !== null;
   const detalhes: string[] = [];
   let candidatos = false;
+  const detalhesCandidatos: string[] = [];
   for (const e of efeitos.filter((x) => ids.has(x.proposta_id) && x.estado === 'pendente')) {
     const d = JSON.parse(e.dados) as Record<string, unknown>;
     const p = componente.find((x) => x.id === e.proposta_id)!;
@@ -98,20 +101,44 @@ export async function revalidar(
         )
           detalhes.push(`produto já cadastrado: ${d.nome as string}`);
         break;
-      case 'receita.criar':
-        if (await existe(`SELECT 1 FROM receitas WHERE empresa_id = ? AND id = ?`, empresaId, d.id))
+      case 'receita.criar': {
+        if (
+          await existe(`SELECT 1 FROM receitas WHERE empresa_id = ? AND id = ?`, empresaId, d.id)
+        ) {
           detalhes.push('receita já criada');
-        else if (
-          !d.identidadeConfirmada &&
-          (await existe(
-            `SELECT 1 FROM receitas WHERE empresa_id = ? AND nome_normalizado = ? AND criado_em >= ?`,
-            empresaId,
-            d.nomeNormalizado,
-            p.criado_em,
-          ))
-        )
+          break;
+        }
+        // Mesma busca da proposta (nome, composição, origem); candidatos já confirmados ficam de fora.
+        const versao = efeitos.find(
+          (x) => x.proposta_id === p.id && x.tipo === 'receita_versao.criar',
+        );
+        const v = versao
+          ? (JSON.parse(versao.dados) as {
+              rendimento: number | null;
+              preparo: string | null;
+              itens: { insumoId: string; quantidadeMilesimos: string }[];
+            })
+          : null;
+        const av = await candidatosIdentidade(new MemoriaEmpresa(db, empresaId), {
+          receitaId: d.id as string,
+          nome: d.nome as string,
+          produtoId: (d.produtoId as string | null) ?? null,
+          preparo: v?.preparo ?? (d.preparo as string | null) ?? null,
+          rendimento: v?.rendimento ?? null,
+          itens: (v?.itens ?? []).map((i) => ({
+            insumoId: i.insumoId,
+            quantidadeMilesimos: BigInt(i.quantidadeMilesimos),
+          })),
+          hashEntrada: (d.hashEntrada as string | undefined) ?? '',
+        });
+        const conhecidos = new Set((d.candidatosConhecidos as string[] | undefined) ?? []);
+        const novos = av.candidatos.filter((c) => !conhecidos.has(c.receitaId));
+        if (novos.length) {
           candidatos = true;
+          detalhesCandidatos.push(...novos.map((c) => `${c.receitaId} [${c.motivos.join(', ')}]`));
+        }
         break;
+      }
       case 'receita_versao.criar': {
         const receitaExiste = await existe(
           `SELECT 1 FROM receitas WHERE empresa_id = ? AND id = ?`,
@@ -165,7 +192,10 @@ export async function revalidar(
     return {
       ok: false,
       motivo: 'NOVOS_CANDIDATOS',
-      detalhes: ['nova receita com o mesmo nome registrada após a proposta'],
+      detalhes: [
+        'receitas semelhantes surgiram depois da proposta (exige nova confirmação)',
+        ...detalhesCandidatos,
+      ],
     };
   return { ok: true };
 }

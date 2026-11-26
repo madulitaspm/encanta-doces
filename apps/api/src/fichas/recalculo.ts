@@ -3,6 +3,7 @@ import { auditoria } from '../central/auditar';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import { ContextoGuardiao } from '../guardioes/contexto';
 import { calcularFicha, versaoCalculavelDoBanco } from './calculo';
+import { guardasConsistenciaFicha } from './consistencia';
 
 /**
  * Recálculo AUTOMÁTICO de fichas derivadas após alterações aprovadas (Auditoria 005,
@@ -47,6 +48,8 @@ export function criarManipuladorRecalculo(db: D1Database): Manipulador {
       const id = crypto.randomUUID();
       const agora = ctx.agora();
       await ctx.efeito(`recalculo:${empresaId}:${p.eventoId}:${versaoId}`, [
+        // Dados lidos ainda são os atuais no momento da gravação (Auditoria 006).
+        ...guardasConsistenciaFicha(db, empresaId, versaoId, ficha),
         db
           .prepare(
             `INSERT INTO fichas_tecnicas (id, empresa_id, receita_versao_id, parametros_id, status, total_exato, unitario_exato,

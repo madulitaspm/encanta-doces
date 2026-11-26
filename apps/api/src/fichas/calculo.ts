@@ -41,6 +41,8 @@ export interface FichaCalculada {
   unitarioCentavos: number | null;
   componentes: Record<string, string> | null;
   precosUsados: string[];
+  /** Preço usado por insumo (null = sem preço). Base das guardas de consistência. */
+  precosPorInsumo: Record<string, string | null>;
   faltantes: string[];
   inconsistencias: string[];
   premissas: string[];
@@ -82,10 +84,12 @@ export async function calcularFicha(
 ): Promise<FichaCalculada> {
   const precos = new Map<string, Valor<PrecoInsumo>>();
   const precosUsados: string[] = [];
+  const precosPorInsumo: Record<string, string | null> = {};
   const nomes = new Map(v.itens.map((i) => [i.insumoId, i.nome]));
   for (const item of v.itens) {
     if (precos.has(item.insumoId)) continue;
     const p = item.novo ? null : await memoria.precoMaisRecente(item.insumoId);
+    precosPorInsumo[item.insumoId] = p?.id ?? null;
     if (!p) {
       precos.set(item.insumoId, desconhecido('sem preço registrado'));
       continue;
@@ -172,6 +176,7 @@ export async function calcularFicha(
       unitarioCentavos: null,
       componentes: null,
       precosUsados,
+      precosPorInsumo,
       faltantes: custo.faltantes.map(legivel),
       inconsistencias: custo.inconsistencias.map(legivel),
       premissas,
@@ -191,6 +196,7 @@ export async function calcularFicha(
       Object.entries(custo.componentes).map(([k, f]) => [k, `${f.n}/${f.d}`]),
     ),
     precosUsados,
+    precosPorInsumo,
     faltantes: [],
     inconsistencias: [],
     premissas,
