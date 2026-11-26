@@ -1,6 +1,7 @@
 import { guardaCondicao } from '../db/lote';
 import { auditoria, evento } from './auditar';
 import type { EfeitoBanco, PropostaBanco } from './tipos';
+import { instrucoesEstoque } from './efeitos-estoque';
 
 /**
  * Tradução de cada efeito aprovado em instruções SQL. Cada efeito carrega as próprias
@@ -15,6 +16,8 @@ export interface ContextoEfeito {
   componente: readonly string[];
   correlacaoId: string;
   agora: number;
+  /** Data local da empresa (validade). Ausente → bloqueio por segurança (fail-closed). */
+  hoje?: string;
   /** Ficha recalculada no momento da execução (dados atuais + guardas de consistência). */
   fichasAtuais?: ReadonlyMap<
     string,
@@ -26,6 +29,11 @@ type Dados = Record<string, unknown>;
 const s = (v: unknown) => (v === undefined ? null : (v as string | number | null));
 
 export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1PreparedStatement[] {
+  const estoque = instrucoesEstoque(
+    { db: ctx.db, proposta: ctx.proposta, correlacaoId: ctx.correlacaoId, agora: ctx.agora, hoje: ctx.hoje ?? '9999-12-31' },
+    efeito,
+  );
+  if (estoque) return [...estoque.guardas, ...estoque.escritas];
   const { db, proposta: p, agora } = ctx;
   const emp = p.empresa_id;
   const d = JSON.parse(efeito.dados) as Dados;
@@ -111,8 +119,8 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
         db
           .prepare(
             `INSERT INTO precos_insumo (id, empresa_id, insumo_id, preco_centavos, conteudo_milesimos, dimensao, data_referencia,
-               fornecedor_texto, qualidade, origem_entrada_id, proposta_id, registrado_em)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               fornecedor_texto, qualidade, origem_entrada_id, proposta_id, registrado_em, compra_item_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             d.id,
@@ -127,6 +135,7 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
             s(d.entradaId),
             p.id,
             agora,
+            s(d.compraItemId),
           ),
         audit('custo.registrado', 'precos_insumo', d.id as string, d),
         ev('custo.atualizado', 'insumo', d.insumoId as string, 1, { insumoId: d.insumoId }),
@@ -390,5 +399,7 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
           parametros: true,
         }),
       ];
+    default:
+      throw new Error(`EFEITO_DESCONHECIDO: ${efeito.tipo}`);
   }
 }

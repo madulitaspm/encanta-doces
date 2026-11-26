@@ -387,7 +387,7 @@ export async function aprovarConjunto(
       throw new ErroCentral(422, 'MANTER_PRECO_NAO_APLICAVEL');
   }
 
-  const revalidacao = await revalidar(db, u.empresaId, propostas, arestas, 'decisao');
+  const revalidacao = await revalidar(db, u.empresaId, propostas, arestas, 'decisao', op.agora);
   if (!revalidacao.ok)
     throw new ErroCentral(409, revalidacao.motivo, { detalhes: revalidacao.detalhes });
 

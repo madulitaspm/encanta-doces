@@ -354,4 +354,212 @@ export class MemoriaEmpresa {
       .first<{ preco_centavos: number }>();
     return r?.preco_centavos ?? null;
   }
+
+  // ================= Fase 02B: fornecedores, compras, estoque e produção =================
+  async fornecedorPorNome(nome: string): Promise<FornecedorMemoria | null> {
+    this.exigir('fornecedores');
+    return this.db
+      .prepare(`SELECT id, nome, nome_normalizado FROM fornecedores WHERE empresa_id = ? AND nome_normalizado = ?`)
+      .bind(this.empresaId, normalizarNome(nome))
+      .first<FornecedorMemoria>();
+  }
+
+  async fornecedorPorId(id: string): Promise<FornecedorMemoria | null> {
+    this.exigir('fornecedores');
+    return this.db
+      .prepare(`SELECT id, nome, nome_normalizado FROM fornecedores WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<FornecedorMemoria>();
+  }
+
+  async fornecedoresSemelhantes(nome: string): Promise<FornecedorMemoria[]> {
+    this.exigir('fornecedores');
+    const palavras = normalizarNome(nome).split(' ').filter((p) => p.length >= 3);
+    if (!palavras.length) return [];
+    const r = await this.db
+      .prepare(
+        `SELECT id, nome, nome_normalizado FROM fornecedores WHERE empresa_id = ?
+          AND (${palavras.map(() => `(' ' || nome_normalizado || ' ') LIKE ?`).join(' OR ')}) ORDER BY nome_normalizado LIMIT 5`,
+      )
+      .bind(this.empresaId, ...palavras.map((p) => `% ${p} %`))
+      .all<FornecedorMemoria>();
+    return r.results;
+  }
+
+  /** Compras para comparação de identidade (todas da empresa; leitura do Financeiro). */
+  async comprasParaIdentidade(): Promise<CompraMemoria[]> {
+    this.exigir('compras');
+    const r = await this.db
+      .prepare(
+        `SELECT id, fornecedor_id, chave_nfe, numero_normalizado, serie_normalizada, data_compra, total_centavos, hash_documento, entrada_id
+           FROM compras WHERE empresa_id = ? ORDER BY criado_em, id`,
+      )
+      .bind(this.empresaId)
+      .all<CompraMemoria>();
+    return r.results;
+  }
+
+  async compraItens(compraId: string): Promise<Record<string, unknown>[]> {
+    this.exigir('compras');
+    const r = await this.db
+      .prepare(`SELECT * FROM compra_itens WHERE empresa_id = ? AND compra_id = ? ORDER BY ordem`)
+      .bind(this.empresaId, compraId)
+      .all<Record<string, unknown>>();
+    return r.results;
+  }
+
+  async insumoDetalhe(id: string): Promise<InsumoDetalhe | null> {
+    this.exigir('receitas');
+    return this.db
+      .prepare(
+        `SELECT id, nome, tipo, dimensao, versao, alergenicos, alergenicos_qualidade, validade_aplicavel, estoque_minimo_milesimos
+           FROM insumos WHERE empresa_id = ? AND id = ?`,
+      )
+      .bind(this.empresaId, id)
+      .first<InsumoDetalhe>();
+  }
+
+  async lote(id: string): Promise<LoteMemoria | null> {
+    this.exigir('lotes');
+    return this.db.prepare(`SELECT * FROM lotes WHERE empresa_id = ? AND id = ?`).bind(this.empresaId, id).first<LoteMemoria>();
+  }
+
+  /** Lotes de um item com saldo, ordenados por validade (FEFO: mais próxima primeiro). */
+  async lotesDoInsumo(insumoId: string): Promise<LoteMemoria[]> {
+    this.exigir('lotes');
+    const r = await this.db
+      .prepare(
+        `SELECT * FROM lotes WHERE empresa_id = ? AND item_tipo = 'insumo' AND insumo_id = ? AND saldo_milesimos > 0
+          ORDER BY validade IS NULL, validade, criado_em, id`,
+      )
+      .bind(this.empresaId, insumoId)
+      .all<LoteMemoria>();
+    return r.results;
+  }
+
+  async listarLotes(filtro: { insumoId?: string; produtoId?: string } = {}): Promise<LoteMemoria[]> {
+    this.exigir('lotes');
+    const r = await this.db
+      .prepare(
+        `SELECT * FROM lotes WHERE empresa_id = ? AND (?2 IS NULL OR insumo_id = ?2) AND (?3 IS NULL OR produto_id = ?3)
+          ORDER BY item_tipo, validade IS NULL, validade, id LIMIT 500`,
+      )
+      .bind(this.empresaId, filtro.insumoId ?? null, filtro.produtoId ?? null)
+      .all<LoteMemoria>();
+    return r.results;
+  }
+
+  async movimento(id: string): Promise<MovimentoMemoria | null> {
+    this.exigir('estoque');
+    return this.db
+      .prepare(`SELECT * FROM movimentos_estoque WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<MovimentoMemoria>();
+  }
+
+  async movimentosDoLote(loteId: string): Promise<MovimentoMemoria[]> {
+    this.exigir('estoque');
+    const r = await this.db
+      .prepare(`SELECT * FROM movimentos_estoque WHERE empresa_id = ? AND lote_id = ? ORDER BY criado_em, rowid`)
+      .bind(this.empresaId, loteId)
+      .all<MovimentoMemoria>();
+    return r.results;
+  }
+
+  async producao(id: string): Promise<ProducaoMemoria | null> {
+    this.exigir('producao');
+    return this.db.prepare(`SELECT * FROM producoes WHERE empresa_id = ? AND id = ?`).bind(this.empresaId, id).first<ProducaoMemoria>();
+  }
+
+  async reservasAtivasDaProducao(producaoId: string): Promise<ReservaMemoria[]> {
+    this.exigir('producao');
+    const r = await this.db
+      .prepare(`SELECT * FROM reservas WHERE empresa_id = ? AND producao_id = ? AND estado = 'ativa' ORDER BY id`)
+      .bind(this.empresaId, producaoId)
+      .all<ReservaMemoria>();
+    return r.results;
+  }
+
+  async reserva(id: string): Promise<ReservaMemoria | null> {
+    this.exigir('producao');
+    return this.db.prepare(`SELECT * FROM reservas WHERE empresa_id = ? AND id = ?`).bind(this.empresaId, id).first<ReservaMemoria>();
+  }
+}
+
+export interface FornecedorMemoria {
+  id: string;
+  nome: string;
+  nome_normalizado: string;
+}
+
+export interface CompraMemoria {
+  id: string;
+  fornecedor_id: string;
+  chave_nfe: string | null;
+  numero_normalizado: string | null;
+  serie_normalizada: string | null;
+  data_compra: string;
+  total_centavos: number | null;
+  hash_documento: string | null;
+  entrada_id: string | null;
+}
+
+export interface InsumoDetalhe {
+  id: string;
+  nome: string;
+  tipo: 'ingrediente' | 'embalagem';
+  dimensao: 'massa' | 'volume' | 'unidade';
+  versao: number;
+  alergenicos: string | null;
+  alergenicos_qualidade: 'confirmado' | 'estimado' | 'a_confirmar';
+  validade_aplicavel: 'obrigatoria' | 'nao_aplicavel' | null;
+  estoque_minimo_milesimos: number | null;
+}
+
+export interface LoteMemoria {
+  id: string;
+  item_tipo: 'insumo' | 'produto';
+  insumo_id: string | null;
+  produto_id: string | null;
+  origem_tipo: string;
+  validade: string | null;
+  validade_status: 'confirmada' | 'a_confirmar' | 'nao_aplicavel';
+  conservacao: string | null;
+  conservacao_status: 'adequada' | 'inadequada' | 'a_confirmar' | 'nao_aplicavel';
+  estado: 'disponivel' | 'bloqueado' | 'descartado' | 'esgotado';
+  saldo_milesimos: number;
+  reservado_milesimos: number;
+  versao: number;
+  alergenicos: string | null;
+}
+
+export interface MovimentoMemoria {
+  id: string;
+  lote_id: string;
+  tipo: string;
+  quantidade_milesimos: number;
+  delta_fisico: number;
+  delta_reservado: number;
+  estorno_de: string | null;
+  referencia_tipo: string;
+  referencia_id: string;
+}
+
+export interface ProducaoMemoria {
+  id: string;
+  receita_versao_id: string;
+  produto_id: string | null;
+  unidades_planejadas: number | null;
+  estado: 'planejada' | 'realizada' | 'cancelada';
+  versao: number;
+}
+
+export interface ReservaMemoria {
+  id: string;
+  lote_id: string;
+  producao_id: string;
+  quantidade_milesimos: number;
+  restante_milesimos: number;
+  estado: string;
+  versao: number;
 }
