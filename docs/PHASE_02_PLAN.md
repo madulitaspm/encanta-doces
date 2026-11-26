@@ -26,3 +26,6 @@ Planejamento de compras, estoque, produção e validade aprovado com condicionan
 
 ## Atualização — planejamento 02C
 Q9 e separação financeira aprovadas; escopo e critérios de aceite em PHASE_02C_PLAN.md. Fase 02B integrada por PR #3 após CI #16 aprovado. Plano técnico detalhado em revisão na Auditoria 011; B1–B4 pendentes, sem autorização de implementação. Preservar os 309 testes relatados, sete guardiões, 81 regras e ressalvas 007/010.
+
+## Gate 02C — Auditoria 011 (2026-11-26)
+B1–B4 aprovadas; plano técnico aprovado com condicionantes em AUDIT.md, escopo em PHASE_02C_PLAN.md e decisões em DECISIONS.md. Q9 resolvida: faturamento gerencial na entrega; Q7 pendente. Autorização restrita de implementação 02C preparada, em branch nova da main atualizada após merge 02B confirmado. Incluir fechamentos semanais/mensais, compromissos persistentes e ocorrência de entrega divergente. Preservar 309 testes, sete guardiões, 81 regras e catálogo autorizado; IA real, D1 remoto e produção bloqueados. Auditoria 012 antes de merge. Não iniciar Fase 03.
