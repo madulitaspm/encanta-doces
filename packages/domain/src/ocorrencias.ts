@@ -53,8 +53,32 @@ const resultado = (r: ResultadoDuplicidade, referencias: string[]): AvaliacaoDup
   bloquearCriacao: r === 'duplicata_confirmada',
 });
 
-const chaveNegocio = (c: Compra) =>
-  c.fornecedorId && c.numero ? `${c.fornecedorId}|${c.numero}|${c.serie ?? ''}` : null;
+/** Normaliza número/série de documento: sem espaços, maiúsculas e sem zeros à esquerda. */
+export function normalizarNumeroDocumento(v: string | undefined | null): string | null {
+  if (v === undefined || v === null) return null;
+  const t = v
+    .replace(/\s+/g, '')
+    .toUpperCase()
+    .replace(/^0+(?=.)/, '');
+  return t.length ? t : null;
+}
+
+/**
+ * Chave FORTE: fornecedor + número + série, todos presentes (Auditoria 008). Sem série, a
+ * coincidência de número é apenas candidata (pergunta), nunca prova de identidade.
+ */
+export const chaveNegocioCompra = (
+  c: Pick<Compra, 'fornecedorId' | 'numero' | 'serie'>,
+): string | null => {
+  const n = normalizarNumeroDocumento(c.numero);
+  const s = normalizarNumeroDocumento(c.serie);
+  return c.fornecedorId && n && s ? `${c.fornecedorId}|${n}|${s}` : null;
+};
+const chaveNegocio = chaveNegocioCompra;
+const numeroSemSerie = (c: Compra) =>
+  c.fornecedorId && normalizarNumeroDocumento(c.numero) && !normalizarNumeroDocumento(c.serie)
+    ? `${c.fornecedorId}|${normalizarNumeroDocumento(c.numero)}`
+    : null;
 
 export function avaliarCompra(nova: Compra, existentes: readonly Compra[]): AvaliacaoDuplicidade {
   const chave = nova.chaveNFe && chaveNFeValida(nova.chaveNFe) ? nova.chaveNFe : null;
@@ -72,6 +96,23 @@ export function avaliarCompra(nova: Compra, existentes: readonly Compra[]): Aval
       .filter((e) => e.hashDocumento === nova.hashDocumento)
       .map((e) => e.id);
     if (iguais.length) return resultado('possivel_reenvio', iguais);
+  }
+  // Mesmo número sem série (de um lado ou de outro): candidata, nunca duplicata confirmada.
+  const parcial =
+    numeroSemSerie(nova) ??
+    (nova.fornecedorId && normalizarNumeroDocumento(nova.numero)
+      ? `${nova.fornecedorId}|${normalizarNumeroDocumento(nova.numero)}`
+      : null);
+  if (parcial) {
+    const iguais = existentes
+      .filter(
+        (e) =>
+          e.fornecedorId === nova.fornecedorId &&
+          normalizarNumeroDocumento(e.numero) === normalizarNumeroDocumento(nova.numero) &&
+          (!normalizarNumeroDocumento(e.serie) || !normalizarNumeroDocumento(nova.serie)),
+      )
+      .map((e) => e.id);
+    if (iguais.length) return resultado('candidata_duplicata', iguais);
   }
   // Sem identificador forte em AMBOS os lados: semelhança só gera pergunta.
   const candidatas = existentes
