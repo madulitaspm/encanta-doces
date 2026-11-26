@@ -14,3 +14,6 @@ Fases técnicas da V1:
 - **Fase 03:** interface (Planner, Conselho, Central única) com os ativos originais e evidências de acessibilidade.
 - **Fase 04:** entrada de texto com IA simulada; depois IA real, só com autorização.
 - **Fase 05:** multimodal (R2) e aceite da V1 com dados reais validados pela proprietária.
+
+## Planejamento incremental da Fase 02 (2026-11-26)
+Subdivisão proposta em PHASE_02_PLAN.md: 02A memória/receitas/núcleo da aprovação, 02B compras/estoque/produção/validade, 02C pedidos/vendas/financeiro/prazos. Preserva toda V1 ampliada e as Fases 03–05 já definidas. Fase 01 integrada à main. Q10 aprovada. Cada recorte exige revisão técnica, autorização, branch, testes, auditoria e merge autorizado. A subdivisão não autoriza implementação automaticamente.
