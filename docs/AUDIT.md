@@ -11,3 +11,9 @@ Nenhuma auditoria de implementação realizada ainda.
 - **Textual: verificada.** Para as 67 páginas, a multiset de palavras de `texto_original_extraido` é idêntica à camada de texto do PDF compactado (pdftotext). As pp. 51–67 (Anexo C) são imagens com camada OCR; o texto delas vem de OCR.
 - **Visual: PENDENTE.** O `fonte.sha256` do JSON se refere ao PDF original, que não está no repositório; o SHA-256 do PDF compactado é `aa1998105bb1c9b8f603960c502688b1fd1acc6171f4fae27468dd66e2a4def2`. O campo `equivalencia_pdf_github` permanece `nao_verificada`; o Documento Mestre não foi alterado.
 - **Schema:** `documento_mestre.json` valida contra `documento_mestre.schema.json` (Draft 2020-12, 0 erros).
+
+## Auditoria 003 — correções pontuais da Fase 01
+- **1–2:** orçamento por limite máximo verificável; falha do fornecedor separada de falha de liquidação; reconciliação idempotente (ADR 0005). Testes: `packages/ai/src/ai.test.ts`, `apps/api/test/api.test.ts` (orçamento).
+- **3:** orçamentos validados com `Number.isSafeInteger`, diário ≤ mensal, fuso IANA validado. Testes: `apps/api/test/auditoria-003.test.ts`.
+- **4:** identidade DEV exige host local no middleware **e** em `resolverIdentidade`. Todas as rotas da API, enumeradas automaticamente, respondem 503 em host remoto, mesmo com `Host` ou `X-Forwarded-Host` forjados. O ambiente padrão do `wrangler.toml` não tem variáveis; `[env.local]` usa um D1 inexistente. Testes: `apps/api/test/auditoria-003.test.ts`.
+- **5:** o CI do GitHub Actions rodou no commit `39ebbf1` e **falhou** em `pnpm install --frozen-lockfile`: lockfile desatualizado depois da remoção de uma dependência de `packages/ai`. Corrigido, e `pnpm run verificar` agora começa pelo mesmo `install --frozen-lockfile`.

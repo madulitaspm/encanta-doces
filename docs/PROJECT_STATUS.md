@@ -23,5 +23,5 @@ Branch `claude/brave-dirac-0h6yka`. Sem merge na main, sem deploy, sem recursos 
 - Parâmetros provisórios (arredondamento, antecedências, oferta no dia da validade) aguardam a proprietária.
 - Nenhuma interface de negócio, nenhuma tabela de negócio, nenhum fluxo completo (Fase 02+).
 - Backup e restauração (T-15) não testados.
-- O workflow de CI ainda não rodou no GitHub Actions; a verificação foi feita localmente.
+- CI no GitHub Actions: a 1ª execução (commit `39ebbf1`) falhou por lockfile desatualizado; corrigido na Auditoria 003. O resultado no GitHub precisa ser conferido após o push.
 - Ativos visuais originais ainda não estão no repositório; a proprietária possui os arquivos.

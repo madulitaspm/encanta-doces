@@ -67,13 +67,14 @@ describe('validação de ambiente (condicionante 3)', () => {
       ...env,
       AI_PROVIDER: undefined,
       AI_ORCAMENTO_DIARIO_MICRO_USD: '500',
+      AI_ORCAMENTO_MENSAL_MICRO_USD: '9000',
       FUSO: 'UTC',
     });
     expect(r).toMatchObject({
       ok: true,
       config: {
         provedorIA: 'nenhum',
-        orcamentoIA: { diarioMicroUsd: 500, mensalMicroUsd: 0 },
+        orcamentoIA: { diarioMicroUsd: 500, mensalMicroUsd: 9000 },
         fuso: 'UTC',
       },
     });
@@ -247,7 +248,7 @@ describe('enfileiramento HTTP e processamento no Cron (condicionante 5)', () => 
   });
 });
 
-describe('orçamento de IA concorrente no D1 (condicionante 4)', () => {
+describe('orçamento de IA concorrente no D1 (condicionante 4; Auditoria 003, ponto 1)', () => {
   const precoFicticio = { microUsdPorTokenEntrada: 1, microUsdPorTokenSaida: 2 };
   const fixtures = [
     { proposito: 'extrair' as const, entrada: 'receita de teste', conteudo: { ok: true } },
@@ -256,25 +257,24 @@ describe('orçamento de IA concorrente no D1 (condicionante 4)', () => {
     proposito: 'extrair' as const,
     entrada: 'receita de teste',
     maxTokensSaida: 10,
-  }; // estimativa 26
+  }; // limite 36
   const periodo = { dia: '2026-11-26', mes: '2026-11' };
+  const reserva = (id: string, limite: number, extra: Partial<{ dia: string }> = {}) => ({
+    id,
+    provedor: 'SIMULADO',
+    simulacao: true,
+    proposito: 'extrair',
+    estimadoMicroUsd: 1,
+    limiteMicroUsd: limite,
+    periodo: { ...periodo, ...(extra.dia ? { dia: extra.dia } : {}) },
+    agora: 0,
+  });
 
-  it('20 reservas concorrentes de 26 com orçamento diário de 100: exatamente 3 são aceitas', async () => {
+  it('20 reservas concorrentes de limite 26 com orçamento de 100: exatamente 3 aceitas (pelo limite, não pela estimativa)', async () => {
     const registro = new RegistroConsumoD1(banco.db);
     const r = await Promise.all(
       Array.from({ length: 20 }, (_, i) =>
-        registro.reservar(
-          {
-            id: `r${i}`,
-            provedor: 'SIMULADO',
-            simulacao: true,
-            proposito: 'extrair',
-            estimadoMicroUsd: 26,
-            periodo,
-            agora: 0,
-          },
-          { diarioMicroUsd: 100, mensalMicroUsd: 10_000 },
-        ),
+        registro.reservar(reserva(`r${i}`, 26), { diarioMicroUsd: 100, mensalMicroUsd: 10_000 }),
       ),
     );
     expect(r.filter((x) => x.ok)).toHaveLength(3);
@@ -300,7 +300,7 @@ describe('orçamento de IA concorrente no D1 (condicionante 4)', () => {
       ),
     );
     const aceitas = r.filter((x) => x.status === 'fulfilled').length;
-    expect(aceitas).toBeGreaterThanOrEqual(3); // custo real (14) < estimativa (26) libera saldo
+    expect(aceitas).toBeGreaterThanOrEqual(2);
     expect(
       r
         .filter((x) => x.status === 'rejected')
@@ -308,62 +308,106 @@ describe('orçamento de IA concorrente no D1 (condicionante 4)', () => {
     ).toBe(true);
     expect(await registro.totalPeriodo('periodo_dia', periodo.dia)).toBeLessThanOrEqual(100);
     const linhas = await banco.db
-      .prepare(`SELECT status, simulacao, provedor FROM ia_consumo`)
+      .prepare(
+        `SELECT status, simulacao, provedor, limite_reservado_micro_usd AS lim, desfecho FROM ia_consumo`,
+      )
       .all();
     expect(linhas.results).toHaveLength(aceitas);
     expect(
       linhas.results.every(
-        (l) => l.status === 'liquidado' && l.simulacao === 1 && l.provedor === 'SIMULADO',
+        (l) =>
+          l.status === 'liquidado' &&
+          l.simulacao === 1 &&
+          l.provedor === 'SIMULADO' &&
+          l.lim === 36 &&
+          l.desfecho === 'sucesso',
       ),
     ).toBe(true);
   });
 
   it('limite mensal também é respeitado', async () => {
     const registro = new RegistroConsumoD1(banco.db);
-    const base = {
-      provedor: 'SIMULADO',
-      simulacao: true,
-      proposito: 'extrair',
-      estimadoMicroUsd: 60,
-      periodo,
-      agora: 0,
-    };
-    expect(
-      await registro.reservar({ ...base, id: 'a' }, { diarioMicroUsd: 1000, mensalMicroUsd: 100 }),
-    ).toEqual({ ok: true });
-    expect(
-      await registro.reservar(
-        { ...base, id: 'b', periodo: { dia: '2026-11-27', mes: '2026-11' } },
-        { diarioMicroUsd: 1000, mensalMicroUsd: 100 },
-      ),
-    ).toEqual({
+    const o = { diarioMicroUsd: 100, mensalMicroUsd: 100 };
+    expect(await registro.reservar(reserva('a', 60), o)).toEqual({ ok: true });
+    expect(await registro.reservar(reserva('b', 60, { dia: '2026-11-27' }), o)).toEqual({
       ok: false,
       motivo: 'ORCAMENTO',
     });
   });
 
-  it('liquidar duas vezes falha; valores inválidos são rejeitados', async () => {
+  it('liquidação idempotente: repetir devolve ja_liquidado; valores diferentes, conflito; id desconhecido, inexistente', async () => {
     const registro = new RegistroConsumoD1(banco.db);
-    const base = {
-      id: 'z',
-      provedor: 'SIMULADO',
-      simulacao: true,
-      proposito: 'extrair',
-      estimadoMicroUsd: 10,
-      periodo,
-      agora: 0,
-    };
-    await registro.reservar(base, { diarioMicroUsd: 100, mensalMicroUsd: 100 });
-    await registro.liquidar('z', { custoMicroUsd: 5, tokensEntrada: 1, tokensSaida: 1 }, 1);
-    await expect(
-      registro.liquidar('z', { custoMicroUsd: 5, tokensEntrada: 1, tokensSaida: 1 }, 2),
-    ).rejects.toThrow(/GUARDA_FALHOU/);
+    await registro.reservar(reserva('z', 10), { diarioMicroUsd: 100, mensalMicroUsd: 100 });
+    const l = { custoMicroUsd: 5, tokensEntrada: 1, tokensSaida: 1, desfecho: 'sucesso' as const };
+    expect(await registro.liquidar('z', l, 1)).toBe('liquidado');
+    expect(await registro.liquidar('z', l, 2)).toBe('ja_liquidado');
+    expect(await registro.liquidar('z', { ...l, custoMicroUsd: 6 }, 3)).toBe('conflito');
+    expect(await registro.liquidar('nada', l, 4)).toBe('inexistente');
     expect(await registro.totalPeriodo('periodo_mes', '2026-11')).toBe(5);
+    await expect(registro.liquidar('z', { ...l, custoMicroUsd: 2 ** 60 }, 5)).rejects.toThrow(
+      RangeError,
+    );
     await expect(
       registro.reservar(
-        { ...base, id: 'w', estimadoMicroUsd: -1 },
+        { ...reserva('w', 1), estimadoMicroUsd: 2 },
         { diarioMicroUsd: 1, mensalMicroUsd: 1 },
       ),
     ).rejects.toThrow(RangeError);
+    await expect(
+      registro.reservar(reserva('v', -1), { diarioMicroUsd: 1, mensalMicroUsd: 1 }),
+    ).rejects.toThrow(RangeError);
+  });
+
+  it('liquidações concorrentes idênticas: uma liquida, as demais são ja_liquidado', async () => {
+    const registro = new RegistroConsumoD1(banco.db);
+    await registro.reservar(reserva('c', 10), { diarioMicroUsd: 100, mensalMicroUsd: 100 });
+    const l = { custoMicroUsd: 7, tokensEntrada: 1, tokensSaida: 1, desfecho: 'sucesso' as const };
+    const r = await Promise.all(Array.from({ length: 5 }, () => registro.liquidar('c', l, 1)));
+    expect(r.filter((x) => x === 'liquidado')).toHaveLength(1);
+    expect(r.filter((x) => x === 'ja_liquidado')).toHaveLength(4);
+  });
+
+  it('violação do limite registrada no D1 bloqueia novas reservas (IA_BLOQUEADA)', async () => {
+    const registro = new RegistroConsumoD1(banco.db);
+    const o = { diarioMicroUsd: 1_000, mensalMicroUsd: 1_000 };
+    await registro.reservar(reserva('x', 10), o);
+    await registro.liquidar(
+      'x',
+      { custoMicroUsd: 50, tokensEntrada: 1, tokensSaida: 1, desfecho: 'sucesso' },
+      1,
+    );
+    expect(await registro.iaBloqueada()).toBe(true);
+    expect(await registro.reservar(reserva('y', 1), o)).toEqual({
+      ok: false,
+      motivo: 'IA_BLOQUEADA',
+    });
+  });
+
+  it('reserva aberta (processo interrompido) conta pelo limite e é reconciliada pelo limite após expirar', async () => {
+    const registro = new RegistroConsumoD1(banco.db);
+    await registro.reservar(reserva('p', 30), { diarioMicroUsd: 100, mensalMicroUsd: 100 });
+    expect(await registro.totalPeriodo('periodo_dia', periodo.dia)).toBe(30);
+    expect(await registro.reconciliarExpiradas(1_000, 60_000)).toBe(0); // ainda não expirou
+    expect(await registro.reconciliarExpiradas(60_000, 60_000)).toBe(1);
+    expect(await registro.reconciliarExpiradas(120_000, 60_000)).toBe(0); // idempotente
+    const l = await banco.db
+      .prepare(`SELECT status, custo_real_micro_usd AS c, desfecho FROM ia_consumo WHERE id='p'`)
+      .first();
+    expect(l).toEqual({ status: 'liquidado', c: 30, desfecho: 'expirada' });
+  });
+
+  it('migração 0002 rejeita limite negativo e desfecho inválido', async () => {
+    const ins = (lim: number, desfecho: string | null) =>
+      banco.db
+        .prepare(
+          `INSERT INTO ia_consumo (id, periodo_dia, periodo_mes, provedor, simulacao, proposito, status,
+             custo_estimado_micro_usd, limite_reservado_micro_usd, desfecho, criado_em)
+           VALUES (?, '2026-11-26', '2026-11', 'SIMULADO', 1, 'extrair', 'reservado', 0, ?, ?, 0)`,
+        )
+        .bind(crypto.randomUUID(), lim, desfecho)
+        .run();
+    await expect(ins(-1, null)).rejects.toThrow(/CHECK/);
+    await expect(ins(1, 'qualquer')).rejects.toThrow(/CHECK/);
+    await expect(ins(1, 'expirada')).resolves.toBeDefined();
   });
 });

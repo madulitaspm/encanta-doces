@@ -1,6 +1,8 @@
 import {
   ErroIA,
   estimarTokens,
+  tokensMaximos,
+  type LimiteChamada,
   type ProvedorIA,
   type RequisicaoIA,
   type RespostaIA,
@@ -10,7 +12,9 @@ import {
  * ADAPTADOR DE IA SIMULADO — Auditoria 001, ponto 4.
  * Responde apenas com fixtures pré-cadastradas; NUNCA inventa conteúdo para entradas
  * desconhecidas. Toda resposta é marcada com `simulacao: true` e provedor "SIMULADO".
- * Recusa ser criado em produção (condicionante 3 da Auditoria 002; a API valida também).
+ * Recusa ser criado fora de development/test (a API valida também).
+ * O limite por chamada é verificável: a saída é truncada em `maxTokensSaida` e os tokens
+ * de entrada são contados pelo limite superior (1 por caractere).
  */
 export const PROVEDOR_SIMULADO = 'SIMULADO';
 export const AVISO_SIMULACAO = 'SIMULAÇÃO — resposta pré-definida, não gerada por IA real';
@@ -42,13 +46,27 @@ export class ProvedorSimulado implements ProvedorIA {
   ) {
     if (ambiente !== 'development' && ambiente !== 'test')
       throw new ErroIA('USO_PROIBIDO', `IA simulada não pode ser usada no ambiente "${ambiente}"`);
+    for (const v of [preco.microUsdPorTokenEntrada, preco.microUsdPorTokenSaida])
+      if (!Number.isSafeInteger(v) || v < 0) throw new RangeError('Preço simulado inválido');
+  }
+
+  private custo(tokensEntrada: number, tokensSaida: number): number {
+    return (
+      tokensEntrada * this.preco.microUsdPorTokenEntrada +
+      tokensSaida * this.preco.microUsdPorTokenSaida
+    );
   }
 
   estimarCustoMicroUsd(req: RequisicaoIA): number {
-    return (
-      estimarTokens(req.entrada) * this.preco.microUsdPorTokenEntrada +
-      req.maxTokensSaida * this.preco.microUsdPorTokenSaida
-    );
+    return this.custo(estimarTokens(req.entrada), Math.ceil(req.maxTokensSaida / 2));
+  }
+
+  limitePorChamada(req: RequisicaoIA): LimiteChamada {
+    return {
+      maxMicroUsd: this.custo(tokensMaximos(req.entrada), req.maxTokensSaida),
+      verificavel: true,
+      fundamento: 'simulado: entrada contada a 1 token/caractere; saída truncada em maxTokensSaida',
+    };
   }
 
   async executar(req: RequisicaoIA): Promise<RespostaIA> {
@@ -62,13 +80,7 @@ export class ProvedorSimulado implements ProvedorIA {
       provedor: PROVEDOR_SIMULADO,
       simulacao: true,
       conteudo: { aviso: AVISO_SIMULACAO, simulacao: true, dados: f.conteudo },
-      uso: {
-        tokensEntrada,
-        tokensSaida,
-        custoMicroUsd:
-          tokensEntrada * this.preco.microUsdPorTokenEntrada +
-          tokensSaida * this.preco.microUsdPorTokenSaida,
-      },
+      uso: { tokensEntrada, tokensSaida, custoMicroUsd: this.custo(tokensEntrada, tokensSaida) },
     };
   }
 }

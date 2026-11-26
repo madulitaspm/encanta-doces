@@ -33,11 +33,23 @@ const AMBIENTES: readonly Ambiente[] = ['development', 'test', 'staging', 'produ
 
 function inteiroNaoNegativo(v: string | undefined, nome: string, erros: string[]): number {
   if (v === undefined || v === '') return 0; // sem orçamento definido = nenhum gasto permitido
-  if (!/^\d+$/.test(v)) {
-    erros.push(`${nome} deve ser inteiro não negativo`);
+  const n = /^\d+$/.test(v) ? Number(v) : NaN;
+  if (!Number.isSafeInteger(n)) {
+    erros.push(`${nome} deve ser inteiro não negativo e seguro (≤ ${Number.MAX_SAFE_INTEGER})`);
     return 0;
   }
-  return Number(v);
+  return n;
+}
+
+/** Fuso IANA válido no runtime (ex.: America/Sao_Paulo). */
+export function fusoValido(fuso: string): boolean {
+  if (!/^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(fuso)) return false;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(0);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
@@ -72,6 +84,9 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
     'AI_ORCAMENTO_MENSAL_MICRO_USD',
     erros,
   );
+  if (diario > mensal) erros.push('Orçamento diário de IA não pode exceder o mensal');
+  const fuso = env.FUSO === undefined || env.FUSO === '' ? 'America/Sao_Paulo' : env.FUSO;
+  if (!fusoValido(fuso)) erros.push(`FUSO inválido: "${fuso}"`);
   if (!env.DB) erros.push('Binding DB ausente');
 
   if (erros.length > 0) return { ok: false, ambiente, erros };
@@ -82,7 +97,7 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       autenticacao: 'dev',
       provedorIA: ia as 'simulado' | 'nenhum',
       orcamentoIA: { diarioMicroUsd: diario, mensalMicroUsd: mensal },
-      fuso: env.FUSO || 'America/Sao_Paulo',
+      fuso,
     },
   };
 }

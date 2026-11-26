@@ -41,7 +41,7 @@ export function criarApp(relogio: () => number = Date.now) {
   type Ambiente = { Bindings: Env; Variables: Variaveis };
 
   const autenticado = createMiddleware<Ambiente>(async (c, next) => {
-    const usuario = resolverIdentidade(c.get('config'), c.req.raw.headers);
+    const usuario = resolverIdentidade(c.get('config'), c.req.url, c.req.raw.headers);
     if (!usuario) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
     c.set('usuario', usuario);
     await next();

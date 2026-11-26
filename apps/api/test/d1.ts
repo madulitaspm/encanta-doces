@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { Miniflare } from 'miniflare';
 
@@ -47,9 +47,13 @@ export async function aplicarMigracao(db: D1Database, caminhoRelativoApi: string
   }
 }
 
-export async function criarBancoTeste(
-  migracoes: string[] = ['migrations/0001_fundacao.sql'],
-): Promise<BancoTeste> {
+/** Todas as migrações versionadas, em ordem. */
+export const MIGRACOES = readdirSync(`${raizApi}migrations`)
+  .filter((f) => f.endsWith('.sql'))
+  .sort()
+  .map((f) => `migrations/${f}`);
+
+export async function criarBancoTeste(migracoes: string[] = MIGRACOES): Promise<BancoTeste> {
   const mf = new Miniflare({
     modules: true,
     script: 'export default { fetch() { return new Response(null, { status: 204 }); } };',

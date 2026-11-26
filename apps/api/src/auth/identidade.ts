@@ -21,10 +21,12 @@ export const CABECALHO_PERFIL = 'x-dev-perfil';
 
 export function resolverIdentidade(
   config: Configuracao,
+  url: string,
   cabecalhos: Headers,
 ): PrincipalUsuario | null {
   const local = config.ambiente === 'development' || config.ambiente === 'test';
-  if (!local || config.autenticacao !== 'dev') return null;
+  // Defesa em profundidade: a mesma regra de host local é aplicada aqui e no middleware.
+  if (!local || config.autenticacao !== 'dev' || !ehHostLocal(url)) return null;
   const id = cabecalhos.get(CABECALHO_USUARIO)?.trim();
   const perfil = cabecalhos.get(CABECALHO_PERFIL)?.trim() ?? '';
   if (!id || !/^[\w.-]{1,64}$/.test(id) || !ehPerfil(perfil)) return null;

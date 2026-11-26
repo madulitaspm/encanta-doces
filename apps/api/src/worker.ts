@@ -2,6 +2,7 @@ import { validarConfiguracao, type Env } from './config';
 import { criarApp } from './http/app';
 import { processarPendentes } from './engine/tarefas';
 import { criarManipuladores } from './engine/manipuladores';
+import { RegistroConsumoD1 } from './ai/registro-d1';
 
 const app = criarApp();
 
@@ -15,6 +16,10 @@ export default {
       console.error('Cron recusado: configuração inválida', r.erros);
       return;
     }
+    ctx.waitUntil(
+      // Reservas de IA abertas além do prazo são liquidadas pelo limite (conservador).
+      new RegistroConsumoD1(env.DB).reconciliarExpiradas(Date.now()).then(() => undefined),
+    );
     ctx.waitUntil(
       processarPendentes({
         db: env.DB,

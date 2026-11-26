@@ -86,11 +86,7 @@ importers:
         specifier: ~7.1.0
         version: 7.1.12(@types/node@22.20.7)
 
-  packages/ai:
-    dependencies:
-      '@encanta/schemas':
-        specifier: workspace:*
-        version: link:../schemas
+  packages/ai: {}
 
   packages/domain: {}
 
