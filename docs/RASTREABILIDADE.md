@@ -174,3 +174,14 @@ Esta seção **atualiza** os status acima para os itens listados; os demais perm
 | T-14 IA indisponível | F02A-parcial (memória, Central e entrada estruturada sem IA) | `api/02a` "sem IA" |
 
 Não declarado: multimodal, interface, V1 completa, D1 remoto, T-15.
+
+### Atualização — Auditoria 006 (2026-11-26)
+Testes em `apps/api/test/auditoria-006.test.ts` (`a006`):
+
+| Item | Status | Evidência |
+|---|---|---|
+| RF-69 identidade de receita | F02A, reforçado: revalidação equivalente e guarda atômica (nome, composição, origem); reconfirmação para candidato novo | `a006` §1 |
+| RF-21 / RF-25 fichas | F02A, reforçado: consistência entre leitura, cálculo e gravação; recálculo na execução | `a006` §2 |
+| RNF-05 / RNF-30 execução | F02A, reforçado: revalidação por etapa, conjunto completo, transições guardadas, auditoria efetiva, concorrência e retomada | `a006` §3 |
+| RNF-29 isolamento | F02A, confirmado: verificação estática de SQL e verificação dinâmica de tarefas, eventos e auditoria | `a006` isolamento |
+| Ferramentas dos guardiões | Mapeamento semântico documentado, sem alterar o catálogo | `MAPEAMENTO_FERRAMENTAS_02A.md` |

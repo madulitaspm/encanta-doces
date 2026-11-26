@@ -50,3 +50,11 @@ Defeitos encontrados pelos próprios testes durante a implementação e corrigid
 Dois testes da Fase 01 tiveram ajuste **somente no apoio**, sem mudança de asserções:
 - `api.test.ts`: o auxiliar `como()` agora usa usuários fictícios cadastrados, porque o perfil passou a vir do banco;
 - `auditoria-003.test.ts`: lista de rotas enumeradas atualizada; a verificação de 503 em host remoto vale para todas as 19 rotas.
+
+## Auditoria 006 — correções pontuais da 02A (2026-11-26)
+Correções nos pontos 1–5, na mesma branch, sem alterar o catálogo nem as regras dos guardiões. Ver ADR 0006 (revisão), `MAPEAMENTO_FERRAMENTAS_02A.md` e `apps/api/test/auditoria-006.test.ts`.
+
+Defeitos encontrados pelos testes durante a correção e corrigidos:
+- parâmetros numerados (`?1`) dentro das guardas, deslocados pelo rótulo;
+- assinatura ausente no efeito de criação;
+- motivo de falha não atualizado quando a proposta já estava em "falhou".

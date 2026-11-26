@@ -41,3 +41,20 @@ O catálogo pode ganhar ferramentas mais específicas em fase futura, com aprova
 - **Fornecedores** ficam como texto livre até a 02B.
 - **Alergênicos** ficam sempre `a_confirmar`.
 - **Guarda de execução falha por corrida:** é tratada como perda de lease, e a nova tentativa revalida e então invalida. Isso pode atrasar em até um lease (60 s).
+
+## Revisão — Auditoria 006 (2026-11-26)
+1. **Identidade.** A busca de candidatos (`memoria/identidade.ts`) é a **mesma** na proposta e na revalidação: nome, composição e origem, contra todas as receitas vigentes da empresa.
+   - Na execução, uma guarda **atômica** no lote recusa candidatos surgidos depois da revalidação de leitura. Para isso, a assinatura da composição é gravada na versão (migração 0005).
+   - A confirmação "nova" vale apenas para os candidatos conhecidos naquele momento; um candidato novo exige reconfirmação.
+   - Nada é mesclado.
+2. **Fichas.** O cálculo registra o preço usado por insumo. A gravação (recálculo ou aprovação) inclui guardas de versão vigente, parâmetros vigentes e preço mais recente de cada insumo.
+   - Na execução de uma aprovação, a ficha é recalculada com os dados atuais (nível 1, Auditoria 005, decisão 1) e a premissa fica registrada.
+   - A "ficha atual" é a mais recente por `calculada_em` e `rowid`.
+3. **Execução.**
+   - Revalidação antes de **cada** etapa.
+   - Guarda no lote de que o conjunto inseparável está completo e aprovado.
+   - Membro do conjunto invalidado faz os demais serem invalidados, nunca executados sozinhos.
+   - Transições de falha, invalidação, cascata e correção são guardadas e auditadas no mesmo lote, sem auditoria quando nada muda.
+   - Invalidações em massa por nova versão são auditadas por `INSERT … SELECT` só das linhas alteradas.
+   - O fechamento é guardado contra efeitos pendentes.
+4. **Ferramentas.** Ver `docs/MAPEAMENTO_FERRAMENTAS_02A.md`.
