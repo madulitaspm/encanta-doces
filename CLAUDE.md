@@ -8,3 +8,6 @@ Em caso de conflito, interrompa a parte afetada e solicite decisão. Não trate 
 
 ## Contrato documental
 O JSON preserva o texto extraído das 67 páginas e organiza requisitos, guardiões, processos e critérios de aceite. As decisões posteriores sobre Cloudflare D1 prevalecem sobre propostas anteriores de Supabase/Vercel. Antes de implementar, identifique os requisitos aplicáveis e suas referências de origem; valide o JSON contra o schema e sinalize conflitos, sem alterar requisitos aprovados. O schema valida estrutura, não comprova funcionamento. Não grave dados empresariais reais no GitHub.
+
+## Identidade visual obrigatória
+Antes de desenvolver ou alterar interfaces, consultar docs/BRAND_GUIDELINES.md, docs/VISUAL_IDENTITY.json e docs/DESIGN_SYSTEM.md. A paleta comercial da prancha enviada prevalece sobre aproximações antigas. Preservar a distinção Planner/Conselho, os mascotes e as artes originais. Não inventar ativos existentes; imagens binárias, hierarquia final de logos e tipografia ainda pendentes. Apresentar protótipos e evidências de acessibilidade para aprovação.
