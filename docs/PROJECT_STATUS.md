@@ -25,3 +25,11 @@ Branch `claude/brave-dirac-0h6yka`. Sem merge na main, sem deploy, sem recursos 
 - Backup e restauração (T-15) não testados.
 - CI no GitHub Actions: a 1ª execução (commit `39ebbf1`) falhou por lockfile desatualizado; corrigido na Auditoria 003. O resultado no GitHub precisa ser conferido após o push.
 - Ativos visuais originais ainda não estão no repositório; a proprietária possui os arquivos.
+
+## Atualização — Auditoria 004 (2026-11-26)
+**Fase 01: fundação local aprovada com ressalvas; aguardando autorização de merge.** Esta atualização prevalece sobre os estados anteriores de auditoria e CI pendente.
+- Commit de código auditado: `3e99c33f0c96a6d1b3313aaf6a22593ea20bbbdb`. CI #2 [aprovado](https://github.com/madulitaspm/encanta-doces/actions/runs/45859565585), duração 1min10s, confirmado na interface autenticada do GitHub. 177 testes locais e cobertura 99,47% linhas / 95,49% ramos relatados pelo Claude; não reproduzidos pelo auditor.
+- Correções da Auditoria 003 verificadas por inspeção seletiva e diff; sete guardiões, regras, Documento Mestre, spike e rastreabilidade preservados.
+- IA real permanece bloqueada. Reconciliação após expiração e persistência de violações de limite após interrupção são bloqueios da futura ativação real (ver AUDIT.md).
+- D1 remoto, backup/restauração, autenticação de produção e equivalência visual continuam pendentes. Nenhuma interface de negócio ou agente operacional completo foi entregue. Imagens originais estão com a proprietária.
+- Próxima etapa: autorização para merge na main; Q10 deve ser decidido antes de iniciar Fase 02 (memória/receitas). Sem autorização de merge, deploy, recurso remoto ou contratação nesta atualização.
