@@ -4,3 +4,13 @@ V1 Fundação: D1, entrada multimodal, memória, receitas, calculadora, vendas, 
 V2 Operação: estoque/lotes, produção, clientes/fornecedores, conteúdo, integração ampliada dos sete guardiões, alertas e tarefas automáticas.
 V3 Expansão: redes sociais, WhatsApp, previsão de demanda, sugestões de compras, relatórios estratégicos e automações comerciais.
 Aceite por etapa: requisitos rastreáveis, testes com dados fictícios, evidências de persistência, duplicidade, permissões, falhas/reprocessamento, migrações, recuperação e ausência de regressão. Nenhum deploy produtivo sem autorização.
+
+## Revisão aprovada na Auditoria 002 (B1) — 2026-11-26
+V1 Fundação (ampliada): D1, entrada multimodal, memória, receitas, calculadora, **compras, ingredientes, embalagens, estoque básico, produção realizada, lotes, validade, vendas com baixa por venda**, financeiro, aprovações, dashboard e **alertas de vencimento em três domínios**. Ficam na V2: plano de produção de trás para frente, reservas avançadas, fornecedores completos, clientes/fidelização, conteúdo e campanhas.
+
+Fases técnicas da V1:
+- **Fase 01:** fundação determinística, spike D1, guardiões, IA simulada, autorização. *Entregue para auditoria.*
+- **Fase 02:** esquema de negócio e serviços dos fluxos V1, mais a API da Central de Aprovações.
+- **Fase 03:** interface (Planner, Conselho, Central única) com os ativos originais e evidências de acessibilidade.
+- **Fase 04:** entrada de texto com IA simulada; depois IA real, só com autorização.
+- **Fase 05:** multimodal (R2) e aceite da V1 com dados reais validados pela proprietária.
