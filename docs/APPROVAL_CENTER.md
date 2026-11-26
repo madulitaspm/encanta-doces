@@ -19,3 +19,6 @@ Entrada única preservada com fonte, autoria, data e identidade. Informação de
  
 ## Aceite mínimo
 Testar transições permitidas/proibidas, 401/403, versão obsoleta/inexistente, concorrência, clique duplo, lote bloqueado/dependências, rollback, retomada, correção sem sobrescrever histórico, manter preço, adiamento, rejeição, ausência de evidência, separação decisão/execução, guardiões sem escrita direta e leitura sem IA. Atualizar rastreabilidade e apresentar evidências. Nenhum deploy ou IA real autorizado.
+
+## Complemento aprovado — Auditoria 005
+Recálculo automático de fichas derivadas após alterações aprovadas, com origem e versões; primeira ficha integra a aprovação da receita. Nenhum recálculo altera preço de venda. Mudança de preço exige decisão individual explícita e não pode ser aprovada em lote genérico. Propostas não expiram por idade padrão: expira_em é opcional e exige prazo específico justificado; obsolescência invalida, não expira. Revalidar dependências, versões e bloqueios na decisão e atomicamente na execução/retomada. Em revisão também pode invalidar/expirar quando cabível, antes de efeitos. Efeitos inseparáveis devem ser atômicos; parcial/retomada se aplica a etapas separáveis, sem duplicação. Ver condicionantes da Auditoria 005 em AUDIT.md.
