@@ -36,6 +36,11 @@ export interface EntradaCustoReceita {
   perdaIngredientesPb: Valor<number>;
   /** Embalagem por unidade vendável (pote, tampa, colher), em centavos. */
   embalagemPorUnidadeCentavos: Valor<number>;
+  /**
+   * Embalagens descritas como itens da receita (quantidade por receita). Somam-se ao
+   * componente de embalagem e NÃO sofrem o percentual de perda dos ingredientes.
+   */
+  itensEmbalagem?: ItemReceita[];
   /** Gás e energia por receita, em centavos. */
   energiaPorReceitaCentavos: Valor<number>;
   /** Mão de obra por receita. */
@@ -84,28 +89,29 @@ export function calcularCustoReceita(
   };
 
   if (e.itens.length === 0) faltantes.push('itens da receita');
-  const custosItens: Fracao[] = [];
-  for (const item of e.itens) {
+  const custoItem = (item: ItemReceita): Fracao | undefined => {
     const preco = usar(
       e.precos.get(item.insumoId) ?? { conhecido: false, motivo: '' },
       `custo do insumo ${item.insumoId}`,
     );
-    if (!preco) continue;
+    if (!preco) return undefined;
     if (preco.dimensao !== item.dimensao) {
       inconsistencias.push(`unidade incompatível no insumo ${item.insumoId}`);
-      continue;
+      return undefined;
     }
     if (preco.conteudoMilesimos <= 0n || item.quantidadeMilesimos <= 0n) {
       inconsistencias.push(`quantidade não positiva no insumo ${item.insumoId}`);
-      continue;
+      return undefined;
     }
-    custosItens.push(
-      dividir(
-        multiplicar(fracao(item.quantidadeMilesimos), fracao(preco.precoCentavos)),
-        fracao(preco.conteudoMilesimos),
-      ),
+    return dividir(
+      multiplicar(fracao(item.quantidadeMilesimos), fracao(preco.precoCentavos)),
+      fracao(preco.conteudoMilesimos),
     );
-  }
+  };
+  const custosItens = e.itens.map(custoItem).filter((c): c is Fracao => c !== undefined);
+  const custosEmbalagens = (e.itensEmbalagem ?? [])
+    .map(custoItem)
+    .filter((c): c is Fracao => c !== undefined);
 
   const rendimento = usar(e.rendimentoUnidades, 'rendimento');
   const perdaPb = usar(e.perdaIngredientesPb, 'percentual de perdas');
@@ -135,7 +141,10 @@ export function calcularCustoReceita(
   const componentes: ComponentesCusto = {
     ingredientes,
     perdas: multiplicar(ingredientes, fracao(perdaPb, 10_000)),
-    embalagem: multiplicar(fracao(embalagem), fracao(rendimento)),
+    embalagem: somar(
+      multiplicar(fracao(embalagem), fracao(rendimento)),
+      somarTodas(custosEmbalagens),
+    ),
     energia: fracao(energia),
     maoDeObra: fracao(BigInt(mao.minutos) * BigInt(mao.valorHoraCentavos), 60n),
     outros: fracao(outros),

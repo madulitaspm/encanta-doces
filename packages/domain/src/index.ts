@@ -10,3 +10,6 @@ export * from './estoque';
 export * from './lotes';
 export * from './prazos';
 export * from './ocorrencias';
+export * from './normalizacao';
+export * from './identidade-receita';
+export * from './aprovacao';
