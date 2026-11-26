@@ -53,3 +53,18 @@ Aplicadas **localmente** pelas migrações `0003_memoria_receitas.sql` e `0004_c
 A 0004 também acrescenta `empresa_id` a tarefas, eventos e auditoria.
 
 Continuam em rascunho (02B/02C): fornecedores, compras, lotes, movimentos, produções, reservas, pedidos, vendas, financeiro e os três domínios de prazos. Ver ADR 0006.
+
+## Situação após a Fase 02B (2026-11-26)
+Migração **aditiva** `0006_compras_estoque.sql` (migrações 0001–0005 intactas):
+- `_efeito_movimento` (tipo → sinal físico/reservado, exige evidência; imutável);
+- `fornecedores` (único por empresa + nome normalizado);
+- `compras` (UNIQUE parciais só para NF-e e fornecedor + número + série; índice não único para candidatos fracos; `status_pagamento = 'nao_confirmado'`), `compra_itens`;
+- `lotes` (CHECKs de saldo/reservado, validade só confirmada, liberação exige segurança; triggers de imutabilidade, versão, validade não aplicável classificada, sem DELETE), `lote_confirmacoes`;
+- `movimentos_estoque` (deltas coerentes por trigger, evidência, estorno único, imutável), `reservas`, `producoes`, `producao_consumos`;
+- `alertas` (UNIQUE `empresa_id, chave_dedupe`);
+- colunas novas: `insumos.validade_aplicavel`, `insumos.estoque_minimo_milesimos`, `precos_insumo.compra_item_id` (único parcial);
+- triggers de `receita_versoes` recriados para permitir só o preenchimento único `assinatura NULL → valor`.
+Todas as tabelas com `empresa_id` e chaves estrangeiras compostas `(id, empresa_id)`.
+
+## Situação após a Auditoria 009
+Migração aditiva `0007_auditoria_009.sql`: `alertas.chave_base` + índice único parcial de ativos e triggers de histórico/sem DELETE; triggers que restringem "não aplicável" a embalagem classificada em `insumos` e `lotes` (inserção e correção).

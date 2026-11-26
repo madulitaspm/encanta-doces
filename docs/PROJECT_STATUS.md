@@ -63,3 +63,18 @@ Branch `claude/fase-02a-memoria-receitas`, criada a partir da main `8bfb6ae`; a 
 
 ## Atualização — merge 02A e Auditoria 008 (2026-11-26)
 Fase 02A integrada à main por PR #2, commit 677ae7e91d148f71f1a2506158a2184aa632fdaa, verificado após merge. CI final aprovado https://github.com/madulitaspm/encanta-doces/actions/runs/45888606862. Dez commits integrados, 54 arquivos. Auditoria 008 aprovou o planejamento 02B com condicionantes; proprietária aprovou `propor_compra` (Financeiro), `propor_fornecedor` (Produção e Precificação) e política conservadora de validade alimentar. Próxima etapa: implementação local 02B pelo Claude, em nova branch, conforme AUDIT.md e PHASE_02_PLAN.md; ainda não implementada pelo auditor. Preservar os sete guardiões, as 81 regras, 247 testes e decisões anteriores. A exceção autorizada ao catálogo não autoriza novas leituras ou escrita direta. Tratar backfill de assinaturas antigas nesta fase; manter demais ressalvas da Auditoria 007. Sem merge automático, produção, dados reais, D1 remoto, IA real ou gastos.
+
+## Fase 02B — implementação local (2026-11-26) — aguardando Auditoria 009
+Branch `claude/fase-02b-compras-estoque`, criada a partir da main `870a5e8`. Sem merge, deploy, recursos remotos, gastos ou IA real.
+
+**Entregue:** fornecedores mínimos; compras como documento (identidade forte/fraca, idempotência presa ao conteúdo, pagamento não confirmado); lotes e movimentos derivados com guardas; perdas, descartes, ajustes e estornos com evidência; reservas; produção planejada e realizada com consumo real e rastreabilidade; validade conservadora, conservação e alergênicos; alertas de validade e estoque mínimo; backfill das assinaturas pré-0005; rotas de leitura; `propor_compra` e `propor_fornecedor`.
+
+**Testes:** 289 locais (247 anteriores preservados + 42 novos). Detalhes em ADR 0007 e RASTREABILIDADE.md.
+
+**Pendências:** Q7, Q9, antecedências de alerta provisórias, 02C, interface, D1 remoto, T-15, autenticação de produção, IA real (P1 da Auditoria 004).
+
+## Auditoria 009 — correções pontuais (2026-11-26) — aguardando Auditoria 010
+Correções de dimensão, versão esperada do lote, alertas recorrentes e "não aplicável" aplicadas na mesma branch, com migração aditiva 0007. Testes: 309 (289 preservados + 20 novos). Sem merge, deploy, IA real ou 02C.
+
+## Atualização — Auditoria 010 (2026-11-26)
+Fase 02B aprovada com ressalvas para desenvolvimento local; proprietária autorizou integração à main condicionada ao CI final. Código auditado 7dc79b76258d92a3eebc3c35667b6c9fee6dbc5a, CI #13 confirmado https://github.com/madulitaspm/encanta-doces/actions/runs/45907822994. 309 testes e cobertura 97,38% linhas/88,45% ramos relatados pelo Claude; CI verificado independentemente, testes não reproduzidos pelo auditor. Quatro guardiões integrados aos serviços (Produção, Precificação, Financeiro e Planner); sete preservados com 81 regras e duas novas ferramentas autorizadas na Auditoria 008. Ressalvas registradas em AUDIT.md: proposta obsoleta pendente após 409, alertas provisórios, não aplicável restrito a embalagem e conservação não aplicável a validar antes de dados reais, cobertura complementar, T-09 venda na 02C, lease e retomada. Backfill pré-0005 implementado; verificar conclusão antes de dados reais. Q7/Q9, D1 remoto, T-15, autenticação produtiva e bloqueios de IA real permanecem. Próximo gate após merge: planejamento 02C e decisão Q9 antes de reconhecimento definitivo; sem implementação automática. Consultar PR de integração para confirmação do merge.

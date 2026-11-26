@@ -12,6 +12,8 @@ export type EstadoLote =
   | 'descartado'
   | 'esgotado';
 
+export type Conservacao = 'adequada' | 'inadequada' | 'a_confirmar' | 'nao_aplicavel';
+
 export interface Lote {
   id: string;
   itemId: string;
@@ -19,12 +21,19 @@ export interface Lote {
   /** Data 'AAAA-MM-DD' no fuso da empresa. */
   validade: Valor<string>;
   saldoMilesimos: bigint;
+  /**
+   * Validade aplicável ao item (Auditoria 008). `false` só por classificação EXPLÍCITA
+   * (ex.: embalagem classificada); não se inventa data. Padrão: aplicável.
+   */
+  validadeAplicavel?: boolean;
+  /** Conservação do lote; inadequada ou a confirmar impede liberação. */
+  conservacao?: Conservacao;
 }
 
 export interface RegraValidade {
   /**
    * Se verdadeiro, o lote ainda pode ser ofertado NO DIA da validade.
-   * PENDENTE de confirmação técnica/sanitária; o padrão conservador é `false`.
+   * Decisão da proprietária (Auditoria 008): bloquear no dia do vencimento e depois → `false`.
    */
   ofertarNoDiaDaValidade: boolean;
 }
@@ -36,7 +45,9 @@ export type MotivoBloqueio =
   | 'VALIDADE_ESTIMADA'
   | 'VENCIDO'
   | 'ESTADO_INDISPONIVEL'
-  | 'SEM_SALDO';
+  | 'SEM_SALDO'
+  | 'CONSERVACAO_INADEQUADA'
+  | 'CONSERVACAO_A_CONFIRMAR';
 
 export interface AvaliacaoLote {
   estadoEfetivo: EstadoLote;
@@ -58,7 +69,9 @@ export function avaliarLote(
   let estadoEfetivo = lote.estado;
   let acaoSugerida: AvaliacaoLote['acaoSugerida'] = 'nenhuma';
 
-  if (!lote.validade.conhecido) {
+  if (lote.validadeAplicavel === false) {
+    // Validade não aplicável por classificação explícita: nenhuma data é exigida nem inventada.
+  } else if (!lote.validade.conhecido) {
     motivos.push('VALIDADE_A_CONFIRMAR');
     acaoSugerida = 'confirmar_validade';
   } else if (lote.validade.qualidade !== 'confirmado') {
@@ -74,6 +87,10 @@ export function avaliarLote(
       acaoSugerida = 'encaminhar_descarte_ou_avaliacao_segura';
     }
   }
+  if (lote.conservacao === 'inadequada') {
+    motivos.push('CONSERVACAO_INADEQUADA');
+    acaoSugerida = 'encaminhar_descarte_ou_avaliacao_segura';
+  } else if (lote.conservacao === 'a_confirmar') motivos.push('CONSERVACAO_A_CONFIRMAR');
   if (['bloqueado', 'descartado', 'esgotado', 'vencido'].includes(lote.estado))
     motivos.push('ESTADO_INDISPONIVEL');
   if (lote.saldoMilesimos <= 0n) motivos.push('SEM_SALDO');

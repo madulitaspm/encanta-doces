@@ -18,9 +18,26 @@ import {
   proporParametros,
   proporPreco,
   proporPrecoInsumo,
+  proporCustosCompra,
   proporPrecoProduto,
   resolverProduto,
 } from '../guardioes/precificacao';
+import { proporCompra } from '../guardioes/financeiro';
+import {
+  proporConfirmacaoLote,
+  proporEstoqueInicial,
+  proporEstorno,
+  proporLiberacaoReserva,
+  proporLotesCompra,
+  proporMovimentoLote,
+  proporParametrosInsumo,
+  proporPlanejamento,
+  proporRealizacao,
+  proporReserva,
+  resolverFornecedor,
+  resolverItensCompra,
+} from '../guardioes/estoque';
+import { hojeDaEmpresa } from '../central/consultas';
 import { consolidar } from '../guardioes/planner';
 
 /**
@@ -73,10 +90,13 @@ export async function registrarEntrada(
   if (pedido.chave_idempotencia) {
     const existente = await db
       .prepare(
-        `SELECT id, status, correlacao_id FROM entradas WHERE empresa_id = ? AND chave_idempotencia = ?`,
+        `SELECT id, status, correlacao_id, sha256 FROM entradas WHERE empresa_id = ? AND chave_idempotencia = ?`,
       )
       .bind(u.empresaId, pedido.chave_idempotencia)
-      .first<{ id: string; status: string; correlacao_id: string }>();
+      .first<{ id: string; status: string; correlacao_id: string; sha256: string }>();
+    // Chave presa ao conteúdo (Auditoria 008): reuso com conteúdo diferente é recusado.
+    if (existente && existente.sha256 !== (await sha256(conteudoTexto ?? texto ?? '')))
+      throw new ErroCentral(409, 'CHAVE_IDEMPOTENCIA_CONFLITANTE', { entrada_id: existente.id });
     if (existente)
       return {
         entrada_id: existente.id,
@@ -198,10 +218,19 @@ export async function registrarEntrada(
   };
 }
 
-/** Orquestração determinística (código, não um oitavo guardião): Produção → Precificação → Planner. */
-async function montarRascunhos(memoria: MemoriaEmpresa, meta: MetaEntrada, c: ConteudoEntrada) {
+/**
+ * Orquestração determinística (código, não um oitavo guardião):
+ * Produção → Financeiro → Precificação → Planner. A proprietária não transfere dados entre agentes.
+ */
+async function montarRascunhos(
+  memoria: MemoriaEmpresa,
+  meta: MetaEntrada,
+  c: ConteudoEntrada,
+  hoje: string,
+) {
   const producao = new ContextoGuardiao('producao', memoria, meta);
   const precificacao = new ContextoGuardiao('precificacao', memoria, meta);
+  const financeiro = new ContextoGuardiao('financeiro', memoria, meta);
   const rascunhos: PropostaRascunho[] = [];
   let titulo = '';
   let nota: string | undefined;
@@ -286,6 +315,79 @@ async function montarRascunhos(memoria: MemoriaEmpresa, meta: MetaEntrada, c: Co
       else rascunhos.push(...r);
       break;
     }
+    // ---------------- Fase 02B ----------------
+    case 'fornecedor': {
+      titulo = `Fornecedor: ${c.nome}`;
+      const f = await resolverFornecedor(producao, c);
+      if (f.rascunho) rascunhos.push(f.rascunho);
+      else nota = f.bloqueio ?? `Fornecedor "${c.nome}" já cadastrado (${f.id}).`;
+      break;
+    }
+    case 'compra': {
+      titulo = `Compra: ${c.fornecedor} (${c.data_compra})`;
+      const f = await resolverFornecedor(producao, {
+        nome: c.fornecedor,
+        id: c.fornecedor_id,
+        novo_confirmado: c.novo_fornecedor_confirmado,
+      });
+      const itens = await resolverItensCompra(producao, c);
+      if (f.bloqueio) itens.bloqueios.unshift(f.bloqueio);
+      if (f.rascunho) rascunhos.push(f.rascunho);
+      const compraId = crypto.randomUUID();
+      const compra = await proporCompra(financeiro, c, f, itens.itens, compraId, itens.bloqueios);
+      rascunhos.push(compra);
+      // Lotes e movimentos: inseparáveis da compra. Custos: etapa separável e retomável.
+      rascunhos.push(proporLotesCompra(producao, itens.itens, compra.chave, compraId));
+      rascunhos.push(
+        ...(await proporCustosCompra(
+          precificacao,
+          compra.chave,
+          c.data_compra,
+          c.fornecedor,
+          itens.itens,
+        )),
+      );
+      break;
+    }
+    case 'estoque_inicial':
+      titulo = 'Contagem de estoque inicial';
+      rascunhos.push(...(await proporEstoqueInicial(producao, c)));
+      break;
+    case 'perda':
+    case 'descarte':
+    case 'ajuste_positivo':
+    case 'ajuste_negativo':
+      titulo = `Estoque: ${c.tipo.replace('_', ' ')}`;
+      rascunhos.push(await proporMovimentoLote(producao, c));
+      break;
+    case 'estorno':
+      titulo = 'Estorno de movimento';
+      rascunhos.push(await proporEstorno(producao, c));
+      break;
+    case 'confirmacao_lote':
+      titulo = 'Validade e conservação do lote';
+      rascunhos.push(await proporConfirmacaoLote(producao, c));
+      break;
+    case 'insumo_parametros':
+      titulo = `Parâmetros do insumo: ${c.insumo}`;
+      rascunhos.push(await proporParametrosInsumo(producao, c));
+      break;
+    case 'producao_planejada':
+      titulo = `Produção planejada (${c.data})`;
+      rascunhos.push(await proporPlanejamento(producao, c, hoje));
+      break;
+    case 'producao_realizada':
+      titulo = `Produção realizada (${c.data_fabricacao})`;
+      rascunhos.push(await proporRealizacao(producao, c, hoje));
+      break;
+    case 'reserva':
+      titulo = 'Reserva de lotes para produção';
+      rascunhos.push(await proporReserva(producao, c, hoje));
+      break;
+    case 'liberacao_reserva':
+      titulo = 'Liberação de reserva';
+      rascunhos.push(await proporLiberacaoReserva(producao, c));
+      break;
   }
   return { rascunhos, titulo, nota };
 }
@@ -362,7 +464,8 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
       hash: e.sha256,
       simulacao,
     };
-    const { rascunhos, titulo, nota } = await montarRascunhos(memoria, meta, conteudo);
+    const hoje = await hojeDaEmpresa(db, empresaId, ctx.agora());
+    const { rascunhos, titulo, nota } = await montarRascunhos(memoria, meta, conteudo, hoje);
     const planner = new ContextoGuardiao('planner', memoria, meta);
     const consolidado = consolidar(planner, rascunhos, titulo || 'Entrada');
     let revisaoDe: Record<string, string> | undefined;

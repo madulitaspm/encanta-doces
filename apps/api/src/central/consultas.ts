@@ -1,4 +1,4 @@
-import type { Aresta } from '@encanta/domain';
+import { dataLocal, type Aresta } from '@encanta/domain';
 import type { EfeitoBanco, PropostaBanco } from './tipos';
 
 /** Consultas da Central, SEMPRE restritas à empresa do contexto. */
@@ -94,4 +94,17 @@ export async function correlacaoDoGrupo(
     .bind(empresaId, grupoId)
     .first<{ correlacao_id: string }>();
   return g?.correlacao_id ?? grupoId;
+}
+
+/** Data local da empresa (fuso cadastrado) — base da política de validade (Auditoria 008). */
+export async function hojeDaEmpresa(
+  db: D1Database,
+  empresaId: string,
+  agora: number,
+): Promise<string> {
+  const e = await db
+    .prepare(`SELECT fuso FROM empresas WHERE id = ?`)
+    .bind(empresaId)
+    .first<{ fuso: string }>();
+  return dataLocal(agora, e?.fuso ?? 'America/Sao_Paulo');
 }

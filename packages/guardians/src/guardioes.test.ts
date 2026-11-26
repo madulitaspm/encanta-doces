@@ -194,3 +194,98 @@ describe('eventos (p.28)', () => {
     expect(guardioesAtivados('correcao.confirmada')).toEqual(['planner']);
   });
 });
+
+/** Escopos de leitura da main antes da 02B (Fase 02A, PR #2) — inalterados. */
+const LEITURAS_ANTES_02B = {
+  precificacao: [
+    'receitas',
+    'custos',
+    'cardapio',
+    'compras',
+    'fornecedores',
+    'vendas',
+    'propostas',
+  ],
+  financeiro: ['financeiro', 'compras', 'vendas', 'pedidos', 'prazos', 'propostas'],
+  producao: [
+    'receitas',
+    'estoque',
+    'lotes',
+    'producao',
+    'compras',
+    'fornecedores',
+    'pedidos',
+    'prazos',
+    'propostas',
+  ],
+  atendimento: [
+    'cardapio',
+    'estoque',
+    'lotes',
+    'pedidos',
+    'vendas',
+    'clientes',
+    'prazos',
+    'marca',
+    'propostas',
+  ],
+  conteudo: ['cardapio', 'marca', 'campanhas', 'conteudo', 'estoque', 'propostas'],
+  vendas: ['cardapio', 'custos', 'estoque', 'lotes', 'vendas', 'metas', 'campanhas', 'propostas'],
+  planner: [
+    'propostas',
+    'eventos',
+    'prazos',
+    'combinados',
+    'metas',
+    'receitas',
+    'financeiro',
+    'estoque',
+    'lotes',
+    'vendas',
+    'pedidos',
+  ],
+};
+
+describe('Auditoria 008: exceção explícita e única ao catálogo (Fase 02B)', () => {
+  it('allowlist EXATA de ferramentas de proposta por guardião', () => {
+    const propostas = (id: (typeof IDS_GUARDIOES)[number]) =>
+      [...GUARDIOES[id].ferramentas].filter((f) => ferramentaPorId(f)?.tipo === 'proposta').sort();
+    expect(Object.fromEntries(IDS_GUARDIOES.map((id) => [id, propostas(id)]))).toEqual({
+      precificacao: ['propor_ficha_tecnica', 'propor_fornecedor'],
+      financeiro: ['propor_compra', 'propor_lancamento_financeiro', 'propor_prazo'],
+      producao: [
+        'propor_fornecedor',
+        'propor_lote_producao',
+        'propor_movimento_estoque',
+        'propor_plano_producao',
+        'propor_prazo',
+        'propor_receita_versao',
+      ],
+      atendimento: ['propor_pedido_venda', 'propor_prazo'],
+      conteudo: ['propor_conteudo'],
+      vendas: ['propor_campanha'],
+      planner: ['consolidar_grupo_aprovacao', 'propor_prazo'],
+    });
+  });
+
+  it('catálogo: apenas propor_compra e propor_fornecedor adicionadas (39 → 41), ambas de proposta, sem escrita', () => {
+    expect(FERRAMENTAS).toHaveLength(41);
+    for (const id of ['propor_compra', 'propor_fornecedor'])
+      expect(ferramentaPorId(id)?.tipo).toBe('proposta');
+    const comCompra = IDS_GUARDIOES.filter((g) =>
+      GUARDIOES[g].ferramentas.includes('propor_compra' as never),
+    );
+    const comFornecedor = IDS_GUARDIOES.filter((g) =>
+      GUARDIOES[g].ferramentas.includes('propor_fornecedor' as never),
+    );
+    expect(comCompra).toEqual(['financeiro']);
+    expect([...comFornecedor].sort()).toEqual(['precificacao', 'producao']);
+  });
+
+  it('nenhum escopo de leitura novo nem regra alterada pela 02B', () => {
+    expect(Object.fromEntries(IDS_GUARDIOES.map((id) => [id, [...GUARDIOES[id].leitura]]))).toEqual(
+      LEITURAS_ANTES_02B,
+    );
+    expect(Object.values(REGRAS_DOCUMENTO).flatMap((g) => g.regras)).toHaveLength(81);
+  });
+});

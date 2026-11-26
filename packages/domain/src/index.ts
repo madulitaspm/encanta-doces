@@ -13,3 +13,4 @@ export * from './ocorrencias';
 export * from './normalizacao';
 export * from './identidade-receita';
 export * from './aprovacao';
+export * from './alergenicos';

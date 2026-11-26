@@ -1,5 +1,7 @@
 import type { Aresta } from '@encanta/domain';
-import { carregarEfeitos, carregarPropostas } from './consultas';
+import { carregarEfeitos, carregarPropostas, hojeDaEmpresa } from './consultas';
+import { instrucoesEstoque } from './efeitos-estoque';
+import { executarLote } from '../db/lote';
 import { candidatosIdentidade } from '../memoria/identidade';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import type { PropostaBanco } from './tipos';
@@ -31,6 +33,7 @@ export async function revalidar(
   componente: readonly PropostaBanco[],
   arestas: readonly Aresta[],
   modo: 'decisao' | 'execucao',
+  agora: number = Date.now(),
 ): Promise<ResultadoRevalidacao> {
   const ids = new Set(componente.map((p) => p.id));
   for (const p of componente) {
@@ -185,6 +188,22 @@ export async function revalidar(
       }
       default:
         break;
+    }
+  }
+  // Fase 02B: as MESMAS guardas do lote de execução, num lote que nada grava (Auditoria 008).
+  const hoje = await hojeDaEmpresa(db, empresaId, agora);
+  for (const e of efeitos.filter((x) => ids.has(x.proposta_id) && x.estado === 'pendente')) {
+    const p = componente.find((x) => x.id === e.proposta_id)!;
+    const est = instrucoesEstoque({ db, proposta: p, correlacaoId: '', agora, hoje }, e);
+    for (const g of est?.guardas ?? []) {
+      const r = await executarLote(db, [g]);
+      if (r.ok) continue;
+      if (e.tipo === 'compra.registrar') {
+        candidatos = true;
+        detalhesCandidatos.push(
+          'compra semelhante registrada depois da proposta (exige nova confirmação)',
+        );
+      } else detalhes.push(`condição de ${e.tipo} mudou (lote, reserva, produção ou versão)`);
     }
   }
   if (detalhes.length) return { ok: false, motivo: 'OBSOLETA', detalhes };

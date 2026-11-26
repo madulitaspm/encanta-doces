@@ -5,7 +5,13 @@ import { calcularFicha, type ItemCalculavel } from '../fichas/calculo';
 import { guardasConsistenciaFicha } from '../fichas/consistencia';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import { auditoria } from './auditar';
-import { arestasDoFecho, carregarEfeitos, carregarPropostas, correlacaoDoGrupo } from './consultas';
+import {
+  arestasDoFecho,
+  carregarEfeitos,
+  carregarPropostas,
+  correlacaoDoGrupo,
+  hojeDaEmpresa,
+} from './consultas';
 import { instrucoesEfeito } from './efeitos';
 import { revalidar } from './revalidacao';
 import type { EfeitoBanco, PropostaBanco } from './tipos';
@@ -258,7 +264,7 @@ export function criarManipuladorExecucao(db: D1Database): Manipulador {
       const componente = todas.filter((p) => p.estado_execucao !== 'concluida');
       const arestas = await arestasDoFecho(db, empresaId, ids);
       // Revalidação a CADA etapa.
-      const rv = await revalidar(db, empresaId, componente, arestas, 'execucao');
+      const rv = await revalidar(db, empresaId, componente, arestas, 'execucao', ctx.agora());
       if (!rv.ok) {
         if (rv.motivo === 'DEPENDENCIA_PENDENTE') throw new Error('DEPENDENCIA_PENDENTE'); // nova tentativa com backoff
         await invalidarObsoletas(
@@ -292,6 +298,7 @@ export function criarManipuladorExecucao(db: D1Database): Manipulador {
         if (f) fichasAtuais.set(e.id, f);
       }
       const agora = ctx.agora();
+      const hoje = await hojeDaEmpresa(db, empresaId, agora);
       const instrucoes: D1PreparedStatement[] = [
         ...guardasDoComponente(db, empresaId, componente, ids),
       ];
@@ -307,7 +314,7 @@ export function criarManipuladorExecucao(db: D1Database): Manipulador {
         const p = membros.find((m) => m.id === e.proposta_id)!;
         instrucoes.push(
           ...instrucoesEfeito(
-            { db, proposta: p, componente: ids, correlacaoId, agora, fichasAtuais },
+            { db, proposta: p, componente: ids, correlacaoId, agora, fichasAtuais, hoje },
             e,
           ),
           db

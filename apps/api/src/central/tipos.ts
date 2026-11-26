@@ -10,7 +10,18 @@ export type TipoEfeito =
   | 'receita_versao.criar'
   | 'ficha.registrar'
   | 'preco_produto.registrar'
-  | 'parametros.definir';
+  | 'parametros.definir'
+  // Fase 02B
+  | 'fornecedor.criar'
+  | 'compra.registrar'
+  | 'lote.criar'
+  | 'movimento.registrar'
+  | 'reserva.criar'
+  | 'reserva.liberar'
+  | 'producao.planejar'
+  | 'producao.realizar'
+  | 'lote.confirmar'
+  | 'insumo.parametros';
 
 export interface EfeitoRascunho {
   /** Efeitos da mesma etapa são atômicos; etapas distintas são separáveis (retomáveis). */
@@ -29,7 +40,17 @@ export interface PropostaRascunho {
   actionType: string;
   nivel: 'aprovacao' | 'sensivel';
   individual: boolean;
-  objetoTipo: 'receita' | 'insumo' | 'produto' | 'parametros';
+  objetoTipo:
+    | 'receita'
+    | 'insumo'
+    | 'produto'
+    | 'parametros'
+    | 'compra'
+    | 'fornecedor'
+    | 'lote'
+    | 'producao'
+    | 'reserva'
+    | 'movimento';
   objetoId: string;
   expectedVersion: number;
   saida: SaidaAgente;

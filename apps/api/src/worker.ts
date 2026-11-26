@@ -4,6 +4,8 @@ import { processarPendentes } from './engine/tarefas';
 import { criarManipuladores } from './engine/manipuladores';
 import { RegistroConsumoD1 } from './ai/registro-d1';
 import { despacharEventos } from './central/despacho';
+import { gerarAlertas } from './alertas/servico';
+import { preencherAssinaturas } from './manutencao/assinaturas';
 
 const app = criarApp();
 
@@ -35,6 +37,13 @@ export default {
             leaseMs: 60_000,
           }),
         )
+        .then(() => undefined),
+    );
+    ctx.waitUntil(
+      // Fase 02B: assinaturas antigas (uma vez) e alertas de validade/estoque mínimo (informativos;
+      // o bloqueio de uso não depende do Cron).
+      preencherAssinaturas(env.DB, Date.now())
+        .then(() => gerarAlertas(env.DB, Date.now()))
         .then(() => undefined),
     );
   },
