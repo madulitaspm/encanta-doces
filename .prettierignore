@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+docs/
+coverage/
+dist/
+.wrangler/
+node_modules/
+*.md
+packages/guardians/src/regras.gerado.ts

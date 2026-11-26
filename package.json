@@ -1,0 +1,31 @@
+{
+  "name": "encanta-doces",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Encanta Doces — Os 7 Guardiões (Fase 01: fundação determinística)",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "type": "module",
+  "scripts": {
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r --parallel run typecheck",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "build": "pnpm -r run build",
+    "verificar": "pnpm install --frozen-lockfile --prefer-offline && pnpm lint && pnpm format:check && pnpm typecheck && pnpm test:coverage && pnpm build"
+  },
+  "devDependencies": {
+    "@eslint/js": "~9.39.0",
+    "@types/node": "~22.20.0",
+    "@vitest/coverage-v8": "~3.2.4",
+    "eslint": "~9.39.0",
+    "prettier": "~3.6.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "~8.46.0",
+    "vitest": "~3.2.4"
+  }
+}

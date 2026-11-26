@@ -1,0 +1,24 @@
+{
+  "name": "@encanta/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "dev": "wrangler dev --local --env local",
+    "db:migrate:local": "wrangler d1 migrations apply encanta-dev --local --env local"
+  },
+  "dependencies": {
+    "@encanta/ai": "workspace:*",
+    "@encanta/domain": "workspace:*",
+    "@encanta/guardians": "workspace:*",
+    "@encanta/schemas": "workspace:*",
+    "hono": "~4.9.0",
+    "zod": "~3.25.76"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "~4.20251008.0",
+    "miniflare": "~4.20251008.0",
+    "wrangler": "~4.42.0"
+  }
+}

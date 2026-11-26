@@ -1,0 +1,28 @@
+# Configuração da Fase 01. Nenhum recurso remoto foi criado; deploy NÃO autorizado.
+#
+# O ambiente padrão (sem --env) não define APP_ENV: a API o trata como produção e recusa
+# todas as requisições (503), pois a autenticação de produção ainda não existe. Assim, um
+# deploy acidental deste arquivo não expõe autenticação DEV nem IA simulada.
+# Uso local: pnpm --filter @encanta/api dev   (equivale a wrangler dev --env local)
+name = "encanta-doces"
+main = "src/worker.ts"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "../web/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/__scheduled"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "encanta-dev"
+# database_id fictício: válido apenas para D1 local. D1 remoto exige autorização (B2).
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[env.local]
+vars = { APP_ENV = "development", AUTH_MODE = "dev", AI_PROVIDER = "simulado" }
+d1_databases = [
+  { binding = "DB", database_name = "encanta-dev", database_id = "00000000-0000-0000-0000-000000000000", migrations_dir = "migrations" },
+]
+triggers = { crons = ["*/10 * * * *"] }
