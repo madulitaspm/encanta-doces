@@ -27,6 +27,9 @@ export const PERMISSOES = [
   'financeiro:ler',
   'conteudo:ler',
   'campanhas:ler',
+  'entradas:criar',
+  'entradas:ler',
+  'memoria:ler',
 ] as const;
 
 export type Permissao = (typeof PERMISSOES)[number];
@@ -34,21 +37,37 @@ export type Perfil = 'proprietaria' | 'producao' | 'atendimento' | 'marketing';
 
 export const PERMISSOES_POR_PERFIL: Readonly<Record<Perfil, readonly Permissao[]>> = {
   proprietaria: PERMISSOES,
-  producao: ['sessao:ler', 'receitas:ler', 'receitas:propor', 'estoque:ler', 'producao:ler'],
+  producao: [
+    'sessao:ler',
+    'receitas:ler',
+    'receitas:propor',
+    'estoque:ler',
+    'producao:ler',
+    'memoria:ler',
+    'entradas:criar',
+    'entradas:ler',
+  ],
   atendimento: ['sessao:ler', 'clientes:ler', 'pedidos:ler', 'cardapio:ler'],
   marketing: ['sessao:ler', 'conteudo:ler', 'campanhas:ler'],
 };
 
 export interface PrincipalUsuario {
   tipo: 'usuario';
+  /** ID interno do usuário (tabela usuarios). */
   id: string;
   perfil: Perfil;
+  /** Empresa derivada do cadastro do usuário no servidor — nunca do payload. */
+  empresaId: string;
+  identificador?: string;
 }
 
 export const ehPerfil = (v: string): v is Perfil =>
   Object.prototype.hasOwnProperty.call(PERMISSOES_POR_PERFIL, v);
 
-export function pode(p: PrincipalUsuario, permissao: Permissao): boolean {
+export function pode(
+  p: Pick<PrincipalUsuario, 'perfil'> & Partial<PrincipalUsuario>,
+  permissao: Permissao,
+): boolean {
   return PERMISSOES_POR_PERFIL[p.perfil].includes(permissao);
 }
 

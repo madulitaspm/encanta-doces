@@ -24,6 +24,8 @@ export interface Tarefa {
   lease_ate: number | null;
   proxima_tentativa_em: number;
   ultimo_erro: string | null;
+  /** Escopo de empresa da tarefa (definido pelo servidor; nunca pelo payload). */
+  empresa_id: string | null;
 }
 
 export interface NovaTarefa {
@@ -32,19 +34,24 @@ export interface NovaTarefa {
   payload?: unknown;
   chaveDedupe?: string;
   maxTentativas?: number;
+  empresaId?: string;
 }
 
-/** Enfileira uma tarefa. Com chave de dedupe, reenfileirar a mesma tarefa não a duplica. */
-export async function enfileirar(
+/**
+ * Instrução de enfileiramento para compor um lote atômico (ex.: decisão + execução).
+ * A coluna empresa_id (migração 0004) só é usada quando há escopo de empresa.
+ */
+export function instrucaoEnfileirar(
   db: D1Database,
   nova: NovaTarefa,
   agora: number,
-): Promise<{ id: string; criada: boolean }> {
-  const resultado = await db
+): D1PreparedStatement {
+  const comEmpresa = nova.empresaId !== undefined;
+  return db
     .prepare(
       `INSERT INTO tarefas (id, tipo, payload, chave_dedupe, status, max_tentativas,
-         proxima_tentativa_em, criado_em, atualizado_em)
-       VALUES (?, ?, ?, ?, 'pendente', ?, ?, ?, ?)
+         proxima_tentativa_em, criado_em, atualizado_em${comEmpresa ? ', empresa_id' : ''})
+       VALUES (?, ?, ?, ?, 'pendente', ?, ?, ?, ?${comEmpresa ? ', ?' : ''})
        ON CONFLICT (chave_dedupe) DO NOTHING`,
     )
     .bind(
@@ -56,8 +63,17 @@ export async function enfileirar(
       agora,
       agora,
       agora,
-    )
-    .run();
+      ...(comEmpresa ? [nova.empresaId] : []),
+    );
+}
+
+/** Enfileira uma tarefa. Com chave de dedupe, reenfileirar a mesma tarefa não a duplica. */
+export async function enfileirar(
+  db: D1Database,
+  nova: NovaTarefa,
+  agora: number,
+): Promise<{ id: string; criada: boolean }> {
+  const resultado = await instrucaoEnfileirar(db, nova, agora).run();
   if (resultado.meta.changes === 1) return { id: nova.id, criada: true };
   const existente = await db
     .prepare('SELECT id FROM tarefas WHERE chave_dedupe = ?')

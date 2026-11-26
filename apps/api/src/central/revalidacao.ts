@@ -1,0 +1,171 @@
+import type { Aresta } from '@encanta/domain';
+import { carregarEfeitos, carregarPropostas } from './consultas';
+import type { PropostaBanco } from './tipos';
+
+/**
+ * Revalidação de versões, dependências e bloqueios (Auditoria 005). Executada na DECISÃO e
+ * novamente antes de cada lote de EXECUÇÃO/retomada; as guardas dos efeitos repetem as
+ * condições críticas dentro do próprio lote atômico.
+ */
+export type ResultadoRevalidacao =
+  | { ok: true }
+  | {
+      ok: false;
+      motivo:
+        | 'OBSOLETA'
+        | 'NOVOS_CANDIDATOS'
+        | 'DEPENDENCIA_FALHOU'
+        | 'DEPENDENCIA_PENDENTE'
+        | 'CONJUNTO_INSEPARAVEL_INCOMPLETO'
+        | 'BLOQUEIOS_PENDENTES';
+      detalhes: string[];
+    };
+
+const TERMINAIS_SEM_EFEITO = ['rejeitada', 'invalidada', 'expirada'];
+
+export async function revalidar(
+  db: D1Database,
+  empresaId: string,
+  componente: readonly PropostaBanco[],
+  arestas: readonly Aresta[],
+  modo: 'decisao' | 'execucao',
+): Promise<ResultadoRevalidacao> {
+  const ids = new Set(componente.map((p) => p.id));
+  for (const p of componente) {
+    const bloqueios = JSON.parse(p.bloqueios) as string[];
+    if (bloqueios.length) return { ok: false, motivo: 'BLOQUEIOS_PENDENTES', detalhes: bloqueios };
+  }
+  for (const a of arestas) {
+    if (a.inseparavel && ids.has(a.proposta) !== ids.has(a.dependeDe))
+      return {
+        ok: false,
+        motivo: 'CONJUNTO_INSEPARAVEL_INCOMPLETO',
+        detalhes: [a.proposta, a.dependeDe],
+      };
+  }
+  const deps = arestas.filter(
+    (a) => !a.inseparavel && ids.has(a.proposta) && !ids.has(a.dependeDe),
+  );
+  const depsBanco = await carregarPropostas(
+    db,
+    empresaId,
+    deps.map((a) => a.dependeDe),
+  );
+  for (const d of depsBanco) {
+    if (TERMINAIS_SEM_EFEITO.includes(d.estado_decisao))
+      return { ok: false, motivo: 'DEPENDENCIA_FALHOU', detalhes: [d.id] };
+    if (modo === 'execucao' && d.estado_execucao !== 'concluida')
+      return { ok: false, motivo: 'DEPENDENCIA_PENDENTE', detalhes: [d.id] };
+  }
+
+  // IDs criados pelo próprio componente ou por dependências (já executadas ou pendentes).
+  const efeitos = await carregarEfeitos(db, empresaId, [...ids, ...depsBanco.map((d) => d.id)]);
+  const criados = new Set<string>();
+  for (const e of efeitos) {
+    if (['insumo.criar', 'produto.criar', 'receita.criar', 'receita_versao.criar'].includes(e.tipo))
+      criados.add((JSON.parse(e.dados) as { id: string }).id);
+  }
+  const existe = async (sql: string, ...params: unknown[]) =>
+    (await db
+      .prepare(sql)
+      .bind(...params)
+      .first()) !== null;
+  const detalhes: string[] = [];
+  let candidatos = false;
+  for (const e of efeitos.filter((x) => ids.has(x.proposta_id) && x.estado === 'pendente')) {
+    const d = JSON.parse(e.dados) as Record<string, unknown>;
+    const p = componente.find((x) => x.id === e.proposta_id)!;
+    switch (e.tipo) {
+      case 'insumo.criar':
+        if (
+          await existe(
+            `SELECT 1 FROM insumos WHERE empresa_id = ? AND (id = ? OR nome_normalizado = ?)`,
+            empresaId,
+            d.id,
+            d.nomeNormalizado,
+          )
+        )
+          detalhes.push(`insumo já cadastrado: ${d.nome as string}`);
+        break;
+      case 'produto.criar':
+        if (
+          await existe(
+            `SELECT 1 FROM produtos WHERE empresa_id = ? AND (id = ? OR nome_normalizado = ?)`,
+            empresaId,
+            d.id,
+            d.nomeNormalizado,
+          )
+        )
+          detalhes.push(`produto já cadastrado: ${d.nome as string}`);
+        break;
+      case 'receita.criar':
+        if (await existe(`SELECT 1 FROM receitas WHERE empresa_id = ? AND id = ?`, empresaId, d.id))
+          detalhes.push('receita já criada');
+        else if (
+          !d.identidadeConfirmada &&
+          (await existe(
+            `SELECT 1 FROM receitas WHERE empresa_id = ? AND nome_normalizado = ? AND criado_em >= ?`,
+            empresaId,
+            d.nomeNormalizado,
+            p.criado_em,
+          ))
+        )
+          candidatos = true;
+        break;
+      case 'receita_versao.criar': {
+        const receitaExiste = await existe(
+          `SELECT 1 FROM receitas WHERE empresa_id = ? AND id = ?`,
+          empresaId,
+          d.receitaId,
+        );
+        if (receitaExiste) {
+          const ok = await existe(
+            `SELECT 1 FROM receitas WHERE empresa_id = ? AND id = ? AND versao = ? AND versao_vigente_id IS ?`,
+            empresaId,
+            d.receitaId,
+            d.receitaVersaoEsperada,
+            (d.versaoAnteriorId as string | null) ?? null,
+          );
+          if (!ok) detalhes.push('receita mudou de versão');
+        } else if (!criados.has(d.receitaId as string)) detalhes.push('receita inexistente');
+        break;
+      }
+      case 'preco_produto.registrar': {
+        const produtoExiste = await existe(
+          `SELECT 1 FROM produtos WHERE empresa_id = ? AND id = ?`,
+          empresaId,
+          d.produtoId,
+        );
+        if (produtoExiste) {
+          const ok = await existe(
+            `SELECT 1 FROM produtos WHERE empresa_id = ? AND id = ? AND versao = ?`,
+            empresaId,
+            d.produtoId,
+            d.produtoVersaoEsperada,
+          );
+          if (!ok) detalhes.push('produto mudou de versão (preço alterado por outra decisão)');
+        } else if (!criados.has(d.produtoId as string)) detalhes.push('produto inexistente');
+        break;
+      }
+      case 'parametros.definir': {
+        const ok = await existe(
+          `SELECT 1 WHERE (SELECT numero FROM parametros_custo WHERE empresa_id = ? AND vigente = 1) IS ?`,
+          empresaId,
+          (d.numeroVigenteEsperado as number | null) ?? null,
+        );
+        if (!ok) detalhes.push('parâmetros vigentes mudaram');
+        break;
+      }
+      default:
+        break;
+    }
+  }
+  if (detalhes.length) return { ok: false, motivo: 'OBSOLETA', detalhes };
+  if (candidatos)
+    return {
+      ok: false,
+      motivo: 'NOVOS_CANDIDATOS',
+      detalhes: ['nova receita com o mesmo nome registrada após a proposta'],
+    };
+  return { ok: true };
+}
