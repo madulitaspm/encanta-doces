@@ -57,3 +57,6 @@ Branch `claude/fase-02a-memoria-receitas`, criada a partir da main `8bfb6ae`; a 
 **Testes:** 233 locais (177 anteriores + 56 novos). Detalhes em ADR 0006 e RASTREABILIDADE.md.
 
 **Pendências:** Q7 (fichas ficam no máximo provisórias), Q9, D1 remoto, T-15, autenticação de produção, IA real (P1 da Auditoria 004), interface (Fase 03), 02B/02C.
+
+## Atualização — Auditoria 007 (2026-11-26)
+02A aprovada com ressalvas para desenvolvimento local; proprietária autorizou integração à main condicionada à conferência final do CI. Código auditado 413c6d3b4a433a13f3ef483c3c74e0425612a39f; CI #7 aprovado (https://github.com/madulitaspm/encanta-doces/actions/runs/45879362452). 247 testes e cobertura 98,07% linhas/90,25% ramos relatados pelo Claude; CI confirmado independentemente, testes não reproduzidos pelo auditor. Três guardiões integrados aos serviços 02A (Produção, Precificação, Planner); demais quatro configurados, sem IA real; regras preservadas. Ressalvas da Auditoria 007: lease até 60 s, assinaturas pré-0005 a tratar antes de dados reais, acompanhamento de execução multietapas e retomada. Q7/Q9, D1 remoto, backup/T-15, autenticação de produção e bloqueios de IA real permanecem. Próximo gate após merge: planejamento 02B, sem início automático de implementação. Consultar AUDIT.md e o PR de integração para confirmação do merge.
