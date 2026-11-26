@@ -27,11 +27,13 @@ export async function proporCompra(
   fornecedor: { id: string; chave: string | null },
   itens: ItemCompraResolvido[],
   compraId: string,
+  /** Bloqueios já apurados por Produção (fornecedor, itens): entram ANTES da saída p.28. */
+  bloqueiosExternos: readonly string[] = [],
 ): Promise<PropostaRascunho> {
   ctx.usar('ler_financeiro');
   ctx.usar('avaliar_duplicidade_compra');
   ctx.usar('propor_compra');
-  const bloqueios: string[] = [];
+  const bloqueios: string[] = [...bloqueiosExternos];
   if (c.chave_nfe && !chaveNFeValida(c.chave_nfe))
     bloqueios.push('Chave NF-e inválida (dígito verificador).');
   const numero = numeroNormalizado(c.numero);

@@ -428,7 +428,7 @@ export class MemoriaEmpresa {
   async lote(id: string): Promise<LoteMemoria | null> {
     this.exigir('lotes');
     return this.db
-      .prepare(`SELECT * FROM lotes WHERE empresa_id = ? AND id = ?`)
+      .prepare(`SELECT ${COLUNAS_LOTE} FROM lotes WHERE empresa_id = ? AND id = ?`)
       .bind(this.empresaId, id)
       .first<LoteMemoria>();
   }
@@ -438,7 +438,7 @@ export class MemoriaEmpresa {
     this.exigir('lotes');
     const r = await this.db
       .prepare(
-        `SELECT * FROM lotes WHERE empresa_id = ? AND item_tipo = 'insumo' AND insumo_id = ? AND saldo_milesimos > 0
+        `SELECT ${COLUNAS_LOTE} FROM lotes WHERE empresa_id = ? AND item_tipo = 'insumo' AND insumo_id = ? AND saldo_milesimos > 0
           ORDER BY validade IS NULL, validade, criado_em, id`,
       )
       .bind(this.empresaId, insumoId)
@@ -452,7 +452,7 @@ export class MemoriaEmpresa {
     this.exigir('lotes');
     const r = await this.db
       .prepare(
-        `SELECT * FROM lotes WHERE empresa_id = ? AND (?2 IS NULL OR insumo_id = ?2) AND (?3 IS NULL OR produto_id = ?3)
+        `SELECT ${COLUNAS_LOTE} FROM lotes WHERE empresa_id = ? AND (?2 IS NULL OR insumo_id = ?2) AND (?3 IS NULL OR produto_id = ?3)
           ORDER BY item_tipo, validade IS NULL, validade, id LIMIT 500`,
       )
       .bind(this.empresaId, filtro.insumoId ?? null, filtro.produtoId ?? null)
@@ -537,6 +537,10 @@ export interface InsumoDetalhe {
   estoque_minimo_milesimos: number | null;
 }
 
+/** Colunas do lote + classificação "não aplicável" VIGENTE (embalagem classificada agora). */
+export const COLUNAS_LOTE = `lotes.*, EXISTS (SELECT 1 FROM insumos na WHERE na.empresa_id = lotes.empresa_id
+  AND na.id = lotes.insumo_id AND na.tipo = 'embalagem' AND na.validade_aplicavel = 'nao_aplicavel') AS nao_aplicavel_vigente`;
+
 export interface LoteMemoria {
   id: string;
   item_tipo: 'insumo' | 'produto';
@@ -552,6 +556,8 @@ export interface LoteMemoria {
   reservado_milesimos: number;
   versao: number;
   alergenicos: string | null;
+  /** 1 se o insumo é embalagem classificada "não aplicável" agora (Auditoria 009). */
+  nao_aplicavel_vigente?: number;
 }
 
 export interface MovimentoMemoria {

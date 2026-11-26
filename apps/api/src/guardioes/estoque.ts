@@ -80,29 +80,34 @@ export function loteDominio(l: LoteMemoria, disponivelMilesimos: number): Lote {
       l.validade_status === 'confirmada' && l.validade
         ? conhecido(l.validade)
         : desconhecido('a confirmar'),
-    validadeAplicavel: l.validade_status !== 'nao_aplicavel',
-    conservacao: l.conservacao_status,
+    // "Não aplicável" só vale com a classificação VIGENTE (embalagem); revogada → a confirmar.
+    validadeAplicavel: !(l.validade_status === 'nao_aplicavel' && l.nao_aplicavel_vigente === 1),
+    conservacao:
+      l.conservacao_status === 'nao_aplicavel' && l.nao_aplicavel_vigente !== 1
+        ? 'a_confirmar'
+        : l.conservacao_status,
     saldoMilesimos: BigInt(Math.max(0, disponivelMilesimos)),
   };
 }
 
 /** Estados de segurança de um lote novo (nunca inventa validade nem conservação). */
 function segurancaNovoLote(
-  insumo: Pick<InsumoDetalhe, 'validade_aplicavel'> | null,
+  insumo: Pick<InsumoDetalhe, 'validade_aplicavel' | 'tipo'> | null,
   validade?: string,
   conservacaoAdequada?: boolean,
   conservacao?: string,
 ) {
-  const naoAplicavel = insumo?.validade_aplicavel === 'nao_aplicavel';
+  // Auditoria 009: "não aplicável" dispensa só a VALIDADE e só de embalagem classificada;
+  // a conservação continua obrigatória (sem confirmação → a confirmar → bloqueado).
+  const naoAplicavel =
+    insumo?.tipo === 'embalagem' && insumo.validade_aplicavel === 'nao_aplicavel';
   const validadeStatus = naoAplicavel ? 'nao_aplicavel' : validade ? 'confirmada' : 'a_confirmar';
   const conservacaoStatus =
-    naoAplicavel && conservacaoAdequada === undefined
-      ? 'nao_aplicavel'
-      : conservacaoAdequada === undefined
-        ? 'a_confirmar'
-        : conservacaoAdequada
-          ? 'adequada'
-          : 'inadequada';
+    conservacaoAdequada === undefined
+      ? 'a_confirmar'
+      : conservacaoAdequada
+        ? 'adequada'
+        : 'inadequada';
   const liberado =
     ['confirmada', 'nao_aplicavel'].includes(validadeStatus) &&
     ['adequada', 'nao_aplicavel'].includes(conservacaoStatus);
@@ -374,6 +379,12 @@ export async function proporEstoqueInicial(
 }
 
 // ---------------- movimentos: perda, descarte, ajuste, estorno ----------------
+/** Dimensão do item do lote: a do insumo; produto acabado é contado em unidades. */
+async function dimensaoDoLote(ctx: ContextoGuardiao, l: LoteMemoria) {
+  if (l.item_tipo === 'produto') return 'unidade' as const;
+  return l.insumo_id ? ((await ctx.memoria.insumoDetalhe(l.insumo_id))?.dimensao ?? null) : null;
+}
+
 export async function proporMovimentoLote(
   ctx: ContextoGuardiao,
   e: MovimentoLoteEntrada,
@@ -383,9 +394,15 @@ export async function proporMovimentoLote(
   ctx.usar('propor_movimento_estoque');
   const l = await ctx.memoria.lote(e.lote_id);
   const q = paraBase(e.quantidade, e.unidade);
+  const dimensao = l ? await dimensaoDoLote(ctx, l) : null;
   const bloqueios: string[] = [];
   if (!l) bloqueios.push('Lote inexistente nesta empresa.');
   else if (!q.ok) bloqueios.push('Quantidade/unidade inválida.');
+  // Auditoria 009: sem conversão implícita entre massa, volume e unidade.
+  else if (q.valor.dimensao !== dimensao)
+    bloqueios.push(
+      `Unidade ${e.unidade} (${q.valor.dimensao}) incompatível com o item do lote (${dimensao ?? 'desconhecida'}); sem conversão implícita.`,
+    );
   else if (l.estado === 'descartado')
     bloqueios.push('Lote já descartado: nenhum movimento é permitido.');
   else if (
@@ -423,6 +440,8 @@ export async function proporMovimentoLote(
           loteId: e.lote_id,
           tipo: e.tipo,
           q: qtd,
+          dimensao,
+          versaoEsperada: l?.versao ?? null,
           evidencia: e.evidencia,
           motivo: e.motivo,
         },
@@ -464,6 +483,8 @@ export async function proporEstorno(ctx: ContextoGuardiao, e: EstornoEntrada): P
     mv.quantidade_milesimos > lote.saldo_milesimos - lote.reservado_milesimos
   )
     bloqueios.push('Saldo disponível insuficiente para estornar esta entrada.');
+  if (lote?.estado === 'descartado') bloqueios.push('Lote descartado: estorno não permitido.');
+  const dimensao = lote ? await dimensaoDoLote(ctx, lote) : null;
   return rascunho(ctx, {
     chave: 'estorno',
     actionType: 'estoque.estorno',
@@ -486,6 +507,8 @@ export async function proporEstorno(ctx: ContextoGuardiao, e: EstornoEntrada): P
                 loteId: mv.lote_id,
                 tipo,
                 q: mv.quantidade_milesimos,
+                dimensao,
+                versaoEsperada: lote?.versao ?? null,
                 evidencia: e.evidencia,
                 motivo: e.motivo,
                 estornoDe: mv.id,
@@ -511,9 +534,12 @@ export async function proporConfirmacaoLote(
   if (!l) bloqueios.push('Lote inexistente nesta empresa.');
   else if (l.estado === 'descartado') bloqueios.push('Lote descartado não pode ser liberado.');
   const insumo = l?.insumo_id ? await ctx.memoria.insumoDetalhe(l.insumo_id) : null;
-  if (e.validade_nao_aplicavel && insumo?.validade_aplicavel !== 'nao_aplicavel')
+  if (
+    e.validade_nao_aplicavel &&
+    (insumo?.tipo !== 'embalagem' || insumo.validade_aplicavel !== 'nao_aplicavel')
+  )
     bloqueios.push(
-      'Validade "não aplicável" exige classificação explícita do insumo (insumo_parametros).',
+      'Validade "não aplicável" exige EMBALAGEM com classificação explícita (insumo_parametros); nunca alimento.',
     );
   const validadeStatus = e.validade_nao_aplicavel
     ? 'nao_aplicavel'
@@ -569,6 +595,10 @@ export async function proporParametrosInsumo(
   const bloqueios: string[] = [];
   let minimo: number | null = null;
   if (!insumo) bloqueios.push('Insumo inexistente nesta empresa.');
+  else if (e.validade_aplicavel === 'nao_aplicavel' && insumo.tipo !== 'embalagem')
+    bloqueios.push(
+      'Validade "não aplicável" só para embalagem: alimento sempre tem validade obrigatória (Auditoria 009).',
+    );
   if (e.estoque_minimo) {
     const q = paraBase(e.estoque_minimo.quantidade, e.estoque_minimo.unidade);
     if (!q.ok || (insumo && q.valor.dimensao !== insumo.dimensao))
@@ -682,6 +712,9 @@ export async function proporReserva(
   if (prod?.estado !== 'planejada')
     bloqueios.push('Reserva só para produção PLANEJADA desta empresa.');
   const efeitos: R['efeitos'] = [];
+  // Cada efeito guarda a versão do lote: o mesmo lote não pode aparecer duas vezes na reserva.
+  if (new Set(e.itens.map((i) => i.lote_id)).size !== e.itens.length)
+    bloqueios.push('Lote repetido na reserva: informe uma única quantidade por lote.');
   for (const it of e.itens) {
     const l = await ctx.memoria.lote(it.lote_id);
     const q = l?.insumo_id
@@ -717,6 +750,7 @@ export async function proporReserva(
         loteId: l.id,
         producaoId: e.producao_id,
         q: Number(q.valor.milesimos),
+        versaoEsperada: l.versao,
         movimentoId: crypto.randomUUID(),
       },
     });
@@ -820,6 +854,7 @@ export async function proporRealizacao(
     insumoId: string;
     q: number;
     reservaId: string | null;
+    loteVersao: number;
   }[] = [];
   const insumosUsados: InsumoDetalhe[] = [];
   for (const c of e.consumos) {
@@ -895,6 +930,7 @@ export async function proporRealizacao(
           insumoId: insumo.id,
           q: daReserva,
           reservaId: proprio.reservaId,
+          loteVersao: l.versao,
         });
         proprio.restante -= daReserva;
         restanteReserva.set(proprio.reservaId, proprio.restante);
@@ -907,6 +943,7 @@ export async function proporRealizacao(
           insumoId: insumo.id,
           q: a.q - daReserva,
           reservaId: null,
+          loteVersao: l.versao,
         });
     }
   }

@@ -334,8 +334,7 @@ async function montarRascunhos(
       if (f.bloqueio) itens.bloqueios.unshift(f.bloqueio);
       if (f.rascunho) rascunhos.push(f.rascunho);
       const compraId = crypto.randomUUID();
-      const compra = await proporCompra(financeiro, c, f, itens.itens, compraId);
-      compra.bloqueios.push(...itens.bloqueios);
+      const compra = await proporCompra(financeiro, c, f, itens.itens, compraId, itens.bloqueios);
       rascunhos.push(compra);
       // Lotes e movimentos: inseparáveis da compra. Custos: etapa separável e retomável.
       rascunhos.push(proporLotesCompra(producao, itens.itens, compra.chave, compraId));

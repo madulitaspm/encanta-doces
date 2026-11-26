@@ -5,7 +5,7 @@ import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { hojeDaEmpresa } from '../central/consultas';
 import { ErroCentral } from '../central/tipos';
 import { loteDominio } from '../guardioes/estoque';
-import type { LoteMemoria } from '../memoria/memoria';
+import { COLUNAS_LOTE, type LoteMemoria } from '../memoria/memoria';
 
 /**
  * Rotas de LEITURA da Fase 02B (sem escrita: tudo passa pela Central). Empresa do contexto
@@ -44,7 +44,7 @@ export function registrarRotas02B(
     const h = await hoje(c);
     const lotes = await db(c)
       .prepare(
-        `SELECT * FROM lotes WHERE empresa_id = ? AND saldo_milesimos > 0 ORDER BY item_tipo, id`,
+        `SELECT ${COLUNAS_LOTE} FROM lotes WHERE empresa_id = ? AND saldo_milesimos > 0 ORDER BY item_tipo, id`,
       )
       .bind(u(c).empresaId)
       .all<LoteMemoria>();
@@ -72,7 +72,7 @@ export function registrarRotas02B(
     const h = await hoje(c);
     const r = await db(c)
       .prepare(
-        `SELECT * FROM lotes WHERE empresa_id = ? AND (?2 IS NULL OR insumo_id = ?2) AND (?3 IS NULL OR produto_id = ?3)
+        `SELECT ${COLUNAS_LOTE} FROM lotes WHERE empresa_id = ? AND (?2 IS NULL OR insumo_id = ?2) AND (?3 IS NULL OR produto_id = ?3)
           ORDER BY item_tipo, validade IS NULL, validade, id LIMIT 500`,
       )
       .bind(u(c).empresaId, c.req.query('insumo_id') ?? null, c.req.query('produto_id') ?? null)
@@ -83,7 +83,7 @@ export function registrarRotas02B(
   app.get('/api/estoque/lotes/:id', autenticado, permissao('estoque:ler'), async (c) => {
     const e = u(c).empresaId;
     const l = await db(c)
-      .prepare(`SELECT * FROM lotes WHERE empresa_id = ? AND id = ?`)
+      .prepare(`SELECT ${COLUNAS_LOTE} FROM lotes WHERE empresa_id = ? AND id = ?`)
       .bind(e, c.req.param('id'))
       .first<LoteMemoria>();
     if (!l) throw new ErroCentral(404, 'NAO_ENCONTRADO');

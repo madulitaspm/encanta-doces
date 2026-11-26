@@ -28,9 +28,26 @@ export interface InstrucoesEfeito {
 type D = Record<string, unknown>;
 const n = (v: unknown) => (v === undefined ? null : (v as string | number | null));
 
-/** Lote liberado para uso alimentar (decisão da proprietária, Auditoria 008). */
-export const SQL_LOTE_LIBERADO = `estado = 'disponivel' AND conservacao_status IN ('adequada', 'nao_aplicavel')
-  AND (validade_status = 'nao_aplicavel' OR (validade_status = 'confirmada' AND validade > ?))`;
+/**
+ * "Não aplicável" VIGENTE: embalagem classificada agora (Auditoria 009). Reclassificar o insumo
+ * revoga a liberação de imediato, sem depender de Cron nem de correção dos lotes.
+ */
+export const SQL_NAO_APLICAVEL_VIGENTE = `EXISTS (SELECT 1 FROM insumos na WHERE na.empresa_id = lotes.empresa_id
+  AND na.id = lotes.insumo_id AND na.tipo = 'embalagem' AND na.validade_aplicavel = 'nao_aplicavel')`;
+
+/**
+ * Lote liberado para uso alimentar (Auditoria 008/009). Usar sobre a tabela `lotes` SEM alias.
+ * Conservação: adequada, ou não aplicável só para embalagem classificada. Validade: confirmada
+ * e posterior a hoje, ou não aplicável só para embalagem classificada. Um único parâmetro (hoje).
+ */
+export const SQL_LOTE_LIBERADO = `lotes.estado = 'disponivel'
+  AND (lotes.conservacao_status = 'adequada' OR (lotes.conservacao_status = 'nao_aplicavel' AND ${SQL_NAO_APLICAVEL_VIGENTE}))
+  AND ((lotes.validade_status = 'confirmada' AND lotes.validade > ?)
+       OR (lotes.validade_status = 'nao_aplicavel' AND ${SQL_NAO_APLICAVEL_VIGENTE}))`;
+
+/** Dimensão do item do lote (insumo: a do insumo; produto acabado: unidade) igual à esperada. */
+const SQL_DIMENSAO_LOTE = `((lotes.item_tipo = 'insumo' AND (SELECT di.dimensao FROM insumos di
+  WHERE di.empresa_id = lotes.empresa_id AND di.id = lotes.insumo_id) = ?) OR (lotes.item_tipo = 'produto' AND ? = 'unidade'))`;
 
 function movimento(
   c: ContextoEstoque,
@@ -252,7 +269,19 @@ export function instrucoesEstoque(
         refId: string;
       };
       return {
-        guardas: [],
+        // Classificação "não aplicável" revalidada na decisão e no lote atômico (Auditoria 009).
+        guardas:
+          d.validadeStatus === 'nao_aplicavel' || d.conservacaoStatus === 'nao_aplicavel'
+            ? [
+                guardaCondicao(
+                  db,
+                  'lote_nao_aplicavel_classificado',
+                  `SELECT 1 FROM insumos WHERE empresa_id = ? AND id = ? AND tipo = 'embalagem' AND validade_aplicavel = 'nao_aplicavel'`,
+                  emp,
+                  n(d.insumoId),
+                ),
+              ]
+            : [],
         escritas: [
           db
             .prepare(
@@ -311,11 +340,16 @@ export function instrucoesEstoque(
           guardaCondicao(
             db,
             'movimento_lote_possivel',
-            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND estado <> 'descartado' AND (? = 0 OR saldo_milesimos - reservado_milesimos >= ?)`,
+            // Versão esperada (Auditoria 009): a mesma guarda roda na decisão e no lote atômico.
+            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND versao = ? AND estado <> 'descartado'
+               AND (? = 0 OR saldo_milesimos - reservado_milesimos >= ?) AND ${SQL_DIMENSAO_LOTE}`,
             emp,
             d.loteId,
+            n(d.versaoEsperada),
             saida ? 1 : 0,
             d.q,
+            n(d.dimensao),
+            n(d.dimensao),
           ),
           ...(d.estornoDe
             ? [
@@ -359,9 +393,10 @@ export function instrucoesEstoque(
           guardaCondicao(
             db,
             'reserva_lote_liberado',
-            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`,
+            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND versao = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`,
             emp,
             d.loteId,
+            n(d.versaoEsperada),
             c.hoje,
             d.q,
           ),
@@ -463,6 +498,7 @@ export function instrucoesEstoque(
 
     case 'producao.realizar': {
       const consumos = d.consumos as {
+        loteVersao?: number;
         movimentoId: string;
         consumoId: string;
         loteId: string;
@@ -514,9 +550,11 @@ export function instrucoesEstoque(
           guardaCondicao(
             db,
             'consumo_lote_liberado',
-            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`,
+            // Versão do lote no momento da proposta: qualquer mudança invalida (Auditoria 009).
+            `SELECT 1 FROM lotes WHERE empresa_id = ? AND id = ? AND versao = ? AND ${SQL_LOTE_LIBERADO} AND saldo_milesimos - reservado_milesimos >= ?`,
             emp,
             k,
+            n(consumos.find((x) => x.loteId === k)?.loteVersao),
             c.hoje,
             porLote.get(k)?.livre ?? 0,
           ),
@@ -658,7 +696,7 @@ export function instrucoesEstoque(
                 guardaCondicao(
                   db,
                   'validade_nao_aplicavel_classificada',
-                  `SELECT 1 FROM lotes l JOIN insumos i ON i.id = l.insumo_id AND i.empresa_id = l.empresa_id WHERE l.empresa_id = ? AND l.id = ? AND i.validade_aplicavel = 'nao_aplicavel'`,
+                  `SELECT 1 FROM lotes WHERE lotes.empresa_id = ? AND lotes.id = ? AND ${SQL_NAO_APLICAVEL_VIGENTE}`,
                   emp,
                   d.loteId,
                 ),
@@ -720,10 +758,12 @@ export function instrucoesEstoque(
           guardaCondicao(
             db,
             'insumo_versao',
-            `SELECT 1 FROM insumos WHERE empresa_id = ? AND id = ? AND versao = ?`,
+            // "Não aplicável" só para embalagem (Auditoria 009): nunca para alimento.
+            `SELECT 1 FROM insumos WHERE empresa_id = ? AND id = ? AND versao = ? AND (? IS NOT 'nao_aplicavel' OR tipo = 'embalagem')`,
             emp,
             d.insumoId,
             d.versaoEsperada,
+            n(d.validadeAplicavel),
           ),
         ],
         escritas: [
