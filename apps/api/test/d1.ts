@@ -63,3 +63,14 @@ export async function criarBancoTeste(migracoes: string[] = MIGRACOES): Promise<
   for (const m of migracoes) await aplicarMigracao(db, m);
   return { db, fechar: () => mf.dispose() };
 }
+
+/** Semeia as empresas e usuários FICTÍCIOS de `seed/dev.sql`. */
+export async function semearDev(db: D1Database): Promise<void> {
+  await aplicarMigracao(db, 'seed/dev.sql');
+}
+
+export async function criarBancoSemeado(): Promise<BancoTeste> {
+  const banco = await criarBancoTeste();
+  await semearDev(banco.db);
+  return banco;
+}

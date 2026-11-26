@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { executarComOrcamento, ProvedorSimulado } from '@encanta/ai';
 import { IDS_GUARDIOES } from '@encanta/guardians';
 import { ID_AGENTES } from '@encanta/schemas';
-import { criarBancoTeste, type BancoTeste } from './d1';
+import { criarBancoSemeado, type BancoTeste } from './d1';
 import { criarApp } from '../src/http/app';
 import worker from '../src/worker';
 import { validarConfiguracao, type Env } from '../src/config';
@@ -24,13 +24,14 @@ let banco: BancoTeste;
 let env: Env;
 
 beforeEach(async () => {
-  banco = await criarBancoTeste();
+  banco = await criarBancoSemeado();
   env = { DB: banco.db, APP_ENV: 'test', AUTH_MODE: 'dev', AI_PROVIDER: 'simulado' };
 });
 afterEach(async () => banco.fechar());
 
 const app = criarApp(() => 1_000);
-const como = (perfil: Perfil | string, usuario = 'u1') => ({
+// Fase 02A: usuários vêm do banco (seed/dev.sql); o identificador padrão segue o perfil.
+const como = (perfil: Perfil | string, usuario = `dev-${perfil}`) => ({
   'x-dev-usuario': usuario,
   'x-dev-perfil': perfil,
 });
