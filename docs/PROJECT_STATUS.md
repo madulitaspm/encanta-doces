@@ -1,0 +1,2 @@
+# Estado do projeto
+Fase 00 — fundação documental. Repositório privado criado e acesso verificado. Estes arquivos são uma consolidação inicial das decisões da conversa, não transcrição integral do Documento Mestre de 67 páginas. PDF original ainda deve ser anexado e reconciliado com os requisitos antes de desenvolver. Nenhuma aplicação, banco, agente ou automação implantados. Próxima etapa: análise do Claude Code em modo planejamento, seguida de auditoria e aprovação humana.
