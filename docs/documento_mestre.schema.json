@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "versao",
+    "status",
+    "fonte",
+    "hierarquia",
+    "decisoes_posteriores",
+    "capitulos",
+    "guardioes",
+    "processos",
+    "criterios_de_aceite",
+    "referencias_visuais",
+    "paginas"
+  ],
+  "properties": {
+    "versao": {
+      "type": "string"
+    },
+    "status": {
+      "const": "especificacao_nao_implantada"
+    },
+    "fonte": {
+      "type": "object",
+      "required": [
+        "arquivo",
+        "sha256",
+        "paginas",
+        "pdf_github",
+        "equivalencia_pdf_github"
+      ],
+      "properties": {
+        "paginas": {
+          "const": 67
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "paginas": {
+      "type": "array",
+      "minItems": 67,
+      "maxItems": 67,
+      "items": {
+        "type": "object",
+        "required": [
+          "pagina",
+          "parte",
+          "texto_original_extraido",
+          "referencia_visual"
+        ],
+        "properties": {
+          "pagina": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 67
+          },
+          "texto_original_extraido": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "guardioes": {
+      "type": "array",
+      "minItems": 7,
+      "maxItems": 7,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "pagina",
+          "especificacao",
+          "regras_e_etapas"
+        ]
+      }
+    },
+    "processos": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "pagina",
+          "etapas_e_regras"
+        ]
+      }
+    },
+    "capitulos": {
+      "type": "array",
+      "minItems": 33,
+      "maxItems": 33
+    },
+    "criterios_de_aceite": {
+      "type": "array",
+      "minItems": 15
+    },
+    "decisoes_posteriores": {
+      "type": "array",
+      "minItems": 3
+    },
+    "hierarquia": {
+      "type": "array"
+    },
+    "referencias_visuais": {
+      "type": "array"
+    }
+  }
+}
