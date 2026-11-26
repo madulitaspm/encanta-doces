@@ -33,3 +33,6 @@ Branch `claude/brave-dirac-0h6yka`. Sem merge na main, sem deploy, sem recursos 
 - IA real permanece bloqueada. Reconciliação após expiração e persistência de violações de limite após interrupção são bloqueios da futura ativação real (ver AUDIT.md).
 - D1 remoto, backup/restauração, autenticação de produção e equivalência visual continuam pendentes. Nenhuma interface de negócio ou agente operacional completo foi entregue. Imagens originais estão com a proprietária.
 - Próxima etapa: autorização para merge na main; Q10 deve ser decidido antes de iniciar Fase 02 (memória/receitas). Sem autorização de merge, deploy, recurso remoto ou contratação nesta atualização.
+
+## Atualização — merge da Fase 01 e aprovação Q10 (2026-11-26)
+Fase 01 integrada à main por PR #1, merge 7600814c4dc9afe06a72e98cff57502a32fd2624, confirmado após operação. CI #4 aprovado: https://github.com/madulitaspm/encanta-doces/actions/runs/45860981108. Os seis princípios da Central foram aprovados pela proprietária; Q10 e Q11 resolvidas. Documentação APPROVAL_CENTER.md e PHASE_02_PLAN.md criada. Próxima etapa: revisão técnica do recorte 02A em modo planejamento, antes da autorização de código. Esta atualização substitui estados anteriores de merge/Q10 pendentes. Nenhuma implantação, IA real, D1 remoto ou contratação autorizada; pendências da Auditoria 004 permanecem.
