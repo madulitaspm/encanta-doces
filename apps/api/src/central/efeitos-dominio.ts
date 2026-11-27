@@ -1,0 +1,12 @@
+import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
+import { instrucoesEstoque } from './efeitos-estoque';
+import { instrucoesPedidos } from './efeitos-pedidos';
+import type { EfeitoBanco } from './tipos';
+
+/**
+ * Efeitos com o contrato {guardas, escritas} (Fases 02B e 02C). A revalidação executa só as
+ * guardas (lote que nada grava); a execução repete as mesmas guardas no lote atômico.
+ */
+export function instrucoesDominio(c: ContextoEstoque, e: EfeitoBanco): InstrucoesEfeito | null {
+  return instrucoesEstoque(c, e) ?? instrucoesPedidos(c, e);
+}

@@ -1,6 +1,6 @@
 import type { Aresta } from '@encanta/domain';
 import { carregarEfeitos, carregarPropostas, hojeDaEmpresa } from './consultas';
-import { instrucoesEstoque } from './efeitos-estoque';
+import { instrucoesDominio } from './efeitos-dominio';
 import { executarLote } from '../db/lote';
 import { candidatosIdentidade } from '../memoria/identidade';
 import { MemoriaEmpresa } from '../memoria/memoria';
@@ -194,7 +194,7 @@ export async function revalidar(
   const hoje = await hojeDaEmpresa(db, empresaId, agora);
   for (const e of efeitos.filter((x) => ids.has(x.proposta_id) && x.estado === 'pendente')) {
     const p = componente.find((x) => x.id === e.proposta_id)!;
-    const est = instrucoesEstoque({ db, proposta: p, correlacaoId: '', agora, hoje }, e);
+    const est = instrucoesDominio({ db, proposta: p, correlacaoId: '', agora, hoje }, e);
     for (const g of est?.guardas ?? []) {
       const r = await executarLote(db, [g]);
       if (r.ok) continue;

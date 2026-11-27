@@ -22,7 +22,6 @@ import {
   proporPrecoProduto,
   resolverProduto,
 } from '../guardioes/precificacao';
-import { proporCompra } from '../guardioes/financeiro';
 import {
   proporConfirmacaoLote,
   proporEstoqueInicial,
@@ -38,6 +37,24 @@ import {
   resolverItensCompra,
 } from '../guardioes/estoque';
 import { hojeDaEmpresa } from '../central/consultas';
+import {
+  proporCancelamento,
+  proporDevolucao,
+  proporEntrega,
+  proporOcorrencia,
+  proporPedido,
+  resolverItensPedido,
+  type ItemPedidoResolvido,
+} from '../guardioes/atendimento';
+import {
+  alocarEntrega,
+  proporBaixaVenda,
+  proporLiberacaoReservaPedido,
+  proporReservaPedido,
+} from '../guardioes/estoque-pedidos';
+import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
+import { proporPrecoAcordado } from '../guardioes/precificacao';
+import type { PedidoItemMemoria } from '../memoria/memoria';
 import { consolidar } from '../guardioes/planner';
 
 /**
@@ -231,6 +248,7 @@ async function montarRascunhos(
   const producao = new ContextoGuardiao('producao', memoria, meta);
   const precificacao = new ContextoGuardiao('precificacao', memoria, meta);
   const financeiro = new ContextoGuardiao('financeiro', memoria, meta);
+  const atendimento = new ContextoGuardiao('atendimento', memoria, meta);
   const rascunhos: PropostaRascunho[] = [];
   let titulo = '';
   let nota: string | undefined;
@@ -388,6 +406,270 @@ async function montarRascunhos(
       titulo = 'Liberação de reserva';
       rascunhos.push(await proporLiberacaoReserva(producao, c));
       break;
+    // ---------------- Fase 02C-1 ----------------
+    case 'pedido': {
+      titulo = `Pedido (${c.data_pedido}, entrega ${c.data_entrega_prevista})`;
+      const r = await resolverItensPedido(atendimento, c.itens);
+      const pedidoId = crypto.randomUUID();
+      excecoes(r.itens, rascunhos, precificacao);
+      const pedido = proporPedido(
+        atendimento,
+        {
+          id: pedidoId,
+          origem: 'pedido',
+          clienteNome: c.cliente?.nome,
+          clienteContato: c.cliente?.contato,
+          canal: c.canal,
+          dataPedido: c.data_pedido,
+          dataEntregaPrevista: c.data_entrega_prevista,
+          modalidade: c.modalidade,
+          observacoes: c.observacoes,
+        },
+        r.itens,
+        r.bloqueios,
+      );
+      rascunhos.push(
+        pedido,
+        proporTituloReceber(
+          financeiro,
+          pedido.chave,
+          pedidoId,
+          total(r.itens),
+          c.data_pedido,
+          c.parcelas,
+          c.data_entrega_prevista,
+          c.cliente?.nome ?? null,
+        ),
+      );
+      if (c.reservar && !r.bloqueios.length) {
+        const reserva = await proporReservaPedido(
+          producao,
+          { id: pedidoId, data_entrega_prevista: c.data_entrega_prevista },
+          sinteticos(r.itens),
+          r.itens.map((i) => ({ pedidoItemId: i.id })),
+          [],
+          hoje,
+          pedido.chave,
+        );
+        if (reserva.efeitos.length) rascunhos.push(reserva);
+        else
+          nota =
+            'Sem lote liberado para reservar até a entrega prevista: produção necessária (nada foi reservado).';
+      }
+      break;
+    }
+    case 'venda_balcao': {
+      titulo = `Venda de balcão (${c.data_efetiva})`;
+      const r = await resolverItensPedido(atendimento, c.itens);
+      if (c.data_efetiva > hoje)
+        r.bloqueios.push('Data efetiva futura: venda de balcão só para fato já ocorrido.');
+      const pedidoId = crypto.randomUUID();
+      excecoes(r.itens, rascunhos, precificacao);
+      const pedido = proporPedido(
+        atendimento,
+        {
+          id: pedidoId,
+          origem: 'balcao',
+          clienteNome: c.cliente?.nome,
+          clienteContato: c.cliente?.contato,
+          canal: c.canal,
+          dataPedido: c.data_efetiva,
+          dataEntregaPrevista: c.data_efetiva,
+          modalidade: 'retirada',
+        },
+        r.itens,
+        r.bloqueios,
+      );
+      rascunhos.push(
+        pedido,
+        proporTituloReceber(
+          financeiro,
+          pedido.chave,
+          pedidoId,
+          total(r.itens),
+          c.data_efetiva,
+          undefined,
+          c.data_efetiva,
+          c.cliente?.nome ?? null,
+        ),
+      );
+      const itens = sinteticos(r.itens);
+      const pedidosEntrega = r.itens.map((i, k) => ({
+        pedidoItemId: i.id,
+        quantidade: i.q,
+        lotes: c.itens[k]?.lotes,
+      }));
+      const a = await alocarEntrega(producao, itens, [], pedidosEntrega, c.data_efetiva);
+      if (!a.problemas.length) {
+        const entregaId = crypto.randomUUID();
+        const baixa = proporBaixaVenda(producao, pedidoId, entregaId, c.data_efetiva, a);
+        rascunhos.push(
+          baixa,
+          proporEntrega(
+            atendimento,
+            { id: pedidoId, versao: 1, estado: 'confirmado' },
+            itens,
+            entregaId,
+            c.data_efetiva,
+            c.evidencia,
+            a,
+            { baixaChave: baixa.chave, pedidoChave: pedido.chave },
+          ),
+        );
+      } else
+        rascunhos.push(
+          await proporOcorrencia(
+            atendimento,
+            pedidoId,
+            r.itens.map((i) => ({
+              pedidoItemId: i.id,
+              produtoNome: i.produtoNome,
+              q: i.q,
+              preco: i.preco,
+            })),
+            c.data_efetiva,
+            c.evidencia,
+            a.problemas,
+            pedido.chave,
+          ),
+        );
+      break;
+    }
+    case 'entrega': {
+      titulo = 'Entrega de pedido';
+      const pedido = await atendimento.memoria.pedido(c.pedido_id);
+      if (!pedido) {
+        nota = 'Pedido inexistente nesta empresa.';
+        break;
+      }
+      if (!['confirmado', 'em_producao', 'pronto'].includes(pedido.estado)) {
+        nota = `Pedido "${pedido.estado}": nada a entregar.`;
+        break;
+      }
+      const oc = c.ocorrencia_id
+        ? await atendimento.memoria.ocorrenciaEntrega(c.ocorrencia_id)
+        : null;
+      if (c.ocorrencia_id && (!oc || oc.pedido_id !== pedido.id || oc.estado !== 'pendente')) {
+        nota = 'Ocorrência inexistente, de outro pedido ou já regularizada.';
+        break;
+      }
+      const dataEfetiva = oc?.data_efetiva ?? c.data_efetiva;
+      if (dataEfetiva > hoje) {
+        nota = 'Entrega com data efetiva futura não pode ser confirmada.';
+        break;
+      }
+      const itens = await atendimento.memoria.itensDoPedido(pedido.id);
+      const solicitados =
+        c.itens?.map((i) => ({
+          pedidoItemId: i.pedido_item_id,
+          quantidade: i.quantidade,
+          lotes: i.lotes,
+        })) ??
+        (JSON.parse(oc!.itens) as { pedidoItemId: string; q: number }[]).map((i) => ({
+          pedidoItemId: i.pedidoItemId,
+          quantidade: i.q,
+        }));
+      const reservas = await producao.memoria.reservasAtivasDoPedido(pedido.id);
+      const a = await alocarEntrega(producao, itens, reservas, solicitados, dataEfetiva);
+      if (!a.problemas.length) {
+        const entregaId = crypto.randomUUID();
+        const baixa = proporBaixaVenda(producao, pedido.id, entregaId, dataEfetiva, a);
+        rascunhos.push(
+          baixa,
+          proporEntrega(atendimento, pedido, itens, entregaId, dataEfetiva, c.evidencia, a, {
+            baixaChave: baixa.chave,
+            ocorrencia: oc ? { id: oc.id, versao: oc.versao } : undefined,
+          }),
+        );
+      } else if (oc)
+        nota = `Regularização impossível sem inventar lote ou saldo (${a.problemas.join(' | ')}). A ocorrência ${oc.id} continua PENDENTE: decida (produção/ajuste com evidência ou outra regularização).`;
+      else
+        rascunhos.push(
+          await proporOcorrencia(
+            atendimento,
+            pedido.id,
+            solicitados.map((s) => {
+              const i = itens.find((x) => x.id === s.pedidoItemId);
+              return {
+                pedidoItemId: s.pedidoItemId,
+                produtoNome: i?.produto_nome ?? '?',
+                q: s.quantidade,
+                preco: i?.preco_unitario_centavos ?? 0,
+              };
+            }),
+            dataEfetiva,
+            c.evidencia,
+            a.problemas,
+            null,
+          ),
+        );
+      break;
+    }
+    case 'pedido_cancelamento': {
+      titulo = 'Cancelamento de saldo do pedido';
+      const pedido = await atendimento.memoria.pedido(c.pedido_id);
+      if (!pedido) {
+        nota = 'Pedido inexistente nesta empresa.';
+        break;
+      }
+      const itens = await atendimento.memoria.itensDoPedido(pedido.id);
+      const reservas = await atendimento.memoria.reservasAtivasDoPedido(pedido.id);
+      const { rascunho, reducao } = proporCancelamento(atendimento, pedido, itens, c, reservas);
+      rascunhos.push(rascunho);
+      const ajuste = await proporAjusteTitulo(
+        financeiro,
+        { tipo: 'pedido', id: pedido.id },
+        reducao,
+        'cancelamento',
+        { tipo: 'pedido', id: pedido.id },
+        rascunho.chave,
+      );
+      if (ajuste) rascunhos.push(ajuste);
+      break;
+    }
+    case 'devolucao': {
+      titulo = 'Devolução';
+      const d = await proporDevolucao(atendimento, c, hoje);
+      rascunhos.push(d.rascunho);
+      if (d.pedidoId) {
+        const ajuste = await proporAjusteTitulo(
+          financeiro,
+          { tipo: 'pedido', id: d.pedidoId },
+          d.reducao,
+          'devolucao',
+          { tipo: 'devolucao', id: d.rascunho.objetoId },
+          d.rascunho.chave,
+        );
+        if (ajuste) rascunhos.push(ajuste);
+      }
+      break;
+    }
+    case 'reserva_pedido': {
+      titulo = 'Reserva de produto para pedido';
+      const pedido = await producao.memoria.pedido(c.pedido_id);
+      if (!pedido) {
+        nota = 'Pedido inexistente nesta empresa.';
+        break;
+      }
+      const itens = await producao.memoria.itensDoPedido(pedido.id);
+      const reservas = await producao.memoria.reservasAtivasDoPedido(pedido.id);
+      rascunhos.push(
+        await proporReservaPedido(
+          producao,
+          pedido,
+          itens,
+          c.itens.map((i) => ({ pedidoItemId: i.pedido_item_id, lotes: i.lotes })),
+          reservas,
+          hoje,
+          null,
+        ),
+      );
+      break;
+    }
+    case 'liberacao_reserva_pedido':
+      titulo = 'Liberação de reserva de pedido';
+      rascunhos.push(await proporLiberacaoReservaPedido(producao, c.reserva_id, c.motivo));
+      break;
   }
   return { rascunhos, titulo, nota };
 }
@@ -501,4 +783,44 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
       .bind(simulacao ? 1 : 0, empresaId, e.id)
       .run();
   };
+}
+
+// ---------------- auxiliares da Fase 02C-1 ----------------
+const total = (itens: readonly ItemPedidoResolvido[]) =>
+  itens.reduce((t, i) => t + i.q * i.preco, 0);
+
+/** Itens ainda não gravados, no formato de leitura (para alocar/reservar no mesmo grupo). */
+const sinteticos = (itens: readonly ItemPedidoResolvido[]): PedidoItemMemoria[] =>
+  itens.map((i) => ({
+    id: i.id,
+    pedido_id: '',
+    ordem: i.ordem,
+    produto_id: i.produtoId,
+    produto_nome: i.produtoNome,
+    quantidade: i.q,
+    preco_unitario_centavos: i.preco,
+    total_centavos: i.q * i.preco,
+    entregue: 0,
+    cancelado: 0,
+    devolvido: 0,
+  }));
+
+/** Preço de exceção: proposta INDIVIDUAL da Precificação, da qual o pedido depende. */
+function excecoes(
+  itens: readonly (ItemPedidoResolvido & { motivo?: string | undefined })[],
+  rascunhos: PropostaRascunho[],
+  precificacao: ContextoGuardiao,
+) {
+  for (const i of itens)
+    if (i.excecaoChave && i.precoAcordadoId)
+      rascunhos.push(
+        proporPrecoAcordado(precificacao, i.excecaoChave, {
+          precoAcordadoId: i.precoAcordadoId,
+          produtoId: i.produtoId,
+          produtoNome: i.produtoNome,
+          preco: i.preco,
+          precoVigente: i.precoVigente,
+          motivo: i.motivo,
+        }),
+      );
 }

@@ -1,8 +1,9 @@
-import { chaveNFeValida } from '@encanta/domain';
+import { chaveNFeValida, distribuirReducao, parcelasValidas } from '@encanta/domain';
 import type { CompraEntrada } from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
 import { candidatosCompra, numeroNormalizado } from '../memoria/identidade-compra';
 import type { ContextoGuardiao } from './contexto';
+import { montarRascunho } from './rascunho';
 
 /**
  * Guardião 2 — Financeiro e Caixa (Protetor do Tesouro), Fase 02B.
@@ -129,4 +130,137 @@ export async function proporCompra(
     dependencias: fornecedor.chave ? [{ chave: fornecedor.chave, inseparavel: true }] : [],
     ferramentas: ctx.ferramentas(),
   };
+}
+
+// ================= Fase 02C-1: compromisso a receber (B2) e ajuste da obrigação =================
+
+/**
+ * B2: o compromisso a receber nasce na CONFIRMAÇÃO do pedido, inseparável dele (sem pedido
+ * confirmado sem obrigação), e NÃO é faturamento. Ferramenta: propor_lancamento_financeiro.
+ */
+export function proporTituloReceber(
+  ctx: ContextoGuardiao,
+  pedidoChave: string,
+  pedidoId: string,
+  totalCentavos: number,
+  competencia: string,
+  parcelasInformadas: readonly { vencimento: string; valor_centavos: number }[] | undefined,
+  vencimentoPadrao: string,
+  contraparte: string | null,
+): PropostaRascunho {
+  ctx.usar('ler_financeiro');
+  ctx.usar('propor_lancamento_financeiro');
+  const bloqueios: string[] = [];
+  const informadas = parcelasInformadas?.length
+    ? parcelasInformadas
+    : totalCentavos > 0
+      ? [{ vencimento: vencimentoPadrao, valor_centavos: totalCentavos }]
+      : [];
+  if (
+    !parcelasValidas(
+      informadas.map((p) => ({ vencimento: p.vencimento, valorCentavos: p.valor_centavos })),
+      totalCentavos,
+    ) &&
+    totalCentavos > 0
+  )
+    bloqueios.push(`Parcelas não somam o total do pedido (${totalCentavos} centavos).`);
+  const id = crypto.randomUUID();
+  const dados = {
+    id,
+    natureza: 'receber',
+    origemTipo: 'pedido',
+    origemId: pedidoId,
+    competencia,
+    descricao: `Compromisso a receber do pedido ${pedidoId}`,
+    categoria: 'venda',
+    contraparte,
+    valor: totalCentavos,
+    parcelas: informadas.map((p, k) => ({
+      id: crypto.randomUUID(),
+      numero: k + 1,
+      vencimento: p.vencimento,
+      valor: p.valor_centavos,
+    })),
+  };
+  return montarRascunho(ctx, {
+    chave: 'titulo_receber',
+    actionType: 'parcela.registrar',
+    objetoTipo: 'titulo',
+    objetoId: id,
+    expectedVersion: 0,
+    antes: null,
+    depois: { ...dados, faturamento: false, caixa: false },
+    bloqueios,
+    faltantes: [],
+    efeitos: [{ etapa: 1, tipo: 'titulo.criar', obrigatorio: true, dados }],
+    dependencias: [{ chave: pedidoChave, inseparavel: true }],
+    premissas: ['Compromisso a receber (B2): não é faturamento nem dinheiro recebido.'],
+  });
+}
+
+/** Redução auditável da obrigação (cancelamento do saldo, devolução): última parcela primeiro. */
+export async function proporAjusteTitulo(
+  ctx: ContextoGuardiao,
+  origem: { tipo: 'pedido'; id: string },
+  reducaoCentavos: number,
+  motivo: 'cancelamento' | 'devolucao',
+  referencia: { tipo: string; id: string },
+  dependeDe: string,
+): Promise<PropostaRascunho | null> {
+  ctx.usar('ler_financeiro');
+  ctx.usar('propor_lancamento_financeiro');
+  if (reducaoCentavos <= 0) return null;
+  const titulo = await ctx.memoria.tituloDaOrigem(origem.tipo, origem.id, 'receber');
+  const bloqueios: string[] = [];
+  if (!titulo || titulo.estado !== 'aberto')
+    bloqueios.push('Compromisso a receber do pedido inexistente ou não aberto.');
+  const parcelas = titulo ? await ctx.memoria.parcelasDoTitulo(titulo.id) : [];
+  const r = distribuirReducao(
+    parcelas.map((p) => ({ id: p.id, liquidoCentavos: p.liquido_centavos })),
+    reducaoCentavos,
+  );
+  const premissas = [
+    'Ajuste por fato compensatório; parcelas e histórico preservados; caixa não é estornado.',
+  ];
+  if (r.naoAplicado > 0)
+    premissas.push(
+      `Redução de ${r.naoAplicado} centavos excede o saldo das parcelas: decidir crédito/reembolso.`,
+    );
+  const dados = {
+    tituloId: titulo?.id ?? null,
+    motivo,
+    referenciaTipo: referencia.tipo,
+    referenciaId: referencia.id,
+    reducao: reducaoCentavos,
+    naoAplicado: r.naoAplicado,
+    ajustes: r.ajustes.map((a) => ({
+      id: crypto.randomUUID(),
+      parcelaId: a.parcelaId,
+      valor: a.valorCentavos,
+      liquidoEsperado: parcelas.find((p) => p.id === a.parcelaId)!.liquido_centavos,
+    })),
+  };
+  return montarRascunho(ctx, {
+    chave: `ajuste_titulo_${motivo}`,
+    actionType: 'parcela.ajustar',
+    objetoTipo: 'titulo',
+    objetoId: titulo?.id ?? origem.id,
+    expectedVersion: titulo?.versao ?? 0,
+    antes: {
+      parcelas: parcelas.map((p) => ({ numero: p.numero, liquido_centavos: p.liquido_centavos })),
+    },
+    depois: {
+      reducao_centavos: reducaoCentavos,
+      ajustes: dados.ajustes.length,
+      nao_aplicado_centavos: r.naoAplicado,
+    },
+    bloqueios,
+    faltantes: [],
+    efeitos:
+      titulo && dados.ajustes.length
+        ? [{ etapa: 1, tipo: 'titulo.ajustar', obrigatorio: true, dados }]
+        : [],
+    dependencias: [{ chave: dependeDe, inseparavel: true }],
+    premissas,
+  });
 }

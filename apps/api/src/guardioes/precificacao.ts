@@ -370,3 +370,64 @@ export async function proporCustosCompra(
   }
   return r;
 }
+
+/**
+ * Fase 02C-1 — preço acordado por EXCEÇÃO (desconto ou produto sem preço vigente): decisão
+ * INDIVIDUAL da proprietária (G-04-06; G-01-07). Não altera o cardápio nem o preço vigente.
+ */
+export function proporPrecoAcordado(
+  ctx: ContextoGuardiao,
+  chave: string,
+  i: {
+    precoAcordadoId: string;
+    produtoId: string;
+    produtoNome: string;
+    preco: number;
+    precoVigente: number | null;
+    motivo?: string | undefined;
+  },
+): PropostaRascunho {
+  ctx.usar('ler_cardapio');
+  ctx.usar('avaliar_preco');
+  ctx.usar('propor_ficha_tecnica');
+  const diferenca = i.precoVigente === null ? null : i.preco - i.precoVigente;
+  const dados = {
+    id: i.precoAcordadoId,
+    produtoId: i.produtoId,
+    precoCentavos: i.preco,
+    precoVigenteCentavos: i.precoVigente,
+    motivo: i.motivo ?? '',
+  };
+  return {
+    chave,
+    agente: 'precificacao',
+    actionType: 'preco.acordar_excecao',
+    nivel: 'aprovacao',
+    individual: true,
+    objetoTipo: 'produto',
+    objetoId: i.produtoId,
+    expectedVersion: 0,
+    saida: ctx.saida({
+      actionType: 'preco.acordar_excecao',
+      objetoId: i.produtoId,
+      expectedVersion: 0,
+      mudancas: [{ campo: 'preco_acordado', antes: i.precoVigente, depois: i.preco }],
+      calculos: {
+        preco_vigente_centavos: i.precoVigente,
+        preco_acordado_centavos: i.preco,
+        diferenca_centavos: diferenca,
+      },
+      bloqueios: i.motivo ? [] : ['Preço acordado exige motivo.'],
+      premissas: [
+        'Exceção pontual ao pedido: o preço do cardápio NÃO muda. Custo/margem conforme ficha (Q7 pendente).',
+      ],
+    }),
+    antes: { preco_vigente_centavos: i.precoVigente },
+    depois: { ...dados, diferenca_centavos: diferenca },
+    bloqueios: i.motivo ? [] : ['Preço acordado exige motivo.'],
+    faltantes: [],
+    efeitos: [{ etapa: 1, tipo: 'preco_acordado.registrar', obrigatorio: true, dados }],
+    dependencias: [],
+    ferramentas: ctx.ferramentas(),
+  };
+}

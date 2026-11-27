@@ -505,6 +505,251 @@ export class MemoriaEmpresa {
       .bind(this.empresaId, id)
       .first<ReservaMemoria>();
   }
+
+  // ================= Fase 02C: pedidos, entregas e títulos =================
+  async produtoDetalhe(
+    id: string,
+  ): Promise<{ id: string; nome: string; versao: number; ativo: number } | null> {
+    this.exigir('cardapio');
+    return this.db
+      .prepare(`SELECT id, nome, versao, ativo FROM produtos WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first();
+  }
+
+  async pedido(id: string): Promise<PedidoMemoria | null> {
+    this.exigir('pedidos');
+    return this.db
+      .prepare(`SELECT * FROM pedidos WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<PedidoMemoria>();
+  }
+
+  /** Itens com quantidades DERIVADAS dos fatos (entregue, cancelado, devolvido). */
+  async itensDoPedido(pedidoId: string): Promise<PedidoItemMemoria[]> {
+    this.exigir('pedidos');
+    const r = await this.db
+      .prepare(
+        `SELECT i.*, (SELECT nome FROM produtos pr WHERE pr.empresa_id = i.empresa_id AND pr.id = i.produto_id) AS produto_nome,
+                (SELECT COALESCE(SUM(quantidade), 0) FROM entrega_itens e WHERE e.empresa_id = i.empresa_id AND e.pedido_item_id = i.id) AS entregue,
+                (SELECT COALESCE(SUM(quantidade), 0) FROM pedido_cancelamentos x WHERE x.empresa_id = i.empresa_id AND x.pedido_item_id = i.id) AS cancelado,
+                (SELECT COALESCE(SUM(d.quantidade), 0) FROM devolucoes d JOIN entrega_itens e ON e.id = d.entrega_item_id AND e.empresa_id = d.empresa_id
+                   WHERE d.empresa_id = i.empresa_id AND e.pedido_item_id = i.id) AS devolvido
+           FROM pedido_itens i WHERE i.empresa_id = ? AND i.pedido_id = ? ORDER BY i.ordem`,
+      )
+      .bind(this.empresaId, pedidoId)
+      .all<PedidoItemMemoria>();
+    return r.results;
+  }
+
+  async reservasAtivasDoPedido(pedidoId: string): Promise<ReservaPedidoMemoria[]> {
+    this.exigir('estoque');
+    const r = await this.db
+      .prepare(
+        `SELECT * FROM reservas_pedido WHERE empresa_id = ? AND pedido_id = ? AND estado = 'ativa' ORDER BY criado_em, id`,
+      )
+      .bind(this.empresaId, pedidoId)
+      .all<ReservaPedidoMemoria>();
+    return r.results;
+  }
+
+  async reservaPedido(id: string): Promise<ReservaPedidoMemoria | null> {
+    this.exigir('estoque');
+    return this.db
+      .prepare(`SELECT * FROM reservas_pedido WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<ReservaPedidoMemoria>();
+  }
+
+  /** Lotes de PRODUTO acabado com saldo (ordem pela validade mais próxima). */
+  async lotesDoProduto(produtoId: string): Promise<LoteMemoria[]> {
+    this.exigir('lotes');
+    const r = await this.db
+      .prepare(
+        `SELECT ${COLUNAS_LOTE} FROM lotes WHERE empresa_id = ? AND item_tipo = 'produto' AND produto_id = ? AND saldo_milesimos > 0
+          ORDER BY validade IS NULL, validade, criado_em, id`,
+      )
+      .bind(this.empresaId, produtoId)
+      .all<LoteMemoria>();
+    return r.results;
+  }
+
+  async entregaItem(id: string): Promise<EntregaItemMemoria | null> {
+    this.exigir('vendas');
+    return this.db
+      .prepare(
+        `SELECT ei.*, e.pedido_id, e.data_efetiva,
+                (SELECT COALESCE(SUM(quantidade), 0) FROM devolucoes d WHERE d.empresa_id = ei.empresa_id AND d.entrega_item_id = ei.id) AS devolvido
+           FROM entrega_itens ei JOIN entregas e ON e.id = ei.entrega_id AND e.empresa_id = ei.empresa_id
+          WHERE ei.empresa_id = ? AND ei.id = ?`,
+      )
+      .bind(this.empresaId, id)
+      .first<EntregaItemMemoria>();
+  }
+
+  async ocorrenciaEntrega(id: string): Promise<OcorrenciaMemoria | null> {
+    this.exigir('vendas');
+    return this.db
+      .prepare(`SELECT * FROM ocorrencias_entrega WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<OcorrenciaMemoria>();
+  }
+
+  async ocorrenciaPorChave(chave: string): Promise<OcorrenciaMemoria | null> {
+    this.exigir('vendas');
+    return this.db
+      .prepare(`SELECT * FROM ocorrencias_entrega WHERE empresa_id = ? AND chave_negocio = ?`)
+      .bind(this.empresaId, chave)
+      .first<OcorrenciaMemoria>();
+  }
+
+  async tituloDaOrigem(
+    origemTipo: string,
+    origemId: string,
+    natureza: 'receber' | 'pagar',
+  ): Promise<TituloMemoria | null> {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(
+        `SELECT * FROM titulos WHERE empresa_id = ? AND origem_tipo = ? AND origem_id = ? AND natureza = ?`,
+      )
+      .bind(this.empresaId, origemTipo, origemId, natureza)
+      .first<TituloMemoria>();
+  }
+
+  async titulo(id: string): Promise<TituloMemoria | null> {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(`SELECT * FROM titulos WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<TituloMemoria>();
+  }
+
+  /** Parcelas com valor LÍQUIDO (valor + ajustes) e alocado líquido (quando houver financeiro). */
+  async parcelasDoTitulo(tituloId: string): Promise<ParcelaMemoria[]> {
+    this.exigir('financeiro');
+    const r = await this.db
+      .prepare(
+        `SELECT pa.*, pa.valor_centavos + (SELECT COALESCE(SUM(valor_centavos), 0) FROM parcela_ajustes aj
+                  WHERE aj.empresa_id = pa.empresa_id AND aj.parcela_id = pa.id) AS liquido_centavos
+           FROM parcelas pa WHERE pa.empresa_id = ? AND pa.titulo_id = ? ORDER BY pa.numero`,
+      )
+      .bind(this.empresaId, tituloId)
+      .all<ParcelaMemoria>();
+    return r.results;
+  }
+
+  async compromissoDaOrigem(tipo: string, origemTipo: string, origemId: string) {
+    this.exigir('prazos');
+    return this.db
+      .prepare(
+        `SELECT * FROM compromissos WHERE empresa_id = ? AND tipo = ? AND origem_tipo = ? AND origem_id = ?`,
+      )
+      .bind(this.empresaId, tipo, origemTipo, origemId)
+      .first<CompromissoMemoria>();
+  }
+
+  async compromisso(id: string) {
+    this.exigir('prazos');
+    return this.db
+      .prepare(`SELECT * FROM compromissos WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<CompromissoMemoria>();
+  }
+}
+
+export interface PedidoMemoria {
+  id: string;
+  origem: 'pedido' | 'balcao';
+  cliente_nome: string | null;
+  data_pedido: string;
+  data_entrega_prevista: string;
+  modalidade: string;
+  estado: string;
+  versao: number;
+}
+
+export interface PedidoItemMemoria {
+  id: string;
+  pedido_id: string;
+  ordem: number;
+  produto_id: string;
+  produto_nome: string;
+  quantidade: number;
+  preco_unitario_centavos: number;
+  total_centavos: number;
+  entregue: number;
+  cancelado: number;
+  devolvido: number;
+}
+
+export interface ReservaPedidoMemoria {
+  id: string;
+  lote_id: string;
+  pedido_id: string;
+  pedido_item_id: string;
+  quantidade_milesimos: number;
+  restante_milesimos: number;
+  estado: string;
+  versao: number;
+}
+
+export interface EntregaItemMemoria {
+  id: string;
+  entrega_id: string;
+  pedido_id: string;
+  pedido_item_id: string;
+  lote_id: string;
+  quantidade: number;
+  preco_unitario_centavos: number;
+  valor_centavos: number;
+  data_efetiva: string;
+  devolvido: number;
+}
+
+export interface OcorrenciaMemoria {
+  id: string;
+  pedido_id: string;
+  chave_negocio: string;
+  data_efetiva: string;
+  evidencia: string;
+  itens: string;
+  valor_relatado_centavos: number;
+  motivo: string;
+  estado: 'pendente' | 'regularizada';
+  versao: number;
+}
+
+export interface TituloMemoria {
+  id: string;
+  natureza: 'receber' | 'pagar';
+  origem_tipo: string;
+  origem_id: string;
+  competencia: string;
+  valor_original_centavos: number;
+  estado: string;
+  versao: number;
+}
+
+export interface ParcelaMemoria {
+  id: string;
+  titulo_id: string;
+  numero: number;
+  vencimento: string;
+  valor_centavos: number;
+  liquido_centavos: number;
+}
+
+export interface CompromissoMemoria {
+  id: string;
+  tipo: string;
+  origem_tipo: string;
+  origem_id: string;
+  responsavel: string;
+  descricao: string;
+  prazo: string | null;
+  estado: string;
+  versao: number;
 }
 
 export interface FornecedorMemoria {
@@ -547,6 +792,7 @@ export interface LoteMemoria {
   insumo_id: string | null;
   produto_id: string | null;
   origem_tipo: string;
+  fabricado_em?: string | null;
   validade: string | null;
   validade_status: 'confirmada' | 'a_confirmar' | 'nao_aplicavel';
   conservacao: string | null;

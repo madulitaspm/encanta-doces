@@ -1,7 +1,7 @@
 import { guardaCondicao } from '../db/lote';
 import { auditoria, evento } from './auditar';
 import type { EfeitoBanco, PropostaBanco } from './tipos';
-import { instrucoesEstoque } from './efeitos-estoque';
+import { instrucoesDominio } from './efeitos-dominio';
 
 /**
  * Tradução de cada efeito aprovado em instruções SQL. Cada efeito carrega as próprias
@@ -29,7 +29,7 @@ type Dados = Record<string, unknown>;
 const s = (v: unknown) => (v === undefined ? null : (v as string | number | null));
 
 export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1PreparedStatement[] {
-  const estoque = instrucoesEstoque(
+  const estoque = instrucoesDominio(
     {
       db: ctx.db,
       proposta: ctx.proposta,

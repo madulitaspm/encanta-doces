@@ -23,6 +23,7 @@ export const PERMISSOES = [
   'producao:ler',
   'cardapio:ler',
   'pedidos:ler',
+  'pedidos:valores',
   'clientes:ler',
   'financeiro:ler',
   'compras:ler',
@@ -47,11 +48,12 @@ export const PERMISSOES_POR_PERFIL: Readonly<Record<Perfil, readonly Permissao[]
     'producao:ler',
     'compras:ler',
     'alertas:ler',
+    'pedidos:ler',
     'memoria:ler',
     'entradas:criar',
     'entradas:ler',
   ],
-  atendimento: ['sessao:ler', 'clientes:ler', 'pedidos:ler', 'cardapio:ler'],
+  atendimento: ['sessao:ler', 'clientes:ler', 'pedidos:ler', 'pedidos:valores', 'cardapio:ler'],
   marketing: ['sessao:ler', 'conteudo:ler', 'campanhas:ler'],
 };
 

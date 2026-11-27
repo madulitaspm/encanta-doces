@@ -9,6 +9,7 @@ import { TIPOS_TAREFA } from '../engine/manipuladores';
 import { ErroCentral } from '../central/tipos';
 import { registrarRotas02A } from './rotas-02a';
 import { registrarRotas02B } from './rotas-02b';
+import { registrarRotas02C } from './rotas-02c';
 
 type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
 
@@ -104,6 +105,7 @@ export function criarApp(relogio: () => number = Date.now) {
 
   registrarRotas02A(app, autenticado, permissao, relogio);
   registrarRotas02B(app, autenticado, permissao, relogio);
+  registrarRotas02C(app, autenticado, permissao);
 
   app.notFound((c) => c.json({ erro: 'NAO_ENCONTRADO' }, 404));
   app.onError((e, c) => {
