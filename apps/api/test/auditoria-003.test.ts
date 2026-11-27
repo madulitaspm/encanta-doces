@@ -94,7 +94,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
     'http://localhost.evil.test',
   ];
 
-  it('o teste enumera as rotas reais da API (atualizado na Fase 02B)', () => {
+  it('o teste enumera as rotas reais da API (atualizado na Fase 02C)', () => {
     expect(rotas.map((r) => `${r.method} ${r.path}`).sort()).toEqual([
       'GET /api/alertas',
       'GET /api/aprovacoes',
@@ -104,6 +104,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
       'GET /api/compras',
       'GET /api/compras/:id',
       'GET /api/entradas/:id',
+      'GET /api/entregas/:id',
       'GET /api/estoque',
       'GET /api/estoque/lotes',
       'GET /api/estoque/lotes/:id',
@@ -113,6 +114,9 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
       'GET /api/memoria/insumos/:id',
       'GET /api/memoria/receitas',
       'GET /api/memoria/receitas/:id',
+      'GET /api/ocorrencias-entrega',
+      'GET /api/pedidos',
+      'GET /api/pedidos/:id',
       'GET /api/producoes',
       'GET /api/producoes/:id',
       'GET /api/saude',
