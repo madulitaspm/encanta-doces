@@ -21,7 +21,29 @@ export type TipoEfeito =
   | 'producao.planejar'
   | 'producao.realizar'
   | 'lote.confirmar'
-  | 'insumo.parametros';
+  | 'insumo.parametros'
+  // Fase 02C
+  | 'preco_acordado.registrar'
+  | 'pedido.criar'
+  | 'titulo.criar'
+  | 'titulo.ajustar'
+  | 'reserva_pedido.criar'
+  | 'reserva_pedido.liberar'
+  | 'venda.baixar'
+  | 'entrega.registrar'
+  | 'ocorrencia_entrega.registrar'
+  | 'pedido.cancelar'
+  | 'devolucao.registrar'
+  | 'compromisso.criar'
+  | 'compromisso.encerrar'
+  | 'conta.criar'
+  | 'saldo_inicial.definir'
+  | 'movimento_financeiro.registrar'
+  | 'transferencia.registrar'
+  | 'alocacao.registrar'
+  | 'movimento_financeiro.estornar'
+  | 'titulo.renegociar'
+  | 'fechamento.registrar';
 
 export interface EfeitoRascunho {
   /** Efeitos da mesma etapa são atômicos; etapas distintas são separáveis (retomáveis). */
@@ -50,7 +72,14 @@ export interface PropostaRascunho {
     | 'lote'
     | 'producao'
     | 'reserva'
-    | 'movimento';
+    | 'movimento'
+    | 'pedido'
+    | 'titulo'
+    | 'entrega'
+    | 'compromisso'
+    | 'conta'
+    | 'movimento_financeiro'
+    | 'fechamento';
   objetoId: string;
   expectedVersion: number;
   saida: SaidaAgente;
@@ -106,7 +135,7 @@ export interface EfeitoBanco {
 
 export class ErroCentral extends Error {
   constructor(
-    readonly status: 400 | 404 | 409 | 422,
+    readonly status: 400 | 403 | 404 | 409 | 422,
     readonly codigo: string,
     readonly detalhes: Record<string, unknown> = {},
   ) {

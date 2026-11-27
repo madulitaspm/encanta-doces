@@ -1,7 +1,45 @@
 import { executarComOrcamento, ProvedorSimulado } from '@encanta/ai';
 import { dataLocal, paraBase } from '@encanta/domain';
 import { ConteudoEntrada, type ReceitaEntrada } from '@encanta/schemas';
-import type { PrincipalUsuario } from '../auth/rbac';
+import { ehPerfil, pode, type Perfil, type Permissao, type PrincipalUsuario } from '../auth/rbac';
+
+/**
+ * Isolamento financeiro (Auditoria 012): tipos de entrada que exigem permissão própria, além de
+ * `entradas:criar` — vale para entrada estruturada e para texto interpretado.
+ */
+const TIPOS_FINANCEIROS = new Set([
+  'conta_financeira',
+  'saldo_inicial',
+  'recebimento',
+  'pagamento',
+  'aporte',
+  'retirada',
+  'taxa',
+  'reembolso',
+  'transferencia',
+  'conciliacao',
+  'estorno_financeiro',
+  'titulo',
+  'parcelamento_compra',
+  'renegociacao',
+  'fechamento',
+]);
+const TIPOS_COMERCIAIS = new Set([
+  'pedido',
+  'venda_balcao',
+  'entrega',
+  'pedido_cancelamento',
+  'devolucao',
+]);
+export function permissaoDoTipo(tipo: string): Permissao | null {
+  if (TIPOS_FINANCEIROS.has(tipo)) return 'financeiro:ler';
+  if (TIPOS_COMERCIAIS.has(tipo)) return 'pedidos:valores';
+  return null;
+}
+const podeTipo = (perfil: Perfil, tipo: string) => {
+  const p = permissaoDoTipo(tipo);
+  return !p || pode({ perfil }, p);
+};
 import type { Configuracao } from '../config';
 import { RegistroConsumoD1 } from '../ai/registro-d1';
 import { FIXTURES_SIMULADAS } from '../ai/fixtures-simuladas';
@@ -22,7 +60,6 @@ import {
   proporPrecoProduto,
   resolverProduto,
 } from '../guardioes/precificacao';
-import { proporCompra } from '../guardioes/financeiro';
 import {
   proporConfirmacaoLote,
   proporEstoqueInicial,
@@ -38,6 +75,37 @@ import {
   resolverItensCompra,
 } from '../guardioes/estoque';
 import { hojeDaEmpresa } from '../central/consultas';
+import {
+  proporCancelamento,
+  proporDevolucao,
+  proporEntrega,
+  proporOcorrencia,
+  proporPedido,
+  resolverItensPedido,
+  type ItemPedidoResolvido,
+} from '../guardioes/atendimento';
+import {
+  alocarEntrega,
+  proporBaixaVenda,
+  proporLiberacaoReservaPedido,
+  proporReservaPedido,
+} from '../guardioes/estoque-pedidos';
+import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
+import { proporPrecoAcordado } from '../guardioes/precificacao';
+import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/compromissos';
+import { fimDoPeriodo, rascunhoFechamento } from '../fechamentos/servico';
+import {
+  proporConciliacao,
+  proporContaFinanceira,
+  proporEstornoFinanceiro,
+  proporMovimento,
+  proporParcelamentoCompra,
+  proporRenegociacao,
+  proporSaldoInicial,
+  proporTitulo,
+  proporTransferencia,
+} from '../guardioes/financeiro-caixa';
+import type { PedidoItemMemoria } from '../memoria/memoria';
 import { consolidar } from '../guardioes/planner';
 
 /**
@@ -81,6 +149,7 @@ export async function registrarEntrada(
     const c = ConteudoEntrada.safeParse(pedido.conteudo);
     if (!c.success)
       throw new ErroCentral(400, 'CONTEUDO_INVALIDO', { problemas: c.error.issues.slice(0, 10) });
+    if (!podeTipo(u.perfil, c.data.tipo)) throw new ErroCentral(403, 'SEM_PERMISSAO_PARA_O_TIPO');
     conteudoTexto = canonico(c.data);
   } else {
     if (!pedido.texto?.trim() || pedido.texto.length > 20_000)
@@ -227,10 +296,13 @@ async function montarRascunhos(
   meta: MetaEntrada,
   c: ConteudoEntrada,
   hoje: string,
+  extra: { db: D1Database; empresaId: string; agora: number; fuso: string },
 ) {
   const producao = new ContextoGuardiao('producao', memoria, meta);
+  const plannerCtx = new ContextoGuardiao('planner', memoria, meta);
   const precificacao = new ContextoGuardiao('precificacao', memoria, meta);
   const financeiro = new ContextoGuardiao('financeiro', memoria, meta);
+  const atendimento = new ContextoGuardiao('atendimento', memoria, meta);
   const rascunhos: PropostaRascunho[] = [];
   let titulo = '';
   let nota: string | undefined;
@@ -388,6 +460,367 @@ async function montarRascunhos(
       titulo = 'Liberação de reserva';
       rascunhos.push(await proporLiberacaoReserva(producao, c));
       break;
+    // ---------------- Fase 02C-1 ----------------
+    case 'pedido': {
+      titulo = `Pedido (${c.data_pedido}, entrega ${c.data_entrega_prevista})`;
+      const r = await resolverItensPedido(atendimento, c.itens);
+      const pedidoId = crypto.randomUUID();
+      excecoes(r.itens, rascunhos, precificacao);
+      const pedido = proporPedido(
+        atendimento,
+        {
+          id: pedidoId,
+          origem: 'pedido',
+          clienteNome: c.cliente?.nome,
+          clienteContato: c.cliente?.contato,
+          canal: c.canal,
+          dataPedido: c.data_pedido,
+          dataEntregaPrevista: c.data_entrega_prevista,
+          modalidade: c.modalidade,
+          observacoes: c.observacoes,
+        },
+        r.itens,
+        r.bloqueios,
+      );
+      rascunhos.push(
+        pedido,
+        proporTituloReceber(
+          financeiro,
+          pedido.chave,
+          pedidoId,
+          total(r.itens),
+          c.data_pedido,
+          c.parcelas,
+          c.data_entrega_prevista,
+          c.cliente?.nome ?? null,
+        ),
+      );
+      if (c.reservar && !r.bloqueios.length) {
+        const reserva = await proporReservaPedido(
+          producao,
+          { id: pedidoId, data_entrega_prevista: c.data_entrega_prevista },
+          sinteticos(r.itens),
+          r.itens.map((i) => ({ pedidoItemId: i.id })),
+          [],
+          hoje,
+          pedido.chave,
+        );
+        if (reserva.efeitos.length) rascunhos.push(reserva);
+        else
+          nota =
+            'Sem lote liberado para reservar até a entrega prevista: produção necessária (nada foi reservado).';
+      }
+      break;
+    }
+    case 'venda_balcao': {
+      titulo = `Venda de balcão (${c.data_efetiva})`;
+      const r = await resolverItensPedido(atendimento, c.itens);
+      if (c.data_efetiva > hoje)
+        r.bloqueios.push('Data efetiva futura: venda de balcão só para fato já ocorrido.');
+      const pedidoId = crypto.randomUUID();
+      excecoes(r.itens, rascunhos, precificacao);
+      const pedido = proporPedido(
+        atendimento,
+        {
+          id: pedidoId,
+          origem: 'balcao',
+          clienteNome: c.cliente?.nome,
+          clienteContato: c.cliente?.contato,
+          canal: c.canal,
+          dataPedido: c.data_efetiva,
+          dataEntregaPrevista: c.data_efetiva,
+          modalidade: 'retirada',
+        },
+        r.itens,
+        r.bloqueios,
+      );
+      rascunhos.push(
+        pedido,
+        proporTituloReceber(
+          financeiro,
+          pedido.chave,
+          pedidoId,
+          total(r.itens),
+          c.data_efetiva,
+          undefined,
+          c.data_efetiva,
+          c.cliente?.nome ?? null,
+        ),
+      );
+      const itens = sinteticos(r.itens);
+      const pedidosEntrega = r.itens.map((i, k) => ({
+        pedidoItemId: i.id,
+        quantidade: i.q,
+        lotes: c.itens[k]?.lotes,
+      }));
+      const a = await alocarEntrega(producao, itens, [], pedidosEntrega, c.data_efetiva);
+      if (!a.problemas.length) {
+        const entregaId = crypto.randomUUID();
+        const baixa = proporBaixaVenda(producao, pedidoId, entregaId, c.data_efetiva, a);
+        rascunhos.push(
+          baixa,
+          proporEntrega(
+            atendimento,
+            { id: pedidoId, versao: 1, estado: 'confirmado' },
+            itens,
+            entregaId,
+            c.data_efetiva,
+            c.evidencia,
+            a,
+            { baixaChave: baixa.chave, pedidoChave: pedido.chave },
+          ),
+        );
+      } else
+        rascunhos.push(
+          await proporOcorrencia(
+            atendimento,
+            pedidoId,
+            r.itens.map((i) => ({
+              pedidoItemId: i.id,
+              produtoNome: i.produtoNome,
+              q: i.q,
+              preco: i.preco,
+            })),
+            c.data_efetiva,
+            c.evidencia,
+            a.problemas,
+            pedido.chave,
+          ),
+        );
+      break;
+    }
+    case 'entrega': {
+      titulo = 'Entrega de pedido';
+      const pedido = await atendimento.memoria.pedido(c.pedido_id);
+      if (!pedido) {
+        nota = 'Pedido inexistente nesta empresa.';
+        break;
+      }
+      if (!['confirmado', 'em_producao', 'pronto'].includes(pedido.estado)) {
+        nota = `Pedido "${pedido.estado}": nada a entregar.`;
+        break;
+      }
+      const oc = c.ocorrencia_id
+        ? await atendimento.memoria.ocorrenciaEntrega(c.ocorrencia_id)
+        : null;
+      if (c.ocorrencia_id && (!oc || oc.pedido_id !== pedido.id || oc.estado !== 'pendente')) {
+        nota = 'Ocorrência inexistente, de outro pedido ou já regularizada.';
+        break;
+      }
+      const dataEfetiva = oc?.data_efetiva ?? c.data_efetiva;
+      if (dataEfetiva > hoje) {
+        nota = 'Entrega com data efetiva futura não pode ser confirmada.';
+        break;
+      }
+      const itens = await atendimento.memoria.itensDoPedido(pedido.id);
+      const solicitados =
+        c.itens?.map((i) => ({
+          pedidoItemId: i.pedido_item_id,
+          quantidade: i.quantidade,
+          lotes: i.lotes,
+        })) ??
+        (JSON.parse(oc!.itens) as { pedidoItemId: string; q: number }[]).map((i) => ({
+          pedidoItemId: i.pedidoItemId,
+          quantidade: i.q,
+        }));
+      const reservas = await producao.memoria.reservasAtivasDoPedido(pedido.id);
+      const a = await alocarEntrega(producao, itens, reservas, solicitados, dataEfetiva);
+      if (!a.problemas.length) {
+        const entregaId = crypto.randomUUID();
+        const baixa = proporBaixaVenda(producao, pedido.id, entregaId, dataEfetiva, a);
+        rascunhos.push(
+          baixa,
+          proporEntrega(atendimento, pedido, itens, entregaId, dataEfetiva, c.evidencia, a, {
+            baixaChave: baixa.chave,
+            ocorrencia: oc ? { id: oc.id, versao: oc.versao } : undefined,
+          }),
+        );
+      } else if (oc)
+        nota = `Regularização impossível sem inventar lote ou saldo (${a.problemas.join(' | ')}). A ocorrência ${oc.id} continua PENDENTE: decida (produção/ajuste com evidência ou outra regularização).`;
+      else
+        rascunhos.push(
+          await proporOcorrencia(
+            atendimento,
+            pedido.id,
+            solicitados.map((s) => {
+              const i = itens.find((x) => x.id === s.pedidoItemId);
+              return {
+                pedidoItemId: s.pedidoItemId,
+                produtoNome: i?.produto_nome ?? '?',
+                q: s.quantidade,
+                preco: i?.preco_unitario_centavos ?? 0,
+              };
+            }),
+            dataEfetiva,
+            c.evidencia,
+            a.problemas,
+            null,
+          ),
+        );
+      break;
+    }
+    case 'pedido_cancelamento': {
+      titulo = 'Cancelamento de saldo do pedido';
+      const pedido = await atendimento.memoria.pedido(c.pedido_id);
+      if (!pedido) {
+        nota = 'Pedido inexistente nesta empresa.';
+        break;
+      }
+      const itens = await atendimento.memoria.itensDoPedido(pedido.id);
+      const reservas = await atendimento.memoria.reservasAtivasDoPedido(pedido.id);
+      const dataCancelamento = c.data_efetiva ?? hoje;
+      if (dataCancelamento > hoje || dataCancelamento < pedido.data_pedido) {
+        nota = 'Data efetiva do cancelamento inválida (futura ou anterior ao pedido).';
+        break;
+      }
+      const { rascunho, reducao } = proporCancelamento(
+        atendimento,
+        pedido,
+        itens,
+        c,
+        reservas,
+        dataCancelamento,
+      );
+      rascunhos.push(rascunho);
+      const ajuste = await proporAjusteTitulo(
+        financeiro,
+        { tipo: 'pedido', id: pedido.id },
+        reducao,
+        'cancelamento',
+        { tipo: 'pedido', id: pedido.id },
+        rascunho.chave,
+        dataCancelamento,
+      );
+      if (ajuste) rascunhos.push(ajuste);
+      break;
+    }
+    case 'devolucao': {
+      titulo = 'Devolução';
+      const d = await proporDevolucao(atendimento, c, hoje);
+      rascunhos.push(d.rascunho);
+      if (d.pedidoId) {
+        const ajuste = await proporAjusteTitulo(
+          financeiro,
+          { tipo: 'pedido', id: d.pedidoId },
+          d.reducao,
+          'devolucao',
+          { tipo: 'devolucao', id: d.devolucaoId },
+          d.rascunho.chave,
+          c.data_efetiva,
+        );
+        if (ajuste) rascunhos.push(ajuste);
+      }
+      break;
+    }
+    case 'reserva_pedido': {
+      titulo = 'Reserva de produto para pedido';
+      const pedido = await producao.memoria.pedido(c.pedido_id);
+      if (!pedido) {
+        nota = 'Pedido inexistente nesta empresa.';
+        break;
+      }
+      const itens = await producao.memoria.itensDoPedido(pedido.id);
+      const reservas = await producao.memoria.reservasAtivasDoPedido(pedido.id);
+      rascunhos.push(
+        await proporReservaPedido(
+          producao,
+          pedido,
+          itens,
+          c.itens.map((i) => ({ pedidoItemId: i.pedido_item_id, lotes: i.lotes })),
+          reservas,
+          hoje,
+          null,
+        ),
+      );
+      break;
+    }
+    case 'liberacao_reserva_pedido':
+      titulo = 'Liberação de reserva de pedido';
+      rascunhos.push(await proporLiberacaoReservaPedido(producao, c.reserva_id, c.motivo));
+      break;
+    // ---------------- Fase 02C-2: financeiro empresarial ----------------
+    case 'conta_financeira':
+      titulo = `Conta empresarial: ${c.nome}`;
+      rascunhos.push(await proporContaFinanceira(financeiro, c));
+      break;
+    case 'saldo_inicial':
+      titulo = `Saldo inicial (${c.data_referencia})`;
+      rascunhos.push(await proporSaldoInicial(financeiro, c));
+      break;
+    case 'recebimento':
+    case 'pagamento':
+    case 'aporte':
+    case 'retirada':
+    case 'taxa':
+    case 'reembolso':
+      titulo = `Financeiro: ${c.tipo} (${c.data})`;
+      rascunhos.push(await proporMovimento(financeiro, c));
+      break;
+    case 'transferencia':
+      titulo = `Transferência entre contas (${c.data})`;
+      rascunhos.push(await proporTransferencia(financeiro, c));
+      break;
+    case 'conciliacao':
+      titulo = 'Conciliação';
+      rascunhos.push(await proporConciliacao(financeiro, c));
+      break;
+    case 'estorno_financeiro':
+      titulo = 'Estorno financeiro';
+      rascunhos.push(await proporEstornoFinanceiro(financeiro, c, hoje));
+      break;
+    case 'titulo':
+      titulo = `Conta a ${c.natureza}: ${c.descricao}`;
+      rascunhos.push(await proporTitulo(financeiro, c));
+      break;
+    case 'parcelamento_compra':
+      titulo = 'Parcelamento de compra';
+      rascunhos.push(await proporParcelamentoCompra(financeiro, c));
+      break;
+    case 'renegociacao':
+      titulo = 'Renegociação de título';
+      rascunhos.push(await proporRenegociacao(financeiro, c, hoje));
+      break;
+    // ---------------- Fase 02C-3 ----------------
+    case 'compromisso':
+      titulo = `Compromisso: ${c.descricao}`;
+      rascunhos.push(proporCompromisso(plannerCtx, c));
+      break;
+    case 'compromisso_conclusao':
+    case 'compromisso_cancelamento':
+      titulo = 'Encerramento de compromisso';
+      rascunhos.push(await proporEncerramentoCompromisso(plannerCtx, c));
+      break;
+    case 'fechamento': {
+      titulo = `Fechamento ${c.periodicidade} (${c.inicio})`;
+      const fim = fimDoPeriodo(c.periodicidade, c.inicio);
+      const segunda = new Date(`${c.inicio}T00:00:00Z`).getUTCDay() === 1;
+      if (
+        (c.periodicidade === 'semanal' && !segunda) ||
+        (c.periodicidade === 'mensal' && !c.inicio.endsWith('-01'))
+      ) {
+        nota = 'Início de período inválido: semana começa na segunda-feira; mês, no dia 01.';
+        break;
+      }
+      if (fim >= hoje) {
+        nota = 'Período ainda não encerrado: o fechamento só é preparado depois do último dia.';
+        break;
+      }
+      const r = await rascunhoFechamento(
+        financeiro,
+        extra.db,
+        extra.empresaId,
+        { periodicidade: c.periodicidade, inicio: c.inicio, fim },
+        extra.agora,
+        extra.fuso,
+      );
+      if (r.rascunho) rascunhos.push(r.rascunho);
+      else
+        nota =
+          r.motivo === 'SEM_FATOS'
+            ? 'Período sem fatos registrados: nada a fechar.'
+            : 'O último fechamento aprovado já reflete todos os fatos do período.';
+      break;
+    }
   }
   return { rascunhos, titulo, nota };
 }
@@ -447,6 +880,17 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
         );
         conteudo = ConteudoEntrada.parse((r.resposta.conteudo as { dados: unknown }).dados);
         simulacao = true;
+        // Texto interpretado também respeita a permissão do tipo de quem enviou.
+        const autor = await db
+          .prepare(
+            `SELECT u.perfil FROM entradas e JOIN usuarios u ON u.id = e.autor_id AND u.empresa_id = e.empresa_id WHERE e.empresa_id = ? AND e.id = ?`,
+          )
+          .bind(empresaId, e.id)
+          .first<{ perfil: string }>();
+        if (!autor || !ehPerfil(autor.perfil) || !podeTipo(autor.perfil, conteudo.tipo)) {
+          await falhar('SEM_PERMISSAO_PARA_O_TIPO');
+          return;
+        }
       } catch (erro) {
         await falhar(
           `INTERPRETACAO_FALHOU: ${erro instanceof Error ? erro.message : String(erro)}`.slice(
@@ -465,7 +909,19 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
       simulacao,
     };
     const hoje = await hojeDaEmpresa(db, empresaId, ctx.agora());
-    const { rascunhos, titulo, nota } = await montarRascunhos(memoria, meta, conteudo, hoje);
+    const fuso =
+      (
+        await db
+          .prepare(`SELECT fuso FROM empresas WHERE id = ?`)
+          .bind(empresaId)
+          .first<{ fuso: string | null }>()
+      )?.fuso ?? 'America/Sao_Paulo';
+    const { rascunhos, titulo, nota } = await montarRascunhos(memoria, meta, conteudo, hoje, {
+      db,
+      empresaId,
+      agora: ctx.agora(),
+      fuso,
+    });
     const planner = new ContextoGuardiao('planner', memoria, meta);
     const consolidado = consolidar(planner, rascunhos, titulo || 'Entrada');
     let revisaoDe: Record<string, string> | undefined;
@@ -501,4 +957,44 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
       .bind(simulacao ? 1 : 0, empresaId, e.id)
       .run();
   };
+}
+
+// ---------------- auxiliares da Fase 02C-1 ----------------
+const total = (itens: readonly ItemPedidoResolvido[]) =>
+  itens.reduce((t, i) => t + i.q * i.preco, 0);
+
+/** Itens ainda não gravados, no formato de leitura (para alocar/reservar no mesmo grupo). */
+const sinteticos = (itens: readonly ItemPedidoResolvido[]): PedidoItemMemoria[] =>
+  itens.map((i) => ({
+    id: i.id,
+    pedido_id: '',
+    ordem: i.ordem,
+    produto_id: i.produtoId,
+    produto_nome: i.produtoNome,
+    quantidade: i.q,
+    preco_unitario_centavos: i.preco,
+    total_centavos: i.q * i.preco,
+    entregue: 0,
+    cancelado: 0,
+    devolvido: 0,
+  }));
+
+/** Preço de exceção: proposta INDIVIDUAL da Precificação, da qual o pedido depende. */
+function excecoes(
+  itens: readonly (ItemPedidoResolvido & { motivo?: string | undefined })[],
+  rascunhos: PropostaRascunho[],
+  precificacao: ContextoGuardiao,
+) {
+  for (const i of itens)
+    if (i.excecaoChave && i.precoAcordadoId)
+      rascunhos.push(
+        proporPrecoAcordado(precificacao, i.excecaoChave, {
+          precoAcordadoId: i.precoAcordadoId,
+          produtoId: i.produtoId,
+          produtoNome: i.produtoNome,
+          preco: i.preco,
+          precoVigente: i.precoVigente,
+          motivo: i.motivo,
+        }),
+      );
 }

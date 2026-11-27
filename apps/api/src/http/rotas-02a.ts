@@ -2,7 +2,7 @@ import { calcularRendimento, POLITICA_PROVISORIA } from '@encanta/domain';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Configuracao, Env } from '../config';
-import type { Permissao, PrincipalUsuario } from '../auth/rbac';
+import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { aprovarConjunto, decidir, retomarExecucao } from '../central/decisoes';
 import { ErroCentral } from '../central/tipos';
 import { registrarEntrada } from '../entradas/servico';
@@ -95,10 +95,13 @@ export function registrarRotas02A(
   });
 
   app.get('/api/entradas/:id', autenticado, permissao('entradas:ler'), async (c) => {
+    // Isolamento (Auditoria 012): sem `financeiro:ler`, só as entradas da própria autora/autor
+    // (títulos e perguntas de grupos alheios podem revelar fatos financeiros).
+    const todas = pode(u(c), 'financeiro:ler');
     const e = await c.env.DB.prepare(
-      `SELECT id, tipo, status, erro, simulacao, recebida_em, correlacao_id, sha256 FROM entradas WHERE empresa_id = ? AND id = ?`,
+      `SELECT id, tipo, status, erro, simulacao, recebida_em, correlacao_id, sha256 FROM entradas WHERE empresa_id = ? AND id = ? AND (? = 1 OR autor_id = ?)`,
     )
-      .bind(u(c).empresaId, c.req.param('id'))
+      .bind(u(c).empresaId, c.req.param('id'), todas ? 1 : 0, u(c).id)
       .first();
     if (!e) throw new ErroCentral(404, 'NAO_ENCONTRADO');
     const g = await c.env.DB.prepare(

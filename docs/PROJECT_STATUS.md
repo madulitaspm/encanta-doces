@@ -84,3 +84,15 @@ PR #3 integrado à main, merge 37f50e0900fc85ba86c138cf8f1691a0674e4686 confirma
 
 ## Atualização — Auditoria 011 (2026-11-26)
 Planejamento 02C aprovado com condicionantes; proprietária aprovou B1 somente financeiro empresarial, B2 título a receber na confirmação, B3 ocorrência real divergente registrada e regularizada, B4 fechamentos semanais/mensais. Q9 já aprovada, Q7 pendente. Próxima etapa: implementação 02C pelo Claude em branch nova da main atualizada, recortes 1/2/3 e relatório para Auditoria 012. Nenhum código 02C implementado pelo auditor. Meta: seis guardiões integrados a serviços, Conteúdo preservado; sete identidades, 81 regras, ferramentas autorizadas e 309 testes anteriores preservados. Ressalvas anteriores, D1 remoto, T-15, autenticação de produção e IA real continuam pendentes. Sem merge automático, produção, dados reais ou gastos.
+
+## Fase 02C — implementação local (2026-11-27) — aguardando Auditoria 012
+Branch `claude/fase-02c-pedidos-financeiro`, da main `91aaad0`. Recortes 02C-1 (pedidos, entregas, reservas, vendas, faturamento), 02C-2 (financeiro empresarial, conciliação, aportes, retiradas, transferências) e 02C-3 (indicadores, compromissos, alertas, fechamentos). Sem merge, deploy, IA real, dados reais ou Fase 03. Q7 pendente. Detalhes em ADR 0008.
+
+## Auditoria 012 — correções (2026-11-27) — aguardando Auditoria 013
+Apuração temporal, identificação canônica dos fechamentos, revisão de períodos antigos e isolamento financeiro corrigidos na mesma branch, com migração aditiva 0011. Sem merge, deploy, IA real ou Fase 03. Q7 pendente.
+
+## Auditoria 013 — ajustes finais (2026-11-27) — aguardando Auditoria 014
+Parcelas com data de origem, seleção temporal do saldo inicial (correção × nova referência) e identificação canônica restrita aos fatos relevantes, com data local das contas; migração aditiva 0012. Sem merge, deploy, IA real ou Fase 03.
+
+## Atualização — Auditoria 014 (2026-11-27)
+Fase 02C aprovada com ressalvas para desenvolvimento local. Head auditado 3ee8b9d3de291d0c29bdf002e88f3fa18b273133; CI #23 aprovado e verificado https://github.com/madulitaspm/encanta-doces/actions/runs/45954494280. 376 testes e cobertura 96,65% linhas/86,84% ramos relatados; 15 commits e 51 arquivos confirmados antes do registro documental. Migração 0012 aditiva, correções temporais verificadas seletivamente. Proprietária autorizou integração após CI final do PR; confirmar merge pelo PR, não presumir concluído. Seis guardiões integrados a serviços conforme relatório; Conteúdo preservado, sete identidades, 81 regras e catálogo intactos. Q9/B1–B4 aprovadas, Q7 pendente. Ressalvas completas em AUDIT.md (014 e anteriores), incluindo tamanho da identificação, backfill UTC, propostas obsoletas, saldo de abertura do período desconhecido, D1 remoto, T-15, autenticação de produção, validade/conservação, lease/retomadas e IA real. Após merge, próximo gate é planejamento da Fase 03 (Planner, Conselho, Central única); nenhuma implementação automática, deploy, dados reais ou gastos autorizados.

@@ -215,3 +215,31 @@ Não declarado: 02C (vendas, contas, conciliação), lista de compras (V2), plan
 
 ### Atualização — Auditoria 009 (2026-11-26)
 Testes em `apps/api/test/auditoria-009.test.ts` (`a009`): dimensão em movimentos (RF-33, G-01-03 sem conversão implícita); versão esperada do lote na decisão e na execução (T-11, RNF-05); alertas recorrentes com histórico (RF-49); "não aplicável" só para embalagem, conservação obrigatória e reclassificação concorrente (RF-34, RF-65); caminhos do guardião de estoque (fornecedor semelhante, estorno de ajuste, liberação de reserva, soma de lotes, produção já realizada).
+
+### Atualização — Fase 02C (2026-11-27) — aguardando Auditoria 012
+Testes: `fluxos-02c1.test.ts` (`02c1`), `fluxos-02c2.test.ts` (`02c2`), `fluxos-02c3.test.ts` (`02c3`), `migracoes-02c.test.ts`, `packages/domain/src/pedidos.test.ts` e `financeiro.test.ts`. Decisões em ADR 0008.
+
+| Item | Status | Evidência |
+|---|---|---|
+| RF-35 estados de pedido e pagamento independentes | F02C | `02c1` paridade; `02c2` situação derivada |
+| RF-36 venda única com recebimento vinculado (T-05) | F02C | `02c2` T-05 |
+| RF-37 cancelamento e devolução | F02C | `02c1` cancelamento/devolução; `02c2` excedente/reembolso |
+| RF-41–RF-46 ocorrência única, conciliação, separação, fechamento, contas, estorno | F02C | `02c2`, `02c3` B4 |
+| RF-47/RF-49/RF-51 prazos, alertas e obrigações | F02C | `02c3` compromissos e alertas |
+| RF-58/RF-59 indicadores (dados; sem interface) | F02C-parcial | `02c3` indicadores |
+| B1, B2, B3, B4, Q9 | F02C | `02c1`, `02c2`, `02c3` |
+
+| Teste (p.31) | Status após 02C | Evidência |
+|---|---|---|
+| T-04 Nota repetida / fatura | F02C (conciliação compra → título → fatura/Pix) | `02c2` |
+| T-05 Venda e Pix | F02C (inclusive antecipado, parcial e após entrega) | `02c2` |
+| T-06 Pedido não entregue | F02C | `02c1`, `02c2` |
+| T-09 Lote vencido (venda) | F02C | `02c1` |
+| T-10 Promoção abaixo do custo | F02C (simulação sem execução) | `02c3` |
+| T-11, T-12, T-13 | F02C | `02c1`, `02c2`, `02c3` |
+
+### Atualização — Auditoria 012 (2026-11-27)
+`apps/api/test/auditoria-012.test.ts` (`a012`): apuração temporal (pagamento em mês posterior, estorno posterior, cancelamento datado), identificação canônica e concorrência entre decisão e execução do fechamento, revisão de períodos antigos em rodízio, isolamento financeiro indireto (entradas, entregas, compromissos, alertas, empresas) e migração 0011 sobre base com dados.
+
+### Atualização — Auditoria 013 (2026-11-27)
+`apps/api/test/auditoria-013.test.ts` (`a013`): renegociação sem retroação, saldo inicial (nova referência sem saldo desconhecido artificial; correção retroativa com revisão), identificação sem fatos posteriores irrelevantes, data local de abertura da conta e migração 0012 sobre base com dados.

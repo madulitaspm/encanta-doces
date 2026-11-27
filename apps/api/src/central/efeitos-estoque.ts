@@ -49,7 +49,7 @@ export const SQL_LOTE_LIBERADO = `lotes.estado = 'disponivel'
 const SQL_DIMENSAO_LOTE = `((lotes.item_tipo = 'insumo' AND (SELECT di.dimensao FROM insumos di
   WHERE di.empresa_id = lotes.empresa_id AND di.id = lotes.insumo_id) = ?) OR (lotes.item_tipo = 'produto' AND ? = 'unidade'))`;
 
-function movimento(
+export function movimento(
   c: ContextoEstoque,
   m: {
     id: string;
@@ -91,7 +91,7 @@ function movimento(
 }
 
 /** Atualiza saldo/reservado do lote (versão +1) e o estado esgotado/disponível/descartado. */
-function atualizarLote(
+export function atualizarLote(
   c: ContextoEstoque,
   loteId: string,
   dFisico: number,
