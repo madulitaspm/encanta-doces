@@ -126,9 +126,10 @@ export function instrucoesFinanceiro(
         escritas: [
           db
             .prepare(
-              `INSERT INTO contas_financeiras (id, empresa_id, nome, nome_normalizado, tipo, natureza, ativa, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, 'empresarial', 1, ?, ?)`,
+              // Data LOCAL de abertura (fuso da empresa), não a data UTC do registro.
+              `INSERT INTO contas_financeiras (id, empresa_id, nome, nome_normalizado, tipo, natureza, ativa, proposta_id, criado_em, data_abertura) VALUES (?, ?, ?, ?, ?, 'empresarial', 1, ?, ?, ?)`,
             )
-            .bind(d.id, emp, d.nome, d.nomeNormalizado, d.tipo, p.id, agora),
+            .bind(d.id, emp, d.nome, d.nomeNormalizado, d.tipo, p.id, agora, c.hoje),
           audit('conta.criada', 'contas_financeiras', d.id as string, {
             nome: d.nome,
             tipo: d.tipo,
@@ -139,15 +140,28 @@ export function instrucoesFinanceiro(
 
     case 'saldo_inicial.definir':
       return {
-        // Correção por versionamento: só substitui o vigente visto na proposta.
+        // Auditoria 013: CORREÇÃO substitui a linha ativa da mesma referência; NOVA REFERÊNCIA
+        // não substitui nada. `vigente` marca só a referência ativa mais recente (saldo atual).
         guardas: [
           g(
             'saldo_vigente_esperado',
             `SELECT 1 WHERE (SELECT id FROM saldos_iniciais WHERE empresa_id = ? AND conta_id = ? AND vigente = 1) IS ?`,
             emp,
             d.contaId,
-            n(d.substituiId),
+            n(d.vigenteEsperadoId),
           ),
+          ...(d.substituiId
+            ? [
+                g(
+                  'saldo_corrigido_ativo',
+                  `SELECT 1 FROM saldos_iniciais s WHERE s.empresa_id = ? AND s.id = ? AND s.data_referencia = ?
+                     AND NOT EXISTS (SELECT 1 FROM saldos_iniciais x WHERE x.empresa_id = s.empresa_id AND x.substitui_id = s.id)`,
+                  emp,
+                  d.substituiId,
+                  d.dataReferencia,
+                ),
+              ]
+            : []),
           g(
             'conta_ativa',
             `SELECT 1 FROM contas_financeiras WHERE empresa_id = ? AND id = ? AND ativa = 1`,
@@ -156,19 +170,19 @@ export function instrucoesFinanceiro(
           ),
         ],
         escritas: [
-          ...(d.substituiId
+          ...(d.vigente && d.vigenteEsperadoId
             ? [
                 db
                   .prepare(
                     `UPDATE saldos_iniciais SET vigente = 0 WHERE empresa_id = ? AND id = ? AND vigente = 1`,
                   )
-                  .bind(emp, d.substituiId),
+                  .bind(emp, d.vigenteEsperadoId),
               ]
             : []),
           db
             .prepare(
               `INSERT INTO saldos_iniciais (id, empresa_id, conta_id, numero, data_referencia, valor_centavos, evidencia, vigente, substitui_id, proposta_id, criado_em)
-               VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             )
             .bind(
               d.id,
@@ -178,6 +192,7 @@ export function instrucoesFinanceiro(
               d.dataReferencia,
               d.valor,
               d.evidencia,
+              d.vigente ? 1 : 0,
               n(d.substituiId),
               p.id,
               agora,
@@ -186,6 +201,7 @@ export function instrucoesFinanceiro(
             conta: d.contaId,
             fronteira: d.dataReferencia,
             valor: d.valor,
+            modo: d.substituiId ? 'correcao' : 'nova_referencia',
             substitui: d.substituiId ?? null,
           }),
         ],
@@ -389,9 +405,20 @@ export function instrucoesFinanceiro(
           ...novas.map((x) =>
             db
               .prepare(
-                `INSERT INTO parcelas (id, empresa_id, titulo_id, numero, vencimento, valor_centavos, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                // Parcela de renegociação nasce na data da renegociação (Auditoria 013).
+                `INSERT INTO parcelas (id, empresa_id, titulo_id, numero, vencimento, valor_centavos, proposta_id, criado_em, data_efetiva) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               )
-              .bind(x.id, emp, d.tituloId, x.numero, x.vencimento, x.valor, p.id, agora),
+              .bind(
+                x.id,
+                emp,
+                d.tituloId,
+                x.numero,
+                x.vencimento,
+                x.valor,
+                p.id,
+                agora,
+                d.dataEfetiva,
+              ),
           ),
           // Obrigação líquida total preservada (renegociar não cria nem apaga dívida).
           g(

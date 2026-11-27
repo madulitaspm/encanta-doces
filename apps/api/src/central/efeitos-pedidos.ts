@@ -206,9 +206,10 @@ export function instrucoesPedidos(
           ...parcelas.map((x) =>
             db
               .prepare(
-                `INSERT INTO parcelas (id, empresa_id, titulo_id, numero, vencimento, valor_centavos, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+                // Parcela original: data efetiva = competência do título (Auditoria 013).
+                `INSERT INTO parcelas (id, empresa_id, titulo_id, numero, vencimento, valor_centavos, proposta_id, criado_em, data_efetiva) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               )
-              .bind(x.id, emp, d.id, x.numero, x.vencimento, x.valor, p.id, agora),
+              .bind(x.id, emp, d.id, x.numero, x.vencimento, x.valor, p.id, agora, d.competencia),
           ),
           // Soma das parcelas = valor do título, conferida DENTRO do lote.
           g(

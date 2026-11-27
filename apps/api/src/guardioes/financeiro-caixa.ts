@@ -113,11 +113,20 @@ export async function proporSaldoInicial(
   const bloqueios: string[] = [];
   await contaValida(ctx, e.conta_id, bloqueios);
   const vigente = await ctx.memoria.saldoInicialVigente(e.conta_id);
+  // Auditoria 013: mesma data de referência → CORREÇÃO retroativa (substitui a linha ativa);
+  // outra data → NOVA REFERÊNCIA (as anteriores continuam valendo para os períodos delas).
+  const ativa = await ctx.memoria.saldoInicialAtivoNaReferencia(e.conta_id, e.data_referencia);
   const numero = (await ctx.memoria.ultimoNumeroSaldo(e.conta_id)) + 1;
+  const ehVigente = !vigente || e.data_referencia >= vigente.data_referencia;
   const id = crypto.randomUUID();
   return rascunhoFinanceiro(ctx, 'saldo_inicial', 'lancamento.registrar', 'conta', e.conta_id, {
-    antes: vigente,
-    depois: { fronteira: e.data_referencia, valor_centavos: e.valor_centavos, numero },
+    antes: ativa ?? vigente,
+    depois: {
+      fronteira: e.data_referencia,
+      valor_centavos: e.valor_centavos,
+      numero,
+      modo: ativa ? 'correcao' : 'nova_referencia',
+    },
     bloqueios,
     efeitos: [
       {
@@ -131,15 +140,17 @@ export async function proporSaldoInicial(
           dataReferencia: e.data_referencia,
           valor: e.valor_centavos,
           evidencia: e.evidencia,
-          substituiId: vigente?.id ?? null,
+          substituiId: ativa?.id ?? null,
+          vigenteEsperadoId: vigente?.id ?? null,
+          vigente: ehVigente,
         },
       },
     ],
     premissas: [
       `Fronteira: fim do dia ${e.data_referencia}. Movimentos até essa data já estão no saldo informado e NÃO são somados de novo.`,
-      ...(vigente
-        ? [`Corrige por versão o saldo inicial nº ${vigente.numero} (histórico preservado).`]
-        : []),
+      ativa
+        ? `CORREÇÃO retroativa do saldo da referência ${e.data_referencia} (nº ${ativa.numero}); histórico preservado e períodos afetados revisados.`
+        : `NOVA REFERÊNCIA de saldo em ${e.data_referencia}; referências anteriores continuam valendo para os períodos delas.`,
     ],
   });
 }

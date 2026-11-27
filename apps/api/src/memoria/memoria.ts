@@ -667,6 +667,18 @@ export class MemoriaEmpresa {
       .first<{ id: string; numero: number; data_referencia: string; valor_centavos: number }>();
   }
 
+  /** Linha de saldo inicial ATIVA (não substituída) da conta numa data de referência. */
+  async saldoInicialAtivoNaReferencia(contaId: string, dataReferencia: string) {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(
+        `SELECT s.id, s.numero FROM saldos_iniciais s WHERE s.empresa_id = ? AND s.conta_id = ? AND s.data_referencia = ?
+            AND NOT EXISTS (SELECT 1 FROM saldos_iniciais x WHERE x.empresa_id = s.empresa_id AND x.substitui_id = s.id)`,
+      )
+      .bind(this.empresaId, contaId, dataReferencia)
+      .first<{ id: string; numero: number }>();
+  }
+
   async ultimoNumeroSaldo(contaId: string): Promise<number> {
     this.exigir('financeiro');
     const r = await this.db

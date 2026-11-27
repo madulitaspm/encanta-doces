@@ -129,15 +129,21 @@ const CONJUNTOS: Conjunto[] = [
   },
   {
     rotulo: 'C',
-    colunas: `id, nome, ativa, criado_em`,
-    de: `FROM contas_financeiras WHERE empresa_id = ?`,
-    params: (e) => [e],
+    // Só contas existentes no corte (data LOCAL de abertura) ou com fato efetivo até o corte;
+    // `ativa` não entra: não altera a apuração.
+    colunas: `id, nome, data_abertura`,
+    de: `FROM contas_financeiras c WHERE c.empresa_id = ? AND (c.data_abertura <= ?
+           OR EXISTS (SELECT 1 FROM movimentos_financeiros m WHERE m.empresa_id = c.empresa_id AND m.conta_id = c.id AND m.data_caixa <= ?)
+           OR EXISTS (SELECT 1 FROM saldos_iniciais s WHERE s.empresa_id = c.empresa_id AND s.conta_id = c.id AND s.data_referencia <= ?))`,
+    params: (e, _i, f) => [e, f, f, f],
   },
   {
     rotulo: 'S',
-    colunas: `id, conta_id, numero, data_referencia, valor_centavos`,
-    de: `FROM saldos_iniciais WHERE empresa_id = ? AND vigente = 1`,
-    params: (e) => [e],
+    // Todas as versões com referência até o corte (correções incluídas); `vigente` não entra:
+    // uma NOVA referência posterior não altera períodos anteriores (Auditoria 013).
+    colunas: `id, conta_id, numero, data_referencia, valor_centavos, substitui_id`,
+    de: `FROM saldos_iniciais WHERE empresa_id = ? AND data_referencia <= ?`,
+    params: (e, _i, f) => [e, f],
   },
   {
     rotulo: 'T',
@@ -147,9 +153,10 @@ const CONJUNTOS: Conjunto[] = [
   },
   {
     rotulo: 'R',
-    colunas: `id, titulo_id, vencimento, valor_centavos`,
-    de: `FROM parcelas WHERE empresa_id = ? AND titulo_id IN ${TIT}`,
-    params: (e, _i, f) => [e, e, f],
+    // Parcela pela data efetiva de ORIGEM (renegociação não retroage a períodos anteriores).
+    colunas: `id, titulo_id, vencimento, valor_centavos, data_efetiva`,
+    de: `FROM parcelas WHERE empresa_id = ? AND data_efetiva <= ? AND titulo_id IN ${TIT}`,
+    params: (e, _i, f) => [e, f, e, f],
   },
   {
     rotulo: 'A',
@@ -311,14 +318,14 @@ export function apurar(
       dataCaixa: m.data_caixa as string,
       deltaCentavos: num(m.delta_centavos),
     }));
-    const s = S.find((x) => x.conta_id === c.id);
-    const base =
-      s && (s.data_referencia as string) <= fim
-        ? { dataReferencia: s.data_referencia as string, valorCentavos: num(s.valor_centavos) }
-        : null;
-    // Conta só entra no período se existia no corte (registro ou fato efetivo até `fim`).
-    if (!movs.length && !base && new Date(num(c.criado_em)).toISOString().slice(0, 10) > fim)
-      continue;
+    // Referência ATIVA (não substituída por correção) de maior data até o corte.
+    const substituidas = new Set(S.map((x) => x.substitui_id).filter(Boolean) as string[]);
+    const s = S.filter((x) => x.conta_id === c.id && !substituidas.has(x.id as string)).sort(
+      (a, b) => ((a.data_referencia as string) < (b.data_referencia as string) ? 1 : -1),
+    )[0];
+    const base = s
+      ? { dataReferencia: s.data_referencia as string, valorCentavos: num(s.valor_centavos) }
+      : null;
     const final = saldoConta(base, movs);
     const ini =
       base && base.dataReferencia < inicio
