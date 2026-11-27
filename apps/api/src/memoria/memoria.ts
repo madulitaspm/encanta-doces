@@ -631,12 +631,135 @@ export class MemoriaEmpresa {
     const r = await this.db
       .prepare(
         `SELECT pa.*, pa.valor_centavos + (SELECT COALESCE(SUM(valor_centavos), 0) FROM parcela_ajustes aj
-                  WHERE aj.empresa_id = pa.empresa_id AND aj.parcela_id = pa.id) AS liquido_centavos
-           FROM parcelas pa WHERE pa.empresa_id = ? AND pa.titulo_id = ? ORDER BY pa.numero`,
+                  WHERE aj.empresa_id = pa.empresa_id AND aj.parcela_id = pa.id) AS liquido_centavos,
+                (SELECT COALESCE(SUM(valor_centavos), 0) FROM alocacoes al WHERE al.empresa_id = pa.empresa_id AND al.parcela_id = pa.id) AS alocado_centavos
+           FROM parcelas pa WHERE pa.empresa_id = ? AND pa.titulo_id = ? ORDER BY pa.vencimento, pa.numero`,
       )
       .bind(this.empresaId, tituloId)
       .all<ParcelaMemoria>();
     return r.results;
+  }
+
+  // ---------- financeiro empresarial (escopo: financeiro) ----------
+  async contaFinanceira(id: string) {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(`SELECT * FROM contas_financeiras WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<{ id: string; nome: string; tipo: string; ativa: number }>();
+  }
+
+  async contaPorNome(nomeNormalizado: string) {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(`SELECT id FROM contas_financeiras WHERE empresa_id = ? AND nome_normalizado = ?`)
+      .bind(this.empresaId, nomeNormalizado)
+      .first<{ id: string }>();
+  }
+
+  async saldoInicialVigente(contaId: string) {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(
+        `SELECT * FROM saldos_iniciais WHERE empresa_id = ? AND conta_id = ? AND vigente = 1`,
+      )
+      .bind(this.empresaId, contaId)
+      .first<{ id: string; numero: number; data_referencia: string; valor_centavos: number }>();
+  }
+
+  async ultimoNumeroSaldo(contaId: string): Promise<number> {
+    this.exigir('financeiro');
+    const r = await this.db
+      .prepare(
+        `SELECT COALESCE(MAX(numero), 0) AS n FROM saldos_iniciais WHERE empresa_id = ? AND conta_id = ?`,
+      )
+      .bind(this.empresaId, contaId)
+      .first<{ n: number }>();
+    return r?.n ?? 0;
+  }
+
+  /** Candidatos de identidade: mesma conta e (identificador OU tipo + data + valor). */
+  async movimentosParaIdentidade(
+    contaId: string,
+    identificador: string | null,
+    tipo: string,
+    data: string,
+    valor: number,
+  ) {
+    this.exigir('financeiro');
+    const r = await this.db
+      .prepare(
+        `SELECT id, conta_id, tipo, data_caixa, valor_centavos, identificador_externo FROM movimentos_financeiros
+          WHERE empresa_id = ? AND conta_id = ? AND tipo <> 'estorno'
+            AND ((? IS NOT NULL AND identificador_externo = ?) OR (tipo = ? AND data_caixa = ? AND valor_centavos = ?))`,
+      )
+      .bind(this.empresaId, contaId, identificador, identificador, tipo, data, valor)
+      .all<{
+        id: string;
+        conta_id: string;
+        tipo: string;
+        data_caixa: string;
+        valor_centavos: number;
+        identificador_externo: string | null;
+      }>();
+    return r.results;
+  }
+
+  async movimentoFinanceiro(id: string) {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(
+        `SELECT m.*, EXISTS (SELECT 1 FROM movimentos_financeiros e WHERE e.empresa_id = m.empresa_id AND e.estorno_de = m.id) AS estornado,
+                (SELECT COALESCE(SUM(valor_centavos), 0) FROM alocacoes a WHERE a.empresa_id = m.empresa_id AND a.movimento_id = m.id) AS alocado_centavos
+           FROM movimentos_financeiros m WHERE m.empresa_id = ? AND m.id = ?`,
+      )
+      .bind(this.empresaId, id)
+      .first<MovimentoFinanceiroMemoria>();
+  }
+
+  /** Alocações positivas ainda não estornadas de um movimento. */
+  async alocacoesVivasDoMovimento(movimentoId: string) {
+    this.exigir('financeiro');
+    const r = await this.db
+      .prepare(
+        `SELECT a.id, a.parcela_id, a.valor_centavos FROM alocacoes a WHERE a.empresa_id = ? AND a.movimento_id = ? AND a.valor_centavos > 0
+            AND NOT EXISTS (SELECT 1 FROM alocacoes e WHERE e.empresa_id = a.empresa_id AND e.estorno_de = a.id) ORDER BY a.id`,
+      )
+      .bind(this.empresaId, movimentoId)
+      .all<{ id: string; parcela_id: string; valor_centavos: number }>();
+    return r.results;
+  }
+
+  async parcelaDetalhe(id: string) {
+    this.exigir('financeiro');
+    return this.db
+      .prepare(
+        `SELECT pa.id, pa.titulo_id, pa.vencimento, t.natureza, t.estado AS titulo_estado,
+                pa.valor_centavos + (SELECT COALESCE(SUM(valor_centavos), 0) FROM parcela_ajustes aj WHERE aj.empresa_id = pa.empresa_id AND aj.parcela_id = pa.id) AS liquido_centavos,
+                (SELECT COALESCE(SUM(valor_centavos), 0) FROM alocacoes al WHERE al.empresa_id = pa.empresa_id AND al.parcela_id = pa.id) AS alocado_centavos
+           FROM parcelas pa JOIN titulos t ON t.id = pa.titulo_id AND t.empresa_id = pa.empresa_id WHERE pa.empresa_id = ? AND pa.id = ?`,
+      )
+      .bind(this.empresaId, id)
+      .first<{
+        id: string;
+        titulo_id: string;
+        vencimento: string;
+        natureza: string;
+        titulo_estado: string;
+        liquido_centavos: number;
+        alocado_centavos: number;
+      }>();
+  }
+
+  async compraTotal(compraId: string) {
+    this.exigir('compras');
+    return this.db
+      .prepare(
+        `SELECT c.id, c.data_compra, c.fornecedor_id, COALESCE(c.total_centavos, (SELECT SUM(preco_total_centavos) FROM compra_itens i WHERE i.empresa_id = c.empresa_id AND i.compra_id = c.id)) AS total_centavos
+           FROM compras c WHERE c.empresa_id = ? AND c.id = ?`,
+      )
+      .bind(this.empresaId, compraId)
+      .first<{ id: string; data_compra: string; fornecedor_id: string; total_centavos: number }>();
   }
 
   async compromissoDaOrigem(tipo: string, origemTipo: string, origemId: string) {
@@ -656,6 +779,19 @@ export class MemoriaEmpresa {
       .bind(this.empresaId, id)
       .first<CompromissoMemoria>();
   }
+}
+
+export interface MovimentoFinanceiroMemoria {
+  id: string;
+  conta_id: string;
+  tipo: string;
+  data_caixa: string;
+  valor_centavos: number;
+  delta_centavos: number;
+  transferencia_par_id: string | null;
+  estorno_de: string | null;
+  estornado: number;
+  alocado_centavos: number;
 }
 
 export interface PedidoMemoria {
@@ -738,6 +874,7 @@ export interface ParcelaMemoria {
   vencimento: string;
   valor_centavos: number;
   liquido_centavos: number;
+  alocado_centavos: number;
 }
 
 export interface CompromissoMemoria {

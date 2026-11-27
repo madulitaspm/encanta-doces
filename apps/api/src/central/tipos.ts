@@ -35,7 +35,14 @@ export type TipoEfeito =
   | 'pedido.cancelar'
   | 'devolucao.registrar'
   | 'compromisso.criar'
-  | 'compromisso.encerrar';
+  | 'compromisso.encerrar'
+  | 'conta.criar'
+  | 'saldo_inicial.definir'
+  | 'movimento_financeiro.registrar'
+  | 'transferencia.registrar'
+  | 'alocacao.registrar'
+  | 'movimento_financeiro.estornar'
+  | 'titulo.renegociar';
 
 export interface EfeitoRascunho {
   /** Efeitos da mesma etapa são atômicos; etapas distintas são separáveis (retomáveis). */
@@ -68,7 +75,9 @@ export interface PropostaRascunho {
     | 'pedido'
     | 'titulo'
     | 'entrega'
-    | 'compromisso';
+    | 'compromisso'
+    | 'conta'
+    | 'movimento_financeiro';
   objetoId: string;
   expectedVersion: number;
   saida: SaidaAgente;

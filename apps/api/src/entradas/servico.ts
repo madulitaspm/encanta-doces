@@ -54,6 +54,17 @@ import {
 } from '../guardioes/estoque-pedidos';
 import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
 import { proporPrecoAcordado } from '../guardioes/precificacao';
+import {
+  proporConciliacao,
+  proporContaFinanceira,
+  proporEstornoFinanceiro,
+  proporMovimento,
+  proporParcelamentoCompra,
+  proporRenegociacao,
+  proporSaldoInicial,
+  proporTitulo,
+  proporTransferencia,
+} from '../guardioes/financeiro-caixa';
 import type { PedidoItemMemoria } from '../memoria/memoria';
 import { consolidar } from '../guardioes/planner';
 
@@ -669,6 +680,48 @@ async function montarRascunhos(
     case 'liberacao_reserva_pedido':
       titulo = 'Liberação de reserva de pedido';
       rascunhos.push(await proporLiberacaoReservaPedido(producao, c.reserva_id, c.motivo));
+      break;
+    // ---------------- Fase 02C-2: financeiro empresarial ----------------
+    case 'conta_financeira':
+      titulo = `Conta empresarial: ${c.nome}`;
+      rascunhos.push(await proporContaFinanceira(financeiro, c));
+      break;
+    case 'saldo_inicial':
+      titulo = `Saldo inicial (${c.data_referencia})`;
+      rascunhos.push(await proporSaldoInicial(financeiro, c));
+      break;
+    case 'recebimento':
+    case 'pagamento':
+    case 'aporte':
+    case 'retirada':
+    case 'taxa':
+    case 'reembolso':
+      titulo = `Financeiro: ${c.tipo} (${c.data})`;
+      rascunhos.push(await proporMovimento(financeiro, c));
+      break;
+    case 'transferencia':
+      titulo = `Transferência entre contas (${c.data})`;
+      rascunhos.push(await proporTransferencia(financeiro, c));
+      break;
+    case 'conciliacao':
+      titulo = 'Conciliação';
+      rascunhos.push(await proporConciliacao(financeiro, c));
+      break;
+    case 'estorno_financeiro':
+      titulo = 'Estorno financeiro';
+      rascunhos.push(await proporEstornoFinanceiro(financeiro, c));
+      break;
+    case 'titulo':
+      titulo = `Conta a ${c.natureza}: ${c.descricao}`;
+      rascunhos.push(await proporTitulo(financeiro, c));
+      break;
+    case 'parcelamento_compra':
+      titulo = 'Parcelamento de compra';
+      rascunhos.push(await proporParcelamentoCompra(financeiro, c));
+      break;
+    case 'renegociacao':
+      titulo = 'Renegociação de título';
+      rascunhos.push(await proporRenegociacao(financeiro, c));
       break;
   }
   return { rascunhos, titulo, nota };

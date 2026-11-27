@@ -1,5 +1,5 @@
 import type { Context, Hono, MiddlewareHandler } from 'hono';
-import { situacaoEntrega } from '@encanta/domain';
+import { situacaoEntrega, situacaoPagamento } from '@encanta/domain';
 import type { Configuracao, Env } from '../config';
 import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
@@ -105,8 +105,32 @@ export function registrarRotas02C(
       )
       .bind(e, pedido.id)
       .first<{ v: number }>();
+    // Situação de pagamento DERIVADA (p.21): nunca inferida da entrega; só para quem vê valores.
+    const pg = await db(c)
+      .prepare(
+        `SELECT (SELECT COALESCE(SUM(pa.valor_centavos), 0) FROM parcelas pa WHERE pa.empresa_id = t.empresa_id AND pa.titulo_id = t.id)
+                + (SELECT COALESCE(SUM(aj.valor_centavos), 0) FROM parcela_ajustes aj JOIN parcelas p2 ON p2.id = aj.parcela_id AND p2.empresa_id = aj.empresa_id WHERE aj.empresa_id = t.empresa_id AND p2.titulo_id = t.id) AS devido,
+                (SELECT COALESCE(SUM(al.valor_centavos), 0) FROM alocacoes al JOIN parcelas p3 ON p3.id = al.parcela_id AND p3.empresa_id = al.empresa_id WHERE al.empresa_id = t.empresa_id AND p3.titulo_id = t.id) AS alocado,
+                EXISTS (SELECT 1 FROM alocacoes ae JOIN parcelas p4 ON p4.id = ae.parcela_id AND p4.empresa_id = ae.empresa_id WHERE ae.empresa_id = t.empresa_id AND p4.titulo_id = t.id AND ae.valor_centavos < 0) AS estorno
+           FROM titulos t WHERE t.empresa_id = ? AND t.origem_tipo = 'pedido' AND t.origem_id = ? AND t.natureza = 'receber'`,
+      )
+      .bind(e, pedido.id)
+      .first<{ devido: number; alocado: number; estorno: number }>();
+    const pagamento = pg
+      ? situacaoPagamento({
+          devidoCentavos: pg.devido,
+          alocadoLiquidoCentavos: pg.alocado,
+          houveEstorno: pg.estorno === 1,
+        })
+      : null;
     return c.json(
       valores(c, {
+        ...(pode(u(c), 'pedidos:valores') && pagamento
+          ? {
+              situacao_pagamento: pagamento.situacao,
+              excedente_centavos: pagamento.excedenteCentavos,
+            }
+          : {}),
         pedido,
         situacao_entrega: situacaoEntrega(itens),
         itens,

@@ -1,5 +1,6 @@
 import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
 import { instrucoesEstoque } from './efeitos-estoque';
+import { instrucoesFinanceiro } from './efeitos-financeiro';
 import { instrucoesPedidos } from './efeitos-pedidos';
 import type { EfeitoBanco } from './tipos';
 
@@ -8,5 +9,5 @@ import type { EfeitoBanco } from './tipos';
  * guardas (lote que nada grava); a execução repete as mesmas guardas no lote atômico.
  */
 export function instrucoesDominio(c: ContextoEstoque, e: EfeitoBanco): InstrucoesEfeito | null {
-  return instrucoesEstoque(c, e) ?? instrucoesPedidos(c, e);
+  return instrucoesEstoque(c, e) ?? instrucoesPedidos(c, e) ?? instrucoesFinanceiro(c, e);
 }
