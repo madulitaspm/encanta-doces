@@ -28,3 +28,16 @@
 2. **Consistência.** A assinatura por contagens/somas foi substituída por uma identificação CANÔNICA (texto determinístico com ids, versões, valores e datas de todos os conjuntos usados). Fatos e identificação são lidos num único lote D1; o snapshot é função pura dessas linhas. A guarda do fechamento compara a mesma expressão SQL na decisão e no lote de execução (concatenação balanceada para caber no limite de profundidade do SQLite). `impressao` = SHA-256 da identificação.
 3. **Revisões de períodos antigos.** O Cron, além dos últimos períodos, reverifica em rodízio (`fechamento_verificacoes`) até `LIMITE_REVERIFICACAO` períodos antigos por empresa e ciclo; fato retroativo gera revisão vinculada; propostas deduplicadas por (período, número, identificação).
 4. **Isolamento financeiro.** Entradas financeiras exigem `financeiro:ler` e comerciais `pedidos:valores`, inclusive quando vindas de texto interpretado; sem `financeiro:ler`, `GET /api/entradas/:id` só devolve entradas da própria autora/autor; a entrega não exibe fatos de faturamento a quem não vê valores.
+
+## Adendo — Auditoria 013 (ajustes finais da apuração temporal)
+1. **Parcelas com data de origem.** `parcelas.data_efetiva` (migração 0012): parcela original = competência do título; parcela de renegociação = data da renegociação. A apuração só inclui parcelas com origem até o corte; renegociação não retroage.
+2. **Saldo inicial.** Mesma data de referência = **correção retroativa** (substitui a linha ativa; trigger exige a mesma referência; índice único impede dupla substituição); outra data = **nova referência** (não substitui nada). Cada período usa a referência ATIVA de maior data até o corte — referências posteriores não deixam períodos antigos com saldo desconhecido. `vigente` marca só a referência ativa mais recente (saldo atual).
+3. **Relevância da identificação canônica.** Contas só entram se abertas até o corte pela **data local da empresa** (`contas_financeiras.data_abertura`) ou com fato efetivo até o corte; `ativa` e `vigente` saíram da identificação; saldos e parcelas filtrados pelo corte. Fatos posteriores irrelevantes (nova conta, novo pedido, novo título, nova referência de saldo) não geram revisão.
+
+## Ressalvas mantidas
+- **Crescimento da identificação canônica:** o texto cresce com o número de fatos até o corte (movimentos, títulos e pedidos acumulados) e é guardado nos dados da proposta de fechamento.
+- **Aproximação UTC dos preenchimentos:** ajustes e cancelamentos anteriores à 0011, e a data de abertura das contas anteriores à 0012, usam a data de registro em UTC; registros novos trazem a data efetiva/local explícita.
+- **Propostas obsoletas pendentes:** propostas de fechamento superadas por fatos novos permanecem pendentes até serem rejeitadas (a aprovação é recusada como OBSOLETA; não há invalidação automática).
+- **Estado do título sem data própria:** nenhum fluxo cancela ou renegocia o estado do título hoje.
+- **Fechamento semanal recorrente:** com conta ou título cadastrado, todo período deixa de ser "sem fatos" e é proposto.
+- **Texto interpretado:** a permissão por tipo só é verificada após a interpretação (a entrada termina como falha).

@@ -240,3 +240,6 @@ Testes: `fluxos-02c1.test.ts` (`02c1`), `fluxos-02c2.test.ts` (`02c2`), `fluxos-
 
 ### Atualização — Auditoria 012 (2026-11-27)
 `apps/api/test/auditoria-012.test.ts` (`a012`): apuração temporal (pagamento em mês posterior, estorno posterior, cancelamento datado), identificação canônica e concorrência entre decisão e execução do fechamento, revisão de períodos antigos em rodízio, isolamento financeiro indireto (entradas, entregas, compromissos, alertas, empresas) e migração 0011 sobre base com dados.
+
+### Atualização — Auditoria 013 (2026-11-27)
+`apps/api/test/auditoria-013.test.ts` (`a013`): renegociação sem retroação, saldo inicial (nova referência sem saldo desconhecido artificial; correção retroativa com revisão), identificação sem fatos posteriores irrelevantes, data local de abertura da conta e migração 0012 sobre base com dados.

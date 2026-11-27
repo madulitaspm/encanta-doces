@@ -74,3 +74,6 @@ Migrações aditivas: `0008_pedidos_entregas.sql` (pedidos, itens, preços acord
 
 ## Situação após a Auditoria 012
 Migração aditiva `0011_auditoria_012.sql`: `data_efetiva` em `alocacoes`, `parcela_ajustes` e `pedido_cancelamentos` (preenchimento único dos registros anteriores; obrigatória e coerente nos novos) e `fechamento_verificacoes` (rodízio de reverificação de períodos fechados).
+
+## Situação após a Auditoria 013
+Migração aditiva `0012_auditoria_013.sql`: `parcelas.data_efetiva` (origem), `contas_financeiras.data_abertura` (data local), triggers de preenchimento obrigatório e imutabilidade recriados, correção de saldo restrita à mesma referência e substituição única.

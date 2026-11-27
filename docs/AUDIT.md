@@ -108,3 +108,6 @@ Implementação local na branch `claude/fase-02c-pedidos-financeiro` (ADR 0008, 
 
 ## Auditoria 012 — correções da 02C (2026-11-27) — aguardando Auditoria 013
 Mesma branch `claude/fase-02c-pedidos-financeiro`. Correções P1 (apuração temporal, consistência dos fechamentos, revisão de períodos antigos, isolamento financeiro) conforme adendo do ADR 0008; migração aditiva `0011_auditoria_012.sql`. Testes em `apps/api/test/auditoria-012.test.ts`. **Correção documental:** o relatório da entrega 02C informou 12 commits; a entrega teve **9 commits** (3 por recorte da 02C-1 e 02C-2, 2 da 02C-3 e 1 de documentação). Duas asserções de `fluxos-02c3.test.ts` foram ajustadas por codificarem o defeito temporal (dezembro era preparado por causa de fatos de janeiro); nenhuma outra asserção anterior mudou.
+
+## Auditoria 013 — ajustes finais da apuração temporal (2026-11-27) — aguardando Auditoria 014
+Mesma branch. Correções 1–3 conforme adendo do ADR 0008 (parcelas com data de origem, correção × nova referência de saldo, relevância da identificação e data local das contas); migração aditiva `0012_auditoria_013.sql`. Testes em `apps/api/test/auditoria-013.test.ts`. Nenhuma asserção anterior alterada. Ressalvas mantidas e documentadas no ADR 0008.

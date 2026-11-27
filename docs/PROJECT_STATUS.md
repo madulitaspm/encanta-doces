@@ -90,3 +90,6 @@ Branch `claude/fase-02c-pedidos-financeiro`, da main `91aaad0`. Recortes 02C-1 (
 
 ## Auditoria 012 — correções (2026-11-27) — aguardando Auditoria 013
 Apuração temporal, identificação canônica dos fechamentos, revisão de períodos antigos e isolamento financeiro corrigidos na mesma branch, com migração aditiva 0011. Sem merge, deploy, IA real ou Fase 03. Q7 pendente.
+
+## Auditoria 013 — ajustes finais (2026-11-27) — aguardando Auditoria 014
+Parcelas com data de origem, seleção temporal do saldo inicial (correção × nova referência) e identificação canônica restrita aos fatos relevantes, com data local das contas; migração aditiva 0012. Sem merge, deploy, IA real ou Fase 03.
