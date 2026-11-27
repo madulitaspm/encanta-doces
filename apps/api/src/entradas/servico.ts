@@ -1,7 +1,45 @@
 import { executarComOrcamento, ProvedorSimulado } from '@encanta/ai';
 import { dataLocal, paraBase } from '@encanta/domain';
 import { ConteudoEntrada, type ReceitaEntrada } from '@encanta/schemas';
-import type { PrincipalUsuario } from '../auth/rbac';
+import { ehPerfil, pode, type Perfil, type Permissao, type PrincipalUsuario } from '../auth/rbac';
+
+/**
+ * Isolamento financeiro (Auditoria 012): tipos de entrada que exigem permissão própria, além de
+ * `entradas:criar` — vale para entrada estruturada e para texto interpretado.
+ */
+const TIPOS_FINANCEIROS = new Set([
+  'conta_financeira',
+  'saldo_inicial',
+  'recebimento',
+  'pagamento',
+  'aporte',
+  'retirada',
+  'taxa',
+  'reembolso',
+  'transferencia',
+  'conciliacao',
+  'estorno_financeiro',
+  'titulo',
+  'parcelamento_compra',
+  'renegociacao',
+  'fechamento',
+]);
+const TIPOS_COMERCIAIS = new Set([
+  'pedido',
+  'venda_balcao',
+  'entrega',
+  'pedido_cancelamento',
+  'devolucao',
+]);
+export function permissaoDoTipo(tipo: string): Permissao | null {
+  if (TIPOS_FINANCEIROS.has(tipo)) return 'financeiro:ler';
+  if (TIPOS_COMERCIAIS.has(tipo)) return 'pedidos:valores';
+  return null;
+}
+const podeTipo = (perfil: Perfil, tipo: string) => {
+  const p = permissaoDoTipo(tipo);
+  return !p || pode({ perfil }, p);
+};
 import type { Configuracao } from '../config';
 import { RegistroConsumoD1 } from '../ai/registro-d1';
 import { FIXTURES_SIMULADAS } from '../ai/fixtures-simuladas';
@@ -55,7 +93,7 @@ import {
 import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
 import { proporPrecoAcordado } from '../guardioes/precificacao';
 import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/compromissos';
-import { rascunhoFechamento } from '../fechamentos/servico';
+import { fimDoPeriodo, rascunhoFechamento } from '../fechamentos/servico';
 import {
   proporConciliacao,
   proporContaFinanceira,
@@ -111,6 +149,7 @@ export async function registrarEntrada(
     const c = ConteudoEntrada.safeParse(pedido.conteudo);
     if (!c.success)
       throw new ErroCentral(400, 'CONTEUDO_INVALIDO', { problemas: c.error.issues.slice(0, 10) });
+    if (!podeTipo(u.perfil, c.data.tipo)) throw new ErroCentral(403, 'SEM_PERMISSAO_PARA_O_TIPO');
     conteudoTexto = canonico(c.data);
   } else {
     if (!pedido.texto?.trim() || pedido.texto.length > 20_000)
@@ -629,7 +668,19 @@ async function montarRascunhos(
       }
       const itens = await atendimento.memoria.itensDoPedido(pedido.id);
       const reservas = await atendimento.memoria.reservasAtivasDoPedido(pedido.id);
-      const { rascunho, reducao } = proporCancelamento(atendimento, pedido, itens, c, reservas);
+      const dataCancelamento = c.data_efetiva ?? hoje;
+      if (dataCancelamento > hoje || dataCancelamento < pedido.data_pedido) {
+        nota = 'Data efetiva do cancelamento inválida (futura ou anterior ao pedido).';
+        break;
+      }
+      const { rascunho, reducao } = proporCancelamento(
+        atendimento,
+        pedido,
+        itens,
+        c,
+        reservas,
+        dataCancelamento,
+      );
       rascunhos.push(rascunho);
       const ajuste = await proporAjusteTitulo(
         financeiro,
@@ -638,6 +689,7 @@ async function montarRascunhos(
         'cancelamento',
         { tipo: 'pedido', id: pedido.id },
         rascunho.chave,
+        dataCancelamento,
       );
       if (ajuste) rascunhos.push(ajuste);
       break;
@@ -652,8 +704,9 @@ async function montarRascunhos(
           { tipo: 'pedido', id: d.pedidoId },
           d.reducao,
           'devolucao',
-          { tipo: 'devolucao', id: d.rascunho.objetoId },
+          { tipo: 'devolucao', id: d.devolucaoId },
           d.rascunho.chave,
+          c.data_efetiva,
         );
         if (ajuste) rascunhos.push(ajuste);
       }
@@ -725,7 +778,7 @@ async function montarRascunhos(
       break;
     case 'renegociacao':
       titulo = 'Renegociação de título';
-      rascunhos.push(await proporRenegociacao(financeiro, c));
+      rascunhos.push(await proporRenegociacao(financeiro, c, hoje));
       break;
     // ---------------- Fase 02C-3 ----------------
     case 'compromisso':
@@ -827,6 +880,17 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
         );
         conteudo = ConteudoEntrada.parse((r.resposta.conteudo as { dados: unknown }).dados);
         simulacao = true;
+        // Texto interpretado também respeita a permissão do tipo de quem enviou.
+        const autor = await db
+          .prepare(
+            `SELECT u.perfil FROM entradas e JOIN usuarios u ON u.id = e.autor_id AND u.empresa_id = e.empresa_id WHERE e.empresa_id = ? AND e.id = ?`,
+          )
+          .bind(empresaId, e.id)
+          .first<{ perfil: string }>();
+        if (!autor || !ehPerfil(autor.perfil) || !podeTipo(autor.perfil, conteudo.tipo)) {
+          await falhar('SEM_PERMISSAO_PARA_O_TIPO');
+          return;
+        }
       } catch (erro) {
         await falhar(
           `INTERPRETACAO_FALHOU: ${erro instanceof Error ? erro.message : String(erro)}`.slice(
@@ -933,15 +997,4 @@ function excecoes(
           motivo: i.motivo,
         }),
       );
-}
-
-/** Último dia do período (semana de 7 dias a partir de `inicio`, ou fim do mês). */
-function fimDoPeriodo(p: 'semanal' | 'mensal', inicio: string): string {
-  const t = new Date(`${inicio}T00:00:00Z`);
-  if (p === 'semanal') t.setUTCDate(t.getUTCDate() + 6);
-  else {
-    t.setUTCMonth(t.getUTCMonth() + 1, 1);
-    t.setUTCDate(0);
-  }
-  return t.toISOString().slice(0, 10);
 }

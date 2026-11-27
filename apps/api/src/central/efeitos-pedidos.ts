@@ -282,8 +282,8 @@ export function instrucoesPedidos(
           ...ajustes.map((a) =>
             db
               .prepare(
-                `INSERT INTO parcela_ajustes (id, empresa_id, parcela_id, valor_centavos, motivo, referencia_tipo, referencia_id, proposta_id, criado_em)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                `INSERT INTO parcela_ajustes (id, empresa_id, parcela_id, valor_centavos, motivo, referencia_tipo, referencia_id, proposta_id, criado_em, data_efetiva)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               )
               .bind(
                 a.id,
@@ -295,6 +295,7 @@ export function instrucoesPedidos(
                 d.referenciaId,
                 p.id,
                 agora,
+                d.dataEfetiva,
               ),
           ),
           audit('titulo.ajustado', 'titulos', d.tituloId as string, {
@@ -708,9 +709,18 @@ export function instrucoesPedidos(
           ...itens.map((i) =>
             db
               .prepare(
-                `INSERT INTO pedido_cancelamentos (id, empresa_id, pedido_item_id, quantidade, motivo, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                `INSERT INTO pedido_cancelamentos (id, empresa_id, pedido_item_id, quantidade, motivo, proposta_id, criado_em, data_efetiva) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
               )
-              .bind(i.cancelamentoId, emp, i.pedidoItemId, i.q, d.motivo, p.id, agora),
+              .bind(
+                i.cancelamentoId,
+                emp,
+                i.pedidoItemId,
+                i.q,
+                d.motivo,
+                p.id,
+                agora,
+                d.dataEfetiva,
+              ),
           ),
           ...liberacoes.flatMap((r) => [
             movimento(c, {

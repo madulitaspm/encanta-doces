@@ -2,7 +2,7 @@ import { guardaCondicao } from '../db/lote';
 import { auditoria } from './auditar';
 import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
 import type { EfeitoBanco } from './tipos';
-import { parametrosAssinatura, SQL_ASSINATURA_PERIODO } from '../indicadores/consultas';
+import { sqlCanonico } from '../indicadores/consultas';
 
 /**
  * Efeitos da Fase 02C-2 (financeiro empresarial): contas, saldo inicial versionado, movimentos
@@ -74,7 +74,11 @@ export function instrucoesFinanceiro(
   const inserirAlocacao = (a: D, movimentoId: unknown) =>
     db
       .prepare(
-        `INSERT INTO alocacoes (id, empresa_id, movimento_id, parcela_id, valor_centavos, estorno_de, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        // Data EFETIVA derivada do fato de origem: caixa do movimento (alocação) ou do estorno.
+        `INSERT INTO alocacoes (id, empresa_id, movimento_id, parcela_id, valor_centavos, estorno_de, proposta_id, criado_em, data_efetiva)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
+                 CASE WHEN ?5 > 0 THEN (SELECT data_caixa FROM movimentos_financeiros WHERE id = ?3 AND empresa_id = ?2)
+                      ELSE (SELECT data_caixa FROM movimentos_financeiros WHERE estorno_de = ?3 AND empresa_id = ?2) END)`,
       )
       .bind(a.id, emp, movimentoId, a.parcelaId, a.valor, n(a.estornoDe), p.id, agora);
   // Identidade (mesma regra da proposta): forte por identificador na conta; fraca por tipo + data + valor.
@@ -378,9 +382,9 @@ export function instrucoesFinanceiro(
           ...ajustes.map((a) =>
             db
               .prepare(
-                `INSERT INTO parcela_ajustes (id, empresa_id, parcela_id, valor_centavos, motivo, referencia_tipo, referencia_id, proposta_id, criado_em) VALUES (?, ?, ?, ?, 'renegociacao', 'titulo', ?, ?, ?)`,
+                `INSERT INTO parcela_ajustes (id, empresa_id, parcela_id, valor_centavos, motivo, referencia_tipo, referencia_id, proposta_id, criado_em, data_efetiva) VALUES (?, ?, ?, ?, 'renegociacao', 'titulo', ?, ?, ?, ?)`,
               )
-              .bind(a.id, emp, a.parcelaId, a.valor, d.tituloId, p.id, agora),
+              .bind(a.id, emp, a.parcelaId, a.valor, d.tituloId, p.id, agora, d.dataEfetiva),
           ),
           ...novas.map((x) =>
             db
@@ -409,15 +413,16 @@ export function instrucoesFinanceiro(
       };
     }
 
-    case 'fechamento.registrar':
+    case 'fechamento.registrar': {
+      // Identificação canônica dos fatos e versões usados: idêntica à do preparo (B4; Auditoria 012).
+      const can = sqlCanonico(emp, d.inicio as string, d.fim as string);
       return {
-        // Fatos do período idênticos aos do preparo e numeração sem concorrência (B4).
         guardas: [
           g(
-            'fechamento_fatos_inalterados',
-            `SELECT 1 WHERE ${SQL_ASSINATURA_PERIODO} = ?`,
-            ...parametrosAssinatura(emp, d.inicio as string, d.fim as string),
-            d.impressao,
+            'fechamento_fatos_identicos',
+            `SELECT 1 WHERE ${can.sql} = ?`,
+            ...can.params,
+            d.canonico,
           ),
           g(
             'fechamento_numeracao',
@@ -459,6 +464,7 @@ export function instrucoesFinanceiro(
           }),
         ],
       };
+    }
 
     default:
       return null;

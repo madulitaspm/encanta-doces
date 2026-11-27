@@ -320,6 +320,7 @@ export function proporCancelamento(
     restante_milesimos: number;
     versao: number;
   }[],
+  dataEfetiva: string,
 ): { rascunho: R; reducao: number } {
   ctx.usar('ler_vendas_pedidos');
   ctx.usar('propor_pedido_venda');
@@ -389,6 +390,7 @@ export function proporCancelamento(
           pedidoVersao: pedido.versao,
           itens: cancelados,
           motivo: e.motivo,
+          dataEfetiva,
           novoEstado,
           liberacoes,
           encerrarCompromisso: depois.every((d) => d.entregue + d.cancelado >= d.quantidade),
@@ -408,7 +410,7 @@ export async function proporDevolucao(
   ctx: ContextoGuardiao,
   e: DevolucaoEntrada,
   hoje: string,
-): Promise<{ rascunho: R; reducao: number; pedidoId: string | null }> {
+): Promise<{ rascunho: R; reducao: number; pedidoId: string | null; devolucaoId: string }> {
   ctx.usar('ler_vendas_pedidos');
   ctx.usar('propor_pedido_venda');
   const ei = await ctx.memoria.entregaItem(e.entrega_item_id);
@@ -472,5 +474,5 @@ export async function proporDevolucao(
       'Fato compensatório de faturamento na data da devolução; reembolso só por decisão explícita.',
     ],
   });
-  return { rascunho, reducao: valor, pedidoId: pedido?.id ?? null };
+  return { rascunho, reducao: valor, pedidoId: pedido?.id ?? null, devolucaoId: id };
 }

@@ -164,7 +164,12 @@ export function registrarRotas02C(
         .bind(e, entrega.id)
         .all(),
     ]);
-    return c.json(valores(c, { entrega, itens: itens.results, faturamento: fatos.results }));
+    // Sem `pedidos:valores`, nem a existência dos fatos de faturamento é exibida.
+    return c.json(
+      pode(u(c), 'pedidos:valores')
+        ? { entrega, itens: itens.results, faturamento: fatos.results }
+        : redigirValores({ entrega, itens: itens.results }),
+    );
   });
 
   app.get('/api/ocorrencias-entrega', autenticado, permissao('pedidos:ler'), async (c) => {

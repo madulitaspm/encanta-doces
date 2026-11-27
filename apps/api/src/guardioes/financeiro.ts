@@ -206,6 +206,8 @@ export async function proporAjusteTitulo(
   motivo: 'cancelamento' | 'devolucao',
   referencia: { tipo: string; id: string },
   dependeDe: string,
+  /** Data EFETIVA do fato que reduz a obrigação (cancelamento/devolução), não a do registro. */
+  dataEfetiva: string,
 ): Promise<PropostaRascunho | null> {
   ctx.usar('ler_financeiro');
   ctx.usar('propor_lancamento_financeiro');
@@ -233,6 +235,7 @@ export async function proporAjusteTitulo(
     referenciaId: referencia.id,
     reducao: reducaoCentavos,
     naoAplicado: r.naoAplicado,
+    dataEfetiva,
     ajustes: r.ajustes.map((a) => ({
       id: crypto.randomUUID(),
       parcelaId: a.parcelaId,

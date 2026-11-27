@@ -614,6 +614,7 @@ export async function proporParcelamentoCompra(
 export async function proporRenegociacao(
   ctx: ContextoGuardiao,
   e: RenegociacaoEntrada,
+  hoje: string,
 ): Promise<R> {
   const bloqueios: string[] = [];
   const t = await ctx.memoria.titulo(e.titulo_id);
@@ -655,6 +656,7 @@ export async function proporRenegociacao(
         obrigatorio: true,
         dados: {
           tituloId: e.titulo_id,
+          dataEfetiva: hoje,
           ajustes,
           novas: parcelasDados(e.parcelas, inicio),
           motivo: e.motivo,

@@ -135,7 +135,7 @@ export interface EfeitoBanco {
 
 export class ErroCentral extends Error {
   constructor(
-    readonly status: 400 | 404 | 409 | 422,
+    readonly status: 400 | 403 | 404 | 409 | 422,
     readonly codigo: string,
     readonly detalhes: Record<string, unknown> = {},
   ) {

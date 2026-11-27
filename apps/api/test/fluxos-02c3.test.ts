@@ -177,7 +177,8 @@ describe('B4: fechamento semanal e mensal', () => {
     await prepararFechamentos(m.db, m.relogio.agora);
     await prepararFechamentos(m.db, m.relogio.agora);
     const gs = await gruposFechamento();
-    expect(gs.length).toBe(2); // semanal e mensal, sem duplicar
+    // Auditoria 012 (apuração temporal): dez/2026 não tem fatos até o corte → só o semanal; sem duplicar.
+    expect(gs.length).toBe(1);
     for (const g of gs) await aprovarGrupo(m, await grupo(g.id));
     const f = await um<{ completo: number; pendencias: string; numero: number; snapshot: string }>(
       m,
@@ -188,7 +189,7 @@ describe('B4: fechamento semanal e mensal', () => {
     expect(JSON.parse(f.snapshot).faturamento.liquido_centavos).toBe(2 * PRECO);
     expect(JSON.parse(f.snapshot).resultado.lucro).toBeNull();
     await prepararFechamentos(m.db, m.relogio.agora);
-    expect((await gruposFechamento()).length).toBe(2);
+    expect((await gruposFechamento()).length).toBe(1);
     expect(await tenta(m, `UPDATE fechamentos SET completo = 1`)).toBe(false);
     expect(await tenta(m, `DELETE FROM fechamentos`)).toBe(false);
     expect(

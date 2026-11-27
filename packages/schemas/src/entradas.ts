@@ -365,6 +365,8 @@ export const CancelamentoPedidoEntrada = z
     tipo: z.literal('pedido_cancelamento'),
     pedido_id: idE,
     motivo,
+    /** Data local EFETIVA do cancelamento (padrão: hoje; nunca futura). */
+    data_efetiva: data.optional(),
     /** Ausente → todo o saldo NÃO entregue. */
     itens: z
       .array(z.object({ pedido_item_id: idE, quantidade: quantidadeUn }).strict())
