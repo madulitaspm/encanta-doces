@@ -494,7 +494,13 @@ export const ConciliacaoEntrada = z
   .strict();
 
 export const EstornoFinanceiroEntrada = z
-  .object({ tipo: z.literal('estorno_financeiro'), movimento_id: idE, motivo, evidencia })
+  .object({
+    tipo: z.literal('estorno_financeiro'),
+    movimento_id: idE,
+    motivo,
+    evidencia,
+    /** Data de caixa do ESTORNO (padrão: hoje). */ data: data.optional(),
+  })
   .strict();
 
 const parcelasEntrada = z
@@ -520,6 +526,42 @@ export const ParcelamentoCompraEntrada = z
 
 export const RenegociacaoEntrada = z
   .object({ tipo: z.literal('renegociacao'), titulo_id: idE, motivo, parcelas: parcelasEntrada })
+  .strict();
+
+// ---------------- Fase 02C-3: compromissos e fechamentos ----------------
+export const CompromissoEntrada = z
+  .object({
+    tipo: z.literal('compromisso'),
+    tipo_compromisso: z.enum([
+      'entrega',
+      'pedido',
+      'fornecedor',
+      'obrigacao',
+      'tarefa',
+      'campanha',
+    ]),
+    descricao: z.string().trim().min(3).max(500),
+    /** Ausente → "a confirmar" (alerta pede a data; nada inventado). */
+    prazo: data.optional(),
+  })
+  .strict();
+
+export const EncerramentoCompromissoEntrada = z
+  .object({
+    tipo: z.enum(['compromisso_conclusao', 'compromisso_cancelamento']),
+    compromisso_id: idE,
+    /** Conclusão exige evidência; cancelamento exige motivo. */
+    evidencia: evidencia.optional(),
+    motivo: motivo.optional(),
+  })
+  .strict();
+
+export const FechamentoEntrada = z
+  .object({
+    tipo: z.literal('fechamento'),
+    periodicidade: z.enum(['semanal', 'mensal']),
+    inicio: data,
+  })
   .strict();
 
 export const ConteudoEntrada = z
@@ -559,6 +601,9 @@ export const ConteudoEntrada = z
     TituloEntrada,
     ParcelamentoCompraEntrada,
     RenegociacaoEntrada,
+    CompromissoEntrada,
+    EncerramentoCompromissoEntrada,
+    FechamentoEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
@@ -589,6 +634,8 @@ export const ConteudoEntrada = z
       )
     )
       erro('Preço acordado exige motivo (e vice-versa)');
+    if (c.tipo === 'compromisso_conclusao' && !c.evidencia) erro('Conclusão exige evidência');
+    if (c.tipo === 'compromisso_cancelamento' && !c.motivo) erro('Cancelamento exige motivo');
     if (c.tipo === 'transferencia' && c.conta_origem_id === c.conta_destino_id)
       erro('Transferência exige contas diferentes');
     if (c.tipo === 'recebimento' && c.alocar && c.pedido_id) erro('Informe alocar OU pedido_id');
@@ -634,3 +681,6 @@ export type EstornoFinanceiroEntrada = z.infer<typeof EstornoFinanceiroEntrada>;
 export type TituloEntrada = z.infer<typeof TituloEntrada>;
 export type ParcelamentoCompraEntrada = z.infer<typeof ParcelamentoCompraEntrada>;
 export type RenegociacaoEntrada = z.infer<typeof RenegociacaoEntrada>;
+export type CompromissoEntrada = z.infer<typeof CompromissoEntrada>;
+export type EncerramentoCompromissoEntrada = z.infer<typeof EncerramentoCompromissoEntrada>;
+export type FechamentoEntrada = z.infer<typeof FechamentoEntrada>;

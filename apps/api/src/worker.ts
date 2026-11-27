@@ -6,6 +6,7 @@ import { RegistroConsumoD1 } from './ai/registro-d1';
 import { despacharEventos } from './central/despacho';
 import { gerarAlertas } from './alertas/servico';
 import { preencherAssinaturas } from './manutencao/assinaturas';
+import { prepararFechamentos } from './fechamentos/servico';
 
 const app = criarApp();
 
@@ -44,6 +45,8 @@ export default {
       // o bloqueio de uso não depende do Cron).
       preencherAssinaturas(env.DB, Date.now())
         .then(() => gerarAlertas(env.DB, Date.now()))
+        // Fase 02C-3: fechamentos preparados automaticamente; aprovação sempre na Central.
+        .then(() => prepararFechamentos(env.DB, Date.now()))
         .then(() => undefined),
     );
   },

@@ -1,0 +1,173 @@
+import type { Context, Hono, MiddlewareHandler } from 'hono';
+import { z } from 'zod';
+import { fracao, POLITICA_PROVISORIA, simularPromocao } from '@encanta/domain';
+import type { Configuracao, Env } from '../config';
+import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
+import { ErroCentral } from '../central/tipos';
+import { ContextoGuardiao } from '../guardioes/contexto';
+import { apurarPeriodo } from '../indicadores/consultas';
+import { MemoriaEmpresa } from '../memoria/memoria';
+
+/**
+ * Rotas de LEITURA da Fase 02C-3: indicadores (sem IA), fechamentos, compromissos, alertas por
+ * domínio e simulação de promoção (T-10: só calcula; nada é executado nem proposto).
+ * `indicadores:ler` é RBAC mínimo da proprietária (não é ferramenta de agente).
+ */
+type Ambiente = { Bindings: Env; Variables: { config: Configuracao; usuario: PrincipalUsuario } };
+type C = Context<Ambiente>;
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const parse = (s: unknown) => (typeof s === 'string' ? JSON.parse(s) : s);
+/** Tipos de compromisso sem conteúdo financeiro (visíveis a quem lê pedidos/alertas). */
+const COMPROMISSOS_OPERACIONAIS = `('entrega', 'pedido', 'fornecedor', 'tarefa')`;
+
+export function registrarRotas02C3(
+  app: Hono<Ambiente>,
+  autenticado: MiddlewareHandler<Ambiente>,
+  permissao: (p: Permissao) => MiddlewareHandler<Ambiente>,
+) {
+  const u = (c: C) => c.get('usuario');
+  const db = (c: C) => c.env.DB;
+
+  app.get('/api/indicadores', autenticado, permissao('indicadores:ler'), async (c) => {
+    const inicio = c.req.query('inicio') ?? '';
+    const fim = c.req.query('fim') ?? '';
+    if (!DATA.test(inicio) || !DATA.test(fim) || fim < inicio)
+      throw new ErroCentral(400, 'PERIODO_INVALIDO');
+    return c.json({
+      calculado_sem_ia: true,
+      ...(await apurarPeriodo(db(c), u(c).empresaId, inicio, fim)),
+    });
+  });
+
+  app.get('/api/fechamentos', autenticado, permissao('indicadores:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT id, periodicidade, inicio, fim, fuso, numero, revisa_id, completo, pendencias, criado_em FROM fechamentos WHERE empresa_id = ? ORDER BY inicio DESC, periodicidade, numero DESC LIMIT 200`,
+      )
+      .bind(u(c).empresaId)
+      .all<{ pendencias: string }>();
+    return c.json({
+      fechamentos: r.results.map((f) => ({ ...f, pendencias: parse(f.pendencias) })),
+    });
+  });
+
+  app.get('/api/fechamentos/:id', autenticado, permissao('indicadores:ler'), async (c) => {
+    const f = await db(c)
+      .prepare(`SELECT * FROM fechamentos WHERE empresa_id = ? AND id = ?`)
+      .bind(u(c).empresaId, c.req.param('id'))
+      .first<{ snapshot: string; pendencias: string }>();
+    if (!f) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    return c.json({
+      fechamento: { ...f, snapshot: parse(f.snapshot), pendencias: parse(f.pendencias) },
+    });
+  });
+
+  app.get('/api/compromissos', autenticado, permissao('alertas:ler'), async (c) => {
+    const todos = pode(u(c), 'financeiro:ler');
+    const r = await db(c)
+      .prepare(
+        `SELECT * FROM compromissos WHERE empresa_id = ? AND (? = 1 OR tipo IN ${COMPROMISSOS_OPERACIONAIS}) ORDER BY estado, prazo IS NULL, prazo, id LIMIT 500`,
+      )
+      .bind(u(c).empresaId, todos ? 1 : 0)
+      .all();
+    return c.json({ compromissos: r.results });
+  });
+
+  // Alertas por domínio, mantidos SEPARADOS; financeiro só com financeiro:ler.
+  app.get('/api/alertas/prazos', autenticado, permissao('alertas:ler'), async (c) => {
+    const dominio = c.req.query('dominio');
+    const estado = c.req.query('estado') === 'resolvido' ? 'resolvido' : 'aberto';
+    if (dominio === 'vencimento_financeiro') {
+      if (!pode(u(c), 'financeiro:ler')) return c.json({ erro: 'SEM_PERMISSAO' }, 403);
+      const r = await db(c)
+        .prepare(
+          `SELECT * FROM alertas_financeiros WHERE empresa_id = ? AND estado = ? ORDER BY criado_em, id LIMIT 500`,
+        )
+        .bind(u(c).empresaId, estado)
+        .all<{ detalhes: string }>();
+      return c.json({
+        dominio,
+        alertas: r.results.map((a) => ({ ...a, detalhes: parse(a.detalhes) })),
+      });
+    }
+    if (dominio === 'compromisso') {
+      const todos = pode(u(c), 'financeiro:ler');
+      const r = await db(c)
+        .prepare(
+          `SELECT * FROM alertas_compromissos WHERE empresa_id = ? AND estado = ? AND (? = 1 OR tipo_compromisso IN ${COMPROMISSOS_OPERACIONAIS}) ORDER BY criado_em, id LIMIT 500`,
+        )
+        .bind(u(c).empresaId, estado, todos ? 1 : 0)
+        .all<{ detalhes: string }>();
+      return c.json({
+        dominio,
+        alertas: r.results.map((a) => ({ ...a, detalhes: parse(a.detalhes) })),
+      });
+    }
+    throw new ErroCentral(400, 'DOMINIO_INVALIDO');
+  });
+
+  // T-10: simulação sem execução autônoma (Vendas; simular_promocao). Nada é gravado.
+  app.post('/api/simulacoes/promocao', autenticado, permissao('indicadores:ler'), async (c) => {
+    const b = z
+      .object({
+        produto_id: z.string().min(1).max(64),
+        preco_promocional_centavos: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
+        quantidade: z.number().int().positive().max(1_000_000),
+      })
+      .strict()
+      .safeParse(await c.req.json().catch(() => undefined));
+    if (!b.success) throw new ErroCentral(400, 'ENTRADA_INVALIDA');
+    const memoria = new MemoriaEmpresa(db(c), u(c).empresaId);
+    const vendas = new ContextoGuardiao('vendas', memoria, {
+      entradaId: 'simulacao',
+      correlacaoId: 'simulacao',
+      hash: '',
+      simulacao: false,
+    });
+    vendas.usar('ler_cardapio');
+    vendas.usar('ler_custos_insumos');
+    vendas.usar('simular_promocao');
+    const ficha = await db(c)
+      .prepare(
+        `SELECT f.status, f.unitario_exato FROM fichas_tecnicas f JOIN receita_versoes v ON v.id = f.receita_versao_id AND v.empresa_id = f.empresa_id
+           JOIN receitas r ON r.id = v.receita_id AND r.empresa_id = v.empresa_id
+          WHERE f.empresa_id = ? AND r.produto_id = ? AND v.status = 'vigente' ORDER BY f.calculada_em DESC, f.id DESC LIMIT 1`,
+      )
+      .bind(u(c).empresaId, b.data.produto_id)
+      .first<{ status: string; unitario_exato: string | null }>();
+    const param = await memoria.parametrosVigentes();
+    if (
+      !ficha?.unitario_exato ||
+      param?.taxa_percentual_pb == null ||
+      param?.tarifa_fixa_centavos == null
+    )
+      return c.json({
+        simulacao_sem_gravacao: true,
+        executado: false,
+        margem: 'desconhecida',
+        oferta_definitiva: 'bloqueada',
+        motivo: 'Custo unitário ou parâmetros de venda desconhecidos (nada vira zero; FL-06-02).',
+      });
+    const [n, d] = ficha.unitario_exato.split('/').map((x) => BigInt(x)) as [bigint, bigint];
+    const sim = simularPromocao(
+      b.data.preco_promocional_centavos,
+      b.data.quantidade,
+      {
+        custoUnitario: fracao(n, d),
+        taxaPercentualPb: param.taxa_percentual_pb,
+        tarifaFixaCentavos: param.tarifa_fixa_centavos,
+      },
+      POLITICA_PROVISORIA,
+    );
+    return c.json({
+      simulacao_sem_gravacao: true,
+      executado: false,
+      qualidade_custo: ficha.status,
+      ...sim,
+      decisao: sim.exigeDecisaoExcepcional
+        ? 'EXIGE decisão excepcional explícita da proprietária (G-06-05; T-10)'
+        : 'dentro do equilíbrio',
+      ferramentas: vendas.ferramentas(),
+    });
+  });
+}

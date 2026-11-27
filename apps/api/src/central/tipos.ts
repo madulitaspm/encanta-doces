@@ -42,7 +42,8 @@ export type TipoEfeito =
   | 'transferencia.registrar'
   | 'alocacao.registrar'
   | 'movimento_financeiro.estornar'
-  | 'titulo.renegociar';
+  | 'titulo.renegociar'
+  | 'fechamento.registrar';
 
 export interface EfeitoRascunho {
   /** Efeitos da mesma etapa são atômicos; etapas distintas são separáveis (retomáveis). */
@@ -77,7 +78,8 @@ export interface PropostaRascunho {
     | 'entrega'
     | 'compromisso'
     | 'conta'
-    | 'movimento_financeiro';
+    | 'movimento_financeiro'
+    | 'fechamento';
   objetoId: string;
   expectedVersion: number;
   saida: SaidaAgente;

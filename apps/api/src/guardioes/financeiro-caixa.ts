@@ -464,6 +464,7 @@ export async function proporConciliacao(ctx: ContextoGuardiao, e: ConciliacaoEnt
 export async function proporEstornoFinanceiro(
   ctx: ContextoGuardiao,
   e: EstornoFinanceiroEntrada,
+  hoje: string,
 ): Promise<R> {
   const bloqueios: string[] = [];
   const mv = await ctx.memoria.movimentoFinanceiro(e.movimento_id);
@@ -474,6 +475,9 @@ export async function proporEstornoFinanceiro(
     ? await ctx.memoria.movimentoFinanceiro(mv.transferencia_par_id)
     : null;
   if (par?.estornado) bloqueios.push('O outro lado da transferência já foi estornado.');
+  if (mv && (e.data ?? hoje) < mv.data_caixa)
+    bloqueios.push('Estorno não pode ser anterior ao movimento original.');
+  if ((e.data ?? hoje) > hoje) bloqueios.push('Data de estorno futura.');
   const originais = [mv, par].filter((x): x is NonNullable<typeof x> => Boolean(x));
   const estornos = originais.map((o) => ({
     id: crypto.randomUUID(),
@@ -481,7 +485,7 @@ export async function proporEstornoFinanceiro(
     contaId: o.conta_id,
     valor: o.valor_centavos,
     delta: o.delta_centavos,
-    dataCaixa: o.data_caixa,
+    dataCaixa: e.data ?? hoje,
     alocadoEsperado: o.alocado_centavos,
   }));
   const alocacoesEstorno = [];

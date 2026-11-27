@@ -28,6 +28,7 @@ export const PERMISSOES = [
   'financeiro:ler',
   'compras:ler',
   'alertas:ler',
+  'indicadores:ler',
   'conteudo:ler',
   'campanhas:ler',
   'entradas:criar',

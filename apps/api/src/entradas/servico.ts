@@ -54,6 +54,8 @@ import {
 } from '../guardioes/estoque-pedidos';
 import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
 import { proporPrecoAcordado } from '../guardioes/precificacao';
+import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/compromissos';
+import { rascunhoFechamento } from '../fechamentos/servico';
 import {
   proporConciliacao,
   proporContaFinanceira,
@@ -255,8 +257,10 @@ async function montarRascunhos(
   meta: MetaEntrada,
   c: ConteudoEntrada,
   hoje: string,
+  extra: { db: D1Database; empresaId: string; agora: number; fuso: string },
 ) {
   const producao = new ContextoGuardiao('producao', memoria, meta);
+  const plannerCtx = new ContextoGuardiao('planner', memoria, meta);
   const precificacao = new ContextoGuardiao('precificacao', memoria, meta);
   const financeiro = new ContextoGuardiao('financeiro', memoria, meta);
   const atendimento = new ContextoGuardiao('atendimento', memoria, meta);
@@ -709,7 +713,7 @@ async function montarRascunhos(
       break;
     case 'estorno_financeiro':
       titulo = 'Estorno financeiro';
-      rascunhos.push(await proporEstornoFinanceiro(financeiro, c));
+      rascunhos.push(await proporEstornoFinanceiro(financeiro, c, hoje));
       break;
     case 'titulo':
       titulo = `Conta a ${c.natureza}: ${c.descricao}`;
@@ -723,6 +727,47 @@ async function montarRascunhos(
       titulo = 'Renegociação de título';
       rascunhos.push(await proporRenegociacao(financeiro, c));
       break;
+    // ---------------- Fase 02C-3 ----------------
+    case 'compromisso':
+      titulo = `Compromisso: ${c.descricao}`;
+      rascunhos.push(proporCompromisso(plannerCtx, c));
+      break;
+    case 'compromisso_conclusao':
+    case 'compromisso_cancelamento':
+      titulo = 'Encerramento de compromisso';
+      rascunhos.push(await proporEncerramentoCompromisso(plannerCtx, c));
+      break;
+    case 'fechamento': {
+      titulo = `Fechamento ${c.periodicidade} (${c.inicio})`;
+      const fim = fimDoPeriodo(c.periodicidade, c.inicio);
+      const segunda = new Date(`${c.inicio}T00:00:00Z`).getUTCDay() === 1;
+      if (
+        (c.periodicidade === 'semanal' && !segunda) ||
+        (c.periodicidade === 'mensal' && !c.inicio.endsWith('-01'))
+      ) {
+        nota = 'Início de período inválido: semana começa na segunda-feira; mês, no dia 01.';
+        break;
+      }
+      if (fim >= hoje) {
+        nota = 'Período ainda não encerrado: o fechamento só é preparado depois do último dia.';
+        break;
+      }
+      const r = await rascunhoFechamento(
+        financeiro,
+        extra.db,
+        extra.empresaId,
+        { periodicidade: c.periodicidade, inicio: c.inicio, fim },
+        extra.agora,
+        extra.fuso,
+      );
+      if (r.rascunho) rascunhos.push(r.rascunho);
+      else
+        nota =
+          r.motivo === 'SEM_FATOS'
+            ? 'Período sem fatos registrados: nada a fechar.'
+            : 'O último fechamento aprovado já reflete todos os fatos do período.';
+      break;
+    }
   }
   return { rascunhos, titulo, nota };
 }
@@ -800,7 +845,19 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
       simulacao,
     };
     const hoje = await hojeDaEmpresa(db, empresaId, ctx.agora());
-    const { rascunhos, titulo, nota } = await montarRascunhos(memoria, meta, conteudo, hoje);
+    const fuso =
+      (
+        await db
+          .prepare(`SELECT fuso FROM empresas WHERE id = ?`)
+          .bind(empresaId)
+          .first<{ fuso: string | null }>()
+      )?.fuso ?? 'America/Sao_Paulo';
+    const { rascunhos, titulo, nota } = await montarRascunhos(memoria, meta, conteudo, hoje, {
+      db,
+      empresaId,
+      agora: ctx.agora(),
+      fuso,
+    });
     const planner = new ContextoGuardiao('planner', memoria, meta);
     const consolidado = consolidar(planner, rascunhos, titulo || 'Entrada');
     let revisaoDe: Record<string, string> | undefined;
@@ -876,4 +933,15 @@ function excecoes(
           motivo: i.motivo,
         }),
       );
+}
+
+/** Último dia do período (semana de 7 dias a partir de `inicio`, ou fim do mês). */
+function fimDoPeriodo(p: 'semanal' | 'mensal', inicio: string): string {
+  const t = new Date(`${inicio}T00:00:00Z`);
+  if (p === 'semanal') t.setUTCDate(t.getUTCDate() + 6);
+  else {
+    t.setUTCMonth(t.getUTCMonth() + 1, 1);
+    t.setUTCDate(0);
+  }
+  return t.toISOString().slice(0, 10);
 }

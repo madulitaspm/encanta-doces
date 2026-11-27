@@ -2,6 +2,7 @@ import { guardaCondicao } from '../db/lote';
 import { auditoria } from './auditar';
 import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
 import type { EfeitoBanco } from './tipos';
+import { parametrosAssinatura, SQL_ASSINATURA_PERIODO } from '../indicadores/consultas';
 
 /**
  * Efeitos da Fase 02C-2 (financeiro empresarial): contas, saldo inicial versionado, movimentos
@@ -407,6 +408,57 @@ export function instrucoesFinanceiro(
         ],
       };
     }
+
+    case 'fechamento.registrar':
+      return {
+        // Fatos do período idênticos aos do preparo e numeração sem concorrência (B4).
+        guardas: [
+          g(
+            'fechamento_fatos_inalterados',
+            `SELECT 1 WHERE ${SQL_ASSINATURA_PERIODO} = ?`,
+            ...parametrosAssinatura(emp, d.inicio as string, d.fim as string),
+            d.impressao,
+          ),
+          g(
+            'fechamento_numeracao',
+            `SELECT 1 WHERE (SELECT COALESCE(MAX(numero), 0) FROM fechamentos WHERE empresa_id = ? AND periodicidade = ? AND inicio = ?) = ?`,
+            emp,
+            d.periodicidade,
+            d.inicio,
+            (d.numero as number) - 1,
+          ),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `INSERT INTO fechamentos (id, empresa_id, periodicidade, inicio, fim, fuso, corte_instante, numero, revisa_id, impressao, snapshot, pendencias, completo, proposta_id, criado_em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              d.id,
+              emp,
+              d.periodicidade,
+              d.inicio,
+              d.fim,
+              d.fuso,
+              d.corte,
+              d.numero,
+              n(d.revisaId),
+              d.impressao,
+              JSON.stringify(d.snapshot),
+              JSON.stringify(d.pendencias),
+              d.completo ? 1 : 0,
+              p.id,
+              agora,
+            ),
+          audit('fechamento.aprovado', 'fechamentos', d.id as string, {
+            periodo: `${d.inicio as string}..${d.fim as string}`,
+            numero: d.numero,
+            completo: d.completo,
+            revisa: d.revisaId ?? null,
+          }),
+        ],
+      };
 
     default:
       return null;
