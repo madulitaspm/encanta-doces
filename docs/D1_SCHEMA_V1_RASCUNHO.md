@@ -68,3 +68,6 @@ Todas as tabelas com `empresa_id` e chaves estrangeiras compostas `(id, empresa_
 
 ## Situação após a Auditoria 009
 Migração aditiva `0007_auditoria_009.sql`: `alertas.chave_base` + índice único parcial de ativos e triggers de histórico/sem DELETE; triggers que restringem "não aplicável" a embalagem classificada em `insumos` e `lotes` (inserção e correção).
+
+## Situação após a Fase 02C (2026-11-27)
+Migrações aditivas: `0008_pedidos_entregas.sql` (pedidos, itens, preços acordados, cancelamentos, reservas_pedido, ocorrências de entrega, entregas, itens de entrega, devoluções, faturamento_fatos, títulos, parcelas, ajustes, compromissos), `0009_financeiro.sql` (`_efeito_financeiro`, contas empresariais, saldos iniciais versionados, movimentos financeiros, alocações) e `0010_alertas_fechamentos.sql` (alertas financeiros e de compromissos, fechamentos). Todas com `empresa_id`, chaves compostas, históricos imutáveis e sem DELETE.
