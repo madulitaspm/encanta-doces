@@ -401,6 +401,127 @@ export const LiberacaoReservaPedidoEntrada = z
   .object({ tipo: z.literal('liberacao_reserva_pedido'), reserva_id: idE, motivo })
   .strict();
 
+// ---------------- Fase 02C-2: financeiro EMPRESARIAL (B1) ----------------
+const valorPositivo = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+const alocar = z
+  .array(z.object({ parcela_id: idE, valor_centavos: valorPositivo }).strict())
+  .max(100);
+const identidadeMovimento = z
+  .object({ tipo: z.literal('distinta'), movimentos_conhecidos: z.array(idE).max(50) })
+  .strict();
+const baseMovimento = {
+  conta_id: idE,
+  data: data,
+  valor_centavos: valorPositivo,
+  evidencia,
+  meio: z.string().trim().max(50).optional(),
+  identificador: z.string().trim().min(1).max(100).optional(),
+  descricao: z.string().trim().max(500).optional(),
+  identidade: identidadeMovimento.optional(),
+};
+
+export const ContaFinanceiraEntrada = z
+  .object({
+    tipo: z.literal('conta_financeira'),
+    nome,
+    tipo_conta: z.enum(['caixa_fisico', 'conta_pagamento', 'conta_bancaria']),
+  })
+  .strict();
+
+export const SaldoInicialEntrada = z
+  .object({
+    tipo: z.literal('saldo_inicial'),
+    conta_id: idE,
+    /** Fronteira: fim do dia local; só movimentos POSTERIORES são somados. */
+    data_referencia: data,
+    valor_centavos: z.number().int().min(-Number.MAX_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER),
+    evidencia,
+  })
+  .strict();
+
+export const RecebimentoEntrada = z
+  .object({
+    tipo: z.literal('recebimento'),
+    ...baseMovimento,
+    contraparte: z.enum(['cliente', 'terceiro']).optional(),
+    /** Alocação explícita, ou pelo pedido (compromisso a receber; parcelas por vencimento). */
+    alocar: alocar.optional(),
+    pedido_id: idE.optional(),
+  })
+  .strict();
+
+export const PagamentoEntrada = z
+  .object({
+    tipo: z.literal('pagamento'),
+    ...baseMovimento,
+    contraparte: z.enum(['fornecedor', 'terceiro']).optional(),
+    alocar: alocar.optional(),
+    /** Compras já lançadas (fatura/Pix de várias compras): título a pagar de cada compra. */
+    compras: z
+      .array(z.object({ compra_id: idE, valor_centavos: valorPositivo }).strict())
+      .max(50)
+      .optional(),
+  })
+  .strict();
+
+export const AporteRetiradaEntrada = z
+  .object({ tipo: z.enum(['aporte', 'retirada']), ...baseMovimento })
+  .strict();
+
+export const TaxaEntrada = z
+  .object({ tipo: z.literal('taxa'), ...baseMovimento, movimento_id: idE.optional() })
+  .strict();
+
+export const ReembolsoEntrada = z
+  .object({ tipo: z.literal('reembolso'), ...baseMovimento, pedido_id: idE, motivo })
+  .strict();
+
+export const TransferenciaEntrada = z
+  .object({
+    tipo: z.literal('transferencia'),
+    conta_origem_id: idE,
+    conta_destino_id: idE,
+    data: data,
+    valor_centavos: valorPositivo,
+    evidencia,
+    identificador: z.string().trim().min(1).max(100).optional(),
+    descricao: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const ConciliacaoEntrada = z
+  .object({ tipo: z.literal('conciliacao'), movimento_id: idE, alocar: alocar.min(1) })
+  .strict();
+
+export const EstornoFinanceiroEntrada = z
+  .object({ tipo: z.literal('estorno_financeiro'), movimento_id: idE, motivo, evidencia })
+  .strict();
+
+const parcelasEntrada = z
+  .array(z.object({ vencimento: data, valor_centavos: valorPositivo }).strict())
+  .min(1)
+  .max(60);
+
+export const TituloEntrada = z
+  .object({
+    tipo: z.literal('titulo'),
+    natureza: z.enum(['pagar', 'receber']),
+    descricao: z.string().trim().min(3).max(500),
+    categoria: z.string().trim().min(1).max(100).optional(),
+    competencia: data,
+    contraparte: z.string().trim().max(200).optional(),
+    parcelas: parcelasEntrada,
+  })
+  .strict();
+
+export const ParcelamentoCompraEntrada = z
+  .object({ tipo: z.literal('parcelamento_compra'), compra_id: idE, parcelas: parcelasEntrada })
+  .strict();
+
+export const RenegociacaoEntrada = z
+  .object({ tipo: z.literal('renegociacao'), titulo_id: idE, motivo, parcelas: parcelasEntrada })
+  .strict();
+
 export const ConteudoEntrada = z
   .discriminatedUnion('tipo', [
     ReceitaEntrada,
@@ -425,6 +546,19 @@ export const ConteudoEntrada = z
     DevolucaoEntrada,
     ReservaPedidoEntrada,
     LiberacaoReservaPedidoEntrada,
+    ContaFinanceiraEntrada,
+    SaldoInicialEntrada,
+    RecebimentoEntrada,
+    PagamentoEntrada,
+    AporteRetiradaEntrada,
+    TaxaEntrada,
+    ReembolsoEntrada,
+    TransferenciaEntrada,
+    ConciliacaoEntrada,
+    EstornoFinanceiroEntrada,
+    TituloEntrada,
+    ParcelamentoCompraEntrada,
+    RenegociacaoEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
@@ -455,6 +589,10 @@ export const ConteudoEntrada = z
       )
     )
       erro('Preço acordado exige motivo (e vice-versa)');
+    if (c.tipo === 'transferencia' && c.conta_origem_id === c.conta_destino_id)
+      erro('Transferência exige contas diferentes');
+    if (c.tipo === 'recebimento' && c.alocar && c.pedido_id) erro('Informe alocar OU pedido_id');
+    if (c.tipo === 'pagamento' && c.alocar && c.compras) erro('Informe alocar OU compras');
     if (c.tipo === 'entrega' && !c.itens && !c.ocorrencia_id)
       erro('Informe os itens entregues ou a ocorrência a regularizar');
   });
@@ -483,3 +621,16 @@ export type CancelamentoPedidoEntrada = z.infer<typeof CancelamentoPedidoEntrada
 export type DevolucaoEntrada = z.infer<typeof DevolucaoEntrada>;
 export type ReservaPedidoEntrada = z.infer<typeof ReservaPedidoEntrada>;
 export type LiberacaoReservaPedidoEntrada = z.infer<typeof LiberacaoReservaPedidoEntrada>;
+export type ContaFinanceiraEntrada = z.infer<typeof ContaFinanceiraEntrada>;
+export type SaldoInicialEntrada = z.infer<typeof SaldoInicialEntrada>;
+export type RecebimentoEntrada = z.infer<typeof RecebimentoEntrada>;
+export type PagamentoEntrada = z.infer<typeof PagamentoEntrada>;
+export type AporteRetiradaEntrada = z.infer<typeof AporteRetiradaEntrada>;
+export type TaxaEntrada = z.infer<typeof TaxaEntrada>;
+export type ReembolsoEntrada = z.infer<typeof ReembolsoEntrada>;
+export type TransferenciaEntrada = z.infer<typeof TransferenciaEntrada>;
+export type ConciliacaoEntrada = z.infer<typeof ConciliacaoEntrada>;
+export type EstornoFinanceiroEntrada = z.infer<typeof EstornoFinanceiroEntrada>;
+export type TituloEntrada = z.infer<typeof TituloEntrada>;
+export type ParcelamentoCompraEntrada = z.infer<typeof ParcelamentoCompraEntrada>;
+export type RenegociacaoEntrada = z.infer<typeof RenegociacaoEntrada>;

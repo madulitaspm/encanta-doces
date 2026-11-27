@@ -15,3 +15,4 @@ export * from './identidade-receita';
 export * from './aprovacao';
 export * from './alergenicos';
 export * from './pedidos';
+export * from './financeiro';
