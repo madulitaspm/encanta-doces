@@ -71,3 +71,6 @@ Migração aditiva `0007_auditoria_009.sql`: `alertas.chave_base` + índice úni
 
 ## Situação após a Fase 02C (2026-11-27)
 Migrações aditivas: `0008_pedidos_entregas.sql` (pedidos, itens, preços acordados, cancelamentos, reservas_pedido, ocorrências de entrega, entregas, itens de entrega, devoluções, faturamento_fatos, títulos, parcelas, ajustes, compromissos), `0009_financeiro.sql` (`_efeito_financeiro`, contas empresariais, saldos iniciais versionados, movimentos financeiros, alocações) e `0010_alertas_fechamentos.sql` (alertas financeiros e de compromissos, fechamentos). Todas com `empresa_id`, chaves compostas, históricos imutáveis e sem DELETE.
+
+## Situação após a Auditoria 012
+Migração aditiva `0011_auditoria_012.sql`: `data_efetiva` em `alocacoes`, `parcela_ajustes` e `pedido_cancelamentos` (preenchimento único dos registros anteriores; obrigatória e coerente nos novos) e `fechamento_verificacoes` (rodízio de reverificação de períodos fechados).

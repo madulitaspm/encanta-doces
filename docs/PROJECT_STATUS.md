@@ -87,3 +87,6 @@ Planejamento 02C aprovado com condicionantes; proprietária aprovou B1 somente f
 
 ## Fase 02C — implementação local (2026-11-27) — aguardando Auditoria 012
 Branch `claude/fase-02c-pedidos-financeiro`, da main `91aaad0`. Recortes 02C-1 (pedidos, entregas, reservas, vendas, faturamento), 02C-2 (financeiro empresarial, conciliação, aportes, retiradas, transferências) e 02C-3 (indicadores, compromissos, alertas, fechamentos). Sem merge, deploy, IA real, dados reais ou Fase 03. Q7 pendente. Detalhes em ADR 0008.
+
+## Auditoria 012 — correções (2026-11-27) — aguardando Auditoria 013
+Apuração temporal, identificação canônica dos fechamentos, revisão de períodos antigos e isolamento financeiro corrigidos na mesma branch, com migração aditiva 0011. Sem merge, deploy, IA real ou Fase 03. Q7 pendente.

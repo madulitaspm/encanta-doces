@@ -22,3 +22,9 @@
 - Antecedências de alerta provisórias; Q7 pendente (sem CMV nem lucro).
 - Assinatura do fechamento é por contagens e somas (detecta alteração de fatos; não é hash criptográfico).
 - Fechamento não é preparado para período sem nenhum fato.
+
+## Adendo — Auditoria 012 (correções)
+1. **Apuração temporal.** Todo fato entra pela DATA EFETIVA até o corte: competência (faturamento, títulos), data de caixa (movimentos e estornos), data efetiva de alocações, ajustes, cancelamentos, entregas e devoluções (migração 0011 acrescenta `data_efetiva` a alocações, ajustes e cancelamentos, com preenchimento dos registros anteriores e coerência imposta por trigger). Pagamento ou estorno posterior não altera o histórico. A situação dos pedidos no corte é derivada desses fatos (`pedidos_no_corte`), sem projetar o estado atual no passado. Contas só entram no período se existiam no corte.
+2. **Consistência.** A assinatura por contagens/somas foi substituída por uma identificação CANÔNICA (texto determinístico com ids, versões, valores e datas de todos os conjuntos usados). Fatos e identificação são lidos num único lote D1; o snapshot é função pura dessas linhas. A guarda do fechamento compara a mesma expressão SQL na decisão e no lote de execução (concatenação balanceada para caber no limite de profundidade do SQLite). `impressao` = SHA-256 da identificação.
+3. **Revisões de períodos antigos.** O Cron, além dos últimos períodos, reverifica em rodízio (`fechamento_verificacoes`) até `LIMITE_REVERIFICACAO` períodos antigos por empresa e ciclo; fato retroativo gera revisão vinculada; propostas deduplicadas por (período, número, identificação).
+4. **Isolamento financeiro.** Entradas financeiras exigem `financeiro:ler` e comerciais `pedidos:valores`, inclusive quando vindas de texto interpretado; sem `financeiro:ler`, `GET /api/entradas/:id` só devolve entradas da própria autora/autor; a entrega não exibe fatos de faturamento a quem não vê valores.

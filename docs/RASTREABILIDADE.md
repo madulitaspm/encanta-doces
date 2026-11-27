@@ -237,3 +237,6 @@ Testes: `fluxos-02c1.test.ts` (`02c1`), `fluxos-02c2.test.ts` (`02c2`), `fluxos-
 | T-09 Lote vencido (venda) | F02C | `02c1` |
 | T-10 Promoção abaixo do custo | F02C (simulação sem execução) | `02c3` |
 | T-11, T-12, T-13 | F02C | `02c1`, `02c2`, `02c3` |
+
+### Atualização — Auditoria 012 (2026-11-27)
+`apps/api/test/auditoria-012.test.ts` (`a012`): apuração temporal (pagamento em mês posterior, estorno posterior, cancelamento datado), identificação canônica e concorrência entre decisão e execução do fechamento, revisão de períodos antigos em rodízio, isolamento financeiro indireto (entradas, entregas, compromissos, alertas, empresas) e migração 0011 sobre base com dados.
