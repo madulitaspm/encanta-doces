@@ -1,0 +1,8 @@
+{
+  "status": 409,
+  "corpo": {
+    "erro": "VERSAO_OBSOLETA",
+    "versao_atual": 1,
+    "estado_decisao": "pendente"
+  }
+}

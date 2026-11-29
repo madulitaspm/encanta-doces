@@ -4,6 +4,7 @@ import { SeletorPerfilDev } from '../dev/SeletorPerfilDev';
 import { useControleSessao, useSessaoAtiva } from '../sessao/SessaoProvider';
 import { encontrarRota, itensDoMenu } from './rotas';
 import { Navegacao, type ItemMenu } from './Navegacao';
+import { rotuloContagem } from '../formato/contagem';
 import { contagemDe, usePendencias } from './Pendencias';
 import { useCaminho } from './roteador';
 import { useCompacto } from './useCompacto';
@@ -37,17 +38,18 @@ export function Casca({ children }: { children: ReactNode }) {
   }, [caminho, titulo]);
 
   const itens = useMemo<ItemMenu[]>(() => {
-    const contagem = permitido ? contagemDe(estado) : null;
+    const pendentes = permitido ? contagemDe(estado) : null;
     return itensDoMenu(sessao).map((r) => {
-      if (r.id !== 'minha-empresa' || !contagem)
-        return { id: r.id, caminho: r.caminho, titulo: r.titulo };
-      const n = `${contagem.quantidade}${contagem.podeHaverMais ? '+' : ''}`;
+      const base = { id: r.id, caminho: r.caminho, titulo: r.titulo };
+      if (r.id !== 'minha-empresa' || !pendentes) return base;
+      const rotulo = rotuloContagem(pendentes.contagem);
+      if (rotulo === null)
+        return { ...base, anuncio: 'contagem de pendências indisponível (limite da consulta)' };
+      const unico = pendentes.contagem.tipo === 'exata' && pendentes.contagem.quantidade === 1;
       return {
-        id: r.id,
-        caminho: r.caminho,
-        titulo: r.titulo,
-        contador: n,
-        anuncio: `${n} ${contagem.quantidade === 1 && !contagem.podeHaverMais ? 'aprovação pendente' : 'aprovações pendentes'}`,
+        ...base,
+        contador: rotulo,
+        anuncio: `${rotulo} ${unico ? 'aprovação pendente' : 'aprovações pendentes'}`,
       };
     });
   }, [sessao, permitido, estado]);

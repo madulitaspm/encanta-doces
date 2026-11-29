@@ -7,6 +7,7 @@ export type TipoErroApi =
   | 'servidor' // 5xx
   | 'rede'
   | 'resposta-invalida'
+  | 'periodo-divergente' // o servidor respondeu para outro período
   | 'cancelado';
 
 export class ErroApi extends Error {
@@ -43,5 +44,6 @@ export const MENSAGEM_ERRO: Readonly<Record<TipoErroApi, string>> = {
   servidor: 'O servidor não conseguiu responder agora.',
   rede: 'Sem conexão com o servidor.',
   'resposta-invalida': 'A resposta do servidor veio em um formato inesperado.',
+  'periodo-divergente': 'O servidor respondeu para um período diferente do solicitado.',
   cancelado: 'Consulta cancelada.',
 };

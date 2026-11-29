@@ -1,0 +1,14 @@
+{
+  "status": 200,
+  "corpo": {
+    "status": "decidida",
+    "propostas": [
+      {
+        "id": "112da935-fe0a-46a9-b5c7-faa4d4ed96bc",
+        "estado_decisao": "aprovada",
+        "versao": 2
+      }
+    ],
+    "tarefas": ["cc739b62-e525-490e-88a5-692e7e4a47c0"]
+  }
+}

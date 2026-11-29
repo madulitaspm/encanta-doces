@@ -1,0 +1,41 @@
+{
+  "status": 200,
+  "corpo": {
+    "compromissos": [
+      {
+        "id": "b5fe0c1d-ac0e-414f-aca7-999a386b4101",
+        "empresa_id": "emp-a",
+        "tipo": "obrigacao",
+        "origem_tipo": "entrada",
+        "origem_id": "acf87270-70ab-4bd1-b970-61b7871b186d",
+        "responsavel": "financeiro",
+        "descricao": "Declaração fictícia",
+        "prazo": "2027-01-16",
+        "estado": "pendente",
+        "evidencia_conclusao": null,
+        "motivo_cancelamento": null,
+        "versao": 1,
+        "proposta_id": "50e63693-45cd-428c-b91d-4ded43720078",
+        "criado_em": 1800001560000,
+        "concluido_em": null
+      },
+      {
+        "id": "0b7aa244-f0b2-4c11-a8bd-d3d532dd23e9",
+        "empresa_id": "emp-a",
+        "tipo": "tarefa",
+        "origem_tipo": "entrada",
+        "origem_id": "d1898e99-21ee-4af5-beaf-755ad195011c",
+        "responsavel": "planner",
+        "descricao": "Limpar câmara fria (fictício)",
+        "prazo": null,
+        "estado": "pendente",
+        "evidencia_conclusao": null,
+        "motivo_cancelamento": null,
+        "versao": 1,
+        "proposta_id": "3543bf68-4033-4ac8-aeb6-2beb57ada6f5",
+        "criado_em": 1800002160000,
+        "concluido_em": null
+      }
+    ]
+  }
+}

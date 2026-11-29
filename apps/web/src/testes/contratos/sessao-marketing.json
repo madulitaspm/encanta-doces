@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "corpo": {
+    "usuario": "dev-marketing",
+    "perfil": "marketing",
+    "empresa": "emp-a",
+    "permissoes": ["sessao:ler", "conteudo:ler", "campanhas:ler"]
+  }
+}

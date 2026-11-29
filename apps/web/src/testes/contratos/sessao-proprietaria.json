@@ -1,0 +1,33 @@
+{
+  "status": 200,
+  "corpo": {
+    "usuario": "dev-proprietaria",
+    "perfil": "proprietaria",
+    "empresa": "emp-a",
+    "permissoes": [
+      "sessao:ler",
+      "auditoria:ler",
+      "tarefas:enfileirar",
+      "aprovacoes:ler",
+      "aprovacoes:decidir",
+      "configuracoes:alterar",
+      "receitas:ler",
+      "receitas:propor",
+      "estoque:ler",
+      "producao:ler",
+      "cardapio:ler",
+      "pedidos:ler",
+      "pedidos:valores",
+      "clientes:ler",
+      "financeiro:ler",
+      "compras:ler",
+      "alertas:ler",
+      "indicadores:ler",
+      "conteudo:ler",
+      "campanhas:ler",
+      "entradas:criar",
+      "entradas:ler",
+      "memoria:ler"
+    ]
+  }
+}

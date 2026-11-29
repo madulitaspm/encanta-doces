@@ -1,6 +1,13 @@
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { CartaoIndicador } from '../../componentes/CartaoIndicador';
-import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../componentes/estados';
+import {
+  EstadoCarregando,
+  EstadoErro,
+  EstadoVazio,
+  SemInformacao,
+} from '../../componentes/estados';
+import { LIMITE_APROVACOES } from '../../api/validadores';
+import { ehZeroConhecido, rotuloContagem } from '../../formato/contagem';
 import { CAMINHO_PENDENCIAS, contagemDe, usePendencias } from '../../app/Pendencias';
 
 const MOSTRAR = 5;
@@ -18,17 +25,25 @@ export function CartaoAprovacoes() {
         <EstadoErro erro={estado.erro} aoTentarDeNovo={recarregar} />
       ) : contagem === null ? (
         <EstadoCarregando />
-      ) : contagem.quantidade === 0 ? (
+      ) : contagem.contagem.tipo === 'indeterminada' ? (
+        <p className="estado estado-vazio">
+          <SemInformacao motivo="a consulta atingiu o limite de 200 propostas e nenhuma pendente veio entre elas" />
+        </p>
+      ) : ehZeroConhecido(contagem.contagem) ? (
         <EstadoVazio>Nenhuma proposta pendente de decisão.</EstadoVazio>
       ) : (
         <>
           <p className="cartao-valor">
-            {contagem.quantidade}
-            {contagem.podeHaverMais ? '+' : ''}{' '}
-            {contagem.quantidade === 1 && !contagem.podeHaverMais
+            {rotuloContagem(contagem.contagem)}{' '}
+            {contagem.contagem.tipo === 'exata' && contagem.contagem.quantidade === 1
               ? 'proposta pendente'
               : 'propostas pendentes'}
           </p>
+          {contagem.contagem.tipo === 'minimo' ? (
+            <p className="nota">
+              A consulta devolve no máximo {LIMITE_APROVACOES} propostas: pode haver mais.
+            </p>
+          ) : null}
           <ul className="lista-simples">
             {contagem.itens.slice(0, MOSTRAR).map((p) => (
               <li key={p.id}>

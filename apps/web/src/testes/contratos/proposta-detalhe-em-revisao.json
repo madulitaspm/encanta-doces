@@ -1,0 +1,79 @@
+{
+  "status": 200,
+  "corpo": {
+    "proposta": {
+      "id": "bdd8ec90-64d1-4794-a991-48776eb0783f",
+      "empresa_id": "emp-a",
+      "grupo_id": "ad9c944a-5f49-48cc-87f5-7ebb34f5d1a8",
+      "agente_id": "precificacao",
+      "action_type": "produto.criar",
+      "nivel": "aprovacao",
+      "individual": 0,
+      "objeto_tipo": "produto",
+      "objeto_id": "51f98387-ff5f-4f41-aa33-b5cd36fe9a85",
+      "expected_version": 0,
+      "payload": {
+        "event_id": "484215a6-d887-44c8-96ee-804211c96c45",
+        "agent_id": "precificacao",
+        "action_type": "produto.criar",
+        "object_id": "51f98387-ff5f-4f41-aa33-b5cd36fe9a85",
+        "source_ids": ["0575f755-91f9-4384-8140-0c05fe11a609"],
+        "expected_version": 0,
+        "proposed_changes": [
+          {
+            "campo": "produto",
+            "antes": null,
+            "depois": {
+              "nome": "Brigadeiro fictício"
+            }
+          }
+        ],
+        "calculations": {},
+        "missing_fields": [],
+        "assumptions": [],
+        "confidence": 1,
+        "blockers": [],
+        "approval_required": true,
+        "status": "proposta",
+        "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
+      },
+      "antes": null,
+      "depois": {
+        "nome": "Brigadeiro fictício"
+      },
+      "bloqueios": [],
+      "faltantes": [],
+      "estado_decisao": "em_revisao",
+      "estado_execucao": "nao_iniciada",
+      "motivo_estado": null,
+      "versao": 2,
+      "revisao_de": null,
+      "expira_em": null,
+      "expira_justificativa": null,
+      "criado_em": 1800000360000,
+      "atualizado_em": 1800000480000
+    },
+    "efeitos": [
+      {
+        "id": "4b4ac910-aa76-4793-bf5b-f560a56c148f",
+        "ordem": 1,
+        "etapa": 1,
+        "tipo": "produto.criar",
+        "obrigatorio": 1,
+        "excluivel": 0,
+        "estado": "pendente",
+        "concluido_em": null
+      }
+    ],
+    "decisoes": [
+      {
+        "acao": "revisar",
+        "usuario_id": "usr-dona",
+        "versao_proposta": 1,
+        "motivo": null,
+        "lote_id": null,
+        "criado_em": 1800000480000
+      }
+    ]
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "status": 200,
+  "corpo": {
+    "calculado_sem_ia": true,
+    "periodo": {
+      "inicio": "2027-01-01",
+      "fim": "2027-01-31"
+    },
+    "faturamento": {
+      "reconhecido_centavos": 0,
+      "devolucoes_centavos": 0,
+      "liquido_centavos": 0,
+      "entregas": 0,
+      "qualidade": "confirmado"
+    },
+    "relatado": {
+      "ocorrencias_pendentes": 0,
+      "valor_relatado_centavos": 0,
+      "qualidade": "relatado_nao_confirmado"
+    },
+    "previsao": {
+      "pedidos_a_entregar": 0,
+      "valor_a_entregar_centavos": 0,
+      "qualidade": "previsao"
+    },
+    "pedidos_no_corte": {},
+    "caixa": {
+      "por_tipo_centavos": {},
+      "variacao_centavos": 0,
+      "contas": [],
+      "qualidade": "incompleto"
+    },
+    "contas_a_receber": {
+      "aberto_centavos": 0,
+      "vencido_centavos": 0,
+      "proximos_30_dias_centavos": 0
+    },
+    "contas_a_pagar": {
+      "aberto_centavos": 0,
+      "vencido_centavos": 0,
+      "proximos_30_dias_centavos": 0
+    },
+    "despesas_competencia_centavos": 0,
+    "nao_alocado": {
+      "movimentos": 0,
+      "valor_centavos": 0
+    },
+    "resultado": {
+      "lucro": null,
+      "margem": null,
+      "motivo": "Q7_PENDENTE",
+      "observacao": "Saldo de caixa não é lucro; compra de estoque não é automaticamente custo dos produtos vendidos."
+    },
+    "fatos": {
+      "F": 0,
+      "O": 0,
+      "P": 0,
+      "I": 0,
+      "E": 0,
+      "X": 0,
+      "D": 0,
+      "M": 0,
+      "C": 0,
+      "S": 0,
+      "T": 0,
+      "R": 0,
+      "A": 0,
+      "L": 0
+    },
+    "pendencias": ["SEM_CONTA_EMPRESARIAL_CADASTRADA"],
+    "completo": false
+  }
+}

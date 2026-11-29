@@ -1,3 +1,4 @@
+import { ErroApi } from './erros';
 import {
   ehPerfil,
   ehPermissao,
@@ -106,6 +107,19 @@ export function validarIndicadores(bruto: unknown): IndicadoresPeriodo {
     resultado: { disponivel: false, motivo: texto(resultado.motivo) },
     completo: o.completo === true,
     pendencias: lista(o.pendencias).map(texto),
+  };
+}
+
+/**
+ * Validador do período SOLICITADO: se o servidor responder para outras datas, a resposta é recusada
+ * (Auditoria 015). Nada é exibido sob um período que não é o pedido.
+ */
+export function criarValidadorIndicadores(inicio: string, fim: string) {
+  return (bruto: unknown): IndicadoresPeriodo => {
+    const r = validarIndicadores(bruto);
+    if (r.periodo.inicio !== inicio || r.periodo.fim !== fim)
+      throw new ErroApi('periodo-divergente');
+    return r;
   };
 }
 

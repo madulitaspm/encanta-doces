@@ -289,7 +289,14 @@ export function criarApiFalsa(): ApiFalsa {
   const respostas = new Map<string, Manipulador | unknown>();
   const retidas = new Map<string, Promise<void>>();
 
-  respostas.set('/api/indicadores', INDICADORES_PADRAO);
+  // Como o servidor real, devolve o período SOLICITADO.
+  respostas.set('/api/indicadores', (c: { url: URL }) => ({
+    ...INDICADORES_PADRAO,
+    periodo: {
+      inicio: c.url.searchParams.get('inicio'),
+      fim: c.url.searchParams.get('fim'),
+    },
+  }));
   respostas.set('/api/aprovacoes', PROPOSTAS_PADRAO);
   respostas.set('/api/alertas', ALERTAS_OPERACIONAIS_PADRAO);
   respostas.set('/api/compromissos', COMPROMISSOS_PADRAO);

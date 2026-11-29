@@ -50,7 +50,9 @@ export function criarCliente(opcoes: OpcoesCliente): ClienteApi {
       if (opcoes.sinal.aborted) throw new ErroApi('cancelado');
       try {
         return validar(corpo);
-      } catch {
+      } catch (e) {
+        // Um validador pode recusar com um erro específico (ex.: período divergente).
+        if (e instanceof ErroApi) throw e;
         throw new ErroApi('resposta-invalida', resposta.status);
       }
     },

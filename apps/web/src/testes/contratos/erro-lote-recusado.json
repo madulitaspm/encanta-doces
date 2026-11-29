@@ -1,0 +1,16 @@
+{
+  "status": 409,
+  "corpo": {
+    "erro": "LOTE_RECUSADO",
+    "recusas": [
+      {
+        "motivo": "DECISAO_INDIVIDUAL_OBRIGATORIA",
+        "propostaId": "112da935-fe0a-46a9-b5c7-faa4d4ed96bc"
+      },
+      {
+        "motivo": "DEPENDENCIA_NAO_ATENDIDA",
+        "propostaId": "112da935-fe0a-46a9-b5c7-faa4d4ed96bc"
+      }
+    ]
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "status": 200,
+  "corpo": {
+    "proposta": {
+      "id": "112da935-fe0a-46a9-b5c7-faa4d4ed96bc",
+      "empresa_id": "emp-a",
+      "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
+      "agente_id": "precificacao",
+      "action_type": "preco.alterar",
+      "nivel": "aprovacao",
+      "individual": 1,
+      "objeto_tipo": "produto",
+      "objeto_id": "45bcf618-9596-4a80-b9f3-49f1fb8df63f",
+      "expected_version": 1,
+      "payload": {
+        "event_id": "43c7b62a-9cb5-4894-b20a-91f4febec998",
+        "agent_id": "precificacao",
+        "action_type": "preco.alterar",
+        "object_id": "45bcf618-9596-4a80-b9f3-49f1fb8df63f",
+        "source_ids": ["2de7736b-04e2-4db4-8ec5-d70e0fb571ea"],
+        "expected_version": 1,
+        "proposed_changes": [
+          {
+            "campo": "preco_venda_centavos",
+            "antes": null,
+            "depois": 1290
+          }
+        ],
+        "calculations": {
+          "margem": "desconhecida"
+        },
+        "missing_fields": [],
+        "assumptions": ["Margem desconhecida: custo ou taxas incompletos (G-01-02)."],
+        "confidence": 1,
+        "blockers": [],
+        "approval_required": true,
+        "status": "proposta",
+        "ferramentas_usadas": [
+          "avaliar_preco",
+          "calcular_custo_receita",
+          "ler_cardapio",
+          "ler_custos_insumos",
+          "propor_ficha_tecnica"
+        ]
+      },
+      "antes": {
+        "preco_centavos": null
+      },
+      "depois": {
+        "preco_centavos": 1290
+      },
+      "bloqueios": [],
+      "faltantes": [],
+      "estado_decisao": "pendente",
+      "estado_execucao": "nao_iniciada",
+      "motivo_estado": null,
+      "versao": 1,
+      "revisao_de": null,
+      "expira_em": null,
+      "expira_justificativa": null,
+      "criado_em": 1800000120000,
+      "atualizado_em": 1800000120000
+    },
+    "efeitos": [
+      {
+        "id": "cdedbd62-0a99-448d-819e-462649eb369f",
+        "ordem": 1,
+        "etapa": 1,
+        "tipo": "preco_produto.registrar",
+        "obrigatorio": 0,
+        "excluivel": 1,
+        "estado": "pendente",
+        "concluido_em": null
+      }
+    ],
+    "decisoes": []
+  }
+}

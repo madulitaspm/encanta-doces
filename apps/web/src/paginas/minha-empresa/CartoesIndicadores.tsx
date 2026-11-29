@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { validarIndicadores } from '../../api/validadores';
+import { criarValidadorIndicadores } from '../../api/validadores';
 import { useConsulta } from '../../api/useConsulta';
 import { useAgora } from '../../app/relogio';
 import { Botao } from '../../componentes/Botao';
@@ -8,7 +8,14 @@ import { Campo } from '../../componentes/Campo';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { EstadoCarregando, EstadoErro, SemInformacao } from '../../componentes/estados';
 import { formatarCentavos } from '../../formato/centavos';
-import { descreverPendencia, formatarData, inicioDoMes, paraISO, validarPeriodo } from './periodo';
+import {
+  dataNoFuso,
+  descreverPendencia,
+  formatarData,
+  FUSO_EMPRESA,
+  inicioDoMes,
+  validarPeriodo,
+} from './periodo';
 
 const FONTE = 'Indicadores do período (/api/indicadores), calculados sem IA';
 
@@ -23,7 +30,8 @@ export function CartoesIndicadores() {
   const agora = useAgora();
   const [inicial] = useState(() => {
     const d = agora();
-    return { inicio: inicioDoMes(d), fim: paraISO(d) };
+    const hoje = dataNoFuso(d);
+    return { inicio: inicioDoMes(hoje), fim: hoje };
   });
   const [inicio, setInicio] = useState(inicial.inicio);
   const [fim, setFim] = useState(inicial.fim);
@@ -31,7 +39,11 @@ export function CartoesIndicadores() {
   const [erroPeriodo, setErroPeriodo] = useState<string | null>(null);
 
   const caminho = `/api/indicadores?inicio=${aplicado.inicio}&fim=${aplicado.fim}`;
-  const { estado, recarregar } = useConsulta(caminho, validarIndicadores);
+  const validar = useMemo(
+    () => criarValidadorIndicadores(aplicado.inicio, aplicado.fim),
+    [aplicado.inicio, aplicado.fim],
+  );
+  const { estado, recarregar } = useConsulta(caminho, validar);
 
   const aplicar = () => {
     const erro = validarPeriodo(inicio, fim);
@@ -139,8 +151,8 @@ export function CartoesIndicadores() {
         </p>
       ) : null}
       <p className="nota">
-        Período consultado: {formatarData(aplicado.inicio)} a {formatarData(aplicado.fim)}. O
-        servidor calcula todos os valores.
+        Período consultado: {formatarData(aplicado.inicio)} a {formatarData(aplicado.fim)}. Hoje, no
+        fuso {FUSO_EMPRESA} (o do servidor). O servidor calcula todos os valores.
       </p>
       {corpo}
     </section>

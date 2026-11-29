@@ -358,3 +358,97 @@ describe('Minha empresa — outros perfis', () => {
     expect(api.chamadas).toHaveLength(1);
   });
 });
+
+describe('Minha empresa — Auditoria 015: período, fuso e limites das consultas', () => {
+  it('período devolvido diferente do solicitado vira erro específico; nada é exibido sob ele', async () => {
+    const api = criarApiFalsa();
+    api.definir('/api/indicadores', () => ({
+      ...INDICADORES_PADRAO,
+      periodo: { inicio: '2026-10-01', fim: '2026-10-31' },
+    }));
+    await comoProprietaria(api);
+    expect(
+      await screen.findByText('O servidor respondeu para um período diferente do solicitado.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Faturamento líquido' })).toBeNull();
+    expect(screen.queryByText(/1\.450/)).toBeNull();
+  });
+
+  it('"hoje" usa o fuso da empresa: 28/11 às 02:30 UTC ainda é 27/11 em São Paulo', async () => {
+    const api = criarApiFalsa();
+    renderizarApp(api, { agora: () => new Date('2026-11-28T02:30:00Z') });
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
+    );
+    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await waitFor(() =>
+      expect(
+        api.chamadas.some((c) => c.caminho === '/api/indicadores?inicio=2026-11-01&fim=2026-11-27'),
+      ).toBe(true),
+    );
+    expect(screen.getByLabelText('Até')).toHaveValue('2026-11-27');
+    expect(screen.getByText(/fuso America\/Sao_Paulo/)).toBeInTheDocument();
+  });
+
+  it('aprovações no limite SEM nenhuma pendente entre as recebidas: "Sem informação", nunca "nenhuma"', async () => {
+    const api = criarApiFalsa();
+    const base = PROPOSTAS_PADRAO.propostas[0] as unknown as Record<string, unknown>;
+    api.definir('/api/aprovacoes', {
+      propostas: Array.from({ length: 200 }, (_, i) => ({
+        ...base,
+        id: `p${i}`,
+        estado_decisao: 'aprovada',
+      })),
+    });
+    await comoProprietaria(api);
+    const cartao = await aguardarCartao('Aprovações pendentes');
+    await waitFor(() => expect(cartao).toHaveTextContent('Sem informação'));
+    expect(cartao).not.toHaveTextContent('Nenhuma proposta pendente');
+    // O contador do menu não afirma número nenhum.
+    expect(contadorDoMenu()).not.toHaveTextContent(/\d/);
+    expect(contadorDoMenu()).toHaveAccessibleName(/indisponível/);
+  });
+
+  it('compromissos no limite de 500 sem pendentes entre eles: "Sem informação" (pendentes vêm por último na rota)', async () => {
+    const api = criarApiFalsa();
+    api.definir('/api/compromissos', {
+      compromissos: Array.from({ length: 500 }, (_, i) => ({
+        id: `c${i}`,
+        tipo: 'tarefa',
+        responsavel: 'planner',
+        prazo: null,
+        estado: 'concluido',
+        descricao: 'x',
+      })),
+    });
+    await comoProprietaria(api);
+    const cartao = await aguardarCartao('Compromissos pendentes');
+    await waitFor(() => expect(cartao).toHaveTextContent('Sem informação'));
+    expect(cartao).not.toHaveTextContent('Nenhum compromisso pendente');
+  });
+
+  it('compromissos no limite com 3 pendentes: "3+" e aviso de que pode haver mais', async () => {
+    const api = criarApiFalsa();
+    const lista = Array.from({ length: 500 }, (_, i) => ({
+      id: `c${i}`,
+      tipo: 'tarefa',
+      responsavel: 'planner',
+      prazo: null,
+      estado: i >= 497 ? 'pendente' : 'concluido',
+      descricao: 'x',
+    }));
+    api.definir('/api/compromissos', { compromissos: lista });
+    await comoProprietaria(api);
+    const cartao = await aguardarCartao('Compromissos pendentes');
+    await waitFor(() => expect(cartao).toHaveTextContent('3+ pendentes'));
+    expect(cartao).toHaveTextContent('pode haver mais');
+  });
+
+  it('abaixo do limite o zero continua sendo "nenhum" (zero conhecido)', async () => {
+    const api = criarApiFalsa();
+    api.definir('/api/compromissos', { compromissos: [] });
+    await comoProprietaria(api);
+    expect(await screen.findByText('Nenhum compromisso pendente.')).toBeInTheDocument();
+  });
+});

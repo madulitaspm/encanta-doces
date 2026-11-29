@@ -1,6 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useConsulta, type EstadoConsulta } from '../api/useConsulta';
 import { LIMITE_APROVACOES, validarPropostas, type PropostaPendente } from '../api/validadores';
+import { contarComLimite, type Contagem } from '../formato/contagem';
 import { pode } from '../sessao/permissoes';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
 
@@ -36,20 +37,20 @@ export function PendenciasProvider({ children }: { children: ReactNode }) {
 }
 
 export interface ContagemPendencias {
-  /** Quantas propostas pendentes a resposta trouxe. */
-  quantidade: number;
-  /** A rota limita a resposta; se atingiu o limite, o número real pode ser maior. */
-  podeHaverMais: boolean;
+  /** Exata, "no mínimo N" (resposta no limite) ou indeterminada — nunca um zero enganoso. */
+  contagem: Contagem;
   itens: PropostaPendente[];
 }
 
-/** Contagem derivada da resposta (somente `estado_decisao = pendente`); null se não disponível. */
+/**
+ * Contagem derivada da resposta (somente `estado_decisao = pendente`); null se não disponível.
+ * A rota devolve no máximo 200 propostas: no limite, a contagem é "N+" ou indeterminada.
+ */
 export function contagemDe(estado: EstadoConsulta<PropostaPendente[]>): ContagemPendencias | null {
   if (estado.tipo !== 'ok') return null;
   const itens = estado.dados.filter((p) => p.estadoDecisao === 'pendente');
   return {
-    quantidade: itens.length,
-    podeHaverMais: estado.dados.length >= LIMITE_APROVACOES,
+    contagem: contarComLimite(estado.dados.length, itens.length, LIMITE_APROVACOES),
     itens,
   };
 }

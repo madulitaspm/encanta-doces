@@ -1,0 +1,8 @@
+{
+  "status": 409,
+  "corpo": {
+    "erro": "RETOMADA_NAO_APLICAVEL",
+    "estado_decisao": "pendente",
+    "estado_execucao": "nao_iniciada"
+  }
+}

@@ -2,7 +2,13 @@ import { useMemo } from 'react';
 import { criarValidadorCompromissos, LIMITE_LISTAS } from '../../api/validadores';
 import { useConsulta } from '../../api/useConsulta';
 import { CartaoIndicador } from '../../componentes/CartaoIndicador';
-import { EstadoCarregando, EstadoErro, EstadoVazio } from '../../componentes/estados';
+import {
+  EstadoCarregando,
+  EstadoErro,
+  EstadoVazio,
+  SemInformacao,
+} from '../../componentes/estados';
+import { contarComLimite, ehZeroConhecido, rotuloContagem } from '../../formato/contagem';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { formatarData } from './periodo';
 
@@ -17,22 +23,37 @@ export function CartaoCompromissos() {
   const validar = useMemo(() => criarValidadorCompromissos(sessao.perfil), [sessao.perfil]);
   const { estado, recarregar } = useConsulta('/api/compromissos', validar);
   const pendentes = estado.tipo === 'ok' ? estado.dados.filter((c) => c.estado === 'pendente') : [];
+  // A rota devolve no máximo 500 registros ordenados por estado ('pendente' vem POR ÚLTIMO): no
+  // limite, os pendentes podem ter ficado de fora. Nunca afirmar "nenhum" nem um total exato.
+  const contagem =
+    estado.tipo === 'ok'
+      ? contarComLimite(estado.dados.length, pendentes.length, LIMITE_LISTAS)
+      : null;
   return (
     <CartaoIndicador titulo="Compromissos pendentes" fonte="Compromissos (/api/compromissos)">
       {estado.tipo === 'erro' ? (
         <EstadoErro erro={estado.erro} aoTentarDeNovo={recarregar} />
-      ) : estado.tipo !== 'ok' ? (
+      ) : contagem === null ? (
         <EstadoCarregando />
-      ) : pendentes.length === 0 ? (
+      ) : contagem.tipo === 'indeterminada' ? (
+        <p className="estado estado-vazio">
+          <SemInformacao
+            motivo={`a consulta atingiu o limite de ${LIMITE_LISTAS} registros e nenhum pendente veio entre eles`}
+          />
+        </p>
+      ) : ehZeroConhecido(contagem) ? (
         <EstadoVazio>Nenhum compromisso pendente.</EstadoVazio>
       ) : (
         <>
           <p className="cartao-valor">
-            {estado.dados.length >= LIMITE_LISTAS
-              ? `${LIMITE_LISTAS} ou mais registros lidos; `
-              : ''}
-            {pendentes.length} {pendentes.length === 1 ? 'pendente' : 'pendentes'}
+            {rotuloContagem(contagem)}{' '}
+            {contagem.tipo === 'exata' && contagem.quantidade === 1 ? 'pendente' : 'pendentes'}
           </p>
+          {contagem.tipo === 'minimo' ? (
+            <p className="nota">
+              A consulta devolve no máximo {LIMITE_LISTAS} registros: pode haver mais pendentes.
+            </p>
+          ) : null}
           <ul className="lista-simples">
             {pendentes.slice(0, MOSTRAR).map((c) => (
               <li key={c.id}>

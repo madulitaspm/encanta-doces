@@ -1,0 +1,6 @@
+{
+  "status": 404,
+  "corpo": {
+    "erro": "PROPOSTA_NAO_ENCONTRADA"
+  }
+}

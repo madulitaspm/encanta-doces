@@ -1,0 +1,106 @@
+{
+  "status": 200,
+  "corpo": {
+    "proposta": {
+      "id": "cf412694-e797-496f-bda2-5fb6ad991280",
+      "empresa_id": "emp-a",
+      "grupo_id": "ad9c944a-5f49-48cc-87f5-7ebb34f5d1a8",
+      "agente_id": "precificacao",
+      "action_type": "ficha_tecnica.salvar",
+      "nivel": "aprovacao",
+      "individual": 0,
+      "objeto_tipo": "receita",
+      "objeto_id": "7a1d6e7d-42bf-42ec-97b0-5881e2da773c",
+      "expected_version": 0,
+      "payload": {
+        "event_id": "484215a6-d887-44c8-96ee-804211c96c45",
+        "agent_id": "precificacao",
+        "action_type": "ficha_tecnica.salvar",
+        "object_id": "7a1d6e7d-42bf-42ec-97b0-5881e2da773c",
+        "source_ids": ["0575f755-91f9-4384-8140-0c05fe11a609"],
+        "expected_version": 0,
+        "proposed_changes": [
+          {
+            "campo": "ficha_tecnica",
+            "antes": null,
+            "depois": {
+              "status": "incompleta",
+              "custo_total_centavos": null,
+              "custo_unitario_centavos": null,
+              "margem": "desconhecida"
+            }
+          }
+        ],
+        "calculations": {
+          "status": "incompleta",
+          "custo_total_centavos": null,
+          "custo_unitario_centavos": null,
+          "margem": "desconhecida"
+        },
+        "missing_fields": [
+          "custo do insumo Chocolate fictício",
+          "custo de embalagem",
+          "tempo e valor da hora"
+        ],
+        "assumptions": [
+          "Política de custo (Q7) pendente: usado o preço de data de referência mais recente de cada insumo (PROVISÓRIO).",
+          "Arredondamento monetário pela política PROVISÓRIA da Fase 01."
+        ],
+        "confidence": 1,
+        "blockers": [],
+        "approval_required": true,
+        "status": "informativa",
+        "ferramentas_usadas": [
+          "calcular_custo_receita",
+          "ler_cardapio",
+          "ler_custos_insumos",
+          "propor_ficha_tecnica"
+        ]
+      },
+      "antes": null,
+      "depois": {
+        "status": "incompleta",
+        "custo_total_centavos": null,
+        "custo_unitario_centavos": null,
+        "margem": "desconhecida",
+        "faltantes": [
+          "custo do insumo Chocolate fictício",
+          "custo de embalagem",
+          "tempo e valor da hora"
+        ],
+        "premissas": [
+          "Política de custo (Q7) pendente: usado o preço de data de referência mais recente de cada insumo (PROVISÓRIO).",
+          "Arredondamento monetário pela política PROVISÓRIA da Fase 01."
+        ]
+      },
+      "bloqueios": [],
+      "faltantes": [
+        "custo do insumo Chocolate fictício",
+        "custo de embalagem",
+        "tempo e valor da hora"
+      ],
+      "estado_decisao": "pendente",
+      "estado_execucao": "nao_iniciada",
+      "motivo_estado": null,
+      "versao": 1,
+      "revisao_de": null,
+      "expira_em": null,
+      "expira_justificativa": null,
+      "criado_em": 1800000360000,
+      "atualizado_em": 1800000360000
+    },
+    "efeitos": [
+      {
+        "id": "3f44ec0e-0a0a-4070-8be0-9a9c0309ea86",
+        "ordem": 1,
+        "etapa": 1,
+        "tipo": "ficha.registrar",
+        "obrigatorio": 1,
+        "excluivel": 0,
+        "estado": "pendente",
+        "concluido_em": null
+      }
+    ],
+    "decisoes": []
+  }
+}

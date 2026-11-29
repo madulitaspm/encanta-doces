@@ -1,0 +1,111 @@
+{
+  "status": 200,
+  "corpo": {
+    "proposta": {
+      "id": "9823cabf-9b04-4194-a876-e995fdf3b158",
+      "empresa_id": "emp-a",
+      "grupo_id": "ad9c944a-5f49-48cc-87f5-7ebb34f5d1a8",
+      "agente_id": "producao",
+      "action_type": "receita.criar",
+      "nivel": "aprovacao",
+      "individual": 0,
+      "objeto_tipo": "receita",
+      "objeto_id": "7a1d6e7d-42bf-42ec-97b0-5881e2da773c",
+      "expected_version": 0,
+      "payload": {
+        "event_id": "484215a6-d887-44c8-96ee-804211c96c45",
+        "agent_id": "producao",
+        "action_type": "receita.criar",
+        "object_id": "7a1d6e7d-42bf-42ec-97b0-5881e2da773c",
+        "source_ids": ["0575f755-91f9-4384-8140-0c05fe11a609"],
+        "expected_version": 0,
+        "proposed_changes": [
+          {
+            "campo": "receita",
+            "antes": null,
+            "depois": {
+              "nome": "Brigadeiro fictício",
+              "numero": 1,
+              "rendimento": 10,
+              "preparo": "Montar camadas e refrigerar.",
+              "itens": [
+                {
+                  "nome": "Chocolate fictício",
+                  "tipo": "ingrediente",
+                  "quantidade_milesimos": "1000000",
+                  "dimensao": "massa"
+                }
+              ]
+            }
+          }
+        ],
+        "calculations": {},
+        "missing_fields": [],
+        "assumptions": ["Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."],
+        "confidence": 1,
+        "blockers": [],
+        "approval_required": true,
+        "status": "proposta",
+        "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
+      },
+      "antes": null,
+      "depois": {
+        "nome": "Brigadeiro fictício",
+        "numero": 1,
+        "rendimento": 10,
+        "preparo": "Montar camadas e refrigerar.",
+        "itens": [
+          {
+            "nome": "Chocolate fictício",
+            "tipo": "ingrediente",
+            "quantidade_milesimos": "1000000",
+            "dimensao": "massa"
+          }
+        ]
+      },
+      "bloqueios": [],
+      "faltantes": [],
+      "estado_decisao": "adiada",
+      "estado_execucao": "nao_iniciada",
+      "motivo_estado": "Aguardar fornecedor",
+      "versao": 2,
+      "revisao_de": null,
+      "expira_em": null,
+      "expira_justificativa": null,
+      "criado_em": 1800000360000,
+      "atualizado_em": 1800000480000
+    },
+    "efeitos": [
+      {
+        "id": "8e700fa7-9c7d-446c-8b61-a0aef737293d",
+        "ordem": 1,
+        "etapa": 1,
+        "tipo": "receita.criar",
+        "obrigatorio": 1,
+        "excluivel": 0,
+        "estado": "pendente",
+        "concluido_em": null
+      },
+      {
+        "id": "a1e87c50-7d14-4768-ba6a-42759b59559e",
+        "ordem": 2,
+        "etapa": 1,
+        "tipo": "receita_versao.criar",
+        "obrigatorio": 1,
+        "excluivel": 0,
+        "estado": "pendente",
+        "concluido_em": null
+      }
+    ],
+    "decisoes": [
+      {
+        "acao": "adiar",
+        "usuario_id": "usr-dona",
+        "versao_proposta": 1,
+        "motivo": "Aguardar fornecedor",
+        "lote_id": null,
+        "criado_em": 1800000480000
+      }
+    ]
+  }
+}

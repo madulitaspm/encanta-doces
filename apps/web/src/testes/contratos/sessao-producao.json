@@ -1,0 +1,21 @@
+{
+  "status": 200,
+  "corpo": {
+    "usuario": "dev-producao",
+    "perfil": "producao",
+    "empresa": "emp-a",
+    "permissoes": [
+      "sessao:ler",
+      "receitas:ler",
+      "receitas:propor",
+      "estoque:ler",
+      "producao:ler",
+      "compras:ler",
+      "alertas:ler",
+      "pedidos:ler",
+      "memoria:ler",
+      "entradas:criar",
+      "entradas:ler"
+    ]
+  }
+}

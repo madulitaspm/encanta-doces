@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "corpo": {
+    "status": "decidida",
+    "propostas": [
+      {
+        "id": "9823cabf-9b04-4194-a876-e995fdf3b158",
+        "estado_decisao": "adiada",
+        "versao": 2
+      }
+    ]
+  }
+}

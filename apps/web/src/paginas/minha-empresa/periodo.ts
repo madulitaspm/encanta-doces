@@ -1,11 +1,27 @@
 import { SEM_INFORMACAO } from '../../formato/centavos';
 
-const dois = (n: number) => String(n).padStart(2, '0');
+/**
+ * Fuso da empresa usado para decidir "que dia é hoje" (Auditoria 015). É o MESMO padrão do servidor
+ * (`FUSO`, America/Sao_Paulo, apps/api/src/config.ts). O servidor não informa o fuso configurado ao
+ * navegador; expô-lo exige alteração de backend (dependência registrada). Até lá, a tela mostra o
+ * fuso usado e a pessoa pode ajustar as datas.
+ */
+export const FUSO_EMPRESA = 'America/Sao_Paulo';
 
-/** Data local do navegador no formato aceito pela API (AAAA-MM-DD). Só formatação de data. */
-export const paraISO = (d: Date): string =>
-  `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
-export const inicioDoMes = (d: Date): string => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-01`;
+/** Data (AAAA-MM-DD) de um instante no fuso informado — independe do fuso do aparelho. */
+export function dataNoFuso(instante: Date, fuso: string = FUSO_EMPRESA): string {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: fuso,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(instante);
+  const valor = (tipo: string) => partes.find((p) => p.type === tipo)?.value ?? '';
+  return `${valor('year')}-${valor('month')}-${valor('day')}`;
+}
+
+/** Primeiro dia do mês da data (AAAA-MM-DD). Só manipula o texto da data. */
+export const inicioDoMes = (dataISO: string): string => `${dataISO.slice(0, 8)}01`;
 
 const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
