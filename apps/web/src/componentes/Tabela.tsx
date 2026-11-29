@@ -17,6 +17,37 @@ export function Tabela<T>({
   colunas,
   linhas,
   chave,
+  limiteDoServidor,
+}: {
+  legenda: string;
+  colunas: readonly Coluna<T>[];
+  linhas: readonly T[];
+  chave: (linha: T) => string;
+  /**
+   * Máximo de linhas que a consulta devolve. Se a lista o atingiu, pode haver mais registros além
+   * dos mostrados: a tela avisa, para que "só estes" nunca seja lido como "todos".
+   */
+  limiteDoServidor?: number;
+}) {
+  const truncada = limiteDoServidor !== undefined && linhas.length >= limiteDoServidor;
+  return (
+    <>
+      {truncada ? (
+        <p className="nota aviso-limite" role="note">
+          A consulta devolve no máximo {limiteDoServidor} registros e este limite foi atingido: pode
+          haver mais registros além dos mostrados.
+        </p>
+      ) : null}
+      <TabelaBase legenda={legenda} colunas={colunas} linhas={linhas} chave={chave} />
+    </>
+  );
+}
+
+function TabelaBase<T>({
+  legenda,
+  colunas,
+  linhas,
+  chave,
 }: {
   legenda: string;
   colunas: readonly Coluna<T>[];

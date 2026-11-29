@@ -37,6 +37,7 @@ export function Receitas() {
             <Tabela
               legenda="Receitas"
               linhas={receitas}
+              limiteDoServidor={200}
               chave={(r) => r.id}
               colunas={[
                 {

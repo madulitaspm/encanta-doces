@@ -89,6 +89,7 @@ function Titulos() {
           <Tabela
             legenda="Títulos a receber e a pagar"
             linhas={titulos}
+            limiteDoServidor={500}
             chave={(t) => t.id}
             colunas={[
               {
@@ -147,6 +148,7 @@ function Movimentos() {
           <Tabela
             legenda="Movimentos de caixa"
             linhas={movs}
+            limiteDoServidor={500}
             chave={(m) => m.id}
             colunas={[
               { id: 'd', titulo: 'Data', celula: (m) => formatarData(m.dataCaixa) },

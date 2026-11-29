@@ -111,6 +111,7 @@ function Lotes() {
             <Tabela
               legenda="Lotes"
               linhas={l.lotes}
+              limiteDoServidor={500}
               chave={(x) => x.id}
               colunas={[
                 {
@@ -187,6 +188,7 @@ function Movimentos() {
           <Tabela
             legenda="Movimentos de estoque"
             linhas={m}
+            limiteDoServidor={500}
             chave={(x) => x.id}
             colunas={[
               { id: 'd', titulo: 'Quando', celula: (x) => formatarInstante(x.criadoEm, fuso) },
