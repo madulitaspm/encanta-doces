@@ -256,6 +256,14 @@ export function mensagemDeErro(e: ErroApi): MensagemErro {
         recarregar: false,
         codigo: e.codigo,
       };
+    case 'resposta-invalida':
+      return {
+        titulo: 'Não foi possível confirmar o resultado da decisão.',
+        orientacao:
+          'O servidor respondeu em um formato inesperado. A decisão pode ter sido registrada: use "Verificar situação" antes de tentar de novo.',
+        recarregar: true,
+        codigo: e.codigo,
+      };
     case 'rede':
       return {
         titulo: 'Não foi possível confirmar se a decisão foi registrada.',

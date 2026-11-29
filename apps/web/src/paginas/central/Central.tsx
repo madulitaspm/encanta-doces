@@ -24,7 +24,7 @@ import { DetalheProposta } from './DetalheProposta';
 import { EnvioMensagem } from './EnvioMensagem';
 import { elegivelParaLote, ListaPropostas } from './ListaPropostas';
 import { nomeDaAcao, ROTULO_DECISAO } from './rotulos';
-import { useEnvio } from './useEnvio';
+import { useCoordenacao, useEnvio } from './useEnvio';
 
 type Filtro = EstadoDecisao | 'todas';
 
@@ -46,9 +46,13 @@ export function Central() {
   const outra = useConsulta(filtro === 'pendente' ? null : caminhoDoFiltro(filtro), validarResumos);
   const lista = filtro === 'pendente' ? pendencias : outra;
   const [selecionadas, setSelecionadas] = useState<ReadonlySet<string>>(new Set());
-  const [confirmandoLote, setConfirmandoLote] = useState(false);
-  const envioLote = useEnvio();
-  const enviandoLote = envioLote.estado.tipo === 'enviando';
+  // Assinatura (ids e versões) do lote que a pessoa CONFIRMOU. Se a seleção, a lista ou as versões
+  // mudarem, a assinatura atual deixa de coincidir e a confirmação cai (Auditoria 016, A016-04).
+  const [confirmadoPara, setConfirmadoPara] = useState<string | null>(null);
+  // Uma trava só para o envio individual e o de lote (A016-02).
+  const coordenacao = useCoordenacao();
+  const envioLote = useEnvio(coordenacao);
+  const enviandoLote = coordenacao.ocupado;
 
   // Seleção só vale para o que ainda é elegível na lista atual (some se a lista mudou).
   const resumos = useMemo(
@@ -63,20 +67,33 @@ export function Central() {
     () => resumos.filter((p) => selecionadas.has(p.id) && selecionaveis.has(p.id)),
     [resumos, selecionadas, selecionaveis],
   );
+  const assinatura = useMemo(
+    () =>
+      escolhidas
+        .map((p) => `${p.id}:${p.versao}`)
+        .sort()
+        .join('|'),
+    [escolhidas],
+  );
+  // A confirmação só vale para EXATAMENTE o lote (ids e versões) que foi confirmado.
+  const confirmandoLote = confirmadoPara !== null && confirmadoPara === assinatura;
   const titulos = useMemo(
     () => Object.fromEntries(resumos.map((p) => [p.id, nomeDaAcao(p.tipoAcao)])),
     [resumos],
   );
 
   const aoMudar = () => {
-    // A seleção não sobrevive a uma atualização: o que estava marcado pode ter mudado de estado.
+    // A seleção e a confirmação não sobrevivem a uma atualização: o que estava marcado pode ter
+    // mudado de estado ou de versão.
     setSelecionadas(new Set());
+    setConfirmadoPara(null);
     pendencias.recarregar();
     outra.recarregar();
   };
 
   const aprovarLote = async () => {
-    if (enviandoLote || escolhidas.length === 0) return;
+    // Só envia o que foi confirmado: se a seleção ou as versões mudaram, a confirmação já caiu.
+    if (enviandoLote || escolhidas.length === 0 || !confirmandoLote) return;
     const r = await envioLote.enviar(
       '/api/aprovacoes/lote',
       { propostas: escolhidas.map((p) => ({ id: p.id, versao: p.versao })) },
@@ -86,7 +103,7 @@ export function Central() {
           ? 'Este lote já estava aprovado: nada foi duplicado.'
           : `Lote aprovado: ${res.propostas.length} proposta(s). A execução é feita em seguida pelo servidor.`,
     );
-    setConfirmandoLote(false);
+    setConfirmadoPara(null);
     if (r.ok) setSelecionadas(new Set());
     if (r.ok || r.recarregar) aoMudar();
   };
@@ -117,7 +134,7 @@ export function Central() {
               onChange={(e) => {
                 setFiltro(e.target.value as Filtro);
                 setSelecionadas(new Set());
-                setConfirmandoLote(false);
+                setConfirmadoPara(null);
               }}
             >
               <option value="pendente">{ROTULO_DECISAO.pendente}</option>
@@ -158,7 +175,7 @@ export function Central() {
                     <Botao
                       variante="secundario"
                       disabled={enviandoLote}
-                      onClick={() => setConfirmandoLote(false)}
+                      onClick={() => setConfirmadoPara(null)}
                     >
                       Cancelar
                     </Botao>
@@ -166,10 +183,16 @@ export function Central() {
                 </div>
               ) : (
                 <div className="linha-botoes">
-                  <Botao disabled={enviandoLote} onClick={() => setConfirmandoLote(true)}>
+                  <Botao disabled={enviandoLote} onClick={() => setConfirmadoPara(assinatura)}>
                     Aprovar selecionadas em lote
                   </Botao>
-                  <Botao variante="secundario" onClick={() => setSelecionadas(new Set())}>
+                  <Botao
+                    variante="secundario"
+                    onClick={() => {
+                      setSelecionadas(new Set());
+                      setConfirmadoPara(null);
+                    }}
+                  >
                     Limpar seleção
                   </Botao>
                 </div>
@@ -203,15 +226,19 @@ export function Central() {
                 selecionadoId={idSelecionado}
                 loteAtivo={podeDecidir && filtro === 'pendente'}
                 selecionadas={selecionadas}
-                aoAlternar={(id) =>
+                aoAlternar={(id) => {
+                  setConfirmadoPara(null);
                   setSelecionadas((atual) => {
                     const novo = new Set(atual);
                     if (novo.has(id)) novo.delete(id);
                     else novo.add(id);
                     return novo;
-                  })
-                }
-                aoSelecionarGrupo={(ids) => setSelecionadas((atual) => new Set([...atual, ...ids]))}
+                  });
+                }}
+                aoSelecionarGrupo={(ids) => {
+                  setConfirmadoPara(null);
+                  setSelecionadas((atual) => new Set([...atual, ...ids]));
+                }}
                 desabilitado={enviandoLote}
               />
             </>
@@ -219,7 +246,12 @@ export function Central() {
         </div>
         {idSelecionado ? (
           <div className="central-detalhe">
-            <DetalheProposta key={idSelecionado} id={idSelecionado} aoMudar={aoMudar} />
+            <DetalheProposta
+              key={idSelecionado}
+              id={idSelecionado}
+              aoMudar={aoMudar}
+              coordenacao={coordenacao}
+            />
           </div>
         ) : null}
       </div>

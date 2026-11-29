@@ -23,7 +23,7 @@ import {
   TOM_DECISAO,
   TOM_EXECUCAO,
 } from './rotulos';
-import { useEnvio } from './useEnvio';
+import { useEnvio, type Coordenacao } from './useEnvio';
 import { ValorJson } from './ValorJson';
 
 const PREFIXO_DEPENDENCIA = 'DEPENDENCIA_INVALIDA: ';
@@ -88,11 +88,17 @@ function Corpo({
   grupo,
   envio,
   aoRegistrar,
+  ocupado,
+  dependencias,
+  aoTentarDependencias,
 }: {
   d: Detalhe;
   grupo: GrupoCompleto | null;
   envio: ReturnType<typeof useEnvio>;
   aoRegistrar: () => void;
+  ocupado: boolean;
+  dependencias: 'ok' | 'carregando' | 'erro';
+  aoTentarDependencias: () => void;
 }) {
   const p = d.proposta;
   return (
@@ -300,18 +306,36 @@ function Corpo({
 
       <section aria-labelledby="sec-acoes" className="secao">
         <h3 id="sec-acoes">Decidir</h3>
-        <AcoesProposta proposta={p} efeitos={d.efeitos} envio={envio} aoRegistrar={aoRegistrar} />
+        <AcoesProposta
+          proposta={p}
+          efeitos={d.efeitos}
+          envio={envio}
+          aoRegistrar={aoRegistrar}
+          ocupado={ocupado}
+          dependencias={dependencias}
+          aoTentarDependencias={aoTentarDependencias}
+        />
       </section>
     </>
   );
 }
 
 /** Painel de uma proposta: dados, dependências, efeitos, histórico e (com permissão) ações. */
-export function DetalheProposta({ id, aoMudar }: { id: string; aoMudar: () => void }) {
+export function DetalheProposta({
+  id,
+  aoMudar,
+  coordenacao,
+}: {
+  id: string;
+  aoMudar: () => void;
+  coordenacao: Coordenacao;
+}) {
   const detalhe = useConsulta(`/api/aprovacoes/propostas/${id}`, validarDetalheProposta);
   const grupoId = detalhe.estado.tipo === 'ok' ? detalhe.estado.dados.proposta.grupoId : null;
   const grupo = useConsulta(grupoId ? `/api/aprovacoes/grupos/${grupoId}` : null, validarGrupo);
-  const envio = useEnvio();
+  const envio = useEnvio(coordenacao);
+  const dependencias: 'ok' | 'carregando' | 'erro' =
+    grupo.estado.tipo === 'ok' ? 'ok' : grupo.estado.tipo === 'erro' ? 'erro' : 'carregando';
 
   const recarregar = () => {
     detalhe.recarregar();
@@ -351,6 +375,9 @@ export function DetalheProposta({ id, aoMudar }: { id: string; aoMudar: () => vo
             grupo={grupo.estado.tipo === 'ok' ? grupo.estado.dados : null}
             envio={envio}
             aoRegistrar={recarregar}
+            ocupado={coordenacao.ocupado}
+            dependencias={dependencias}
+            aoTentarDependencias={grupo.recarregar}
           />
         </>
       )}

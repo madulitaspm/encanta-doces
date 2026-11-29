@@ -45,18 +45,27 @@ export function AcoesProposta({
   efeitos,
   envio,
   aoRegistrar,
+  ocupado,
+  dependencias,
+  aoTentarDependencias,
 }: {
   proposta: PropostaCompleta;
   efeitos: readonly Efeito[];
   envio: ReturnType<typeof useEnvio>;
   aoRegistrar: () => void;
+  /** Qualquer envio em andamento na tela (individual OU lote). */
+  ocupado: boolean;
+  /** Estado das dependências da proposta (grupo): sem elas, não se decide. */
+  dependencias: 'ok' | 'carregando' | 'erro';
+  aoTentarDependencias: () => void;
 }) {
   const { sessao } = useSessaoAtiva();
   const [pendente, setPendente] = useState<Pendente | null>(null);
   const [motivo, setMotivo] = useState('');
   const idMotivo = useId();
   const painel = useRef<HTMLDivElement>(null);
-  const enviando = envio.estado.tipo === 'enviando';
+  const enviando = envio.estado.tipo === 'enviando' || ocupado;
+  const semDependencias = dependencias !== 'ok';
 
   useEffect(() => {
     if (pendente) painel.current?.focus();
@@ -76,6 +85,7 @@ export function AcoesProposta({
     (proposta.estadoExecucao === 'falhou' || proposta.estadoExecucao === 'parcial');
 
   const bloqueioDaAcao = (a: AcaoDecisao): string | null => {
+    if (semDependencias) return null; // o aviso geral explica
     if (a !== 'aprovar' && a !== 'manter_preco') return null;
     if (proposta.nivel === 'sensivel') return 'Ação sensível: ainda não habilitada.';
     if (proposta.bloqueios.length > 0) return 'Há bloqueios pendentes (veja acima).';
@@ -95,9 +105,21 @@ export function AcoesProposta({
       </div>
     );
 
+  const abrirConfirmacao = (a: Pendente) => {
+    setMotivo(''); // nunca herda o texto de uma confirmação anterior
+    setPendente(a);
+  };
+  const cancelar = () => {
+    setPendente(null);
+    setMotivo('');
+  };
+  const motivoObrigatorio = pendente === 'rejeitar';
+  const faltaMotivo = motivoObrigatorio && motivo.trim() === '';
+
   const confirmar = async () => {
-    if (!pendente || enviando) return;
+    if (!pendente || enviando || semDependencias) return;
     const texto = motivo.trim();
+    if (pendente === 'rejeitar' && texto === '') return; // motivo obrigatório ao rejeitar
     let r;
     if (pendente === 'retomar_execucao') {
       r = await envio.enviar(
@@ -135,6 +157,26 @@ export function AcoesProposta({
           <span className="nota">Esta proposta nunca entra em aprovação em lote.</span>
         </p>
       ) : null}
+      {semDependencias ? (
+        <div className="estado estado-sem-permissao" role="status">
+          {dependencias === 'erro' ? (
+            <>
+              <p>
+                As dependências desta proposta estão indisponíveis, então nenhuma decisão é possível
+                agora: a aprovação precisa conhecer o que depende do quê.
+              </p>
+              <Botao variante="secundario" onClick={aoTentarDependencias}>
+                Carregar dependências de novo
+              </Botao>
+            </>
+          ) : (
+            <p>
+              Carregando as dependências desta proposta. Nenhuma decisão é possível até elas
+              chegarem.
+            </p>
+          )}
+        </div>
+      ) : null}
       {pendente === null ? (
         <div className="linha-botoes">
           {acoes.map((a) => {
@@ -143,8 +185,8 @@ export function AcoesProposta({
               <div key={a} className="acao-item">
                 <Botao
                   variante={a === 'aprovar' ? 'primario' : 'secundario'}
-                  disabled={enviando || motivoBloqueio !== null}
-                  onClick={() => setPendente(a)}
+                  disabled={enviando || semDependencias || motivoBloqueio !== null}
+                  onClick={() => abrirConfirmacao(a)}
                 >
                   {ROTULO_ACAO[a]}
                 </Botao>
@@ -155,8 +197,8 @@ export function AcoesProposta({
           {podeRetomarExecucao ? (
             <Botao
               variante="secundario"
-              disabled={enviando}
-              onClick={() => setPendente('retomar_execucao')}
+              disabled={enviando || semDependencias}
+              onClick={() => abrirConfirmacao('retomar_execucao')}
             >
               Retomar execução
             </Botao>
@@ -181,21 +223,30 @@ export function AcoesProposta({
           </div>
           {pendente !== 'retomar_execucao' ? (
             <div className="campo">
-              <label htmlFor={idMotivo}>Motivo (opcional)</label>
+              <label htmlFor={idMotivo}>
+                Motivo ({motivoObrigatorio ? 'obrigatório' : 'opcional'})
+              </label>
               <textarea
                 id={idMotivo}
                 rows={2}
                 maxLength={1000}
+                required={motivoObrigatorio}
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
               />
+              {motivoObrigatorio ? (
+                <p className="campo-ajuda">
+                  Exigido pela tela. O servidor ainda aceita rejeitar sem motivo (melhoria
+                  proposta).
+                </p>
+              ) : null}
             </div>
           ) : null}
           <div className="linha-botoes">
-            <Botao disabled={enviando} onClick={() => void confirmar()}>
+            <Botao disabled={enviando || faltaMotivo} onClick={() => void confirmar()}>
               {enviando ? 'Enviando…' : 'Confirmar'}
             </Botao>
-            <Botao variante="secundario" disabled={enviando} onClick={() => setPendente(null)}>
+            <Botao variante="secundario" disabled={enviando} onClick={cancelar}>
               Cancelar
             </Botao>
           </div>

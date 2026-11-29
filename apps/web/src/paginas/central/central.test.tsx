@@ -438,7 +438,7 @@ describe('Central — decisões (humana, confirmada, sem duplicar)', () => {
   it('rejeitar leva o motivo e invalida as dependentes (cascata vista depois de recarregar)', async () => {
     const { central, id } = await abrirDetalhe('ficha_tecnica.salvar', 'b');
     await userEvent.click(screen.getByRole('button', { name: 'Rejeitar' }));
-    await userEvent.type(screen.getByLabelText('Motivo (opcional)'), 'Não faz sentido agora');
+    await userEvent.type(screen.getByLabelText(/Motivo/), 'Não faz sentido agora');
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     await screen.findByText(/Decisão registrada: Rejeitada\./);
     expect(central.posts[0]?.corpo).toEqual({

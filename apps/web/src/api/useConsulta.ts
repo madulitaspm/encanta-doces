@@ -42,6 +42,9 @@ export function useConsulta<T>(
       });
     return () => {
       vivo = false;
+      // Ao trocar de consulta (filtro, período) ou recarregar, o resultado anterior é DESCARTADO:
+      // voltar depressa a uma consulta já vista nunca mostra o dado antigo como se fosse atual.
+      setResultado(null);
     };
   }, [cliente, caminho, chave, validar]);
 

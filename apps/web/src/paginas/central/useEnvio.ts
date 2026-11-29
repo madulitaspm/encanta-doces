@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import type { Validador } from '../../api/cliente';
 import { ErroApi } from '../../api/erros';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
@@ -24,9 +24,28 @@ export type EstadoEnvio =
  */
 export type ResultadoEnvio<T> = { ok: true; valor: T } | { ok: false; recarregar: boolean };
 
-export function useEnvio() {
-  const { cliente } = useSessaoAtiva();
+/**
+ * Coordenação entre TODOS os envios de uma mesma tela (decisão individual, lote, retomada): uma
+ * única trava e um único indicador de "ocupado". Sem isso, dois painéis visíveis ao mesmo tempo
+ * poderiam enviar solicitações simultâneas (Auditoria 016, A016-02).
+ */
+export interface Coordenacao {
+  trava: MutableRefObject<boolean>;
+  ocupado: boolean;
+  definirOcupado: (v: boolean) => void;
+}
+
+export function useCoordenacao(): Coordenacao {
   const trava = useRef(false);
+  const [ocupado, definirOcupado] = useState(false);
+  return { trava, ocupado, definirOcupado };
+}
+
+export function useEnvio(coordenacao?: Coordenacao) {
+  const { cliente } = useSessaoAtiva();
+  const propria = useRef(false);
+  const trava = coordenacao?.trava ?? propria;
+  const definirOcupado = coordenacao?.definirOcupado;
   const vivo = useRef(true);
   const [estado, setEstado] = useState<EstadoEnvio>({ tipo: 'ocioso' });
 
@@ -46,6 +65,7 @@ export function useEnvio() {
     ): Promise<ResultadoEnvio<T>> => {
       if (trava.current) return { ok: false, recarregar: false };
       trava.current = true;
+      definirOcupado?.(true);
       setEstado({ tipo: 'enviando' });
       try {
         const r = await cliente.enviar(caminho, corpo, validar);
@@ -65,9 +85,10 @@ export function useEnvio() {
         };
       } finally {
         trava.current = false;
+        definirOcupado?.(false);
       }
     },
-    [cliente],
+    [cliente, trava, definirOcupado],
   );
 
   const limpar = useCallback(() => setEstado({ tipo: 'ocioso' }), []);
