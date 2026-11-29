@@ -1,0 +1,98 @@
+import {
+  validarAlertasCompromissos,
+  validarAlertasFinanceiros,
+  validarAlertasOperacionais,
+} from '../../api/validadores';
+import { EstadoSemPermissao } from '../../componentes/estados';
+import { pode } from '../../sessao/permissoes';
+import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { CartaoAlertas } from './CartaoAlertas';
+import { CartaoAprovacoes } from './CartaoAprovacoes';
+import { CartaoCompromissos } from './CartaoCompromissos';
+import { CartoesIndicadores } from './CartoesIndicadores';
+
+/**
+ * Minha empresa (03A-7), SOMENTE LEITURA, só com rotas reais da API. Cada seção só é montada (e
+ * só faz requisição) se o perfil tiver a permissão correspondente; sem nenhuma, a página inteira
+ * mostra "Sem permissão". Nenhum cálculo de negócio acontece aqui.
+ */
+export function MinhaEmpresa() {
+  const { sessao } = useSessaoAtiva();
+  const indicadores = pode(sessao, 'indicadores:ler');
+  const aprovacoes = pode(sessao, 'aprovacoes:ler');
+  const alertas = pode(sessao, 'alertas:ler');
+  const financeiro = alertas && pode(sessao, 'financeiro:ler');
+
+  if (!indicadores && !aprovacoes && !alertas) {
+    return (
+      <>
+        <h1>Minha empresa</h1>
+        <EstadoSemPermissao>
+          Seu perfil não tem indicadores, aprovações nem alertas para mostrar aqui.
+        </EstadoSemPermissao>
+      </>
+    );
+  }
+
+  const ocultas = [
+    !indicadores ? 'indicadores' : null,
+    !aprovacoes ? 'aprovações' : null,
+    !alertas ? 'alertas e compromissos' : null,
+  ].filter((x): x is string => x !== null);
+
+  return (
+    <>
+      <h1>Minha empresa</h1>
+      <p className="nota">
+        Somente leitura. Cada valor vem do servidor; esta tela não calcula nada.
+      </p>
+      {ocultas.length > 0 ? (
+        <p className="nota">Não aparecem para o seu perfil: {ocultas.join(', ')}.</p>
+      ) : null}
+      {indicadores ? <CartoesIndicadores /> : null}
+      {aprovacoes ? (
+        <section className="grupo" aria-labelledby="g-aprovacoes">
+          <h2 id="g-aprovacoes">Aprovações</h2>
+          <div className="grade-cartoes">
+            <CartaoAprovacoes />
+          </div>
+        </section>
+      ) : null}
+      {alertas ? (
+        <>
+          <section className="grupo" aria-labelledby="g-alertas">
+            <h2 id="g-alertas">Alertas (um cartão por domínio)</h2>
+            <div className="grade-cartoes">
+              <CartaoAlertas
+                titulo="Estoque e validade"
+                caminho="/api/alertas?estado=aberto"
+                validar={validarAlertasOperacionais}
+                fonte="Alertas operacionais (/api/alertas)"
+              />
+              <CartaoAlertas
+                titulo="Prazos de compromissos"
+                caminho="/api/alertas/prazos?dominio=compromisso&estado=aberto"
+                validar={validarAlertasCompromissos}
+                fonte="Alertas de compromissos (/api/alertas/prazos)"
+              />
+              {financeiro ? (
+                <CartaoAlertas
+                  titulo="Vencimentos financeiros"
+                  caminho="/api/alertas/prazos?dominio=vencimento_financeiro&estado=aberto"
+                  validar={validarAlertasFinanceiros}
+                  fonte="Alertas financeiros (/api/alertas/prazos)"
+                />
+              ) : null}
+            </div>
+          </section>
+          <section className="grupo" aria-labelledby="g-compromissos">
+            <h2 id="g-compromissos">Compromissos</h2>
+            <div className="grade-cartoes">
+              <CartaoCompromissos />
+            </div>
+          </section>
+        </>
+      ) : null}
+    </>
+  );
+}

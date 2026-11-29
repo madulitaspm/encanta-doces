@@ -4,4 +4,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist' },
+  server: {
+    // Desenvolvimento local: a API roda com `pnpm --filter @encanta/api dev` (wrangler, porta 8787).
+    proxy: { '/api': 'http://127.0.0.1:8787' },
+  },
 });

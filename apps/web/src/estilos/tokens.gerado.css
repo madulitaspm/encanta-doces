@@ -1,0 +1,86 @@
+/* ARQUIVO GERADO por scripts/gerar-tokens.ts a partir de src/design/tokens.json. Não editar. */
+:root {
+  --marca-verde: #2f6b57;
+  --marca-creme: #fae9d7;
+  --marca-rosa: #ff6b9a;
+  --marca-amarelo: #f2c14e;
+  --marca-marrom: #4b2e1f;
+  --g-precificacao: #d9a441;
+  --g-financeiro: #3e8e6a;
+  --g-producao: #c0663e;
+  --g-atendimento: #d98ba0;
+  --g-conteudo: #9b6bc4;
+  --g-vendas: #c8475f;
+  --g-planner: #8f6bb0;
+  --font-titulo: Caprasimo, 'Cooper Black', Georgia, serif;
+  --font-texto: Figtree, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  --font-numero: 'DM Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --font-mao: Caveat, 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-conselho: Cinzel, 'Young Serif', Georgia, serif;
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e6: 24px;
+  --e8: 32px;
+  --rp: 8px;
+  --rm: 12px;
+  --rg: 16px;
+  --pilula: 999px;
+  --dur-micro: 150ms;
+  --dur-curta: 300ms;
+  --dur-pagina: 450ms;
+  --curva-suave: cubic-bezier(0.2, 0, 0, 1);
+  --alvo-minimo: 44px;
+}
+
+:root,
+[data-universo='planner'] {
+  --fundo: #fae9d7;
+  --superficie: #fff6ec;
+  --superficie-destaque: #f2c14e;
+  --tinta: #4b2e1f;
+  --tinta-suave: #6b4a3a;
+  --marca: #2f6b57;
+  --tinta-sobre-marca: #ffffff;
+  --contorno: #8a6a55;
+  --contorno-sutil: #e7cdb3;
+  --foco: #2f6b57;
+  --detalhe-rosa: #ff6b9a;
+  --detalhe-amarelo: #f2c14e;
+  --sucesso-fundo: #dcebe3;
+  --sucesso-tinta: #2f6b57;
+  --atencao-fundo: #fff0d2;
+  --atencao-tinta: #4b2e1f;
+  --critico-fundo: #ffe1ea;
+  --critico-tinta: #a3243f;
+  --critico: #a3243f;
+  --reservado-fundo: #f3dcc4;
+  --reservado-traco: #8a6a55;
+  --sombra-papel: 0 2px 0 #e7cdb3, 0 8px 18px rgba(75, 46, 31, 0.12);
+}
+
+[data-universo='conselho'] {
+  --fundo: #2b1b12;
+  --superficie: #3a2418;
+  --superficie-destaque: #4a2f1e;
+  --tinta: #fae9d7;
+  --tinta-suave: #cfaf8f;
+  --marca: #e8b85a;
+  --tinta-sobre-marca: #2b1b12;
+  --contorno: #b07a3a;
+  --contorno-sutil: #5a3a22;
+  --foco: #f08aa8;
+  --detalhe-rosa: #f08aa8;
+  --detalhe-amarelo: #e8b85a;
+  --sucesso-fundo: #23402f;
+  --sucesso-tinta: #fae9d7;
+  --atencao-fundo: #4a3a14;
+  --atencao-tinta: #fae9d7;
+  --critico-fundo: #4a1c26;
+  --critico-tinta: #fae9d7;
+  --critico: #f08aa8;
+  --reservado-fundo: #3a2418;
+  --reservado-traco: #b07a3a;
+  --sombra-papel: 0 0 0 1px #5a3a22, 0 10px 24px rgba(0, 0, 0, 0.45);
+}

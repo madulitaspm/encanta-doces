@@ -1,0 +1,80 @@
+/* Base: sem cor literal — tudo vem de tokens.gerado.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  color-scheme: light;
+}
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--tinta);
+  font-family: var(--font-texto);
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-titulo);
+  font-weight: 400;
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+  color: var(--marca);
+  margin-bottom: var(--e3);
+}
+h2 {
+  font-size: 1.35rem;
+  color: var(--marca);
+  margin: var(--e6) 0 var(--e3);
+}
+h3 {
+  font-size: 1.05rem;
+}
+p {
+  margin: 0 0 var(--e2);
+}
+a {
+  color: var(--marca);
+}
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.nota {
+  font-size: 0.88rem;
+  color: var(--tinta-suave);
+}
+
+/* Movimento reduzido: preferência do sistema OU escolha em Preferências. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+:root[data-movimento='reduzido'] *,
+:root[data-movimento='reduzido'] *::before,
+:root[data-movimento='reduzido'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

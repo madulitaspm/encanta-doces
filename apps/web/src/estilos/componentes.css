@@ -1,0 +1,184 @@
+.botao {
+  min-height: var(--alvo-minimo);
+  min-width: var(--alvo-minimo);
+  padding: var(--e2) var(--e4);
+  border-radius: var(--rm);
+  font: 700 1rem var(--font-texto);
+  cursor: pointer;
+  border: 2px solid var(--marca);
+}
+.botao-primario {
+  background: var(--marca);
+  color: var(--tinta-sobre-marca);
+}
+.botao-secundario {
+  background: transparent;
+  color: var(--marca);
+}
+.botao:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  padding: var(--e1) var(--e2);
+  border-radius: var(--pilula);
+  border: 1.5px solid var(--contorno-sutil);
+  background: var(--superficie);
+  color: var(--tinta);
+}
+.etiqueta-sucesso {
+  background: var(--sucesso-fundo);
+  color: var(--sucesso-tinta);
+}
+.etiqueta-atencao {
+  background: var(--atencao-fundo);
+  color: var(--atencao-tinta);
+  border-color: var(--detalhe-amarelo);
+}
+.etiqueta-critico {
+  background: var(--critico-fundo);
+  color: var(--critico-tinta);
+}
+
+.campo {
+  display: grid;
+  gap: var(--e1);
+}
+.campo label {
+  font-weight: 700;
+}
+.campo input,
+.seletor-dev select {
+  min-height: var(--alvo-minimo);
+  padding: var(--e2) var(--e3);
+  border: 2px solid var(--contorno);
+  border-radius: var(--rp);
+  background: var(--superficie);
+  color: var(--tinta);
+  font: inherit;
+}
+.campo-ajuda {
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+  margin: 0;
+}
+.campo-erro {
+  color: var(--critico);
+  font-weight: 700;
+  margin: 0;
+}
+.campo-caixa {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+.campo-caixa input {
+  width: var(--alvo-minimo);
+  height: var(--alvo-minimo);
+  min-height: 0;
+  accent-color: var(--marca);
+}
+
+.estado {
+  margin: var(--e2) 0;
+}
+.estado-carregando {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  color: var(--tinta-suave);
+}
+.giro {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 3px solid var(--contorno-sutil);
+  border-top-color: var(--marca);
+  animation: girar 0.9s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.estado-erro {
+  background: var(--critico-fundo);
+  color: var(--critico-tinta);
+  border-radius: var(--rm);
+  padding: var(--e3);
+}
+.estado-sem-permissao {
+  background: var(--reservado-fundo);
+  border: 2px dashed var(--reservado-traco);
+  border-radius: var(--rm);
+  padding: var(--e3);
+}
+.estado-vazio {
+  color: var(--tinta-suave);
+}
+.sem-informacao {
+  font-style: italic;
+  color: var(--tinta-suave);
+}
+.sem-informacao-motivo {
+  font-size: 0.85rem;
+  font-style: normal;
+}
+
+.cartao {
+  background: var(--superficie);
+  border: 2px solid var(--contorno-sutil);
+  border-radius: var(--rg);
+  box-shadow: var(--sombra-papel);
+  padding: var(--e4);
+  display: grid;
+  gap: var(--e2);
+  align-content: start;
+  min-width: 0;
+}
+.cartao-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+}
+.cartao-valor {
+  font: 500 1.5rem var(--font-numero);
+  margin: 0;
+}
+.cartao-fonte {
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+  margin: 0;
+  border-top: 1px solid var(--contorno-sutil);
+  padding-top: var(--e2);
+}
+
+.espaco-reservado {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  background: var(--reservado-fundo);
+  border: 2px dashed var(--reservado-traco);
+  border-radius: var(--rm);
+  font-size: 0.6rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--tinta);
+}
+
+/* Campos nativos (data, lista): o foco do próprio campo também recebe o contorno do tema. */
+.campo input:focus,
+.campo input:focus-within,
+.seletor-dev select:focus {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}

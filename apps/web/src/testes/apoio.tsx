@@ -1,0 +1,372 @@
+import { render } from '@testing-library/react';
+import axe from 'axe-core';
+import { App, type PropsApp } from '../app/App';
+import type { Perfil, Permissao } from '../sessao/permissoes';
+
+/**
+ * Fixtures de sessão por perfil. DEVEM coincidir com apps/api/src/auth/rbac.ts: o teste
+ * `sessao/contrato-rbac.test.ts` lê esse arquivo como texto e compara (sem importá-lo).
+ */
+export const PERMISSOES_TODAS: readonly Permissao[] = [
+  'sessao:ler',
+  'auditoria:ler',
+  'tarefas:enfileirar',
+  'aprovacoes:ler',
+  'aprovacoes:decidir',
+  'configuracoes:alterar',
+  'receitas:ler',
+  'receitas:propor',
+  'estoque:ler',
+  'producao:ler',
+  'cardapio:ler',
+  'pedidos:ler',
+  'pedidos:valores',
+  'clientes:ler',
+  'financeiro:ler',
+  'compras:ler',
+  'alertas:ler',
+  'indicadores:ler',
+  'conteudo:ler',
+  'campanhas:ler',
+  'entradas:criar',
+  'entradas:ler',
+  'memoria:ler',
+];
+
+export const FIXTURE_PERFIS: Readonly<Record<Perfil, readonly Permissao[]>> = {
+  proprietaria: PERMISSOES_TODAS,
+  producao: [
+    'sessao:ler',
+    'receitas:ler',
+    'receitas:propor',
+    'estoque:ler',
+    'producao:ler',
+    'compras:ler',
+    'alertas:ler',
+    'pedidos:ler',
+    'memoria:ler',
+    'entradas:criar',
+    'entradas:ler',
+  ],
+  atendimento: ['sessao:ler', 'clientes:ler', 'pedidos:ler', 'pedidos:valores', 'cardapio:ler'],
+  marketing: ['sessao:ler', 'conteudo:ler', 'campanhas:ler'],
+};
+
+export const USUARIOS_DEV: Readonly<Record<string, Perfil>> = {
+  'dev-proprietaria': 'proprietaria',
+  'dev-producao': 'producao',
+  'dev-atendimento': 'atendimento',
+  'dev-marketing': 'marketing',
+};
+
+/** Valores-sentinela: textos livres e campos protegidos que nunca podem aparecer na tela. */
+export const SENTINELA = {
+  descricao: 'SENTINELA_DESCRICAO_LIVRE',
+  evidencia: 'SENTINELA_EVIDENCIA_CONCLUSAO',
+  motivo: 'SENTINELA_MOTIVO_CANCELAMENTO',
+  detalhes: 'SENTINELA_DETALHES_ALERTA',
+  observacoes: 'SENTINELA_OBSERVACOES',
+  cliente: 'SENTINELA_NOME_CLIENTE',
+} as const;
+
+export const SENTINELAS_DE_TEXTO_LIVRE = [
+  SENTINELA.evidencia,
+  SENTINELA.motivo,
+  SENTINELA.detalhes,
+  SENTINELA.observacoes,
+  SENTINELA.cliente,
+];
+
+type Manipulador = (ctx: { usuario: string; perfil: Perfil; url: URL }) => unknown;
+
+export interface Chamada {
+  caminho: string;
+  usuario: string | null;
+  metodo: string;
+  cabecalhos: Record<string, string>;
+}
+
+export interface ApiFalsa {
+  fetch: typeof fetch;
+  chamadas: Chamada[];
+  /** Respostas por rota (prefixo do caminho sem query). Valor: dados, função ou 'falha'. */
+  definir: (rota: string, resposta: Manipulador | unknown | 'falha-500' | 'falha-rede') => void;
+  /** Segura a resposta de uma rota até `liberar()` ser chamado. */
+  reter: (rota: string) => { liberar: () => void };
+  contar: (rota: string) => number;
+}
+
+export const INDICADORES_PADRAO = {
+  calculado_sem_ia: true,
+  periodo: { inicio: '2026-11-01', fim: '2026-11-27' },
+  faturamento: {
+    reconhecido_centavos: 150000,
+    devolucoes_centavos: 5000,
+    liquido_centavos: 145000,
+    entregas: 4,
+    qualidade: 'confirmado',
+  },
+  relatado: {
+    ocorrencias_pendentes: 0,
+    valor_relatado_centavos: 0,
+    qualidade: 'relatado_nao_confirmado',
+  },
+  previsao: { pedidos_a_entregar: 0, valor_a_entregar_centavos: 0, qualidade: 'previsao' },
+  pedidos_no_corte: {},
+  caixa: {
+    por_tipo_centavos: {},
+    variacao_centavos: 32050,
+    contas: [
+      {
+        conta_id: 'c1',
+        nome: 'Conta principal',
+        saldo_inicial_periodo: 1000,
+        saldo_final: 33050,
+        situacao: 'conhecido',
+      },
+      {
+        conta_id: 'c2',
+        nome: 'Caixa físico',
+        saldo_inicial_periodo: null,
+        saldo_final: null,
+        situacao: 'desconhecido',
+      },
+    ],
+    qualidade: 'incompleto',
+  },
+  contas_a_receber: {
+    aberto_centavos: 80000,
+    vencido_centavos: 12000,
+    proximos_30_dias_centavos: 0,
+  },
+  contas_a_pagar: { aberto_centavos: 45000, vencido_centavos: 0, proximos_30_dias_centavos: 0 },
+  despesas_competencia_centavos: 0,
+  nao_alocado: { movimentos: 0, valor_centavos: 0 },
+  resultado: { lucro: null, margem: null, motivo: 'Q7_PENDENTE', observacao: 'texto do servidor' },
+  fatos: {},
+  pendencias: ['MOVIMENTO_NAO_CONCILIADO:2'],
+  completo: false,
+};
+
+export const PROPOSTAS_PADRAO = {
+  propostas: [
+    {
+      id: 'p1',
+      grupo_id: 'g1',
+      agente_id: 'precificacao',
+      action_type: 'propor_preco',
+      objeto_tipo: 'produto',
+      objeto_id: 'x',
+      estado_decisao: 'pendente',
+      estado_execucao: 'nao_iniciada',
+      versao: 1,
+      individual: 1,
+      bloqueios: [],
+      titulo: 'Reajuste do brigadeiro',
+    },
+    {
+      id: 'p2',
+      grupo_id: 'g2',
+      agente_id: 'producao',
+      action_type: 'propor_compra',
+      objeto_tipo: 'compra',
+      objeto_id: 'y',
+      estado_decisao: 'pendente',
+      estado_execucao: 'nao_iniciada',
+      versao: 1,
+      individual: 1,
+      bloqueios: ['ESTOQUE'],
+      titulo: 'Compra de leite condensado',
+    },
+  ],
+};
+
+export const ALERTAS_OPERACIONAIS_PADRAO = {
+  alertas: [
+    {
+      id: 'a1',
+      empresa_id: 'emp-a',
+      dominio: 'validade_alimentar',
+      item_tipo: 'lote',
+      item_id: 'lote-1',
+      janela: '7d',
+      detalhes: { nota: SENTINELA.detalhes },
+      estado: 'aberto',
+    },
+  ],
+};
+
+export const ALERTAS_COMPROMISSOS_PADRAO = {
+  dominio: 'compromisso',
+  alertas: [
+    {
+      id: 'ac1',
+      item_tipo: 'compromisso',
+      item_id: 'cm1',
+      tipo_compromisso: 'entrega',
+      responsavel: 'producao',
+      janela: 'amanha',
+      detalhes: { nota: SENTINELA.detalhes },
+      estado: 'aberto',
+    },
+  ],
+};
+
+export const ALERTAS_FINANCEIROS_PADRAO = {
+  dominio: 'vencimento_financeiro',
+  alertas: [
+    {
+      id: 'af1',
+      item_tipo: 'parcela',
+      item_id: 'parc-1',
+      janela: 'vencida',
+      detalhes: { nota: SENTINELA.detalhes },
+      estado: 'aberto',
+    },
+  ],
+};
+
+export const COMPROMISSOS_PADRAO = {
+  compromissos: [
+    {
+      id: 'cm1',
+      tipo: 'entrega',
+      origem_tipo: 'pedido',
+      origem_id: 'ped-1',
+      responsavel: 'producao',
+      descricao: SENTINELA.descricao,
+      prazo: '2026-11-30',
+      estado: 'pendente',
+      evidencia_conclusao: null,
+      motivo_cancelamento: null,
+    },
+    {
+      id: 'cm2',
+      tipo: 'tarefa',
+      origem_tipo: 'x',
+      origem_id: 'y',
+      responsavel: 'planner',
+      descricao: 'outra',
+      prazo: null,
+      estado: 'concluido',
+      evidencia_conclusao: SENTINELA.evidencia,
+      motivo_cancelamento: null,
+    },
+    {
+      id: 'cm3',
+      tipo: 'pedido',
+      origem_tipo: 'x',
+      origem_id: 'z',
+      responsavel: 'atendimento',
+      descricao: 'cancelado',
+      prazo: '2026-12-02',
+      estado: 'cancelado',
+      evidencia_conclusao: null,
+      motivo_cancelamento: SENTINELA.motivo,
+    },
+  ],
+};
+
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
+
+/** Permissão exigida por rota, como no servidor real (rotas-02a/02b/02c3 e app.ts). */
+const EXIGE: Record<string, Permissao> = {
+  '/api/sessao': 'sessao:ler',
+  '/api/indicadores': 'indicadores:ler',
+  '/api/aprovacoes': 'aprovacoes:ler',
+  '/api/alertas': 'alertas:ler',
+  '/api/alertas/prazos': 'alertas:ler',
+  '/api/compromissos': 'alertas:ler',
+};
+
+/**
+ * API simulada. Autentica pelo cabeçalho de desenvolvimento (como o servidor real) e aplica o RBAC
+ * das fixtures: 401 sem identidade, 403 sem permissão. Registra toda chamada.
+ */
+export function criarApiFalsa(): ApiFalsa {
+  const chamadas: Chamada[] = [];
+  const respostas = new Map<string, Manipulador | unknown>();
+  const retidas = new Map<string, Promise<void>>();
+
+  respostas.set('/api/indicadores', INDICADORES_PADRAO);
+  respostas.set('/api/aprovacoes', PROPOSTAS_PADRAO);
+  respostas.set('/api/alertas', ALERTAS_OPERACIONAIS_PADRAO);
+  respostas.set('/api/compromissos', COMPROMISSOS_PADRAO);
+  respostas.set('/api/alertas/prazos', (c: { url: URL }) =>
+    c.url.searchParams.get('dominio') === 'vencimento_financeiro'
+      ? ALERTAS_FINANCEIROS_PADRAO
+      : ALERTAS_COMPROMISSOS_PADRAO,
+  );
+
+  const falso = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(entrada), 'http://localhost');
+    const cabecalhos: Record<string, string> = {};
+    new Headers(init?.headers).forEach((v, k) => (cabecalhos[k] = v));
+    const usuario = cabecalhos['x-dev-usuario'] ?? null;
+    chamadas.push({
+      caminho: url.pathname + url.search,
+      usuario,
+      metodo: init?.method ?? 'GET',
+      cabecalhos,
+    });
+
+    const porteiro = retidas.get(url.pathname);
+    if (porteiro) await porteiro;
+    if (init?.signal?.aborted) throw new DOMException('abortado', 'AbortError');
+
+    const perfil = usuario ? USUARIOS_DEV[usuario] : undefined;
+    if (!perfil) return json({ erro: 'NAO_AUTENTICADO' }, 401);
+    const exige = EXIGE[url.pathname];
+    if (!exige) return json({ erro: 'NAO_ENCONTRADO' }, 404);
+    const permissoes = FIXTURE_PERFIS[perfil];
+    if (!permissoes.includes(exige)) return json({ erro: 'SEM_PERMISSAO', permissao: exige }, 403);
+    if (
+      url.pathname === '/api/alertas/prazos' &&
+      url.searchParams.get('dominio') === 'vencimento_financeiro' &&
+      !permissoes.includes('financeiro:ler')
+    )
+      return json({ erro: 'SEM_PERMISSAO' }, 403);
+    if (url.pathname === '/api/sessao')
+      return json({ usuario, perfil, empresa: 'emp-a', permissoes });
+
+    const r = respostas.get(url.pathname);
+    if (r === 'falha-500') return json({ erro: 'INTERNO' }, 500);
+    if (r === 'falha-rede') throw new TypeError('rede');
+    return json(
+      typeof r === 'function' ? (r as Manipulador)({ usuario: usuario ?? '', perfil, url }) : r,
+    );
+  }) as typeof fetch;
+
+  return {
+    fetch: falso,
+    chamadas,
+    definir: (rota, resposta) => {
+      respostas.set(rota, resposta);
+    },
+    reter: (rota) => {
+      let liberar = () => {};
+      retidas.set(rota, new Promise<void>((resolve) => (liberar = resolve)));
+      return { liberar };
+    },
+    contar: (rota) => chamadas.filter((c) => c.caminho.split('?')[0] === rota).length,
+  };
+}
+
+export function renderizarApp(api: ApiFalsa, props: Partial<PropsApp> = {}) {
+  return render(
+    <App fetchImpl={api.fetch} agora={() => new Date(2026, 10, 27, 10, 0)} {...props} />,
+  );
+}
+
+/** Acessibilidade automática (axe). Contraste é verificado em tokens.test.ts: o jsdom não tem layout. */
+export async function violacoesAxe(raiz: Element | Document = document): Promise<string[]> {
+  const r = await axe.run(raiz as Element, {
+    rules: { 'color-contrast': { enabled: false }, region: { enabled: false } },
+  });
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`);
+}
+
+export function irPara(caminho: string) {
+  window.history.pushState(null, '', caminho);
+}

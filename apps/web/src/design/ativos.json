@@ -1,0 +1,119 @@
+{
+  "versao": "1.0",
+  "aviso": "Nenhuma imagem binária da marca foi enviada ao repositório (docs/VISUAL_IDENTITY.json, assets.status). Todo identificador tem arquivo null e aparece como espaço reservado até a arte original ser recebida e aprovada. Não criar, redesenhar nem substituir artes.",
+  "pastas": {
+    "logo": "assets/brand/logos/",
+    "mascote": "assets/brand/mascotes/",
+    "guardiao": "assets/guardioes/"
+  },
+  "ativos": [
+    {
+      "id": "logo-principal",
+      "tipo": "logo",
+      "nome": "Logotipo principal (wordmark retrô)",
+      "arquivo": null
+    },
+    {
+      "id": "logo-selo-institucional",
+      "tipo": "logo",
+      "nome": "Selo institucional circular com mascote",
+      "arquivo": null
+    },
+    {
+      "id": "logo-horizontal",
+      "tipo": "logo",
+      "nome": "Logotipo horizontal",
+      "arquivo": null
+    },
+    {
+      "id": "logo-circular-sem-mascote",
+      "tipo": "logo",
+      "nome": "Logotipo circular sem mascote",
+      "arquivo": null
+    },
+    {
+      "id": "logo-selo-recortado",
+      "tipo": "logo",
+      "nome": "Selo recortado",
+      "arquivo": null
+    },
+    {
+      "id": "logo-monograma",
+      "tipo": "logo",
+      "nome": "Monograma E com coração e brilhos",
+      "arquivo": null
+    },
+    {
+      "id": "logo-assinatura-slogan",
+      "tipo": "logo",
+      "nome": "Assinatura com slogan",
+      "arquivo": null
+    },
+    {
+      "id": "mascote-potinho-feliz",
+      "tipo": "mascote",
+      "nome": "Potinho — feliz",
+      "arquivo": null
+    },
+    {
+      "id": "mascote-potinho-piscando",
+      "tipo": "mascote",
+      "nome": "Potinho — piscando",
+      "arquivo": null
+    },
+    {
+      "id": "mascote-potinho-apaixonado",
+      "tipo": "mascote",
+      "nome": "Potinho — apaixonado",
+      "arquivo": null
+    },
+    {
+      "id": "mascote-coxinha",
+      "tipo": "mascote",
+      "nome": "Coxinha (nome definitivo a confirmar)",
+      "arquivo": null
+    },
+    {
+      "id": "guardiao-precificacao",
+      "tipo": "guardiao",
+      "nome": "Alquimista do Lucro",
+      "arquivo": null
+    },
+    {
+      "id": "guardiao-financeiro",
+      "tipo": "guardiao",
+      "nome": "Protetor do Tesouro",
+      "arquivo": null
+    },
+    {
+      "id": "guardiao-producao",
+      "tipo": "guardiao",
+      "nome": "Mestre das Receitas",
+      "arquivo": null
+    },
+    {
+      "id": "guardiao-atendimento",
+      "tipo": "guardiao",
+      "nome": "Mensageiro dos Encantos",
+      "arquivo": null
+    },
+    {
+      "id": "guardiao-conteudo",
+      "tipo": "guardiao",
+      "nome": "Feiticeiro da Criatividade",
+      "arquivo": null
+    },
+    {
+      "id": "guardiao-vendas",
+      "tipo": "guardiao",
+      "nome": "Estrategista das Conquistas",
+      "arquivo": null
+    },
+    {
+      "id": "guardiao-planner",
+      "tipo": "guardiao",
+      "nome": "Sábio do Tempo e da Memória",
+      "arquivo": null
+    }
+  ]
+}
