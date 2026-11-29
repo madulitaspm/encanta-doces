@@ -1,0 +1,7 @@
+{
+  "status": 403,
+  "corpo": {
+    "erro": "SEM_PERMISSAO",
+    "permissao": "estoque:ler"
+  }
+}

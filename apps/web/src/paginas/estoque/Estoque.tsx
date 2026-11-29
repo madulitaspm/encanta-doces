@@ -1,0 +1,393 @@
+import { useState } from 'react';
+import { useConsulta } from '../../api/useConsulta';
+import {
+  validarLoteDetalhe,
+  validarLotes,
+  validarMovimentosEstoque,
+  validarSaldos,
+} from '../../api/validadores03c';
+import { Link } from '../../app/roteador';
+import { Carga } from '../../componentes/Carga';
+import { Etiqueta } from '../../componentes/Etiqueta';
+import { Secao, Campos } from '../../componentes/Secao';
+import { EstadoVazio, SemInformacao } from '../../componentes/estados';
+import { Tabela } from '../../componentes/Tabela';
+import { formatarMilesimos } from '../../formato/quantidade';
+import { Abas } from '../comum/Abas';
+import {
+  idCurto,
+  rotuloEstadoLote,
+  rotuloOrigemLote,
+  rotuloTipoMovimentoEstoque,
+  rotuloValidade,
+} from '../comum/rotulos03c';
+import { useNomes } from '../comum/useNomes';
+import { Voltar } from '../comum/Voltar';
+import { formatarData, formatarInstante } from '../minha-empresa/periodo';
+
+function Saldos() {
+  const { estado, recarregar } = useConsulta('/api/estoque', validarSaldos);
+  const nomes = useNomes();
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando saldos">
+      {(s) =>
+        s.itens.length === 0 ? (
+          <EstadoVazio>Nenhum item em estoque.</EstadoVazio>
+        ) : (
+          <>
+            <p className="nota">
+              Posição do servidor em {formatarData(s.hoje)}. Físico, reservado, liberado e bloqueado
+              vêm prontos do servidor.
+            </p>
+            <Tabela
+              legenda="Saldos de estoque"
+              linhas={s.itens}
+              chave={(i) => `${i.itemTipo}-${i.itemId}`}
+              colunas={[
+                { id: 'i', titulo: 'Item', celula: (i) => nomes.nomeItem(i.itemTipo, i.itemId) },
+                {
+                  id: 't',
+                  titulo: 'Tipo',
+                  celula: (i) => (i.itemTipo === 'insumo' ? 'Insumo' : 'Produto'),
+                },
+                {
+                  id: 'f',
+                  titulo: 'Físico',
+                  numerica: true,
+                  celula: (i) =>
+                    formatarMilesimos(i.fisicoMilesimos, nomes.unidadeItem(i.itemTipo, i.itemId)),
+                },
+                {
+                  id: 'r',
+                  titulo: 'Reservado',
+                  numerica: true,
+                  celula: (i) =>
+                    formatarMilesimos(
+                      i.reservadoMilesimos,
+                      nomes.unidadeItem(i.itemTipo, i.itemId),
+                    ),
+                },
+                {
+                  id: 'l',
+                  titulo: 'Liberado',
+                  numerica: true,
+                  celula: (i) =>
+                    formatarMilesimos(i.liberadoMilesimos, nomes.unidadeItem(i.itemTipo, i.itemId)),
+                },
+                {
+                  id: 'b',
+                  titulo: 'Bloqueado',
+                  numerica: true,
+                  celula: (i) =>
+                    formatarMilesimos(
+                      i.bloqueadoMilesimos,
+                      nomes.unidadeItem(i.itemTipo, i.itemId),
+                    ),
+                },
+              ]}
+            />
+          </>
+        )
+      }
+    </Carga>
+  );
+}
+
+function Lotes() {
+  const { estado, recarregar } = useConsulta('/api/estoque/lotes', validarLotes);
+  const nomes = useNomes();
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando lotes">
+      {(l) =>
+        l.lotes.length === 0 ? (
+          <EstadoVazio>Nenhum lote registrado.</EstadoVazio>
+        ) : (
+          <>
+            <p className="nota">
+              Validade e estado vêm do servidor (data de hoje no servidor: {formatarData(l.hoje)});
+              a tela não decide o que está vencido.
+            </p>
+            <Tabela
+              legenda="Lotes"
+              linhas={l.lotes}
+              chave={(x) => x.id}
+              colunas={[
+                {
+                  id: 'l',
+                  titulo: 'Lote',
+                  celula: (x) => (
+                    <Link className="link-alvo" para={`/estoque/lote/${x.id}`}>
+                      #{idCurto(x.id)} ·{' '}
+                      {x.itemTipo === 'insumo'
+                        ? nomes.nomeInsumo(x.insumoId ?? '')
+                        : nomes.nomeProduto(x.produtoId ?? '')}
+                    </Link>
+                  ),
+                },
+                { id: 'o', titulo: 'Origem', celula: (x) => rotuloOrigemLote(x.origemTipo) },
+                {
+                  id: 'v',
+                  titulo: 'Validade',
+                  celula: (x) =>
+                    x.validade ? (
+                      <>
+                        {formatarData(x.validade)}{' '}
+                        <Etiqueta tom={x.validadeStatus === 'confirmada' ? 'sucesso' : 'atencao'}>
+                          {rotuloValidade(x.validadeStatus)}
+                        </Etiqueta>
+                      </>
+                    ) : (
+                      <SemInformacao />
+                    ),
+                },
+                {
+                  id: 'e',
+                  titulo: 'Estado',
+                  celula: (x) => <Etiqueta>{rotuloEstadoLote(x.estado)}</Etiqueta>,
+                },
+                {
+                  id: 's',
+                  titulo: 'Saldo',
+                  numerica: true,
+                  celula: (x) =>
+                    formatarMilesimos(
+                      x.saldoMilesimos,
+                      x.itemTipo === 'insumo' ? nomes.unidadeInsumo(x.insumoId ?? '') : 'un',
+                    ),
+                },
+                {
+                  id: 'r',
+                  titulo: 'Reservado',
+                  numerica: true,
+                  celula: (x) =>
+                    formatarMilesimos(
+                      x.reservadoMilesimos,
+                      x.itemTipo === 'insumo' ? nomes.unidadeInsumo(x.insumoId ?? '') : 'un',
+                    ),
+                },
+              ]}
+            />
+          </>
+        )
+      }
+    </Carga>
+  );
+}
+
+function Movimentos() {
+  const { estado, recarregar } = useConsulta('/api/estoque/movimentos', validarMovimentosEstoque);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando movimentos">
+      {(m) =>
+        m.length === 0 ? (
+          <EstadoVazio>Nenhum movimento de estoque.</EstadoVazio>
+        ) : (
+          <Tabela
+            legenda="Movimentos de estoque"
+            linhas={m}
+            chave={(x) => x.id}
+            colunas={[
+              { id: 'd', titulo: 'Quando', celula: (x) => formatarInstante(x.criadoEm) },
+              { id: 't', titulo: 'Tipo', celula: (x) => rotuloTipoMovimentoEstoque(x.tipo) },
+              {
+                id: 'l',
+                titulo: 'Lote',
+                celula: (x) => (
+                  <Link className="link-alvo" para={`/estoque/lote/${x.loteId}`}>
+                    #{idCurto(x.loteId)}
+                  </Link>
+                ),
+              },
+              {
+                id: 'f',
+                titulo: 'Efeito no físico',
+                numerica: true,
+                celula: (x) => formatarMilesimos(x.deltaFisico),
+              },
+              {
+                id: 'r',
+                titulo: 'Efeito no reservado',
+                numerica: true,
+                celula: (x) => formatarMilesimos(x.deltaReservado),
+              },
+              {
+                id: 'o',
+                titulo: 'Origem',
+                celula: (x) =>
+                  x.referenciaTipo ? `${x.referenciaTipo} #${idCurto(x.referenciaId ?? '')}` : '—',
+              },
+            ]}
+          />
+        )
+      }
+    </Carga>
+  );
+}
+
+type Aba = 'saldos' | 'lotes' | 'movimentos';
+
+/** Estoque (03C): saldos, lotes e movimentos. Somente leitura; escritas pela Central. */
+export function Estoque() {
+  const [aba, setAba] = useState<Aba>('saldos');
+  return (
+    <>
+      <h1>Estoque</h1>
+      <p className="nota">
+        Quantidades em unidades do item (gramas, mililitros ou unidades). Somente leitura:
+        movimentos nascem pela Central de aprovações.
+      </p>
+      <Abas
+        rotulo="Áreas do estoque"
+        ativa={aba}
+        aoMudar={setAba}
+        abas={[
+          { id: 'saldos', titulo: 'Saldos' },
+          { id: 'lotes', titulo: 'Lotes' },
+          { id: 'movimentos', titulo: 'Movimentos' },
+        ]}
+      />
+      {aba === 'saldos' ? <Saldos /> : aba === 'lotes' ? <Lotes /> : <Movimentos />}
+    </>
+  );
+}
+
+export function LoteDetalhe({ id }: { id: string }) {
+  const { estado, recarregar } = useConsulta(`/api/estoque/lotes/${id}`, validarLoteDetalhe);
+  const nomes = useNomes();
+  return (
+    <>
+      <Voltar para="/estoque" rotulo="Voltar ao estoque" />
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando o lote">
+        {(d) => {
+          const l = d.lote;
+          const ehInsumo = l.itemTipo === 'insumo';
+          const unidade = ehInsumo ? nomes.unidadeInsumo(l.insumoId ?? '') : 'un';
+          const al = l.alergenicos;
+          return (
+            <>
+              <h1>Lote #{idCurto(l.id)}</h1>
+              <p>
+                <Etiqueta>{rotuloEstadoLote(l.estado)}</Etiqueta>
+              </p>
+              <Secao titulo="Dados">
+                <Campos
+                  itens={[
+                    [
+                      'Item',
+                      ehInsumo
+                        ? nomes.nomeInsumo(l.insumoId ?? '')
+                        : nomes.nomeProduto(l.produtoId ?? ''),
+                    ],
+                    ['Origem', rotuloOrigemLote(l.origemTipo)],
+                    [
+                      'Fabricado em',
+                      l.fabricadoEm ? formatarData(l.fabricadoEm) : <SemInformacao />,
+                    ],
+                    [
+                      'Validade',
+                      l.validade ? (
+                        <>
+                          {formatarData(l.validade)} ({rotuloValidade(l.validadeStatus)})
+                        </>
+                      ) : (
+                        <SemInformacao />
+                      ),
+                    ],
+                    ['Conservação', l.conservacaoStatus],
+                    ['Saldo', formatarMilesimos(l.saldoMilesimos, unidade)],
+                    ['Reservado', formatarMilesimos(l.reservadoMilesimos, unidade)],
+                  ]}
+                />
+              </Secao>
+              <Secao titulo="Alergênicos">
+                <Campos
+                  itens={[
+                    [
+                      'Declarados',
+                      al.declarados.length ? al.declarados.join(', ') : 'Nenhum declarado',
+                    ],
+                    [
+                      'Incertos (a confirmar)',
+                      al.incertos.length
+                        ? `${al.incertos.length} ingrediente(s) sem informação`
+                        : 'Nenhum',
+                    ],
+                    [
+                      'Contaminação cruzada',
+                      al.contaminacaoCruzada === 'nao_avaliada'
+                        ? 'Não avaliada'
+                        : al.contaminacaoCruzada,
+                    ],
+                    ['Ausência de alergênicos comprovada', al.ausenciaComprovada ? 'Sim' : 'Não'],
+                  ]}
+                />
+                <p className="nota">
+                  Informação incerta nunca é apresentada como ausência de alergênico.
+                </p>
+              </Secao>
+              <Secao titulo="Movimentos do lote">
+                {d.movimentos.length === 0 ? (
+                  <p className="nota">Nenhum movimento.</p>
+                ) : (
+                  <Tabela
+                    legenda="Movimentos do lote"
+                    linhas={d.movimentos}
+                    chave={(m) => m.id}
+                    colunas={[
+                      { id: 'd', titulo: 'Quando', celula: (m) => formatarInstante(m.criadoEm) },
+                      {
+                        id: 't',
+                        titulo: 'Tipo',
+                        celula: (m) => rotuloTipoMovimentoEstoque(m.tipo),
+                      },
+                      {
+                        id: 'f',
+                        titulo: 'Efeito no físico',
+                        numerica: true,
+                        celula: (m) => formatarMilesimos(m.deltaFisico, unidade),
+                      },
+                      {
+                        id: 'r',
+                        titulo: 'Efeito no reservado',
+                        numerica: true,
+                        celula: (m) => formatarMilesimos(m.deltaReservado, unidade),
+                      },
+                    ]}
+                  />
+                )}
+              </Secao>
+              {d.consumosDeOrigem.length > 0 ? (
+                <Secao titulo="Insumos consumidos para produzir este lote">
+                  <Tabela
+                    legenda="Consumos de origem"
+                    linhas={d.consumosDeOrigem}
+                    chave={(c) => c.id}
+                    colunas={[
+                      { id: 'i', titulo: 'Insumo', celula: (c) => nomes.nomeInsumo(c.insumoId) },
+                      {
+                        id: 'q',
+                        titulo: 'Quantidade',
+                        numerica: true,
+                        celula: (c) =>
+                          formatarMilesimos(c.quantidadeMilesimos, nomes.unidadeInsumo(c.insumoId)),
+                      },
+                      {
+                        id: 'l',
+                        titulo: 'Lote de origem',
+                        celula: (c) => (
+                          <Link className="link-alvo" para={`/estoque/lote/${c.loteId}`}>
+                            #{idCurto(c.loteId)}
+                          </Link>
+                        ),
+                      },
+                    ]}
+                  />
+                </Secao>
+              ) : null}
+            </>
+          );
+        }}
+      </Carga>
+    </>
+  );
+}

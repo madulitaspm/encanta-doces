@@ -243,3 +243,51 @@
   align-items: center;
   min-height: var(--alvo-minimo);
 }
+
+/* Telas de leitura da 03C (tabelas, abas, avisos). */
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+  margin: var(--e3) 0;
+}
+.tab th.num,
+.tab td.num {
+  text-align: right;
+  font-family: var(--font-numero);
+  white-space: nowrap;
+}
+.tab {
+  margin: var(--e3) 0;
+}
+.tab:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.faixa-reduzida {
+  background: var(--atencao-fundo);
+  color: var(--atencao-tinta);
+  border: 2px dashed var(--detalhe-amarelo);
+  border-radius: var(--rm);
+  padding: var(--e3);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.ficha {
+  border-top: 1px solid var(--contorno-sutil);
+  padding-top: var(--e2);
+  margin-top: var(--e2);
+}
+.cartao h4,
+.cartao h5 {
+  font: 800 0.95rem var(--font-texto);
+  margin: var(--e3) 0 var(--e1);
+}
+
+.secao > h2 {
+  font-size: 1.15rem;
+  margin: 0 0 var(--e2);
+}
+.cartao h3 {
+  font-size: 1.05rem;
+}

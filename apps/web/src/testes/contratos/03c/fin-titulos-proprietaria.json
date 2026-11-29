@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "corpo": {
+    "titulos": [
+      {
+        "id": "0441e864-3f3f-4b90-b061-0e7d6a6fd66c",
+        "empresa_id": "emp-a",
+        "natureza": "receber",
+        "origem_tipo": "pedido",
+        "origem_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "competencia": "2027-01-15",
+        "descricao": "Compromisso a receber do pedido a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "categoria": "venda",
+        "contraparte": "Cliente SENTINELA_NOME",
+        "valor_original_centavos": 5160,
+        "estado": "aberto",
+        "renegocia_titulo_id": null,
+        "versao": 1,
+        "proposta_id": "9aacac11-0720-4eee-91a8-bc0808711b9c",
+        "criado_em": 1800003720000,
+        "devido_centavos": 5160,
+        "alocado_centavos": 1290
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "corpo": {
+    "producoes": [
+      {
+        "id": "9442238f-0fff-43b4-a88c-31e206f203dc",
+        "empresa_id": "emp-a",
+        "receita_versao_id": "9d385168-39a1-4cbb-9b78-e1aa367c8fff",
+        "produto_id": "bfcbc2ca-9ef9-4e61-a34c-35e9fb6e670d",
+        "unidades_planejadas": null,
+        "data_planejada": null,
+        "estado": "realizada",
+        "unidades_produzidas": 10,
+        "perdas_unidades": null,
+        "evidencia": "Registro fictício de produção",
+        "lote_produto_id": "b661420e-e880-479c-a8e9-57e7ff5f7dfe",
+        "versao": 1,
+        "proposta_planejamento_id": null,
+        "proposta_realizacao_id": "9ed2e2e7-ac2a-479d-a53f-d8482824ab0f",
+        "criado_em": 1800001920000,
+        "realizada_em": 1800001920000
+      }
+    ]
+  }
+}

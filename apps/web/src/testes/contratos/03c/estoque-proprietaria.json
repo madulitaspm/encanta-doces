@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "corpo": {
+    "hoje": "2027-01-15",
+    "itens": [
+      {
+        "item_tipo": "insumo",
+        "item_id": "475a9e9c-c0b6-4c81-b6c3-aaf0af9a57ab",
+        "fisico_milesimos": 4900000,
+        "reservado_milesimos": 0,
+        "liberado_milesimos": 4900000,
+        "bloqueado_milesimos": 0
+      },
+      {
+        "item_tipo": "produto",
+        "item_id": "bfcbc2ca-9ef9-4e61-a34c-35e9fb6e670d",
+        "fisico_milesimos": 8000,
+        "reservado_milesimos": 0,
+        "liberado_milesimos": 8000,
+        "bloqueado_milesimos": 0
+      }
+    ]
+  }
+}

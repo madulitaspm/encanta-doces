@@ -9,6 +9,8 @@ import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { CartaoAlertas } from './CartaoAlertas';
 import { CartaoAprovacoes } from './CartaoAprovacoes';
 import { CartaoCompromissos } from './CartaoCompromissos';
+import { veTextoLivre } from '../../seguranca';
+import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { CartoesIndicadores } from './CartoesIndicadores';
 
 /**
@@ -69,12 +71,6 @@ export function MinhaEmpresa() {
                 validar={validarAlertasOperacionais}
                 fonte="Alertas operacionais (/api/alertas)"
               />
-              <CartaoAlertas
-                titulo="Prazos de compromissos"
-                caminho="/api/alertas/prazos?dominio=compromisso&estado=aberto"
-                validar={validarAlertasCompromissos}
-                fonte="Alertas de compromissos (/api/alertas/prazos)"
-              />
               {financeiro ? (
                 <CartaoAlertas
                   titulo="Vencimentos financeiros"
@@ -87,9 +83,19 @@ export function MinhaEmpresa() {
           </section>
           <section className="grupo" aria-labelledby="g-compromissos">
             <h2 id="g-compromissos">Compromissos</h2>
-            <div className="grade-cartoes">
-              <CartaoCompromissos />
-            </div>
+            {/* Compromissos carregam textos livres (N6): para perfis restritos o servidor ainda os envia,
+                então a tela só abre em ambiente de dados fictícios (fail-closed). */}
+            <PortaoProtecao restrito={!veTextoLivre(sessao.perfil)}>
+              <div className="grade-cartoes">
+                <CartaoAlertas
+                  titulo="Prazos de compromissos"
+                  caminho="/api/alertas/prazos?dominio=compromisso&estado=aberto"
+                  validar={validarAlertasCompromissos}
+                  fonte="Alertas de compromissos (/api/alertas/prazos)"
+                />
+                <CartaoCompromissos />
+              </div>
+            </PortaoProtecao>
           </section>
         </>
       ) : null}

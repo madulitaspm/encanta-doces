@@ -16,95 +16,56 @@ export interface DefRota {
   noMenu: boolean;
   /** O caminho aceita um último segmento (identificador), ex.: /central/proposta/<id>. */
   comParametro?: boolean;
+  /** Item do menu que fica marcado quando esta rota está aberta (telas de detalhe). */
+  menuPai?: string;
 }
 
+const ativa = (
+  id: string,
+  caminho: string,
+  titulo: string,
+  exige: readonly Permissao[],
+  extra: Partial<DefRota> = {},
+): DefRota => ({ id, caminho, titulo, exige, status: 'ativa', noMenu: false, ...extra });
+
 export const ROTAS: readonly DefRota[] = [
-  {
-    id: 'minha-empresa',
-    caminho: '/',
-    titulo: 'Minha empresa',
-    exige: ['sessao:ler'],
-    status: 'ativa',
-    noMenu: true,
-  },
-  {
-    id: 'central',
-    caminho: '/central',
-    titulo: 'Central de aprovações',
-    exige: ['aprovacoes:ler'],
-    status: 'ativa',
-    noMenu: true,
-  },
-  {
-    id: 'central-proposta',
-    caminho: '/central/proposta',
-    titulo: 'Proposta da Central',
-    exige: ['aprovacoes:ler'],
-    status: 'ativa',
-    noMenu: false,
+  ativa('minha-empresa', '/', 'Minha empresa', ['sessao:ler'], { noMenu: true }),
+  ativa('central', '/central', 'Central de aprovações', ['aprovacoes:ler'], { noMenu: true }),
+  ativa('central-proposta', '/central/proposta', 'Proposta da Central', ['aprovacoes:ler'], {
     comParametro: true,
-  },
-  {
-    id: 'sessao',
-    caminho: '/sessao',
-    titulo: 'Minha sessão',
-    exige: ['sessao:ler'],
-    status: 'ativa',
-    noMenu: true,
-  },
-  {
-    id: 'preferencias',
-    caminho: '/preferencias',
-    titulo: 'Preferências',
-    exige: ['sessao:ler'],
-    status: 'ativa',
-    noMenu: true,
-  },
-  {
-    id: 'pedidos',
-    caminho: '/pedidos',
-    titulo: 'Pedidos',
-    exige: ['pedidos:ler'],
-    status: 'fase-futura',
-    fase: '03C',
-    noMenu: false,
-  },
-  {
-    id: 'financeiro',
-    caminho: '/financeiro',
-    titulo: 'Financeiro',
-    exige: ['financeiro:ler'],
-    status: 'fase-futura',
-    fase: '03C',
-    noMenu: false,
-  },
-  {
-    id: 'receitas',
-    caminho: '/receitas',
-    titulo: 'Receitas',
-    exige: ['receitas:ler'],
-    status: 'fase-futura',
-    fase: '03C',
-    noMenu: false,
-  },
-  {
-    id: 'producao',
-    caminho: '/producao',
-    titulo: 'Produção',
-    exige: ['producao:ler'],
-    status: 'fase-futura',
-    fase: '03C',
-    noMenu: false,
-  },
-  {
-    id: 'estoque',
-    caminho: '/estoque',
-    titulo: 'Estoque',
-    exige: ['estoque:ler'],
-    status: 'fase-futura',
-    fase: '03C',
-    noMenu: false,
-  },
+    menuPai: '/central',
+  }),
+  ativa('pedidos', '/pedidos', 'Pedidos', ['pedidos:ler'], { noMenu: true }),
+  ativa('pedido', '/pedidos', 'Pedido', ['pedidos:ler'], {
+    comParametro: true,
+    menuPai: '/pedidos',
+  }),
+  ativa('financeiro', '/financeiro', 'Financeiro', ['financeiro:ler'], { noMenu: true }),
+  ativa('conta', '/financeiro/conta', 'Conta', ['financeiro:ler'], {
+    comParametro: true,
+    menuPai: '/financeiro',
+  }),
+  ativa('titulo', '/financeiro/titulo', 'Título', ['financeiro:ler'], {
+    comParametro: true,
+    menuPai: '/financeiro',
+  }),
+  ativa('receitas', '/receitas', 'Receitas', ['receitas:ler'], { noMenu: true }),
+  ativa('receita', '/receitas', 'Receita', ['receitas:ler'], {
+    comParametro: true,
+    menuPai: '/receitas',
+  }),
+  ativa('producao', '/producao', 'Produção', ['producao:ler'], { noMenu: true }),
+  ativa('producao-detalhe', '/producao', 'Produção realizada', ['producao:ler'], {
+    comParametro: true,
+    menuPai: '/producao',
+  }),
+  ativa('estoque', '/estoque', 'Estoque', ['estoque:ler'], { noMenu: true }),
+  ativa('lote', '/estoque/lote', 'Lote', ['estoque:ler'], {
+    comParametro: true,
+    menuPai: '/estoque',
+  }),
+  ativa('sessao', '/sessao', 'Minha sessão', ['sessao:ler'], { noMenu: true }),
+  ativa('preferencias', '/preferencias', 'Preferências', ['sessao:ler'], { noMenu: true }),
   {
     id: 'informar',
     caminho: '/informar',

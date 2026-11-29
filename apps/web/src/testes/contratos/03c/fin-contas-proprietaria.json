@@ -1,0 +1,26 @@
+{
+  "status": 200,
+  "corpo": {
+    "contas": [
+      {
+        "id": "879ae06a-0939-4190-8cc9-e60c236fc457",
+        "empresa_id": "emp-a",
+        "nome": "Conta Pix fictícia",
+        "nome_normalizado": "conta pix ficticia",
+        "tipo": "conta_pagamento",
+        "natureza": "empresarial",
+        "ativa": 1,
+        "proposta_id": "05c30354-0680-459a-bbce-c2d979229879",
+        "criado_em": 1800002520000,
+        "data_abertura": "2027-01-15",
+        "saldo": {
+          "conhecido": true,
+          "saldoCentavos": 21290,
+          "fronteira": "2027-01-10",
+          "movimentosSomados": 1,
+          "anterioresIgnorados": 0
+        }
+      }
+    ]
+  }
+}

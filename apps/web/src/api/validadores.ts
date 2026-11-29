@@ -1,3 +1,4 @@
+import { PERFIS_COM_TEXTO_LIVRE } from '../seguranca';
 import { ErroApi } from './erros';
 import {
   ehPerfil,
@@ -184,7 +185,7 @@ export interface Compromisso {
  * `evidencia_conclusao` e `motivo_cancelamento`. A tela de Minha empresa só usa `descricao`, e só
  * para a proprietária; os outros dois nunca são lidos. Perfil desconhecido recebe o mínimo.
  */
-export const PERFIS_COM_TEXTO_LIVRE: readonly Perfil[] = ['proprietaria'];
+export { PERFIS_COM_TEXTO_LIVRE };
 
 export function criarValidadorCompromissos(perfil: Perfil) {
   const comTexto = PERFIS_COM_TEXTO_LIVRE.includes(perfil);

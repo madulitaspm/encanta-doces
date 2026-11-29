@@ -1,0 +1,14 @@
+{
+  "status": 200,
+  "corpo": {
+    "receitas": [
+      {
+        "id": "a0596401-02b2-447d-b1c4-9db90a2d2673",
+        "nome": "Bolo de pote fictício",
+        "produto_id": "bfcbc2ca-9ef9-4e61-a34c-35e9fb6e670d",
+        "versao": 2,
+        "versao_vigente_id": "9d385168-39a1-4cbb-9b78-e1aa367c8fff"
+      }
+    ]
+  }
+}

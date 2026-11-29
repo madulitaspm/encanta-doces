@@ -1,0 +1,51 @@
+{
+  "status": 200,
+  "corpo": {
+    "titulo": {
+      "id": "0441e864-3f3f-4b90-b061-0e7d6a6fd66c",
+      "empresa_id": "emp-a",
+      "natureza": "receber",
+      "origem_tipo": "pedido",
+      "origem_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+      "competencia": "2027-01-15",
+      "descricao": "Compromisso a receber do pedido a0d6b82a-63c4-4604-b164-f06174cfe932",
+      "categoria": "venda",
+      "contraparte": "Cliente SENTINELA_NOME",
+      "valor_original_centavos": 5160,
+      "estado": "aberto",
+      "renegocia_titulo_id": null,
+      "versao": 1,
+      "proposta_id": "9aacac11-0720-4eee-91a8-bc0808711b9c",
+      "criado_em": 1800003720000
+    },
+    "parcelas": [
+      {
+        "id": "39674e80-aa4f-4059-849b-f419f34146d9",
+        "empresa_id": "emp-a",
+        "titulo_id": "0441e864-3f3f-4b90-b061-0e7d6a6fd66c",
+        "numero": 1,
+        "vencimento": "2027-01-17",
+        "valor_centavos": 5160,
+        "proposta_id": "9aacac11-0720-4eee-91a8-bc0808711b9c",
+        "criado_em": 1800003720000,
+        "data_efetiva": "2027-01-15",
+        "liquido_centavos": 5160,
+        "alocado_centavos": 1290
+      }
+    ],
+    "ajustes": [],
+    "alocacoes": [
+      {
+        "id": "66687f0b-8efb-435e-8f58-4e2ff9f18469",
+        "empresa_id": "emp-a",
+        "movimento_id": "d937dea0-2ac8-48a9-b14c-6232a0a8f961",
+        "parcela_id": "39674e80-aa4f-4059-849b-f419f34146d9",
+        "valor_centavos": 1290,
+        "estorno_de": null,
+        "proposta_id": "49ace24b-9998-4d0f-ba18-d7b0112460d0",
+        "criado_em": 1800004320000,
+        "data_efetiva": "2027-01-15"
+      }
+    ]
+  }
+}

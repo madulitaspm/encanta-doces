@@ -76,7 +76,7 @@ export function Casca({ children }: { children: ReactNode }) {
       </header>
       <Navegacao
         itens={itens}
-        atual={rota?.id === 'central-proposta' ? '/central' : (rota?.caminho ?? caminho)}
+        atual={rota?.menuPai ?? rota?.caminho ?? caminho}
         compacto={compacto}
       />
       <main id="conteudo" ref={principal} tabIndex={-1} className="conteudo">

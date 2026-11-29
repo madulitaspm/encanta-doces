@@ -1,0 +1,92 @@
+{
+  "status": 200,
+  "corpo": {
+    "situacao_pagamento": "parcial",
+    "excedente_centavos": 0,
+    "pedido": {
+      "id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+      "empresa_id": "emp-a",
+      "origem": "pedido",
+      "cliente_nome": "Cliente SENTINELA_NOME",
+      "cliente_contato": "SENTINELA_CONTATO",
+      "canal": "WhatsApp fictício",
+      "data_pedido": "2027-01-15",
+      "data_entrega_prevista": "2027-01-17",
+      "modalidade": "retirada",
+      "estado": "confirmado",
+      "observacoes": "SENTINELA_OBSERVACOES",
+      "versao": 2,
+      "entrada_id": "47fe5b29-9c80-47b8-960b-de5e56f1396b",
+      "proposta_id": "e2d6c742-ce8c-4aaf-9b32-3e41fd7c36ff",
+      "criado_em": 1800003720000
+    },
+    "situacao_entrega": "parcial",
+    "itens": [
+      {
+        "id": "eac5de98-efd4-43e1-8677-265c4b6a856b",
+        "empresa_id": "emp-a",
+        "pedido_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "ordem": 1,
+        "produto_id": "bfcbc2ca-9ef9-4e61-a34c-35e9fb6e670d",
+        "quantidade": 4,
+        "preco_unitario_centavos": 1290,
+        "produto_versao": 2,
+        "preco_acordado_id": null,
+        "total_centavos": 5160,
+        "produto_nome": "Bolo de pote fictício",
+        "entregue": 2,
+        "cancelado": 0,
+        "devolvido": 0
+      }
+    ],
+    "reservas": [],
+    "entregas": [
+      {
+        "id": "5d3d676a-a47a-435e-aa2c-5e0c3e3a886c",
+        "empresa_id": "emp-a",
+        "pedido_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "data_efetiva": "2027-01-15",
+        "evidencia": "Retirada fictícia",
+        "ocorrencia_id": null,
+        "proposta_id": "cb18f2c5-fcf9-4c65-bee4-2139fb3c8ccf",
+        "criado_em": 1800004920000
+      }
+    ],
+    "entrega_itens": [
+      {
+        "id": "3385a610-24f5-4620-8ca6-9d0459f8dbe9",
+        "empresa_id": "emp-a",
+        "entrega_id": "5d3d676a-a47a-435e-aa2c-5e0c3e3a886c",
+        "pedido_item_id": "eac5de98-efd4-43e1-8677-265c4b6a856b",
+        "lote_id": "b661420e-e880-479c-a8e9-57e7ff5f7dfe",
+        "quantidade": 2,
+        "movimento_id": "c8816116-062b-4611-83b2-33dc8d231ceb",
+        "reserva_pedido_id": null,
+        "preco_unitario_centavos": 1290,
+        "valor_centavos": 2580
+      }
+    ],
+    "devolucoes": [],
+    "ocorrencias": [],
+    "compromissos": [
+      {
+        "id": "424d6294-ec28-4dcb-b118-296ccd8e991e",
+        "empresa_id": "emp-a",
+        "tipo": "entrega",
+        "origem_tipo": "pedido",
+        "origem_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "responsavel": "atendimento",
+        "descricao": "Entrega/retirada do pedido a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "prazo": "2027-01-17",
+        "estado": "pendente",
+        "evidencia_conclusao": null,
+        "motivo_cancelamento": null,
+        "versao": 1,
+        "proposta_id": "e2d6c742-ce8c-4aaf-9b32-3e41fd7c36ff",
+        "criado_em": 1800003720000,
+        "concluido_em": null
+      }
+    ],
+    "faturamento_liquido_centavos": 2580
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "status": 200,
+  "corpo": {
+    "movimentos": [
+      {
+        "id": "d937dea0-2ac8-48a9-b14c-6232a0a8f961",
+        "empresa_id": "emp-a",
+        "conta_id": "879ae06a-0939-4190-8cc9-e60c236fc457",
+        "tipo": "recebimento",
+        "data_caixa": "2027-01-15",
+        "valor_centavos": 1290,
+        "delta_centavos": 1290,
+        "meio": null,
+        "identificador_externo": null,
+        "contraparte": "cliente",
+        "descricao": null,
+        "transferencia_par_id": null,
+        "referencia_movimento_id": null,
+        "estorno_de": null,
+        "evidencia": "Comprovante fictício",
+        "entrada_id": "78a5ac0c-0179-414a-87bb-da51f5b309d0",
+        "proposta_id": "49ace24b-9998-4d0f-ba18-d7b0112460d0",
+        "criado_em": 1800004320000
+      }
+    ]
+  }
+}

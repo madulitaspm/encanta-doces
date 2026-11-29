@@ -1,0 +1,24 @@
+{
+  "status": 200,
+  "corpo": {
+    "pedidos": [
+      {
+        "id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "empresa_id": "emp-a",
+        "origem": "pedido",
+        "cliente_nome": "Cliente SENTINELA_NOME",
+        "cliente_contato": "SENTINELA_CONTATO",
+        "canal": "WhatsApp fictício",
+        "data_pedido": "2027-01-15",
+        "data_entrega_prevista": "2027-01-17",
+        "modalidade": "retirada",
+        "estado": "confirmado",
+        "observacoes": "SENTINELA_OBSERVACOES",
+        "versao": 2,
+        "entrada_id": "47fe5b29-9c80-47b8-960b-de5e56f1396b",
+        "proposta_id": "e2d6c742-ce8c-4aaf-9b32-3e41fd7c36ff",
+        "criado_em": 1800003720000
+      }
+    ]
+  }
+}

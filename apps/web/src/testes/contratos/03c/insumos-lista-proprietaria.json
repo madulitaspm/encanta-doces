@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "corpo": {
+    "insumos": [
+      {
+        "id": "475a9e9c-c0b6-4c81-b6c3-aaf0af9a57ab",
+        "nome": "Mistura fictícia",
+        "nome_normalizado": "mistura ficticia",
+        "tipo": "ingrediente",
+        "dimensao": "massa",
+        "versao": 1
+      },
+      {
+        "id": "effbfa64-fc4d-4e43-b412-5ef6b7b13d78",
+        "nome": "Pote fictício",
+        "nome_normalizado": "pote ficticio",
+        "tipo": "embalagem",
+        "dimensao": "unidade",
+        "versao": 1
+      }
+    ]
+  }
+}

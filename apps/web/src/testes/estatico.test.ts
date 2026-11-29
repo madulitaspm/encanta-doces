@@ -61,7 +61,10 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     const calculo =
       /\.reduce\(|Math\.(round|ceil|floor|trunc)|parseFloat|toFixed\(|Number\(|\*\s*100|\/\s*100/;
     const ofensores = producao.filter(
-      (f) => !f.endsWith('formato/centavos.ts') && calculo.test(leitura(f)),
+      (f) =>
+        !f.endsWith('formato/centavos.ts') &&
+        !f.endsWith('formato/quantidade.ts') &&
+        calculo.test(leitura(f)),
     );
     expect(rel(ofensores)).toEqual([]);
   });

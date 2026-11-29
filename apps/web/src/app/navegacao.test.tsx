@@ -24,17 +24,37 @@ const sessaoDe = (perfil: keyof typeof FIXTURE_PERFIS) => ({
 });
 
 describe('menu e rotas derivados das permissões (03A-6)', () => {
-  it('todo perfil vê Minha empresa, Minha sessão e Preferências; só quem tem aprovacoes:ler vê a Central', () => {
-    for (const perfil of Object.keys(FIXTURE_PERFIS) as (keyof typeof FIXTURE_PERFIS)[]) {
-      const ids = itensDoMenu(sessaoDe(perfil)).map((r) => r.id);
-      expect(ids.includes('central'), perfil).toBe(perfil === 'proprietaria');
-      expect(ids.filter((i) => i !== 'central')).toEqual([
-        'minha-empresa',
-        'sessao',
-        'preferencias',
-      ]);
-    }
-  });
+  const MENU_ESPERADO = {
+    proprietaria: [
+      'minha-empresa',
+      'central',
+      'pedidos',
+      'financeiro',
+      'receitas',
+      'producao',
+      'estoque',
+      'sessao',
+      'preferencias',
+    ],
+    producao: [
+      'minha-empresa',
+      'pedidos',
+      'receitas',
+      'producao',
+      'estoque',
+      'sessao',
+      'preferencias',
+    ],
+    atendimento: ['minha-empresa', 'pedidos', 'sessao', 'preferencias'],
+    marketing: ['minha-empresa', 'sessao', 'preferencias'],
+  } as const;
+
+  it.each(Object.keys(MENU_ESPERADO) as (keyof typeof MENU_ESPERADO)[])(
+    'o menu de %s deriva só das permissões reais (Política A) e na ordem do protótipo',
+    (perfil) => {
+      expect(itensDoMenu(sessaoDe(perfil)).map((r) => r.id)).toEqual(MENU_ESPERADO[perfil]);
+    },
+  );
 
   it('o menu nunca lista rota de fase futura', () => {
     expect(ROTAS.filter((r) => r.status === 'fase-futura').every((r) => !r.noMenu)).toBe(true);
@@ -89,12 +109,12 @@ describe('rota restrita digitada na barra de endereço (03A-6)', () => {
   );
 
   it('com permissão, a rota futura só avisa que a área ainda não existe', async () => {
-    irPara('/financeiro');
+    irPara('/informar');
     renderizarApp(criarApiFalsa());
     await entrar('dev-proprietaria');
-    expect(await screen.findByRole('heading', { name: 'Financeiro' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Informar' })).toBeInTheDocument();
     expect(screen.getByText(/ainda não existe/)).toBeInTheDocument();
-    expect(screen.getByText(/fase 03C/)).toBeInTheDocument();
+    expect(screen.getByText(/fase 03D/)).toBeInTheDocument();
   });
 
   it('endereço inexistente mostra "Página não encontrada"', async () => {

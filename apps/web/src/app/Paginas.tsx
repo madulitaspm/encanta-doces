@@ -1,11 +1,18 @@
 import { EstadoSemPermissao } from '../componentes/estados';
 import { Central } from '../paginas/central/Central';
+import { ContaDetalhe, TituloDetalhe } from '../paginas/financeiro/FinanceiroDetalhes';
+import { Financeiro } from '../paginas/financeiro/Financeiro';
+import { PedidoDetalhe } from '../paginas/pedidos/PedidoDetalhe';
+import { Pedidos } from '../paginas/pedidos/Pedidos';
+import { ProducaoDetalhe, Producoes } from '../paginas/producao/Producoes';
+import { ReceitaDetalhe, Receitas } from '../paginas/receitas/Receitas';
+import { Estoque, LoteDetalhe } from '../paginas/estoque/Estoque';
 import { FaseFutura, NaoEncontrada } from '../paginas/FaseFutura';
 import { MinhaEmpresa } from '../paginas/minha-empresa/MinhaEmpresa';
 import { Preferencias } from '../paginas/Preferencias';
 import { Sessao } from '../paginas/Sessao';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
-import { decidirAcesso, encontrarRota } from './rotas';
+import { decidirAcesso, encontrarRota, parametroDaRota } from './rotas';
 import { useCaminho } from './roteador';
 
 /**
@@ -18,6 +25,7 @@ export function Paginas() {
   const caminho = useCaminho();
   const acesso = decidirAcesso(caminho, sessao);
   const rota = encontrarRota(caminho);
+  const id = parametroDaRota(caminho);
 
   if (acesso === 'inexistente' || !rota) return <NaoEncontrada />;
   if (acesso === 'negado')
@@ -33,6 +41,28 @@ export function Paginas() {
     case 'central':
     case 'central-proposta':
       return <Central />;
+    case 'pedidos':
+      return <Pedidos />;
+    case 'pedido':
+      return <PedidoDetalhe key={id} id={id ?? ''} />;
+    case 'financeiro':
+      return <Financeiro />;
+    case 'conta':
+      return <ContaDetalhe key={id} id={id ?? ''} />;
+    case 'titulo':
+      return <TituloDetalhe key={id} id={id ?? ''} />;
+    case 'receitas':
+      return <Receitas />;
+    case 'receita':
+      return <ReceitaDetalhe key={id} id={id ?? ''} />;
+    case 'producao':
+      return <Producoes />;
+    case 'producao-detalhe':
+      return <ProducaoDetalhe key={id} id={id ?? ''} />;
+    case 'estoque':
+      return <Estoque />;
+    case 'lote':
+      return <LoteDetalhe key={id} id={id ?? ''} />;
     case 'sessao':
       return <Sessao />;
     case 'preferencias':
