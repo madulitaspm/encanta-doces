@@ -14,7 +14,7 @@ import {
   validarAlertasFinanceiros,
   validarAlertasOperacionais,
   validarIndicadores,
-  validarPropostas,
+  validarResumos,
 } from './validadores';
 
 describe('projeção de campos (redução de exposição, N6)', () => {
@@ -61,14 +61,20 @@ describe('projeção de campos (redução de exposição, N6)', () => {
     for (const s of saidas) expect(s).not.toContain(SENTINELA.detalhes);
   });
 
-  it('propostas: nada além de id, título, tipo, estado e indicação de bloqueio', () => {
-    const [p] = validarPropostas(PROPOSTAS_PADRAO);
+  it('propostas: só campos estruturados (sem payload, antes/depois nem textos livres)', () => {
+    const [p] = validarResumos(PROPOSTAS_PADRAO);
     expect(Object.keys(p ?? {}).sort()).toEqual([
-      'comBloqueios',
+      'agenteId',
+      'bloqueios',
       'estadoDecisao',
+      'estadoExecucao',
+      'grupoId',
       'id',
+      'individual',
+      'objetoTipo',
       'tipoAcao',
       'titulo',
+      'versao',
     ]);
   });
 });

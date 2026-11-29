@@ -1,4 +1,5 @@
 import { EstadoSemPermissao } from '../componentes/estados';
+import { Central } from '../paginas/central/Central';
 import { FaseFutura, NaoEncontrada } from '../paginas/FaseFutura';
 import { MinhaEmpresa } from '../paginas/minha-empresa/MinhaEmpresa';
 import { Preferencias } from '../paginas/Preferencias';
@@ -29,6 +30,9 @@ export function Paginas() {
   switch (rota.id) {
     case 'minha-empresa':
       return <MinhaEmpresa />;
+    case 'central':
+    case 'central-proposta':
+      return <Central />;
     case 'sessao':
       return <Sessao />;
     case 'preferencias':

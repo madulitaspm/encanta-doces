@@ -24,13 +24,16 @@ const sessaoDe = (perfil: keyof typeof FIXTURE_PERFIS) => ({
 });
 
 describe('menu e rotas derivados das permissões (03A-6)', () => {
-  it('todo perfil vê Minha empresa, Minha sessão e Preferências (só exigem sessao:ler)', () => {
-    for (const perfil of Object.keys(FIXTURE_PERFIS) as (keyof typeof FIXTURE_PERFIS)[])
-      expect(itensDoMenu(sessaoDe(perfil)).map((r) => r.id)).toEqual([
+  it('todo perfil vê Minha empresa, Minha sessão e Preferências; só quem tem aprovacoes:ler vê a Central', () => {
+    for (const perfil of Object.keys(FIXTURE_PERFIS) as (keyof typeof FIXTURE_PERFIS)[]) {
+      const ids = itensDoMenu(sessaoDe(perfil)).map((r) => r.id);
+      expect(ids.includes('central'), perfil).toBe(perfil === 'proprietaria');
+      expect(ids.filter((i) => i !== 'central')).toEqual([
         'minha-empresa',
         'sessao',
         'preferencias',
       ]);
+    }
   });
 
   it('o menu nunca lista rota de fase futura', () => {

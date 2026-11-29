@@ -14,6 +14,8 @@ export interface DefRota {
   status: 'ativa' | 'fase-futura';
   fase?: string;
   noMenu: boolean;
+  /** O caminho aceita um último segmento (identificador), ex.: /central/proposta/<id>. */
+  comParametro?: boolean;
 }
 
 export const ROTAS: readonly DefRota[] = [
@@ -24,6 +26,23 @@ export const ROTAS: readonly DefRota[] = [
     exige: ['sessao:ler'],
     status: 'ativa',
     noMenu: true,
+  },
+  {
+    id: 'central',
+    caminho: '/central',
+    titulo: 'Central de aprovações',
+    exige: ['aprovacoes:ler'],
+    status: 'ativa',
+    noMenu: true,
+  },
+  {
+    id: 'central-proposta',
+    caminho: '/central/proposta',
+    titulo: 'Proposta da Central',
+    exige: ['aprovacoes:ler'],
+    status: 'ativa',
+    noMenu: false,
+    comParametro: true,
   },
   {
     id: 'sessao',
@@ -40,15 +59,6 @@ export const ROTAS: readonly DefRota[] = [
     exige: ['sessao:ler'],
     status: 'ativa',
     noMenu: true,
-  },
-  {
-    id: 'central',
-    caminho: '/central',
-    titulo: 'Central de aprovações',
-    exige: ['aprovacoes:ler'],
-    status: 'fase-futura',
-    fase: '03B',
-    noMenu: false,
   },
   {
     id: 'pedidos',
@@ -111,8 +121,26 @@ const normalizar = (caminho: string): string => {
   return limpo === '' ? '/' : limpo;
 };
 
-export const encontrarRota = (caminho: string): DefRota | undefined =>
-  ROTAS.find((r) => r.caminho === normalizar(caminho));
+const ID_VALIDO = /^[A-Za-z0-9-]{1,64}$/;
+
+export const encontrarRota = (caminho: string): DefRota | undefined => {
+  const limpo = normalizar(caminho);
+  const exata = ROTAS.find((r) => !r.comParametro && r.caminho === limpo);
+  if (exata) return exata;
+  return ROTAS.find(
+    (r) =>
+      r.comParametro === true &&
+      limpo.startsWith(`${r.caminho}/`) &&
+      ID_VALIDO.test(limpo.slice(r.caminho.length + 1)),
+  );
+};
+
+/** Identificador do último segmento de uma rota com parâmetro (ou null). */
+export const parametroDaRota = (caminho: string): string | null => {
+  const rota = encontrarRota(caminho);
+  if (!rota?.comParametro) return null;
+  return normalizar(caminho).slice(rota.caminho.length + 1);
+};
 
 export type DecisaoAcesso = 'permitido' | 'negado' | 'inexistente';
 

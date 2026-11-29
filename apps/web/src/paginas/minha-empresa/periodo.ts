@@ -47,3 +47,16 @@ export function descreverPendencia(codigo: string): string {
   const texto = base ? PENDENCIAS[base] : undefined;
   return texto ? `${texto}${n ? `: ${n}` : ''}` : codigo;
 }
+
+const FORMATO_INSTANTE = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: FUSO_EMPRESA,
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** Instante (milissegundos) no fuso da empresa, ex.: "27/11/2026 14:32". Só formatação. */
+export const formatarInstante = (ms: number): string =>
+  Number.isFinite(ms) ? FORMATO_INSTANTE.format(ms) : SEM_INFORMACAO;

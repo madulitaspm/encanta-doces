@@ -21,8 +21,74 @@ describe('cliente da API (somente leitura)', () => {
     expect(init.body).toBeUndefined();
   });
 
-  it('não expõe nenhum método de escrita', () => {
-    expect(Object.keys(cliente(vi.fn() as unknown as typeof fetch))).toEqual(['obter']);
+  it('só expõe leitura (obter) e o envio restrito às decisões da Central (enviar)', () => {
+    expect(Object.keys(cliente(vi.fn() as unknown as typeof fetch)).sort()).toEqual([
+      'enviar',
+      'obter',
+    ]);
+  });
+
+  it('escrita: só POST e só nas rotas de decisão, retomada e lote da Central', async () => {
+    const f = vi.fn(async () => resposta(200, { ok: 1 }));
+    const c = cliente(f as unknown as typeof fetch);
+    const permitidos = [
+      '/api/aprovacoes/propostas/abc-123/decisao',
+      '/api/aprovacoes/propostas/abc-123/execucao/retomar',
+      '/api/aprovacoes/lote',
+    ];
+    for (const caminho of permitidos) await c.enviar(caminho, { x: 1 }, ident);
+    expect(f).toHaveBeenCalledTimes(3);
+    for (const [, init] of f.mock.calls as unknown as [string, RequestInit][]) {
+      expect(init.method).toBe('POST');
+      expect(init.body).toBe('{"x":1}');
+      expect((init.headers as Record<string, string>)['content-type']).toBe('application/json');
+    }
+  });
+
+  it.each([
+    '/api/entradas',
+    '/api/tarefas',
+    '/api/aprovacoes/grupos/g1/correcao',
+    '/api/aprovacoes/propostas/../lote',
+    '/api/aprovacoes/propostas/x y/decisao',
+    '/api/aprovacoes/lote/extra',
+    '/api/financeiro/contas',
+    'https://externo.test/api/aprovacoes/lote',
+  ])('escrita em %s é recusada ANTES de sair do navegador', async (caminho) => {
+    const f = vi.fn();
+    await expect(
+      cliente(f as unknown as typeof fetch).enviar(caminho, {}, ident),
+    ).rejects.toMatchObject({ tipo: 'requisicao-invalida' });
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('erro do servidor: guarda só o código e os campos estruturados aceitos (sem texto livre)', async () => {
+    const f = vi.fn(async () =>
+      resposta(409, {
+        erro: 'VERSAO_OBSOLETA',
+        versao_atual: 3,
+        estado_decisao: 'pendente',
+        mensagem: 'texto livre',
+        stack: 'x',
+      }),
+    );
+    try {
+      await cliente(f as unknown as typeof fetch).enviar('/api/aprovacoes/lote', {}, ident);
+      throw new Error('deveria falhar');
+    } catch (e) {
+      expect(e).toBeInstanceOf(ErroApi);
+      const erro = e as ErroApi;
+      expect(erro.tipo).toBe('conflito');
+      expect(erro.codigo).toBe('VERSAO_OBSOLETA');
+      expect(erro.detalhes).toEqual({ versao_atual: 3, estado_decisao: 'pendente' });
+    }
+  });
+
+  it('código de erro fora do padrão é descartado', async () => {
+    const f = vi.fn(async () => resposta(400, { erro: '<script>alert(1)</script>' }));
+    await expect(
+      cliente(f as unknown as typeof fetch).obter('/api/x', ident),
+    ).rejects.toMatchObject({ codigo: null });
   });
 
   it('recusa caminho que não seja da API (nada vai a outro servidor)', async () => {

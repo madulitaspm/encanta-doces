@@ -7,7 +7,7 @@ import {
   validarAlertasCompromissos,
   validarAlertasFinanceiros,
   validarAlertasOperacionais,
-  validarPropostas,
+  validarResumos,
   validarSessao,
 } from './validadores';
 import { ErroApi } from './erros';
@@ -75,15 +75,15 @@ describe('contrato: aprovações (lista)', () => {
   it('pendentes: forma real aceita; todas pendentes; título presente', () => {
     const { status, corpo } = contrato('aprovacoes-pendentes');
     expect(status).toBe(200);
-    const ps = validarPropostas(corpo);
+    const ps = validarResumos(corpo);
     expect(ps.length).toBeGreaterThan(0);
     expect(ps.every((p) => p.estadoDecisao === 'pendente' && p.titulo.length > 0)).toBe(true);
   });
 
   it('lista completa e aprovadas também são aceitas', () => {
-    expect(validarPropostas(contrato('aprovacoes-todas').corpo).length).toBeGreaterThan(0);
+    expect(validarResumos(contrato('aprovacoes-todas').corpo).length).toBeGreaterThan(0);
     expect(
-      validarPropostas(contrato('aprovacoes-aprovadas').corpo).every(
+      validarResumos(contrato('aprovacoes-aprovadas').corpo).every(
         (p) => p.estadoDecisao === 'aprovada',
       ),
     ).toBe(true);

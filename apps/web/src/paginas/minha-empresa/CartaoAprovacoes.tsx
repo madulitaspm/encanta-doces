@@ -1,3 +1,4 @@
+import { Link } from '../../app/roteador';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { CartaoIndicador } from '../../componentes/CartaoIndicador';
 import {
@@ -48,12 +49,15 @@ export function CartaoAprovacoes() {
             {contagem.itens.slice(0, MOSTRAR).map((p) => (
               <li key={p.id}>
                 {p.titulo} <span className="nota">· {p.tipoAcao}</span>{' '}
-                {p.comBloqueios ? <Etiqueta tom="atencao">Com bloqueios</Etiqueta> : null}
+                {p.bloqueios.length > 0 ? <Etiqueta tom="atencao">Com bloqueios</Etiqueta> : null}
               </li>
             ))}
           </ul>
           <p className="nota">
-            A decisão é feita na Central de Aprovações (fase futura). Nada é decidido aqui.
+            Nada é decidido aqui.{' '}
+            <Link className="link-alvo" para="/central">
+              Abrir a Central de aprovações
+            </Link>
           </p>
         </>
       )}

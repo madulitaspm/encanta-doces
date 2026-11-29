@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ROTAS_DE_ESCRITA } from '../api/cliente';
 
 const SRC = join(__dirname, '..');
 
@@ -43,11 +44,17 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     expect(new Set(chaves)).toEqual(new Set(['encanta:movimento']));
   });
 
-  it('nenhuma escrita no servidor: só GET; fetch só no cliente da API', () => {
-    const escrita = /method:\s*['"](POST|PUT|PATCH|DELETE)['"]|\.(post|put|patch|delete)\(/i;
-    expect(rel(producao.filter((f) => escrita.test(leitura(f))))).toEqual([]);
+  it('escrita no servidor SÓ em api/cliente.ts, e só nas rotas de decisão da Central', () => {
+    const escrita = /method:\s*['"](POST|PUT|PATCH|DELETE)['"]|\bmetodo\s*===?\s*['"]POST['"]/i;
+    const comEscrita = producao.filter((f) => escrita.test(leitura(f)));
+    expect(rel(comEscrita)).toEqual(['api/cliente.ts']);
+    const outros = producao.filter((f) => /['"](PUT|PATCH|DELETE)['"]/.test(leitura(f)));
+    expect(rel(outros)).toEqual([]);
     const usaFetch = producao.filter((f) => /\bfetch\(/.test(leitura(f)));
     expect(rel(usaFetch)).toEqual(['api/cliente.ts']);
+    // Lista fechada: toda rota de escrita pertence à Central de Aprovações.
+    expect(ROTAS_DE_ESCRITA.length).toBe(3);
+    for (const r of ROTAS_DE_ESCRITA) expect(r.source).toContain('aprovacoes');
   });
 
   it('nenhum cálculo de negócio: sem reduce, arredondamento, parseFloat nem aritmética sobre valores (fora do formatador)', () => {

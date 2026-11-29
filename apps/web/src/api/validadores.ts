@@ -124,29 +124,8 @@ export function criarValidadorIndicadores(inicio: string, fim: string) {
 }
 
 // ---------- aprovações ----------
-export interface PropostaPendente {
-  id: string;
-  titulo: string;
-  tipoAcao: string;
-  estadoDecisao: string;
-  comBloqueios: boolean;
-}
-
 export const LIMITE_APROVACOES = 200; // LIMIT da rota GET /api/aprovacoes
 export const LIMITE_LISTAS = 500; // LIMIT das rotas de alertas e compromissos
-
-export function validarPropostas(bruto: unknown): PropostaPendente[] {
-  return lista(obj(bruto).propostas).map((p) => {
-    const o = obj(p);
-    return {
-      id: texto(o.id),
-      titulo: texto(o.titulo),
-      tipoAcao: texto(o.action_type),
-      estadoDecisao: texto(o.estado_decisao),
-      comBloqueios: Array.isArray(o.bloqueios) && o.bloqueios.length > 0,
-    };
-  });
-}
 
 // ---------- alertas (por domínio, sempre separados) ----------
 export interface AlertaItem {
@@ -224,3 +203,268 @@ export function criarValidadorCompromissos(perfil: Perfil) {
       };
     });
 }
+
+// ---------- Central de Aprovações (Fase 03B) ----------
+export type EstadoDecisao =
+  | 'pendente'
+  | 'em_revisao'
+  | 'aprovada'
+  | 'rejeitada'
+  | 'adiada'
+  | 'invalidada'
+  | 'expirada';
+export type EstadoExecucao = 'nao_iniciada' | 'executando' | 'concluida' | 'parcial' | 'falhou';
+
+export const ESTADOS_DECISAO: readonly EstadoDecisao[] = [
+  'pendente',
+  'em_revisao',
+  'aprovada',
+  'rejeitada',
+  'adiada',
+  'invalidada',
+  'expirada',
+];
+export const ESTADOS_EXECUCAO: readonly EstadoExecucao[] = [
+  'nao_iniciada',
+  'executando',
+  'concluida',
+  'parcial',
+  'falhou',
+];
+
+const estadoDecisao = (x: unknown): EstadoDecisao => {
+  const v = texto(x);
+  return (ESTADOS_DECISAO as readonly string[]).includes(v) ? (v as EstadoDecisao) : falha();
+};
+const estadoExecucao = (x: unknown): EstadoExecucao => {
+  const v = texto(x);
+  return (ESTADOS_EXECUCAO as readonly string[]).includes(v) ? (v as EstadoExecucao) : falha();
+};
+const listaDeTextos = (x: unknown): string[] => lista(x).map(texto);
+
+/** Linha da lista da Central (GET /api/aprovacoes). */
+export interface PropostaResumo {
+  id: string;
+  grupoId: string;
+  agenteId: string;
+  tipoAcao: string;
+  objetoTipo: string;
+  estadoDecisao: EstadoDecisao;
+  estadoExecucao: EstadoExecucao;
+  versao: number;
+  individual: boolean;
+  bloqueios: string[];
+  titulo: string;
+}
+
+export function validarResumos(bruto: unknown): PropostaResumo[] {
+  return lista(obj(bruto).propostas).map((p) => {
+    const o = obj(p);
+    return {
+      id: texto(o.id),
+      grupoId: texto(o.grupo_id),
+      agenteId: texto(o.agente_id),
+      tipoAcao: texto(o.action_type),
+      objetoTipo: texto(o.objeto_tipo),
+      estadoDecisao: estadoDecisao(o.estado_decisao),
+      estadoExecucao: estadoExecucao(o.estado_execucao),
+      versao: inteiro(o.versao),
+      individual: o.individual === 1 || o.individual === true,
+      bloqueios: listaDeTextos(o.bloqueios),
+      titulo: texto(o.titulo),
+    };
+  });
+}
+
+export interface PropostaCompleta {
+  id: string;
+  grupoId: string;
+  agenteId: string;
+  tipoAcao: string;
+  nivel: 'aprovacao' | 'sensivel';
+  individual: boolean;
+  objetoTipo: string;
+  objetoId: string;
+  antes: unknown;
+  depois: unknown;
+  bloqueios: string[];
+  faltantes: string[];
+  estadoDecisao: EstadoDecisao;
+  estadoExecucao: EstadoExecucao;
+  motivoEstado: string | null;
+  versao: number;
+  revisaoDe: string | null;
+  criadoEm: number;
+  atualizadoEm: number;
+  /** Do `payload` da saída do guardião; ausentes quando o payload não os traz. */
+  premissas: string[];
+  calculos: Record<string, unknown>;
+  confianca: number | null;
+  fontes: string[];
+}
+
+function proposta(bruto: unknown): PropostaCompleta {
+  const o = obj(bruto);
+  const nivel = texto(o.nivel);
+  if (nivel !== 'aprovacao' && nivel !== 'sensivel') return falha();
+  const payload =
+    typeof o.payload === 'object' && o.payload !== null && !Array.isArray(o.payload)
+      ? (o.payload as Obj)
+      : {};
+  const calculos = payload.calculations;
+  return {
+    id: texto(o.id),
+    grupoId: texto(o.grupo_id),
+    agenteId: texto(o.agente_id),
+    tipoAcao: texto(o.action_type),
+    nivel,
+    individual: o.individual === 1 || o.individual === true,
+    objetoTipo: texto(o.objeto_tipo),
+    objetoId: texto(o.objeto_id),
+    antes: o.antes ?? null,
+    depois: o.depois ?? null,
+    bloqueios: listaDeTextos(o.bloqueios),
+    faltantes: listaDeTextos(o.faltantes),
+    estadoDecisao: estadoDecisao(o.estado_decisao),
+    estadoExecucao: estadoExecucao(o.estado_execucao),
+    motivoEstado: textoOuNulo(o.motivo_estado),
+    versao: inteiro(o.versao),
+    revisaoDe: textoOuNulo(o.revisao_de),
+    criadoEm: inteiro(o.criado_em),
+    atualizadoEm: inteiro(o.atualizado_em),
+    premissas: Array.isArray(payload.assumptions)
+      ? payload.assumptions.filter((x): x is string => typeof x === 'string')
+      : [],
+    calculos:
+      typeof calculos === 'object' && calculos !== null && !Array.isArray(calculos)
+        ? (calculos as Record<string, unknown>)
+        : {},
+    confianca:
+      typeof payload.confidence === 'number' && Number.isFinite(payload.confidence)
+        ? payload.confidence
+        : null,
+    fontes: Array.isArray(payload.source_ids)
+      ? payload.source_ids.filter((x): x is string => typeof x === 'string')
+      : [],
+  };
+}
+
+export interface GrupoCompleto {
+  grupo: {
+    id: string;
+    titulo: string;
+    entradaId: string | null;
+    perguntas: string[];
+    criadoEm: number;
+  };
+  propostas: PropostaCompleta[];
+  dependencias: { propostaId: string; dependeDeId: string; inseparavel: boolean }[];
+}
+
+export function validarGrupo(bruto: unknown): GrupoCompleto {
+  const o = obj(bruto);
+  const g = obj(o.grupo);
+  return {
+    grupo: {
+      id: texto(g.id),
+      titulo: texto(g.titulo),
+      entradaId: textoOuNulo(g.entrada_id),
+      perguntas: listaDeTextos(g.perguntas),
+      criadoEm: inteiro(g.criado_em),
+    },
+    propostas: lista(o.propostas).map(proposta),
+    dependencias: lista(o.dependencias).map((d) => {
+      const x = obj(d);
+      return {
+        propostaId: texto(x.proposta_id),
+        dependeDeId: texto(x.depende_de_id),
+        inseparavel: x.inseparavel === 1 || x.inseparavel === true,
+      };
+    }),
+  };
+}
+
+export interface Efeito {
+  id: string;
+  ordem: number;
+  etapa: number;
+  tipo: string;
+  obrigatorio: boolean;
+  excluivel: boolean;
+  estado: 'pendente' | 'concluido' | 'excluido';
+  concluidoEm: number | null;
+}
+export interface RegistroDecisao {
+  acao: string;
+  usuarioId: string;
+  versaoProposta: number;
+  motivo: string | null;
+  loteId: string | null;
+  criadoEm: number;
+}
+export interface DetalheProposta {
+  proposta: PropostaCompleta;
+  efeitos: Efeito[];
+  decisoes: RegistroDecisao[];
+}
+
+export function validarDetalheProposta(bruto: unknown): DetalheProposta {
+  const o = obj(bruto);
+  return {
+    proposta: proposta(o.proposta),
+    efeitos: lista(o.efeitos).map((e) => {
+      const x = obj(e);
+      const estado = texto(x.estado);
+      if (estado !== 'pendente' && estado !== 'concluido' && estado !== 'excluido') return falha();
+      return {
+        id: texto(x.id),
+        ordem: inteiro(x.ordem),
+        etapa: inteiro(x.etapa),
+        tipo: texto(x.tipo),
+        obrigatorio: x.obrigatorio === 1 || x.obrigatorio === true,
+        excluivel: x.excluivel === 1 || x.excluivel === true,
+        estado,
+        concluidoEm:
+          x.concluido_em === null || x.concluido_em === undefined ? null : inteiro(x.concluido_em),
+      };
+    }),
+    decisoes: lista(o.decisoes).map((d) => {
+      const x = obj(d);
+      return {
+        acao: texto(x.acao),
+        usuarioId: texto(x.usuario_id),
+        versaoProposta: inteiro(x.versao_proposta),
+        motivo: textoOuNulo(x.motivo),
+        loteId: textoOuNulo(x.lote_id),
+        criadoEm: inteiro(x.criado_em),
+      };
+    }),
+  };
+}
+
+/** Resposta de POST de decisão e de lote. */
+export interface ResultadoDecisao {
+  status: 'decidida' | 'ja_decidida';
+  propostas: { id: string; estadoDecisao: EstadoDecisao; versao: number }[];
+}
+
+export function validarResultadoDecisao(bruto: unknown): ResultadoDecisao {
+  const o = obj(bruto);
+  const status = texto(o.status);
+  if (status !== 'decidida' && status !== 'ja_decidida') return falha();
+  return {
+    status,
+    propostas: lista(o.propostas).map((p) => {
+      const x = obj(p);
+      return {
+        id: texto(x.id),
+        estadoDecisao: estadoDecisao(x.estado_decisao),
+        versao: inteiro(x.versao),
+      };
+    }),
+  };
+}
+
+export const validarRetomada = (bruto: unknown): { tarefa: string } => ({
+  tarefa: texto(obj(bruto).tarefa),
+});

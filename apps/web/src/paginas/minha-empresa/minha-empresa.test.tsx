@@ -32,7 +32,7 @@ async function comoProducao(api = criarApiFalsa()) {
 const cartao = (nome: string | RegExp) => screen.getByRole('region', { name: nome });
 const aguardarCartao = (nome: string | RegExp) => screen.findByRole('region', { name: nome });
 const contadorDoMenu = () =>
-  within(screen.getByRole('navigation')).getByRole('link', { name: /Minha empresa/ });
+  within(screen.getByRole('navigation')).getByRole('link', { name: /Central de aprovações/ });
 
 describe('Minha empresa — leitura da proprietária (03A-7)', () => {
   it('mostra os cartões com os valores EXATOS do servidor, formatados por um único formatador', async () => {
@@ -188,7 +188,9 @@ describe('Minha empresa — consistência dos indicadores (03A-7)', () => {
         expect(await screen.findByText('2 propostas pendentes')).toBeInTheDocument();
       if (rota === '/api/aprovacoes')
         expect(
-          within(screen.getByRole('navigation')).getByRole('link', { name: /Minha empresa/ }),
+          within(screen.getByRole('navigation')).getByRole('link', {
+            name: /Central de aprovações/,
+          }),
         ).not.toHaveTextContent(/\d/);
 
       // Recuperação.
@@ -300,10 +302,11 @@ describe('Minha empresa — Produção (matriz V6, N2/N5/N6)', () => {
       expect(document.body.innerHTML, s).not.toContain(s);
   });
 
-  it('o menu não mostra contador de aprovações', async () => {
+  it('o menu não tem a Central nem contador de aprovações', async () => {
     await comoProducao();
     await aguardarCartao('Compromissos pendentes');
-    expect(contadorDoMenu()).not.toHaveTextContent(/\d/);
+    expect(screen.queryByRole('link', { name: /Central de aprovações/ })).toBeNull();
+    expect(within(screen.getByRole('navigation')).queryByText(/^\d+\+?$/)).toBeNull();
   });
 
   it('valor-sentinela em TODOS os campos livres: nenhum chega ao DOM, mesmo com respostas ricas', async () => {

@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useConsulta, type EstadoConsulta } from '../api/useConsulta';
-import { LIMITE_APROVACOES, validarPropostas, type PropostaPendente } from '../api/validadores';
+import { LIMITE_APROVACOES, validarResumos, type PropostaResumo } from '../api/validadores';
 import { contarComLimite, type Contagem } from '../formato/contagem';
 import { pode } from '../sessao/permissoes';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
@@ -12,7 +12,7 @@ import { useSessaoAtiva } from '../sessao/SessaoProvider';
  */
 export interface Pendencias {
   permitido: boolean;
-  estado: EstadoConsulta<PropostaPendente[]>;
+  estado: EstadoConsulta<PropostaResumo[]>;
   recarregar: () => void;
 }
 
@@ -28,10 +28,7 @@ export const CAMINHO_PENDENCIAS = '/api/aprovacoes?estado=pendente';
 export function PendenciasProvider({ children }: { children: ReactNode }) {
   const { sessao } = useSessaoAtiva();
   const permitido = pode(sessao, 'aprovacoes:ler');
-  const { estado, recarregar } = useConsulta(
-    permitido ? CAMINHO_PENDENCIAS : null,
-    validarPropostas,
-  );
+  const { estado, recarregar } = useConsulta(permitido ? CAMINHO_PENDENCIAS : null, validarResumos);
   const valor = useMemo(() => ({ permitido, estado, recarregar }), [permitido, estado, recarregar]);
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
@@ -39,14 +36,14 @@ export function PendenciasProvider({ children }: { children: ReactNode }) {
 export interface ContagemPendencias {
   /** Exata, "no mínimo N" (resposta no limite) ou indeterminada — nunca um zero enganoso. */
   contagem: Contagem;
-  itens: PropostaPendente[];
+  itens: PropostaResumo[];
 }
 
 /**
  * Contagem derivada da resposta (somente `estado_decisao = pendente`); null se não disponível.
  * A rota devolve no máximo 200 propostas: no limite, a contagem é "N+" ou indeterminada.
  */
-export function contagemDe(estado: EstadoConsulta<PropostaPendente[]>): ContagemPendencias | null {
+export function contagemDe(estado: EstadoConsulta<PropostaResumo[]>): ContagemPendencias | null {
   if (estado.tipo !== 'ok') return null;
   const itens = estado.dados.filter((p) => p.estadoDecisao === 'pendente');
   return {

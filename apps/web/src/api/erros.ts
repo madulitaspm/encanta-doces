@@ -10,15 +10,49 @@ export type TipoErroApi =
   | 'periodo-divergente' // o servidor respondeu para outro período
   | 'cancelado';
 
+/** Campos do corpo de erro do servidor que a interface aceita (todo o resto é descartado). */
+export const CAMPOS_ERRO_ACEITOS = [
+  'versao_atual',
+  'estado_decisao',
+  'estado_execucao',
+  'de',
+  'para',
+  'proposta',
+  'recusas',
+  'detalhes',
+  'permissao',
+] as const;
+
+export interface ExtraErro {
+  /** Código do servidor (ex.: VERSAO_OBSOLETA), sem texto livre. */
+  codigo?: string | null;
+  detalhes?: Readonly<Record<string, unknown>>;
+}
+
 export class ErroApi extends Error {
   readonly tipo: TipoErroApi;
   readonly status: number | null;
-  constructor(tipo: TipoErroApi, status: number | null = null) {
+  readonly codigo: string | null;
+  readonly detalhes: Readonly<Record<string, unknown>>;
+  constructor(tipo: TipoErroApi, status: number | null = null, extra: ExtraErro = {}) {
     super(`ErroApi:${tipo}${status === null ? '' : `:${status}`}`);
     this.name = 'ErroApi';
     this.tipo = tipo;
     this.status = status;
+    this.codigo = extra.codigo ?? null;
+    this.detalhes = extra.detalhes ?? {};
   }
+}
+
+/** Extrai só o código e os campos estruturados aceitos do corpo de erro. Nunca lança. */
+export function extrairExtraErro(corpo: unknown): ExtraErro {
+  if (typeof corpo !== 'object' || corpo === null || Array.isArray(corpo)) return {};
+  const o = corpo as Record<string, unknown>;
+  const codigo =
+    typeof o.erro === 'string' && /^[A-Z][A-Z0-9_]{2,60}$/.test(o.erro) ? o.erro : null;
+  const detalhes: Record<string, unknown> = {};
+  for (const campo of CAMPOS_ERRO_ACEITOS) if (campo in o) detalhes[campo] = o[campo];
+  return { codigo, detalhes };
 }
 
 export const tipoPorStatus = (status: number): TipoErroApi =>

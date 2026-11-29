@@ -41,7 +41,7 @@ export function Casca({ children }: { children: ReactNode }) {
     const pendentes = permitido ? contagemDe(estado) : null;
     return itensDoMenu(sessao).map((r) => {
       const base = { id: r.id, caminho: r.caminho, titulo: r.titulo };
-      if (r.id !== 'minha-empresa' || !pendentes) return base;
+      if (r.id !== 'central' || !pendentes) return base;
       const rotulo = rotuloContagem(pendentes.contagem);
       if (rotulo === null)
         return { ...base, anuncio: 'contagem de pendências indisponível (limite da consulta)' };
@@ -74,7 +74,11 @@ export function Casca({ children }: { children: ReactNode }) {
           </p>
         ) : null}
       </header>
-      <Navegacao itens={itens} atual={rota?.caminho ?? caminho} compacto={compacto} />
+      <Navegacao
+        itens={itens}
+        atual={rota?.id === 'central-proposta' ? '/central' : (rota?.caminho ?? caminho)}
+        compacto={compacto}
+      />
       <main id="conteudo" ref={principal} tabIndex={-1} className="conteudo">
         {children}
       </main>
