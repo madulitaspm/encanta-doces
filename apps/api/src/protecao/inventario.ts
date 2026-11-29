@@ -1,0 +1,145 @@
+import type { Permissao } from '../auth/rbac';
+
+/**
+ * INVENTÁRIO das rotas HTTP e do que cada uma pode carregar de dado protegido (C3).
+ *
+ * É verificado por teste contra `app.routes`: rota nova sem classificação aqui REPROVA a suíte
+ * (negação por padrão no processo de desenvolvimento), e cada `permissao` é conferida contra o
+ * RBAC. O filtro de saída (`filtro.ts`) vale para TODAS, mesmo as classificadas como sem dado
+ * protegido: a classificação documenta, não substitui.
+ *
+ * Categorias de dado protegido: `cliente` (nome, contato, observações — D3/N1/N5),
+ * `preco_venda` (preço de venda vigente — D5/N2), `texto_livre` (10 campos de N6).
+ */
+export type Categoria = 'cliente' | 'preco_venda' | 'texto_livre';
+
+export interface RotaInventariada {
+  metodo: 'GET' | 'POST';
+  caminho: string;
+  /** Permissão exigida pela rota (null = pública). */
+  permissao: Permissao | null;
+  /** Dados protegidos que a resposta (ou o eco do corpo) pode conter antes do filtro. */
+  protegidos: readonly Categoria[];
+  nota?: string;
+}
+
+const G = (
+  caminho: string,
+  permissao: Permissao | null,
+  protegidos: Categoria[] = [],
+  nota?: string,
+) => ({ metodo: 'GET', caminho, permissao, protegidos, ...(nota ? { nota } : {}) }) as const;
+const P = (caminho: string, permissao: Permissao, protegidos: Categoria[] = [], nota?: string) =>
+  ({ metodo: 'POST', caminho, permissao, protegidos, ...(nota ? { nota } : {}) }) as const;
+
+export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
+  G('/api/saude', null, [], 'Pública; sem dado da empresa.'),
+  G('/api/sessao', 'sessao:ler'),
+  G('/api/auditoria', 'auditoria:ler', [], 'Só campos estruturais (sem texto livre).'),
+  P('/api/tarefas', 'tarefas:enfileirar'),
+  P(
+    '/api/entradas',
+    'entradas:criar',
+    [],
+    'Resposta só com ids; o conteúdo enviado não é devolvido.',
+  ),
+  G(
+    '/api/entradas/:id',
+    'entradas:ler',
+    ['cliente', 'texto_livre'],
+    'Título e perguntas do grupo (texto de guardião); só entradas da própria autora/autor sem financeiro:ler.',
+  ),
+  G('/api/memoria/insumos', 'memoria:ler'),
+  G('/api/memoria/insumos/:id', 'memoria:ler'),
+  G('/api/memoria/receitas', 'receitas:ler', ['preco_venda']),
+  G('/api/memoria/receitas/:id', 'receitas:ler', ['preco_venda']),
+  P(
+    '/api/calculos/rendimento',
+    'receitas:ler',
+    [],
+    'Cálculo puro sobre o corpo enviado; sem leitura de dado da empresa.',
+  ),
+  P(
+    '/api/calculos/ficha',
+    'receitas:ler',
+    [],
+    'Cálculo puro sobre o corpo enviado; sem leitura de dado da empresa.',
+  ),
+  G(
+    '/api/aprovacoes',
+    'aprovacoes:ler',
+    ['cliente', 'preco_venda', 'texto_livre'],
+    'Exclusiva da proprietária (RBAC).',
+  ),
+  G(
+    '/api/aprovacoes/grupos/:id',
+    'aprovacoes:ler',
+    ['cliente', 'preco_venda', 'texto_livre'],
+    'Exclusiva da proprietária (RBAC).',
+  ),
+  G(
+    '/api/aprovacoes/propostas/:id',
+    'aprovacoes:ler',
+    ['cliente', 'preco_venda', 'texto_livre'],
+    'Exclusiva da proprietária (RBAC).',
+  ),
+  P('/api/aprovacoes/propostas/:id/decisao', 'aprovacoes:decidir', ['texto_livre']),
+  P('/api/aprovacoes/lote', 'aprovacoes:decidir', ['texto_livre']),
+  P('/api/aprovacoes/grupos/:id/correcao', 'aprovacoes:decidir', ['cliente', 'texto_livre']),
+  P('/api/aprovacoes/propostas/:id/execucao/retomar', 'aprovacoes:decidir', ['texto_livre']),
+  G('/api/estoque', 'estoque:ler'),
+  G('/api/estoque/lotes', 'estoque:ler'),
+  G(
+    '/api/estoque/lotes/:id',
+    'estoque:ler',
+    ['texto_livre'],
+    'Exceção operacional: motivo/evidência de movimentos e confirmações.',
+  ),
+  G(
+    '/api/estoque/movimentos',
+    'estoque:ler',
+    ['texto_livre'],
+    'Exceção operacional: motivo/evidência de movimentos de estoque.',
+  ),
+  G('/api/compras', 'compras:ler'),
+  G('/api/compras/:id', 'compras:ler'),
+  G('/api/fornecedores', 'compras:ler', [], 'Contato do FORNECEDOR (não é dado de cliente).'),
+  G(
+    '/api/producoes',
+    'producao:ler',
+    ['texto_livre'],
+    'Exceção operacional: evidência da produção.',
+  ),
+  G(
+    '/api/producoes/:id',
+    'producao:ler',
+    ['texto_livre'],
+    'Exceção operacional: evidência da produção.',
+  ),
+  G(
+    '/api/alertas',
+    'alertas:ler',
+    ['cliente', 'texto_livre'],
+    'Exceção operacional: `detalhes` de alertas de estoque; o filtro ainda remove cliente dentro dele.',
+  ),
+  G('/api/pedidos', 'pedidos:ler', ['cliente']),
+  G('/api/pedidos/:id', 'pedidos:ler', ['cliente', 'texto_livre']),
+  G('/api/entregas/:id', 'pedidos:ler', ['texto_livre']),
+  G('/api/ocorrencias-entrega', 'pedidos:ler', ['texto_livre']),
+  G('/api/financeiro/contas', 'financeiro:ler'),
+  G('/api/financeiro/contas/:id', 'financeiro:ler', ['texto_livre']),
+  G('/api/financeiro/titulos', 'financeiro:ler', ['texto_livre']),
+  G('/api/financeiro/titulos/:id', 'financeiro:ler', ['texto_livre']),
+  G('/api/financeiro/movimentos', 'financeiro:ler', ['texto_livre']),
+  G('/api/indicadores', 'indicadores:ler'),
+  G('/api/fechamentos', 'indicadores:ler'),
+  G('/api/fechamentos/:id', 'indicadores:ler'),
+  G('/api/compromissos', 'alertas:ler', ['texto_livre']),
+  G('/api/alertas/prazos', 'alertas:ler', ['texto_livre']),
+  P(
+    '/api/simulacoes/promocao',
+    'indicadores:ler',
+    [],
+    'Simulação sobre dados da empresa; sem texto livre.',
+  ),
+];

@@ -7,6 +7,7 @@ import { pode, PERMISSOES_POR_PERFIL, type Permissao, type PrincipalUsuario } fr
 import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
 import { ErroCentral } from '../central/tipos';
+import { filtroDeSaida } from '../protecao/filtro';
 import { registrarRotas02A } from './rotas-02a';
 import { registrarRotas02B } from './rotas-02b';
 import { registrarRotas02C } from './rotas-02c';
@@ -33,6 +34,9 @@ export function criarApp(relogio: () => number = Date.now) {
     c.header('x-encanta-autenticacao', 'DEV; nao utilizar com dados reais');
     if (r.config.provedorIA === 'simulado') c.header('x-encanta-ia', 'SIMULADA');
   });
+
+  // N4/N6 (C2/C3): filtro CENTRAL de saída por perfil, antes de qualquer rota (negação por padrão).
+  app.use('/api/*', filtroDeSaida());
 
   app.get('/api/saude', (c) => {
     const cfg = c.get('config');
