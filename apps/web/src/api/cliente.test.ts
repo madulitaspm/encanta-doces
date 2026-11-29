@@ -28,16 +28,18 @@ describe('cliente da API (somente leitura)', () => {
     ]);
   });
 
-  it('escrita: só POST e só nas rotas de decisão, retomada e lote da Central', async () => {
+  it('escrita: só POST e só nas rotas fechadas (decisão, retomada, lote e correção da Central; entradas)', async () => {
     const f = vi.fn(async () => resposta(200, { ok: 1 }));
     const c = cliente(f as unknown as typeof fetch);
     const permitidos = [
       '/api/aprovacoes/propostas/abc-123/decisao',
       '/api/aprovacoes/propostas/abc-123/execucao/retomar',
       '/api/aprovacoes/lote',
+      '/api/aprovacoes/grupos/abc-123/correcao',
+      '/api/entradas',
     ];
     for (const caminho of permitidos) await c.enviar(caminho, { x: 1 }, ident);
-    expect(f).toHaveBeenCalledTimes(3);
+    expect(f).toHaveBeenCalledTimes(5);
     for (const [, init] of f.mock.calls as unknown as [string, RequestInit][]) {
       expect(init.method).toBe('POST');
       expect(init.body).toBe('{"x":1}');
@@ -46,9 +48,14 @@ describe('cliente da API (somente leitura)', () => {
   });
 
   it.each([
-    '/api/entradas',
+    '/api/entradas/abc',
+    '/api/entradas/',
     '/api/tarefas',
-    '/api/aprovacoes/grupos/g1/correcao',
+    '/api/aprovacoes/grupos/g1/correcao/extra',
+    '/api/aprovacoes/grupos/../correcao',
+    '/api/aprovacoes/propostas/p1/decisao/x',
+    '/api/calculos/ficha',
+    '/api/simulacoes/promocao',
     '/api/aprovacoes/propostas/../lote',
     '/api/aprovacoes/propostas/x y/decisao',
     '/api/aprovacoes/lote/extra',

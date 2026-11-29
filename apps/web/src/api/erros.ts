@@ -21,6 +21,8 @@ export const CAMPOS_ERRO_ACEITOS = [
   'recusas',
   'detalhes',
   'permissao',
+  'problemas',
+  'campo',
 ] as const;
 
 export interface ExtraErro {
@@ -44,6 +46,18 @@ export class ErroApi extends Error {
   }
 }
 
+/** Caminhos (listas de nomes/posições) dos problemas de validação; todo o resto é descartado. */
+function soCaminhos(problemas: unknown): (string | number)[][] {
+  if (!Array.isArray(problemas)) return [];
+  return problemas.slice(0, 10).flatMap((p) => {
+    const caminho = (p as { path?: unknown } | null)?.path;
+    return Array.isArray(caminho) &&
+      caminho.every((x) => (typeof x === 'string' && x.length < 80) || typeof x === 'number')
+      ? [caminho as (string | number)[]]
+      : [];
+  });
+}
+
 /** Extrai só o código e os campos estruturados aceitos do corpo de erro. Nunca lança. */
 export function extrairExtraErro(corpo: unknown): ExtraErro {
   if (typeof corpo !== 'object' || corpo === null || Array.isArray(corpo)) return {};
@@ -52,6 +66,8 @@ export function extrairExtraErro(corpo: unknown): ExtraErro {
     typeof o.erro === 'string' && /^[A-Z][A-Z0-9_]{2,60}$/.test(o.erro) ? o.erro : null;
   const detalhes: Record<string, unknown> = {};
   for (const campo of CAMPOS_ERRO_ACEITOS) if (campo in o) detalhes[campo] = o[campo];
+  // `problemas` (validação do conteúdo): só o CAMINHO do campo; a mensagem do validador não passa.
+  if ('problemas' in detalhes) detalhes.problemas = soCaminhos(detalhes.problemas);
   return { codigo, detalhes };
 }
 

@@ -44,7 +44,7 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     expect(new Set(chaves)).toEqual(new Set(['encanta:movimento']));
   });
 
-  it('escrita no servidor SÓ em api/cliente.ts, e só nas rotas de decisão da Central', () => {
+  it('escrita no servidor SÓ em api/cliente.ts, e só nas rotas fechadas (decisão/lote/retomada/correção da Central e entradas)', () => {
     const escrita = /method:\s*['"](POST|PUT|PATCH|DELETE)['"]|\bmetodo\s*===?\s*['"]POST['"]/i;
     const comEscrita = producao.filter((f) => escrita.test(leitura(f)));
     expect(rel(comEscrita)).toEqual(['api/cliente.ts']);
@@ -52,9 +52,9 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     expect(rel(outros)).toEqual([]);
     const usaFetch = producao.filter((f) => /\bfetch\(/.test(leitura(f)));
     expect(rel(usaFetch)).toEqual(['api/cliente.ts']);
-    // Lista fechada: toda rota de escrita pertence à Central de Aprovações.
-    expect(ROTAS_DE_ESCRITA.length).toBe(3);
-    for (const r of ROTAS_DE_ESCRITA) expect(r.source).toContain('aprovacoes');
+    // Lista fechada: Central de Aprovações (decisão, retomada, lote, correção de grupo) + entradas.
+    expect(ROTAS_DE_ESCRITA.length).toBe(5);
+    for (const r of ROTAS_DE_ESCRITA) expect(r.source).toMatch(/aprovacoes|entradas/);
   });
 
   it('nenhum cálculo de negócio: sem reduce, arredondamento, parseFloat nem aritmética sobre valores (fora do formatador)', () => {

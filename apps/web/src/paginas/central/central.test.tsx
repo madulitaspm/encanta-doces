@@ -315,10 +315,12 @@ describe('Central — detalhe, bloqueios, dependências e histórico', () => {
     expect(await screen.findByText('Não encontramos esta informação.')).toBeInTheDocument();
   });
 
-  it('"Corrigir" fica indisponível com a razão registrada (sem simular uma operação sem suporte)', async () => {
+  it('"Corrigir e recalcular" fica indisponível, com a razão, nos tipos sem regra de recálculo definida (nada é simulado)', async () => {
     await abrirDetalhe('produto.criar', 'a');
-    expect(screen.getByRole('button', { name: /Corrigir \(indisponível\)/ })).toBeDisabled();
-    expect(screen.getByText(/formulário por tipo de proposta/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /Corrigir e recalcular \(indisponível\)/ }),
+    ).toBeDisabled();
+    expect(screen.getByText(/regra de recálculo deste tipo não está definida/)).toBeInTheDocument();
   });
 });
 

@@ -14,6 +14,7 @@ import { Ativo } from '../../componentes/EspacoReservado';
 import { formatarInstante } from '../minha-empresa/periodo';
 import { useFuso } from '../../sessao/SessaoProvider';
 import { AcoesProposta } from './AcoesProposta';
+import { CorrecaoProposta } from './CorrecaoProposta';
 import { EnvioMensagem } from './EnvioMensagem';
 import {
   nomeDaAcao,
@@ -316,6 +317,16 @@ function Corpo({
           ocupado={ocupado}
           dependencias={dependencias}
           aoTentarDependencias={aoTentarDependencias}
+        />
+      </section>
+
+      <section aria-labelledby="sec-correcao" className="secao">
+        <h3 id="sec-correcao">Corrigir e recalcular</h3>
+        <CorrecaoProposta
+          proposta={p}
+          grupo={dependencias === 'ok' ? grupo : null}
+          ocupado={ocupado}
+          aoCorrigir={aoRegistrar}
         />
       </section>
     </>

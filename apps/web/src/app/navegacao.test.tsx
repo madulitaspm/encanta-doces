@@ -34,6 +34,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'receitas',
       'producao',
       'estoque',
+      'informar',
       'sessao',
       'preferencias',
     ],
@@ -43,6 +44,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'receitas',
       'producao',
       'estoque',
+      'informar',
       'sessao',
       'preferencias',
     ],
@@ -64,8 +66,8 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
   describe.each(['proprietaria', 'producao', 'atendimento', 'marketing'] as const)(
     'perfil %s',
     (perfil) => {
-      it.each(ROTAS.filter((r) => r.status === 'fase-futura'))(
-        'acesso direto a $caminho',
+      it.each(ROTAS.filter((r) => r.status === 'ativa' && r.id === 'informar'))(
+        'acesso direto a $caminho segue a permissão real',
         (rota) => {
           const esperado = podeTodas(sessaoDe(perfil), rota.exige) ? 'permitido' : 'negado';
           expect(decidirAcesso(rota.caminho, sessaoDe(perfil))).toBe(esperado);
@@ -109,13 +111,16 @@ describe('rota restrita digitada na barra de endereço (03A-6)', () => {
     },
   );
 
-  it('com permissão, a rota futura só avisa que a área ainda não existe', async () => {
-    irPara('/informar');
-    renderizarApp(criarApiFalsa());
-    await entrar('dev-proprietaria');
-    expect(await screen.findByRole('heading', { name: 'Informar' })).toBeInTheDocument();
-    expect(screen.getByText(/ainda não existe/)).toBeInTheDocument();
-    expect(screen.getByText(/fase 03D/)).toBeInTheDocument();
+  it.each([
+    ['dev-atendimento', '/informar'],
+    ['dev-marketing', '/informar'],
+  ])('%s em %s: "Sem permissão" e nenhuma requisição de dados', async (usuario, caminho) => {
+    irPara(caminho);
+    const api = criarApiFalsa();
+    renderizarApp(api);
+    await entrar(usuario);
+    expect(await screen.findByRole('heading', { name: 'Sem permissão' })).toBeInTheDocument();
+    expect(api.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao']);
   });
 
   it('endereço inexistente mostra "Página não encontrada"', async () => {

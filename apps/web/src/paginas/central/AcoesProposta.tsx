@@ -203,14 +203,6 @@ export function AcoesProposta({
               Retomar execução
             </Botao>
           ) : null}
-          <div className="acao-item">
-            <Botao variante="secundario" disabled title="Correção de entrada ainda não disponível">
-              Corrigir (indisponível)
-            </Botao>
-            <p className="nota">
-              Correção exige um formulário por tipo de proposta, ainda sem decisão de desenho.
-            </p>
-          </div>
         </div>
       ) : (
         <div className="confirmacao" role="group" aria-labelledby={`${idMotivo}-t`}>

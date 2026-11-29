@@ -4,7 +4,8 @@ import { ErroApi, extrairExtraErro, tipoPorStatus } from './erros';
  * Cliente tipado da API.
  *
  *  - `obter` (GET): leitura, usada em todas as telas.
- *  - `enviar` (POST): EXCLUSIVO das decisões da Central de Aprovações (Fase 03B). O caminho precisa
+ *  - `enviar` (POST): EXCLUSIVO das decisões da Central de Aprovações (03B), do registro de
+ *    entradas estruturadas (03D, `/api/entradas`) e da correção de um grupo (03D). O caminho precisa
  *    estar na lista fechada `ROTAS_DE_ESCRITA`; qualquer outro é recusado ANTES de sair do
  *    navegador. Não há PUT, PATCH nem DELETE.
  *
@@ -19,11 +20,16 @@ export interface ClienteApi {
   enviar<T>(caminho: string, corpo: unknown, validar: Validador<T>): Promise<T>;
 }
 
-/** Únicas rotas que aceitam escrita a partir do front-end (todas da Central de Aprovações). */
+/**
+ * Únicas rotas que aceitam escrita a partir do front-end. O servidor valida tudo (conteúdo,
+ * permissão por tipo, versões): esta lista só impede que a interface escreva em outro lugar.
+ */
 export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/aprovacoes\/propostas\/[A-Za-z0-9-]{1,64}\/decisao$/,
   /^\/api\/aprovacoes\/propostas\/[A-Za-z0-9-]{1,64}\/execucao\/retomar$/,
   /^\/api\/aprovacoes\/lote$/,
+  /^\/api\/aprovacoes\/grupos\/[A-Za-z0-9-]{1,64}\/correcao$/,
+  /^\/api\/entradas$/,
 ];
 
 export const escritaPermitida = (caminho: string): boolean =>

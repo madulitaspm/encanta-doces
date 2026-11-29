@@ -64,17 +64,9 @@ export const ROTAS: readonly DefRota[] = [
     comParametro: true,
     menuPai: '/estoque',
   }),
+  ativa('informar', '/informar', 'Informar', ['entradas:criar'], { noMenu: true }),
   ativa('sessao', '/sessao', 'Minha sessão', ['sessao:ler'], { noMenu: true }),
   ativa('preferencias', '/preferencias', 'Preferências', ['sessao:ler'], { noMenu: true }),
-  {
-    id: 'informar',
-    caminho: '/informar',
-    titulo: 'Informar',
-    exige: ['entradas:criar'],
-    status: 'fase-futura',
-    fase: '03D',
-    noMenu: false,
-  },
 ];
 
 const normalizar = (caminho: string): string => {
