@@ -12,6 +12,7 @@ import { Etiqueta } from '../../componentes/Etiqueta';
 import { EstadoCarregando, EstadoErro, SemInformacao } from '../../componentes/estados';
 import { Ativo } from '../../componentes/EspacoReservado';
 import { formatarInstante } from '../minha-empresa/periodo';
+import { useFuso } from '../../sessao/SessaoProvider';
 import { AcoesProposta } from './AcoesProposta';
 import { EnvioMensagem } from './EnvioMensagem';
 import {
@@ -101,6 +102,7 @@ function Corpo({
   aoTentarDependencias: () => void;
 }) {
   const p = d.proposta;
+  const fuso = useFuso();
   return (
     <>
       <header className="detalhe-topo">
@@ -284,7 +286,7 @@ function Corpo({
               <tbody>
                 {d.decisoes.map((x, i) => (
                   <tr key={i}>
-                    <td>{formatarInstante(x.criadoEm)}</td>
+                    <td>{formatarInstante(x.criadoEm, fuso)}</td>
                     <td>{x.acao}</td>
                     <td>
                       <code>{x.usuarioId}</code>
@@ -299,8 +301,8 @@ function Corpo({
           </div>
         )}
         <p className="nota">
-          Criada em {formatarInstante(p.criadoEm)}; atualizada em {formatarInstante(p.atualizadoEm)}{' '}
-          (fuso da empresa).
+          Criada em {formatarInstante(p.criadoEm, fuso)}; atualizada em{' '}
+          {formatarInstante(p.atualizadoEm, fuso)} (fuso da empresa).
         </p>
       </section>
 

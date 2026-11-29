@@ -1,4 +1,5 @@
 import { calcularRendimento, POLITICA_PROVISORIA } from '@encanta/domain';
+import { IDS_GUARDIOES } from '@encanta/guardians';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Configuracao, Env } from '../config';
@@ -8,6 +9,7 @@ import { ErroCentral } from '../central/tipos';
 import { registrarEntrada } from '../entradas/servico';
 import { calcularFicha, versaoCalculavelDoBanco } from '../fichas/calculo';
 import { MemoriaEmpresa } from '../memoria/memoria';
+import { fatiar, lerPagina } from './paginacao';
 
 /**
  * Rotas da Fase 02A. Empresa e usuário SEMPRE do contexto autenticado; IDs de outra
@@ -182,15 +184,43 @@ export function registrarRotas02A(
   // ---------- Central de Aprovações (única) ----------
   app.get('/api/aprovacoes', autenticado, permissao('aprovacoes:ler'), async (c) => {
     const estado = c.req.query('estado') ?? null;
-    const r = await c.env.DB.prepare(
-      `SELECT p.id, p.grupo_id, p.agente_id, p.action_type, p.objeto_tipo, p.objeto_id, p.estado_decisao, p.estado_execucao,
-              p.versao, p.individual, p.bloqueios, g.titulo
-         FROM propostas p JOIN grupos_aprovacao g ON g.id = p.grupo_id AND g.empresa_id = p.empresa_id
-        WHERE p.empresa_id = ? AND (?2 IS NULL OR p.estado_decisao = ?2) ORDER BY p.criado_em DESC, p.id LIMIT 200`,
-    )
-      .bind(u(c).empresaId, estado)
-      .all<Record<string, unknown>>();
-    return c.json({ propostas: r.results.map((p) => ({ ...p, bloqueios: parse(p.bloqueios) })) });
+    // Filtro por guardião: só ids conhecidos; a rota segue exigindo `aprovacoes:ler` e a empresa vem do usuário.
+    const guardiao = c.req.query('guardiao') ?? null;
+    if (guardiao !== null && !(IDS_GUARDIOES as readonly string[]).includes(guardiao))
+      throw new ErroCentral(400, 'GUARDIAO_INVALIDO');
+    const pg = lerPagina(c, { padrao: 200, maximo: 200, partesDoCursor: 2 });
+    const [cursorEm, cursorId] = pg.cursor ?? [null, null];
+    const empresa = u(c).empresaId;
+    const [r, total] = await Promise.all([
+      c.env.DB.prepare(
+        `SELECT p.id, p.grupo_id, p.agente_id, p.action_type, p.objeto_tipo, p.objeto_id, p.estado_decisao, p.estado_execucao,
+                p.versao, p.individual, p.bloqueios, g.titulo, p.criado_em AS pos_criado_em
+           FROM propostas p JOIN grupos_aprovacao g ON g.id = p.grupo_id AND g.empresa_id = p.empresa_id
+          WHERE p.empresa_id = ?1 AND (?2 IS NULL OR p.estado_decisao = ?2) AND (?3 IS NULL OR p.agente_id = ?3)
+            AND (?4 IS NULL OR p.criado_em < CAST(?4 AS INTEGER) OR (p.criado_em = CAST(?4 AS INTEGER) AND p.id > ?5))
+          ORDER BY p.criado_em DESC, p.id LIMIT ?6`,
+      )
+        .bind(empresa, estado, guardiao, cursorEm, cursorId, pg.limite + 1)
+        .all<Record<string, unknown>>(),
+      c.env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM propostas p WHERE p.empresa_id = ?1 AND (?2 IS NULL OR p.estado_decisao = ?2) AND (?3 IS NULL OR p.agente_id = ?3)`,
+      )
+        .bind(empresa, estado, guardiao)
+        .first<{ n: number }>(),
+    ]);
+    const { itens, proximo_cursor } = fatiar(r.results, pg.limite, (p) => [
+      String(p['pos_criado_em']),
+      String(p['id']),
+    ]);
+    return c.json({
+      propostas: itens.map(({ pos_criado_em: _pos, ...p }) => ({
+        ...p,
+        bloqueios: parse(p['bloqueios']),
+      })),
+      total: total?.n ?? 0,
+      limite: pg.limite,
+      proximo_cursor,
+    });
   });
   app.get('/api/aprovacoes/grupos/:id', autenticado, permissao('aprovacoes:ler'), async (c) => {
     const emp = u(c).empresaId;
@@ -258,6 +288,9 @@ export function registrarRotas02A(
     permissao('aprovacoes:decidir'),
     async (c) => {
       const b = await corpo(c, CorpoDecisao);
+      // Rejeitar sem motivo é recusado no servidor (decisão da proprietária; a tela também exige).
+      if (b.acao === 'rejeitar' && !b.motivo)
+        throw new ErroCentral(400, 'MOTIVO_OBRIGATORIO', { campo: 'motivo' });
       return c.json(await decidir(c.env.DB, u(c), c.req.param('id'), b, relogio()));
     },
   );

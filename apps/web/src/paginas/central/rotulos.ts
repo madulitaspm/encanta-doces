@@ -230,6 +230,11 @@ const POR_CODIGO: Readonly<Record<string, Omit<MensagemErro, 'codigo'>>> = {
     orientacao: 'Resolva os bloqueios listados antes de aprovar.',
     recarregar: true,
   },
+  MOTIVO_OBRIGATORIO: {
+    titulo: 'Para rejeitar, informe o motivo.',
+    orientacao: 'Nada foi registrado. Escreva o motivo da rejeição e confirme de novo.',
+    recarregar: false,
+  },
   ENTRADA_INVALIDA: {
     titulo: 'O pedido de decisão não foi aceito pelo servidor.',
     orientacao: 'Nada foi registrado. Atualize a página e tente de novo.',

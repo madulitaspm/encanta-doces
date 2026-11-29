@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
+import { useMaisPaginas } from '../../api/useMaisPaginas';
 import {
   ESTADOS_DECISAO,
   LIMITE_APROVACOES,
+  validarPaginaResumos,
   validarResultadoDecisao,
-  validarResumos,
   type EstadoDecisao,
 } from '../../api/validadores';
-import { contagemDe, usePendencias } from '../../app/Pendencias';
+import { CAMINHO_PENDENCIAS, contagemDe, usePendencias } from '../../app/Pendencias';
 import { parametroDaRota } from '../../app/rotas';
 import { useCaminho } from '../../app/roteador';
 import { Botao } from '../../componentes/Botao';
@@ -23,13 +24,19 @@ import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { DetalheProposta } from './DetalheProposta';
 import { EnvioMensagem } from './EnvioMensagem';
 import { elegivelParaLote, ListaPropostas } from './ListaPropostas';
-import { nomeDaAcao, ROTULO_DECISAO } from './rotulos';
+import { NOME_GUARDIAO, nomeDaAcao, ROTULO_DECISAO } from './rotulos';
 import { useCoordenacao, useEnvio } from './useEnvio';
 
 type Filtro = EstadoDecisao | 'todas';
 
-const caminhoDoFiltro = (f: Filtro): string =>
-  f === 'todas' ? '/api/aprovacoes' : `/api/aprovacoes?estado=${f}`;
+/** Filtros vão para o SERVIDOR: total e páginas respeitam o filtro (sem "nenhuma" por cortar a lista). */
+const caminhoDoFiltro = (f: Filtro, guardiao: string): string => {
+  const q = [
+    ...(f === 'todas' ? [] : [`estado=${f}`]),
+    ...(guardiao === 'todos' ? [] : [`guardiao=${encodeURIComponent(guardiao)}`]),
+  ];
+  return q.length ? `/api/aprovacoes?${q.join('&')}` : '/api/aprovacoes';
+};
 
 /**
  * Central de Aprovações (03B). Lista agrupada por origem + detalhe da proposta. O filtro
@@ -43,8 +50,14 @@ export function Central() {
   const podeDecidir = pode(sessao, 'aprovacoes:decidir');
   const pendencias = usePendencias();
   const [filtro, setFiltro] = useState<Filtro>('pendente');
-  const outra = useConsulta(filtro === 'pendente' ? null : caminhoDoFiltro(filtro), validarResumos);
-  const lista = filtro === 'pendente' ? pendencias : outra;
+  const [guardiao, setGuardiao] = useState('todos');
+  // "Aguardando decisão" de todos os guardiões usa o MESMO resultado do contador do menu.
+  const usaPendencias = filtro === 'pendente' && guardiao === 'todos';
+  const caminhoLista = usaPendencias ? CAMINHO_PENDENCIAS : caminhoDoFiltro(filtro, guardiao);
+  const outra = useConsulta(usaPendencias ? null : caminhoLista, validarPaginaResumos);
+  const lista = usaPendencias ? pendencias : outra;
+  const primeiraPagina = lista.estado.tipo === 'ok' ? lista.estado.dados : null;
+  const mais = useMaisPaginas(caminhoLista, primeiraPagina, validarPaginaResumos);
   const [selecionadas, setSelecionadas] = useState<ReadonlySet<string>>(new Set());
   // Assinatura (ids e versões) do lote que a pessoa CONFIRMOU. Se a seleção, a lista ou as versões
   // mudarem, a assinatura atual deixa de coincidir e a confirmação cai (Auditoria 016, A016-04).
@@ -56,8 +69,8 @@ export function Central() {
 
   // Seleção só vale para o que ainda é elegível na lista atual (some se a lista mudou).
   const resumos = useMemo(
-    () => (lista.estado.tipo === 'ok' ? lista.estado.dados : []),
-    [lista.estado],
+    () => (primeiraPagina ? [...primeiraPagina.itens, ...mais.itens] : []),
+    [primeiraPagina, mais.itens],
   );
   const selecionaveis = useMemo(
     () => new Set(resumos.filter(elegivelParaLote).map((p) => p.id)),
@@ -146,6 +159,25 @@ export function Central() {
               <option value="todas">Todas</option>
             </select>
           </div>
+          <div className="campo">
+            <label htmlFor="guardiao-central">Mostrar propostas de</label>
+            <select
+              id="guardiao-central"
+              value={guardiao}
+              onChange={(e) => {
+                setGuardiao(e.target.value);
+                setSelecionadas(new Set());
+                setConfirmadoPara(null);
+              }}
+            >
+              <option value="todos">Todos os guardiões</option>
+              {Object.entries(NOME_GUARDIAO).map(([id, nome]) => (
+                <option key={id} value={id}>
+                  {nome}
+                </option>
+              ))}
+            </select>
+          </div>
           <p>
             <Botao variante="secundario" onClick={aoMudar}>
               Atualizar lista
@@ -207,15 +239,21 @@ export function Central() {
             <EstadoCarregando rotulo="Carregando propostas" />
           ) : resumos.length === 0 ? (
             <EstadoVazio>
-              {filtro === 'pendente'
-                ? 'Nenhuma proposta aguardando decisão.'
-                : filtro === 'todas'
-                  ? 'Nenhuma proposta registrada.'
-                  : `Nenhuma proposta com o estado "${ROTULO_DECISAO[filtro]}".`}
+              {guardiao !== 'todos'
+                ? `Nenhuma proposta ${filtro === 'todas' ? '' : filtro === 'pendente' ? 'aguardando decisão ' : `com o estado "${ROTULO_DECISAO[filtro]}" `}de ${NOME_GUARDIAO[guardiao] ?? guardiao}.`
+                : filtro === 'pendente'
+                  ? 'Nenhuma proposta aguardando decisão.'
+                  : filtro === 'todas'
+                    ? 'Nenhuma proposta registrada.'
+                    : `Nenhuma proposta com o estado "${ROTULO_DECISAO[filtro]}".`}
             </EstadoVazio>
           ) : (
             <>
-              {resumos.length >= LIMITE_APROVACOES ? (
+              {primeiraPagina?.total !== null && primeiraPagina?.total !== undefined ? (
+                <p className="nota" aria-live="polite">
+                  Mostrando {resumos.length} de {primeiraPagina.total} proposta(s).
+                </p>
+              ) : resumos.length >= LIMITE_APROVACOES ? (
                 <p className="nota">
                   A consulta devolve no máximo {LIMITE_APROVACOES} propostas: pode haver mais além
                   das mostradas.
@@ -241,6 +279,22 @@ export function Central() {
                 }}
                 desabilitado={enviandoLote}
               />
+              {mais.erro ? (
+                <p className="campo-erro" role="alert">
+                  Não foi possível carregar mais propostas. Tente de novo.
+                </p>
+              ) : null}
+              {mais.temMais ? (
+                <p>
+                  <Botao
+                    variante="secundario"
+                    disabled={mais.carregando}
+                    onClick={() => mais.carregarMais()}
+                  >
+                    {mais.carregando ? 'Carregando…' : 'Carregar mais propostas'}
+                  </Botao>
+                </p>
+              ) : null}
             </>
           )}
         </div>

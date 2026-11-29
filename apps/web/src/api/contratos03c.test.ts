@@ -20,6 +20,7 @@ import { PERFIS } from '../sessao/permissoes';
 import { contrato } from '../testes/contratos';
 import {
   criarValidadorPedido,
+  criarValidadorPaginaPedidos,
   criarValidadorPedidos,
   criarValidadorReceita,
   validarContaDetalhe,
@@ -62,17 +63,49 @@ describe('contratos reais da 03C × validadores', () => {
     expect(dono.situacaoPagamento).toBe('parcial');
   });
 
-  it('EVIDÊNCIA DA LIMITAÇÃO: o servidor real ainda envia cliente, contato e observações a Produção; o validador não os copia', () => {
+  it('PROTEÇÃO NO SERVIDOR: a resposta REAL a Produção já não traz cliente, contato nem observações', () => {
     const bruto =
       JSON.stringify(c('pedidos-lista-producao')) + JSON.stringify(c('pedido-detalhe-producao'));
     for (const s of ['SENTINELA_NOME', 'SENTINELA_CONTATO', 'SENTINELA_OBSERVACOES'])
-      expect(bruto).toContain(s);
+      expect(bruto).not.toContain(s);
+    for (const chave of ['cliente_nome', 'cliente_contato', 'observacoes'])
+      expect(bruto).not.toContain(`"${chave}"`);
+    // A proprietária continua recebendo (acesso legítimo preservado).
+    expect(JSON.stringify(c('pedidos-lista-proprietaria'))).toContain('SENTINELA_NOME');
+  });
+
+  it('DEFESA EM PROFUNDIDADE: se um servidor enviasse os campos, o validador de Produção ainda não os copia', () => {
+    const lista = c('pedidos-lista-producao') as { pedidos: Record<string, unknown>[] };
+    const detalhe = c('pedido-detalhe-producao') as { pedido: Record<string, unknown> };
+    const injetados = {
+      cliente_nome: 'SENTINELA_NOME',
+      cliente_contato: 'SENTINELA_CONTATO',
+      observacoes: 'SENTINELA_OBSERVACOES',
+    };
     const saida = JSON.stringify([
-      criarValidadorPedidos('producao')(c('pedidos-lista-producao')),
-      criarValidadorPedido('producao')(c('pedido-detalhe-producao')),
+      criarValidadorPedidos('producao')({
+        pedidos: lista.pedidos.map((p) => ({ ...p, ...injetados })),
+      }),
+      criarValidadorPedido('producao')({
+        ...detalhe,
+        pedido: { ...detalhe.pedido, ...injetados },
+      }),
     ]);
     for (const s of ['SENTINELA_NOME', 'SENTINELA_CONTATO', 'SENTINELA_OBSERVACOES'])
       expect(saida).not.toContain(s);
+  });
+
+  it('paginação real de pedidos: total e cursor do servidor; filtro por estado; cliente só para quem pode', () => {
+    const p = criarValidadorPaginaPedidos('proprietaria')(c('pedidos-pagina-1-proprietaria'));
+    expect(p.itens).toHaveLength(1);
+    expect(p.total).toBeGreaterThanOrEqual(1);
+    expect(p.itens[0]?.clienteNome).toContain('SENTINELA_NOME');
+    const f = criarValidadorPaginaPedidos('proprietaria')(c('pedidos-filtro-estado-proprietaria'));
+    expect(f.itens.every((x) => x.estado === 'entregue')).toBe(true);
+    expect(f.total).toBe(f.itens.length);
+    const prod = criarValidadorPaginaPedidos('producao')(c('pedidos-pagina-1-producao'));
+    expect(prod.itens[0]?.clienteNome).toBeNull();
+    expect(JSON.stringify(c('pedidos-pagina-1-producao'))).not.toContain('SENTINELA');
   });
 
   it('atendimento recebe cliente (permissão dele); nenhum outro perfil restrito', () => {
@@ -136,16 +169,16 @@ describe('contratos reais da 03C × validadores', () => {
     expect(d.versoes[0]?.fichas[0]?.faltantes.length).toBeGreaterThan(0);
   });
 
-  it('receitas: EVIDÊNCIA — o servidor envia o preço a Produção; o validador não o copia (D5/N2)', () => {
+  it('receitas: o servidor real NÃO envia o preço de venda a Produção (D5/N2); o validador também não o copia', () => {
+    expect(c('receita-detalhe-producao')).not.toHaveProperty('preco_vigente_centavos');
     expect(
-      (c('receita-detalhe-producao') as { preco_vigente_centavos: number }).preco_vigente_centavos,
+      (c('receita-detalhe-proprietaria') as { preco_vigente_centavos: number })
+        .preco_vigente_centavos,
     ).toBe(1290);
-    expect(
-      criarValidadorReceita('producao')(c('receita-detalhe-producao')).precoVigenteCentavos,
-    ).toBeNull();
-    expect(
-      criarValidadorReceita('atendimento')(c('receita-detalhe-producao')).precoVigenteCentavos,
-    ).toBeNull();
+    // Defesa em profundidade: mesmo que viesse, não é copiado para Produção nem Atendimento.
+    const injetado = { ...(c('receita-detalhe-producao') as object), preco_vigente_centavos: 1290 };
+    expect(criarValidadorReceita('producao')(injetado).precoVigenteCentavos).toBeNull();
+    expect(criarValidadorReceita('atendimento')(injetado).precoVigenteCentavos).toBeNull();
   });
 
   it('produção e estoque reais são aceitos', () => {

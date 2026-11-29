@@ -236,8 +236,7 @@ export function AcoesProposta({
               />
               {motivoObrigatorio ? (
                 <p className="campo-ajuda">
-                  Exigido pela tela. O servidor ainda aceita rejeitar sem motivo (melhoria
-                  proposta).
+                  Obrigatório: o servidor também recusa rejeitar sem motivo.
                 </p>
               ) : null}
             </div>

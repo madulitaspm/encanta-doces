@@ -99,6 +99,10 @@ it('captura os contratos reais da 03C', async () => {
     await GET(`pedidos-lista-${perfil}`, '/api/pedidos', u);
     await GET(`pedido-detalhe-${perfil}`, `/api/pedidos/${p1.id}`, u);
   }
+  // Paginação e filtro no servidor (03D): respostas reais, com `total` e `proximo_cursor`.
+  await GET('pedidos-pagina-1-proprietaria', '/api/pedidos?limite=1', dono);
+  await GET('pedidos-filtro-estado-proprietaria', '/api/pedidos?estado=entregue', dono);
+  await GET('pedidos-pagina-1-producao', '/api/pedidos?limite=1', 'dev-producao');
   const det = await GET('pedido-detalhe-proprietaria', `/api/pedidos/${p1.id}`, dono);
   const entregaId = det.entregas?.[0]?.id;
   if (entregaId) {

@@ -3,19 +3,16 @@
   "corpo": {
     "compromissos": [
       {
-        "id": "0b7aa244-f0b2-4c11-a8bd-d3d532dd23e9",
+        "id": "caf18f12-8473-497f-a91b-c187d028f359",
         "empresa_id": "emp-a",
         "tipo": "tarefa",
         "origem_tipo": "entrada",
-        "origem_id": "d1898e99-21ee-4af5-beaf-755ad195011c",
+        "origem_id": "df152078-00b1-416b-a52d-c732cabc2b72",
         "responsavel": "planner",
-        "descricao": "Limpar câmara fria (fictício)",
         "prazo": null,
         "estado": "pendente",
-        "evidencia_conclusao": null,
-        "motivo_cancelamento": null,
         "versao": 1,
-        "proposta_id": "3543bf68-4033-4ac8-aeb6-2beb57ada6f5",
+        "proposta_id": "2f7fcd1d-1711-4db6-a254-50bebf759a32",
         "criado_em": 1800002160000,
         "concluido_em": null
       }

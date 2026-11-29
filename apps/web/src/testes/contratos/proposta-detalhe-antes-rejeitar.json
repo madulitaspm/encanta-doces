@@ -2,83 +2,69 @@
   "status": 200,
   "corpo": {
     "proposta": {
-      "id": "cf412694-e797-496f-bda2-5fb6ad991280",
+      "id": "bec4df91-5255-451e-a158-260ad4ba58ad",
       "empresa_id": "emp-a",
-      "grupo_id": "ad9c944a-5f49-48cc-87f5-7ebb34f5d1a8",
-      "agente_id": "precificacao",
-      "action_type": "ficha_tecnica.salvar",
+      "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+      "agente_id": "producao",
+      "action_type": "receita.criar",
       "nivel": "aprovacao",
       "individual": 0,
       "objeto_tipo": "receita",
-      "objeto_id": "7a1d6e7d-42bf-42ec-97b0-5881e2da773c",
+      "objeto_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
       "expected_version": 0,
       "payload": {
-        "event_id": "484215a6-d887-44c8-96ee-804211c96c45",
-        "agent_id": "precificacao",
-        "action_type": "ficha_tecnica.salvar",
-        "object_id": "7a1d6e7d-42bf-42ec-97b0-5881e2da773c",
-        "source_ids": ["0575f755-91f9-4384-8140-0c05fe11a609"],
+        "event_id": "f45652a6-a340-4266-863e-b4717f5f4662",
+        "agent_id": "producao",
+        "action_type": "receita.criar",
+        "object_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
+        "source_ids": ["57ef6fa9-b54f-469f-a6f7-edd8ae2afd98"],
         "expected_version": 0,
         "proposed_changes": [
           {
-            "campo": "ficha_tecnica",
+            "campo": "receita",
             "antes": null,
             "depois": {
-              "status": "incompleta",
-              "custo_total_centavos": null,
-              "custo_unitario_centavos": null,
-              "margem": "desconhecida"
+              "nome": "Brigadeiro fictício",
+              "numero": 1,
+              "rendimento": 10,
+              "preparo": "Montar camadas e refrigerar.",
+              "itens": [
+                {
+                  "nome": "Chocolate fictício",
+                  "tipo": "ingrediente",
+                  "quantidade_milesimos": "1000000",
+                  "dimensao": "massa"
+                }
+              ]
             }
           }
         ],
-        "calculations": {
-          "status": "incompleta",
-          "custo_total_centavos": null,
-          "custo_unitario_centavos": null,
-          "margem": "desconhecida"
-        },
-        "missing_fields": [
-          "custo do insumo Chocolate fictício",
-          "custo de embalagem",
-          "tempo e valor da hora"
-        ],
-        "assumptions": [
-          "Política de custo (Q7) pendente: usado o preço de data de referência mais recente de cada insumo (PROVISÓRIO).",
-          "Arredondamento monetário pela política PROVISÓRIA da Fase 01."
-        ],
+        "calculations": {},
+        "missing_fields": [],
+        "assumptions": ["Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."],
         "confidence": 1,
         "blockers": [],
         "approval_required": true,
-        "status": "informativa",
-        "ferramentas_usadas": [
-          "calcular_custo_receita",
-          "ler_cardapio",
-          "ler_custos_insumos",
-          "propor_ficha_tecnica"
-        ]
+        "status": "proposta",
+        "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
       },
       "antes": null,
       "depois": {
-        "status": "incompleta",
-        "custo_total_centavos": null,
-        "custo_unitario_centavos": null,
-        "margem": "desconhecida",
-        "faltantes": [
-          "custo do insumo Chocolate fictício",
-          "custo de embalagem",
-          "tempo e valor da hora"
-        ],
-        "premissas": [
-          "Política de custo (Q7) pendente: usado o preço de data de referência mais recente de cada insumo (PROVISÓRIO).",
-          "Arredondamento monetário pela política PROVISÓRIA da Fase 01."
+        "nome": "Brigadeiro fictício",
+        "numero": 1,
+        "rendimento": 10,
+        "preparo": "Montar camadas e refrigerar.",
+        "itens": [
+          {
+            "nome": "Chocolate fictício",
+            "tipo": "ingrediente",
+            "quantidade_milesimos": "1000000",
+            "dimensao": "massa"
+          }
         ]
       },
       "bloqueios": [],
-      "faltantes": [
-        "custo do insumo Chocolate fictício",
-        "custo de embalagem",
-        "tempo e valor da hora"
-      ],
+      "faltantes": [],
       "estado_decisao": "pendente",
       "estado_execucao": "nao_iniciada",
       "motivo_estado": null,
@@ -91,10 +77,20 @@
     },
     "efeitos": [
       {
-        "id": "3f44ec0e-0a0a-4070-8be0-9a9c0309ea86",
+        "id": "26f864c3-a409-4586-bc61-3290a2705038",
         "ordem": 1,
         "etapa": 1,
-        "tipo": "ficha.registrar",
+        "tipo": "receita.criar",
+        "obrigatorio": 1,
+        "excluivel": 0,
+        "estado": "pendente",
+        "concluido_em": null
+      },
+      {
+        "id": "2596d909-5bee-4ef6-8d1d-0900eb807f3b",
+        "ordem": 2,
+        "etapa": 1,
+        "tipo": "receita_versao.criar",
         "obrigatorio": 1,
         "excluivel": 0,
         "estado": "pendente",

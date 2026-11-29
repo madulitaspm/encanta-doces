@@ -478,7 +478,7 @@ describe('Central: decisões, concorrência, lote, manter preço, adiamento e re
     const b = await decidir(p.id, 'aprovar', p.versao);
     expect(a.corpo.status).toBe('decidida');
     expect(b).toMatchObject({ status: 200, corpo: { status: 'ja_decidida' } });
-    const c = await decidir(p.id, 'rejeitar', p.versao);
+    const c = await decidir(p.id, 'rejeitar', p.versao, 'dona', 'motivo da rejeição');
     expect(c).toMatchObject({ status: 409, corpo: { erro: 'DECISAO_CONFLITANTE' } });
     await m.cron(2);
     expect(await m.contar('parametros_custo')).toBe(1);
@@ -490,7 +490,9 @@ describe('Central: decisões, concorrência, lote, manter preço, adiamento e re
     const p = g.propostas[0]!;
     const r = await Promise.all([
       ...Array.from({ length: 4 }, () => decidir(p.id, 'aprovar', p.versao)),
-      ...Array.from({ length: 4 }, () => decidir(p.id, 'rejeitar', p.versao)),
+      ...Array.from({ length: 4 }, () =>
+        decidir(p.id, 'rejeitar', p.versao, 'dona', 'motivo da rejeição'),
+      ),
     ]);
     expect(r.filter((x) => x.status === 200 && x.corpo.status === 'decidida')).toHaveLength(1);
     expect(await m.contar('decisoes', 'proposta_id = ?', p.id)).toBe(1);

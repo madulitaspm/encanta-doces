@@ -3,14 +3,29 @@ import {
   dataNoFuso,
   descreverPendencia,
   formatarData,
-  FUSO_EMPRESA,
+  FUSO_PADRAO,
+  formatarInstante,
+  fusoReconhecido,
   inicioDoMes,
   validarPeriodo,
 } from './periodo';
 
 describe('período e fuso da empresa (Auditoria 015)', () => {
-  it('o fuso usado é o mesmo padrão do servidor', () => {
-    expect(FUSO_EMPRESA).toBe('America/Sao_Paulo');
+  it('o padrão do produto é o mesmo do servidor; só vale quando o servidor não informa fuso válido', () => {
+    expect(FUSO_PADRAO).toBe('America/Sao_Paulo');
+    expect(fusoReconhecido('America/Manaus')).toBe(true);
+    for (const ruim of ['', 'Marte/Olimpo', 'x'.repeat(80), 42, null, undefined])
+      expect(fusoReconhecido(ruim)).toBe(false);
+  });
+
+  it('o fuso da empresa (do servidor) comanda o dia e a hora exibidos, não o do aparelho', () => {
+    const instante = new Date('2027-03-10T02:30:00Z'); // 23:30 do dia 9 em São Paulo; 22:30 em Manaus
+    expect(dataNoFuso(instante, 'America/Sao_Paulo')).toBe('2027-03-09');
+    expect(dataNoFuso(instante, 'Asia/Tokyo')).toBe('2027-03-10');
+    expect(formatarInstante(instante.getTime(), 'America/Manaus')).toBe('09/03/2027, 22:30');
+    expect(formatarInstante(instante.getTime(), 'America/Sao_Paulo')).toBe('09/03/2027, 23:30');
+    // fuso inválido nunca quebra a tela: usa o padrão do produto.
+    expect(formatarInstante(instante.getTime(), 'Marte/Olimpo')).toBe('09/03/2027, 23:30');
   });
 
   it('"hoje" é o dia de São Paulo, não o do aparelho (virada de dia)', () => {

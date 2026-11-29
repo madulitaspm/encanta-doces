@@ -2,44 +2,78 @@
   "status": 200,
   "corpo": {
     "proposta": {
-      "id": "032dc3fd-e5ca-4061-83ec-db6ef6e4a363",
+      "id": "02727089-bfee-49c0-80ef-311ef9383cec",
       "empresa_id": "emp-a",
-      "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
-      "agente_id": "precificacao",
-      "action_type": "produto.criar",
+      "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+      "agente_id": "producao",
+      "action_type": "receita.criar",
       "nivel": "aprovacao",
       "individual": 0,
-      "objeto_tipo": "produto",
-      "objeto_id": "45bcf618-9596-4a80-b9f3-49f1fb8df63f",
+      "objeto_tipo": "receita",
+      "objeto_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
       "expected_version": 0,
       "payload": {
-        "event_id": "43c7b62a-9cb5-4894-b20a-91f4febec998",
-        "agent_id": "precificacao",
-        "action_type": "produto.criar",
-        "object_id": "45bcf618-9596-4a80-b9f3-49f1fb8df63f",
-        "source_ids": ["2de7736b-04e2-4db4-8ec5-d70e0fb571ea"],
+        "event_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
+        "agent_id": "producao",
+        "action_type": "receita.criar",
+        "object_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
+        "source_ids": ["0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5"],
         "expected_version": 0,
         "proposed_changes": [
           {
-            "campo": "produto",
+            "campo": "receita",
             "antes": null,
             "depois": {
-              "nome": "Bolo de pote fictício"
+              "nome": "Bolo de pote fictício",
+              "numero": 1,
+              "rendimento": 10,
+              "preparo": "Montar camadas e refrigerar.",
+              "itens": [
+                {
+                  "nome": "Mistura fictícia",
+                  "tipo": "ingrediente",
+                  "quantidade_milesimos": "1000000",
+                  "dimensao": "massa"
+                },
+                {
+                  "nome": "Pote fictício",
+                  "tipo": "embalagem",
+                  "quantidade_milesimos": "10000",
+                  "dimensao": "unidade"
+                }
+              ]
             }
           }
         ],
         "calculations": {},
         "missing_fields": [],
-        "assumptions": [],
+        "assumptions": ["Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."],
         "confidence": 1,
         "blockers": [],
         "approval_required": true,
         "status": "proposta",
-        "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
+        "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
       },
       "antes": null,
       "depois": {
-        "nome": "Bolo de pote fictício"
+        "nome": "Bolo de pote fictício",
+        "numero": 1,
+        "rendimento": 10,
+        "preparo": "Montar camadas e refrigerar.",
+        "itens": [
+          {
+            "nome": "Mistura fictícia",
+            "tipo": "ingrediente",
+            "quantidade_milesimos": "1000000",
+            "dimensao": "massa"
+          },
+          {
+            "nome": "Pote fictício",
+            "tipo": "embalagem",
+            "quantidade_milesimos": "10000",
+            "dimensao": "unidade"
+          }
+        ]
       },
       "bloqueios": [],
       "faltantes": [],
@@ -55,10 +89,20 @@
     },
     "efeitos": [
       {
-        "id": "259ed424-f492-45fb-b0eb-eae6cf4f2735",
+        "id": "79ab6409-c223-4d13-82d3-0120031953d5",
         "ordem": 1,
         "etapa": 1,
-        "tipo": "produto.criar",
+        "tipo": "receita.criar",
+        "obrigatorio": 1,
+        "excluivel": 0,
+        "estado": "pendente",
+        "concluido_em": null
+      },
+      {
+        "id": "b5c38662-1267-4149-9228-e3391a07169a",
+        "ordem": 2,
+        "etapa": 1,
+        "tipo": "receita_versao.criar",
         "obrigatorio": 1,
         "excluivel": 0,
         "estado": "pendente",

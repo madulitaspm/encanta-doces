@@ -1,3 +1,4 @@
+import { useFuso } from '../../sessao/SessaoProvider';
 import { useMemo, useState } from 'react';
 import { criarValidadorIndicadores } from '../../api/validadores';
 import { useConsulta } from '../../api/useConsulta';
@@ -12,7 +13,6 @@ import {
   dataNoFuso,
   descreverPendencia,
   formatarData,
-  FUSO_EMPRESA,
   inicioDoMes,
   validarPeriodo,
 } from './periodo';
@@ -28,9 +28,10 @@ const Linha = ({ rotulo, valor }: { rotulo: string; valor: number | null }) => (
 
 export function CartoesIndicadores() {
   const agora = useAgora();
+  const fuso = useFuso();
   const [inicial] = useState(() => {
     const d = agora();
-    const hoje = dataNoFuso(d);
+    const hoje = dataNoFuso(d, fuso);
     return { inicio: inicioDoMes(hoje), fim: hoje };
   });
   const [inicio, setInicio] = useState(inicial.inicio);
@@ -152,7 +153,7 @@ export function CartoesIndicadores() {
       ) : null}
       <p className="nota">
         Período consultado: {formatarData(aplicado.inicio)} a {formatarData(aplicado.fim)}. Hoje, no
-        fuso {FUSO_EMPRESA} (o do servidor). O servidor calcula todos os valores.
+        fuso {fuso} (o cadastrado da empresa). O servidor calcula todos os valores.
       </p>
       {corpo}
     </section>

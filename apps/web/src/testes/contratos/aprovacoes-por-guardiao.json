@@ -1,0 +1,80 @@
+{
+  "status": 200,
+  "corpo": {
+    "propostas": [
+      {
+        "id": "bec4df91-5255-451e-a158-260ad4ba58ad",
+        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+        "agente_id": "producao",
+        "action_type": "receita.criar",
+        "objeto_tipo": "receita",
+        "objeto_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
+        "estado_decisao": "rejeitada",
+        "estado_execucao": "nao_iniciada",
+        "versao": 2,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Brigadeiro fictício"
+      },
+      {
+        "id": "fa6427c7-88aa-45bc-9b29-c03954a2206e",
+        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+        "agente_id": "producao",
+        "action_type": "insumo.criar",
+        "objeto_tipo": "insumo",
+        "objeto_id": "87a6d750-2626-4df4-88f1-b0e33e8c7ee1",
+        "estado_decisao": "invalidada",
+        "estado_execucao": "nao_iniciada",
+        "versao": 2,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Brigadeiro fictício"
+      },
+      {
+        "id": "02727089-bfee-49c0-80ef-311ef9383cec",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "agente_id": "producao",
+        "action_type": "receita.criar",
+        "objeto_tipo": "receita",
+        "objeto_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
+        "estado_decisao": "pendente",
+        "estado_execucao": "nao_iniciada",
+        "versao": 1,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Bolo de pote fictício"
+      },
+      {
+        "id": "2ed83547-5d36-4590-b25c-c0457f49d1df",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "agente_id": "producao",
+        "action_type": "insumo.criar",
+        "objeto_tipo": "insumo",
+        "objeto_id": "3f65112e-0e13-4745-831b-c3001583f5fa",
+        "estado_decisao": "pendente",
+        "estado_execucao": "nao_iniciada",
+        "versao": 1,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Bolo de pote fictício"
+      },
+      {
+        "id": "83a62838-81f1-40dd-8b71-e7f1926d07c0",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "agente_id": "producao",
+        "action_type": "insumo.criar",
+        "objeto_tipo": "insumo",
+        "objeto_id": "aa5a7e9e-f50d-47f0-ad59-70a37720dd34",
+        "estado_decisao": "pendente",
+        "estado_execucao": "nao_iniciada",
+        "versao": 1,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Bolo de pote fictício"
+      }
+    ],
+    "total": 5,
+    "limite": 200,
+    "proximo_cursor": null
+  }
+}

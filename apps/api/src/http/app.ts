@@ -7,6 +7,7 @@ import { pode, PERMISSOES_POR_PERFIL, type Permissao, type PrincipalUsuario } fr
 import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
 import { ErroCentral } from '../central/tipos';
+import { fusoDaEmpresa } from '../central/consultas';
 import { filtroDeSaida } from '../protecao/filtro';
 import { registrarRotas02A } from './rotas-02a';
 import { registrarRotas02B } from './rotas-02b';
@@ -64,13 +65,15 @@ export function criarApp(relogio: () => number = Date.now) {
       await next();
     });
 
-  app.get('/api/sessao', autenticado, permissao('sessao:ler'), (c) => {
+  app.get('/api/sessao', autenticado, permissao('sessao:ler'), async (c) => {
     const u = c.get('usuario');
     return c.json({
       usuario: u.identificador ?? u.id,
       perfil: u.perfil,
       empresa: u.empresaId,
       permissoes: PERMISSOES_POR_PERFIL[u.perfil],
+      // Fuso cadastrado da empresa (D1): base das datas e períodos exibidos; campo aditivo.
+      fuso: await fusoDaEmpresa(c.env.DB, u.empresaId),
     });
   });
 

@@ -1,0 +1,9 @@
+{
+  "status": 200,
+  "corpo": {
+    "pedidos": [],
+    "total": 0,
+    "limite": 500,
+    "proximo_cursor": null
+  }
+}

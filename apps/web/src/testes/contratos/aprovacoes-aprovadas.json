@@ -3,26 +3,12 @@
   "corpo": {
     "propostas": [
       {
-        "id": "032dc3fd-e5ca-4061-83ec-db6ef6e4a363",
-        "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
-        "agente_id": "precificacao",
-        "action_type": "produto.criar",
-        "objeto_tipo": "produto",
-        "objeto_id": "45bcf618-9596-4a80-b9f3-49f1fb8df63f",
-        "estado_decisao": "aprovada",
-        "estado_execucao": "concluida",
-        "versao": 2,
-        "individual": 0,
-        "bloqueios": [],
-        "titulo": "Receita: Bolo de pote fictício"
-      },
-      {
-        "id": "06d5ed21-0a3a-420a-9549-cd10ac67fbf3",
-        "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
-        "agente_id": "precificacao",
-        "action_type": "ficha_tecnica.salvar",
+        "id": "02727089-bfee-49c0-80ef-311ef9383cec",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "agente_id": "producao",
+        "action_type": "receita.criar",
         "objeto_tipo": "receita",
-        "objeto_id": "8bf86712-6af1-491c-8df1-f16fa4662e4f",
+        "objeto_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
         "estado_decisao": "aprovada",
         "estado_execucao": "concluida",
         "versao": 2,
@@ -31,12 +17,26 @@
         "titulo": "Receita: Bolo de pote fictício"
       },
       {
-        "id": "112da935-fe0a-46a9-b5c7-faa4d4ed96bc",
-        "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
+        "id": "2ed83547-5d36-4590-b25c-c0457f49d1df",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "agente_id": "producao",
+        "action_type": "insumo.criar",
+        "objeto_tipo": "insumo",
+        "objeto_id": "3f65112e-0e13-4745-831b-c3001583f5fa",
+        "estado_decisao": "aprovada",
+        "estado_execucao": "concluida",
+        "versao": 2,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Bolo de pote fictício"
+      },
+      {
+        "id": "5bcbb97f-ef50-4bb1-b0d0-cb570fee1074",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
         "agente_id": "precificacao",
         "action_type": "preco.alterar",
         "objeto_tipo": "produto",
-        "objeto_id": "45bcf618-9596-4a80-b9f3-49f1fb8df63f",
+        "objeto_id": "8c4912c3-8ade-4ecb-b93d-b8ecafab1d07",
         "estado_decisao": "aprovada",
         "estado_execucao": "concluida",
         "versao": 2,
@@ -45,12 +45,12 @@
         "titulo": "Receita: Bolo de pote fictício"
       },
       {
-        "id": "ab4c7ccc-d9fd-4ec4-ace1-3c68e7cb8462",
-        "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
+        "id": "83a62838-81f1-40dd-8b71-e7f1926d07c0",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
         "agente_id": "producao",
         "action_type": "insumo.criar",
         "objeto_tipo": "insumo",
-        "objeto_id": "54c2a730-c6d4-4801-93b9-d9cfd1743453",
+        "objeto_id": "aa5a7e9e-f50d-47f0-ad59-70a37720dd34",
         "estado_decisao": "aprovada",
         "estado_execucao": "concluida",
         "versao": 2,
@@ -59,12 +59,12 @@
         "titulo": "Receita: Bolo de pote fictício"
       },
       {
-        "id": "b63434ef-876a-4c79-89b0-054838abd617",
-        "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
-        "agente_id": "producao",
-        "action_type": "insumo.criar",
-        "objeto_tipo": "insumo",
-        "objeto_id": "c15dcd6c-bcec-43b4-ae02-c70b64aa5892",
+        "id": "b4ea06e2-1001-479e-ae87-735f405c19cc",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "agente_id": "precificacao",
+        "action_type": "produto.criar",
+        "objeto_tipo": "produto",
+        "objeto_id": "8c4912c3-8ade-4ecb-b93d-b8ecafab1d07",
         "estado_decisao": "aprovada",
         "estado_execucao": "concluida",
         "versao": 2,
@@ -73,12 +73,12 @@
         "titulo": "Receita: Bolo de pote fictício"
       },
       {
-        "id": "bf7fc3fc-e3ed-416f-969c-8d10828576db",
-        "grupo_id": "683948b8-ab26-4249-b69a-27c76d7d7b7c",
-        "agente_id": "producao",
-        "action_type": "receita.criar",
+        "id": "b861f7c4-ecc5-4f22-85f4-770ddb2834a9",
+        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "agente_id": "precificacao",
+        "action_type": "ficha_tecnica.salvar",
         "objeto_tipo": "receita",
-        "objeto_id": "8bf86712-6af1-491c-8df1-f16fa4662e4f",
+        "objeto_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
         "estado_decisao": "aprovada",
         "estado_execucao": "concluida",
         "versao": 2,
@@ -86,6 +86,9 @@
         "bloqueios": [],
         "titulo": "Receita: Bolo de pote fictício"
       }
-    ]
+    ],
+    "total": 6,
+    "limite": 200,
+    "proximo_cursor": null
   }
 }

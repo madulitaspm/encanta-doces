@@ -5,7 +5,7 @@
     "itens": [
       {
         "item_tipo": "insumo",
-        "item_id": "475a9e9c-c0b6-4c81-b6c3-aaf0af9a57ab",
+        "item_id": "7809c854-b6c9-4065-a559-16d60789392c",
         "fisico_milesimos": 4900000,
         "reservado_milesimos": 0,
         "liberado_milesimos": 4900000,
@@ -13,7 +13,7 @@
       },
       {
         "item_tipo": "produto",
-        "item_id": "bfcbc2ca-9ef9-4e61-a34c-35e9fb6e670d",
+        "item_id": "690c5776-90e1-4f44-9689-def0bb2ef0f0",
         "fisico_milesimos": 8000,
         "reservado_milesimos": 0,
         "liberado_milesimos": 8000,

@@ -4,7 +4,7 @@
     "situacao_pagamento": "parcial",
     "excedente_centavos": 0,
     "pedido": {
-      "id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+      "id": "7296cc58-435c-4b13-85d1-95c92f99f496",
       "empresa_id": "emp-a",
       "origem": "pedido",
       "cliente_nome": "Cliente SENTINELA_NOME",
@@ -16,18 +16,18 @@
       "estado": "confirmado",
       "observacoes": "SENTINELA_OBSERVACOES",
       "versao": 2,
-      "entrada_id": "47fe5b29-9c80-47b8-960b-de5e56f1396b",
-      "proposta_id": "e2d6c742-ce8c-4aaf-9b32-3e41fd7c36ff",
+      "entrada_id": "28e83a8c-ae47-446f-a468-c12904912531",
+      "proposta_id": "793a8bec-8d8a-4815-8120-ed57147a6469",
       "criado_em": 1800003720000
     },
     "situacao_entrega": "parcial",
     "itens": [
       {
-        "id": "eac5de98-efd4-43e1-8677-265c4b6a856b",
+        "id": "8f8042f9-4b88-4d94-a502-9025e3005348",
         "empresa_id": "emp-a",
-        "pedido_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "pedido_id": "7296cc58-435c-4b13-85d1-95c92f99f496",
         "ordem": 1,
-        "produto_id": "bfcbc2ca-9ef9-4e61-a34c-35e9fb6e670d",
+        "produto_id": "690c5776-90e1-4f44-9689-def0bb2ef0f0",
         "quantidade": 4,
         "preco_unitario_centavos": 1290,
         "produto_versao": 2,
@@ -42,25 +42,25 @@
     "reservas": [],
     "entregas": [
       {
-        "id": "5d3d676a-a47a-435e-aa2c-5e0c3e3a886c",
+        "id": "808a2485-07aa-41d8-b0e0-b75e7ef881b2",
         "empresa_id": "emp-a",
-        "pedido_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "pedido_id": "7296cc58-435c-4b13-85d1-95c92f99f496",
         "data_efetiva": "2027-01-15",
         "evidencia": "Retirada fictícia",
         "ocorrencia_id": null,
-        "proposta_id": "cb18f2c5-fcf9-4c65-bee4-2139fb3c8ccf",
+        "proposta_id": "88a030f2-8f80-4105-a111-97082e4ce0bc",
         "criado_em": 1800004920000
       }
     ],
     "entrega_itens": [
       {
-        "id": "3385a610-24f5-4620-8ca6-9d0459f8dbe9",
+        "id": "112408cd-a6f4-4c16-bf79-fd0d48d4552a",
         "empresa_id": "emp-a",
-        "entrega_id": "5d3d676a-a47a-435e-aa2c-5e0c3e3a886c",
-        "pedido_item_id": "eac5de98-efd4-43e1-8677-265c4b6a856b",
-        "lote_id": "b661420e-e880-479c-a8e9-57e7ff5f7dfe",
+        "entrega_id": "808a2485-07aa-41d8-b0e0-b75e7ef881b2",
+        "pedido_item_id": "8f8042f9-4b88-4d94-a502-9025e3005348",
+        "lote_id": "84fa0f69-e5ea-4f47-b7d2-3420268b86f0",
         "quantidade": 2,
-        "movimento_id": "c8816116-062b-4611-83b2-33dc8d231ceb",
+        "movimento_id": "a161dbc3-aebf-422b-bc49-ff39a441afcd",
         "reserva_pedido_id": null,
         "preco_unitario_centavos": 1290,
         "valor_centavos": 2580
@@ -70,19 +70,19 @@
     "ocorrencias": [],
     "compromissos": [
       {
-        "id": "424d6294-ec28-4dcb-b118-296ccd8e991e",
+        "id": "26f43734-b7cb-4dd9-b224-4dad14f2d0cc",
         "empresa_id": "emp-a",
         "tipo": "entrega",
         "origem_tipo": "pedido",
-        "origem_id": "a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "origem_id": "7296cc58-435c-4b13-85d1-95c92f99f496",
         "responsavel": "atendimento",
-        "descricao": "Entrega/retirada do pedido a0d6b82a-63c4-4604-b164-f06174cfe932",
+        "descricao": "Entrega/retirada do pedido 7296cc58-435c-4b13-85d1-95c92f99f496",
         "prazo": "2027-01-17",
         "estado": "pendente",
         "evidencia_conclusao": null,
         "motivo_cancelamento": null,
         "versao": 1,
-        "proposta_id": "e2d6c742-ce8c-4aaf-9b32-3e41fd7c36ff",
+        "proposta_id": "793a8bec-8d8a-4815-8120-ed57147a6469",
         "criado_em": 1800003720000,
         "concluido_em": null
       }

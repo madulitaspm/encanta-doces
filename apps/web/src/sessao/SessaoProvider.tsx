@@ -58,6 +58,9 @@ export const useSessaoAtiva = (): { sessao: Sessao; cliente: ClienteApi } => {
   return c;
 };
 
+/** Fuso cadastrado da empresa (vem do servidor, em `/api/sessao`). */
+export const useFuso = (): string => useSessaoAtiva().sessao.fuso;
+
 interface Props {
   children: ReactNode;
   fetchImpl?: typeof fetch;

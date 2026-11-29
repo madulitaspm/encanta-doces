@@ -23,6 +23,7 @@ beforeEach(() => {
   portao.aberto = true;
 });
 
+type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const SENTINELAS = ['SENTINELA_NOME', 'SENTINELA_CONTATO', 'SENTINELA_OBSERVACOES'];
 const corpo = () => document.body.textContent ?? '';
 
@@ -67,14 +68,23 @@ describe('Pedidos (03C)', () => {
     expect(screen.queryByRole('link', { name: /^#[0-9a-f]{8}$/ })).toBeNull(); // lote não é link
   });
 
-  it('Produção (dados fictícios): sem cliente, contato, observações, valores nem textos livres — o servidor AINDA os envia', async () => {
-    // Evidência da limitação: a resposta real do servidor a Produção traz os campos protegidos.
-    const bruto = JSON.stringify(
-      (await import('../testes/contratos')).contrato('03c/pedidos-lista-producao').corpo,
+  it('Produção (dados fictícios): sem cliente, contato, observações, valores nem textos livres — mesmo que um servidor os enviasse (defesa em profundidade)', async () => {
+    // O servidor real já não os envia (ver contratos03c.test.ts). Aqui INJETAMOS os campos para
+    // provar que a projeção do navegador continua descartando-os.
+    const { contrato } = await import('../testes/contratos');
+    const real = contrato('03c/pedido-detalhe-producao').corpo as Obj;
+    const injetado = {
+      ...real,
+      pedido: {
+        ...real.pedido,
+        cliente_nome: 'Cliente SENTINELA_NOME',
+        cliente_contato: 'SENTINELA_CONTATO',
+        observacoes: 'SENTINELA_OBSERVACOES',
+      },
+    };
+    const { api } = await abrir(`/pedidos/${IDS.pedido()}`, 'dev-producao', (a) =>
+      a.sobrescrever(`/api/pedidos/${IDS.pedido()}`, injetado),
     );
-    for (const s of SENTINELAS) expect(bruto).toContain(s);
-
-    const { api } = await abrir(`/pedidos/${IDS.pedido()}`, 'dev-producao');
     expect(await screen.findByRole('heading', { name: /Pedido #/ })).toBeInTheDocument();
     expect((await screen.findAllByText('Bolo de pote fictício')).length).toBeGreaterThan(0);
     expect(screen.getByText(/Exposição reduzida no navegador/)).toBeInTheDocument();
@@ -233,11 +243,17 @@ describe('Receitas (03C)', () => {
     expect(screen.getAllByText(/Política de custo \(Q7\) pendente/).length).toBeGreaterThan(0);
   });
 
-  it('Produção (dados fictícios): vê a receita e a ficha, mas NUNCA o preço de venda (D5/N2) — o servidor ainda o envia', async () => {
+  it('Produção (dados fictícios): vê a receita e a ficha, mas NUNCA o preço de venda (D5/N2), mesmo que ele viesse', async () => {
     const bruto = (await import('../testes/contratos')).contrato('03c/receita-detalhe-producao')
-      .corpo as { preco_vigente_centavos: number };
-    expect(bruto.preco_vigente_centavos).toBe(1290); // evidência do que o servidor ainda manda
-    await abrir(`/receitas/${IDS.receita()}`, 'dev-producao');
+      .corpo as Obj;
+    expect(bruto.preco_vigente_centavos).toBeUndefined(); // o servidor real já não o envia
+    // Defesa em profundidade: injeta o preço para provar que a tela continua não o mostrando.
+    await abrir(`/receitas/${IDS.receita()}`, 'dev-producao', (a) =>
+      a.sobrescrever(`/api/memoria/receitas/${IDS.receita()}`, {
+        ...bruto,
+        preco_vigente_centavos: 1290,
+      }),
+    );
     expect(
       await screen.findByRole('heading', { name: 'Bolo de pote fictício' }),
     ).toBeInTheDocument();
@@ -359,6 +375,7 @@ describe('Política A nas rotas e no menu da 03C', () => {
     perfil,
     empresa: 'e',
     permissoes: FIXTURE_PERFIS[perfil],
+    fuso: 'America/Sao_Paulo',
   });
   const ROTAS_03C = ['/pedidos', '/financeiro', '/receitas', '/producao', '/estoque'];
 

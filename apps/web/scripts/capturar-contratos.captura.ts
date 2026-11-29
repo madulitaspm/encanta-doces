@@ -134,6 +134,14 @@ it('captura os contratos reais', async () => {
     motivo: 'Não faz sentido agora',
   });
   await GET('grupo-b-apos-decisoes', `/api/aprovacoes/grupos/${B.grupo.id}`);
+  // Rejeitar sem motivo é recusado pelo servidor (03D): contrato real do erro.
+  await POST('erro-rejeitar-sem-motivo', `/api/aprovacoes/propostas/${rej.id}/decisao`, {
+    acao: 'rejeitar',
+    versao: 1,
+  });
+  // Paginação e filtro por guardião (03D): respostas reais, com `total` e `proximo_cursor`.
+  await GET('aprovacoes-pagina-1', '/api/aprovacoes?limite=2');
+  await GET('aprovacoes-por-guardiao', '/api/aprovacoes?guardiao=producao');
 
   // Grupo A: lote (não individuais), repetição idempotente, execução e preço individual
   const itens = normal.map((p: any) => ({ id: p.id, versao: p.versao }));

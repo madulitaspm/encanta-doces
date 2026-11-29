@@ -96,15 +96,20 @@ export async function correlacaoDoGrupo(
   return g?.correlacao_id ?? grupoId;
 }
 
+/** Fuso cadastrado da empresa (D1); padrão do produto quando o cadastro não o tem. */
+export async function fusoDaEmpresa(db: D1Database, empresaId: string): Promise<string> {
+  const e = await db
+    .prepare(`SELECT fuso FROM empresas WHERE id = ?`)
+    .bind(empresaId)
+    .first<{ fuso: string }>();
+  return e?.fuso ?? 'America/Sao_Paulo';
+}
+
 /** Data local da empresa (fuso cadastrado) — base da política de validade (Auditoria 008). */
 export async function hojeDaEmpresa(
   db: D1Database,
   empresaId: string,
   agora: number,
 ): Promise<string> {
-  const e = await db
-    .prepare(`SELECT fuso FROM empresas WHERE id = ?`)
-    .bind(empresaId)
-    .first<{ fuso: string }>();
-  return dataLocal(agora, e?.fuso ?? 'America/Sao_Paulo');
+  return dataLocal(agora, await fusoDaEmpresa(db, empresaId));
 }

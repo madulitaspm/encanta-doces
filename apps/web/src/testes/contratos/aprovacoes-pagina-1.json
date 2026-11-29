@@ -1,0 +1,38 @@
+{
+  "status": 200,
+  "corpo": {
+    "propostas": [
+      {
+        "id": "19d1a049-2e53-4979-b8d4-74d479514182",
+        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+        "agente_id": "precificacao",
+        "action_type": "ficha_tecnica.salvar",
+        "objeto_tipo": "receita",
+        "objeto_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
+        "estado_decisao": "invalidada",
+        "estado_execucao": "nao_iniciada",
+        "versao": 4,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Brigadeiro fictício"
+      },
+      {
+        "id": "aa6f066e-35bf-4996-a217-187f8345910d",
+        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+        "agente_id": "precificacao",
+        "action_type": "produto.criar",
+        "objeto_tipo": "produto",
+        "objeto_id": "d6de45ee-657f-42e8-915f-cb98534be4d3",
+        "estado_decisao": "invalidada",
+        "estado_execucao": "nao_iniciada",
+        "versao": 3,
+        "individual": 0,
+        "bloqueios": [],
+        "titulo": "Receita: Brigadeiro fictício"
+      }
+    ],
+    "total": 10,
+    "limite": 2,
+    "proximo_cursor": "WyIxODAwMDAwMzYwMDAwIiwiYWE2ZjA2NmUtMzViZi00OTk2LWEyMTctMTg3ZjgzNDU5MTBkIl0"
+  }
+}

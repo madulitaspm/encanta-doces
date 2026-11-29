@@ -1,15 +1,11 @@
 import { SEM_INFORMACAO } from '../../formato/centavos';
 
-/**
- * Fuso da empresa usado para decidir "que dia é hoje" (Auditoria 015). É o MESMO padrão do servidor
- * (`FUSO`, America/Sao_Paulo, apps/api/src/config.ts). O servidor não informa o fuso configurado ao
- * navegador; expô-lo exige alteração de backend (dependência registrada). Até lá, a tela mostra o
- * fuso usado e a pessoa pode ajustar as datas.
- */
-export const FUSO_EMPRESA = 'America/Sao_Paulo';
+import { FUSO_PADRAO, fusoReconhecido } from '../../formato/fuso';
+
+export { FUSO_PADRAO, fusoReconhecido };
 
 /** Data (AAAA-MM-DD) de um instante no fuso informado — independe do fuso do aparelho. */
-export function dataNoFuso(instante: Date, fuso: string = FUSO_EMPRESA): string {
+export function dataNoFuso(instante: Date, fuso: string = FUSO_PADRAO): string {
   const partes = new Intl.DateTimeFormat('en-CA', {
     timeZone: fuso,
     year: 'numeric',
@@ -48,15 +44,23 @@ export function descreverPendencia(codigo: string): string {
   return texto ? `${texto}${n ? `: ${n}` : ''}` : codigo;
 }
 
-const FORMATO_INSTANTE = new Intl.DateTimeFormat('pt-BR', {
-  timeZone: FUSO_EMPRESA,
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-});
+const FORMATOS_INSTANTE = new Map<string, Intl.DateTimeFormat>();
+const formatoDoFuso = (fuso: string): Intl.DateTimeFormat => {
+  let f = FORMATOS_INSTANTE.get(fuso);
+  if (!f) {
+    f = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: fusoReconhecido(fuso) ? fuso : FUSO_PADRAO,
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    FORMATOS_INSTANTE.set(fuso, f);
+  }
+  return f;
+};
 
 /** Instante (milissegundos) no fuso da empresa, ex.: "27/11/2026 14:32". Só formatação. */
-export const formatarInstante = (ms: number): string =>
-  Number.isFinite(ms) ? FORMATO_INSTANTE.format(ms) : SEM_INFORMACAO;
+export const formatarInstante = (ms: number, fuso: string = FUSO_PADRAO): string =>
+  Number.isFinite(ms) ? formatoDoFuso(fuso).format(ms) : SEM_INFORMACAO;

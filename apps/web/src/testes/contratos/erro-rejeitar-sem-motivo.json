@@ -1,0 +1,7 @@
+{
+  "status": 400,
+  "corpo": {
+    "erro": "MOTIVO_OBRIGATORIO",
+    "campo": "motivo"
+  }
+}

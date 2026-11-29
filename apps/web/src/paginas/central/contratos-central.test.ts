@@ -161,6 +161,16 @@ describe('contrato real: erros do servidor e mensagens da tela', () => {
     expect(m.titulo).not.toMatch(/O servidor recusou a decisão\.$/); // não caiu na mensagem genérica
   });
 
+  it('rejeitar sem motivo: o servidor real recusa (400) e a mensagem pede o motivo, sem recarregar', () => {
+    const { status, corpo } = contrato('erro-rejeitar-sem-motivo');
+    expect(status).toBe(400);
+    expect(corpo.erro).toBe('MOTIVO_OBRIGATORIO');
+    const m = mensagemDeErro(new ErroApi(tipoPorStatus(status), status, extrairExtraErro(corpo)));
+    expect(m.codigo).toBe('MOTIVO_OBRIGATORIO');
+    expect(m.titulo).toContain('motivo');
+    expect(m.recarregar).toBe(false);
+  });
+
   it('sem permissão: mensagem própria e sem recarregar', () => {
     const { status, corpo } = contrato('erro-decisao-sem-permissao');
     const m = mensagemDeErro(new ErroApi(tipoPorStatus(status), status, extrairExtraErro(corpo)));

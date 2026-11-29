@@ -24,6 +24,7 @@ import {
 import { useNomes } from '../comum/useNomes';
 import { Voltar } from '../comum/Voltar';
 import { formatarData, formatarInstante } from '../minha-empresa/periodo';
+import { useFuso } from '../../sessao/SessaoProvider';
 
 function Saldos() {
   const { estado, recarregar } = useConsulta('/api/estoque', validarSaldos);
@@ -175,6 +176,7 @@ function Lotes() {
 }
 
 function Movimentos() {
+  const fuso = useFuso();
   const { estado, recarregar } = useConsulta('/api/estoque/movimentos', validarMovimentosEstoque);
   return (
     <Carga estado={estado} recarregar={recarregar} rotulo="Carregando movimentos">
@@ -187,7 +189,7 @@ function Movimentos() {
             linhas={m}
             chave={(x) => x.id}
             colunas={[
-              { id: 'd', titulo: 'Quando', celula: (x) => formatarInstante(x.criadoEm) },
+              { id: 'd', titulo: 'Quando', celula: (x) => formatarInstante(x.criadoEm, fuso) },
               { id: 't', titulo: 'Tipo', celula: (x) => rotuloTipoMovimentoEstoque(x.tipo) },
               {
                 id: 'l',
@@ -252,6 +254,7 @@ export function Estoque() {
 }
 
 export function LoteDetalhe({ id }: { id: string }) {
+  const fuso = useFuso();
   const { estado, recarregar } = useConsulta(`/api/estoque/lotes/${id}`, validarLoteDetalhe);
   const nomes = useNomes();
   return (
@@ -334,7 +337,11 @@ export function LoteDetalhe({ id }: { id: string }) {
                     linhas={d.movimentos}
                     chave={(m) => m.id}
                     colunas={[
-                      { id: 'd', titulo: 'Quando', celula: (m) => formatarInstante(m.criadoEm) },
+                      {
+                        id: 'd',
+                        titulo: 'Quando',
+                        celula: (m) => formatarInstante(m.criadoEm, fuso),
+                      },
                       {
                         id: 't',
                         titulo: 'Tipo',

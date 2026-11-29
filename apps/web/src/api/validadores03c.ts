@@ -1,6 +1,7 @@
 import type { Perfil } from '../sessao/permissoes';
 import { veDadosDeCliente, vePrecoDeVenda, veTextoLivre } from '../seguranca';
-import { inteiro, lista, obj, texto, textoOuNulo } from './validadores';
+import type { Pagina } from './useMaisPaginas';
+import { inteiro, lista, metadadosDePagina, obj, texto, textoOuNulo } from './validadores';
 
 /**
  * Validadores das telas da Fase 03C (Pedidos, Financeiro, Receitas, Produção e Estoque).
@@ -46,6 +47,13 @@ function resumoPedido(perfil: Perfil, bruto: unknown): PedidoResumo {
     observacoes: cliente ? textoOuNulo(o.observacoes) : null,
   };
 }
+
+export const criarValidadorPaginaPedidos =
+  (perfil: Perfil) =>
+  (bruto: unknown): Pagina<PedidoResumo> => ({
+    itens: lista(obj(bruto).pedidos).map((p) => resumoPedido(perfil, p)),
+    ...metadadosDePagina(obj(bruto)),
+  });
 
 export const criarValidadorPedidos =
   (perfil: Perfil) =>

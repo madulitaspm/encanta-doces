@@ -1,6 +1,9 @@
 {
   "status": 200,
   "corpo": {
-    "propostas": []
+    "propostas": [],
+    "total": 0,
+    "limite": 200,
+    "proximo_cursor": null
   }
 }

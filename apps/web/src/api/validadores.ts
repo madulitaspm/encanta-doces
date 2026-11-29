@@ -1,5 +1,7 @@
+import { FUSO_PADRAO, fusoReconhecido } from '../formato/fuso';
 import { PERFIS_COM_TEXTO_LIVRE } from '../seguranca';
 import { ErroApi } from './erros';
+import type { Pagina } from './useMaisPaginas';
 import {
   ehPerfil,
   ehPermissao,
@@ -42,6 +44,8 @@ export function validarSessao(bruto: unknown): Sessao {
     perfil,
     empresa: texto(o.empresa),
     permissoes: permissoes as readonly Permissao[],
+    // Fuso informado pelo servidor; ausente ou irreconhecível cai no padrão do produto (mesmo do servidor).
+    fuso: fusoReconhecido(o.fuso) ? o.fuso : FUSO_PADRAO,
   };
 }
 
@@ -275,6 +279,25 @@ export function validarResumos(bruto: unknown): PropostaResumo[] {
       titulo: texto(o.titulo),
     };
   });
+}
+
+/** Metadados de paginação do servidor (aditivos): ausentes → null (comportamento antigo, pelo limite). */
+export function metadadosDePagina(o: Record<string, unknown>): {
+  total: number | null;
+  proximoCursor: string | null;
+} {
+  const t = o.total;
+  const c = o.proximo_cursor;
+  return {
+    total: typeof t === 'number' && Number.isInteger(t) && t >= 0 ? t : null,
+    proximoCursor: typeof c === 'string' && c.length > 0 && c.length < 400 ? c : null,
+  };
+}
+
+export type PaginaResumos = Pagina<PropostaResumo>;
+
+export function validarPaginaResumos(bruto: unknown): PaginaResumos {
+  return { itens: validarResumos(bruto), ...metadadosDePagina(obj(bruto)) };
 }
 
 export interface PropostaCompleta {

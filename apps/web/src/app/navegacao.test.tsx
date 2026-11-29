@@ -21,6 +21,7 @@ const sessaoDe = (perfil: keyof typeof FIXTURE_PERFIS) => ({
   perfil,
   empresa: 'e',
   permissoes: FIXTURE_PERFIS[perfil],
+  fuso: 'America/Sao_Paulo',
 });
 
 describe('menu e rotas derivados das permissões (03A-6)', () => {

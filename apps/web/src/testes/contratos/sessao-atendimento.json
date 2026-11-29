@@ -4,6 +4,7 @@
     "usuario": "dev-atendimento",
     "perfil": "atendimento",
     "empresa": "emp-a",
-    "permissoes": ["sessao:ler", "clientes:ler", "pedidos:ler", "pedidos:valores", "cardapio:ler"]
+    "permissoes": ["sessao:ler", "clientes:ler", "pedidos:ler", "pedidos:valores", "cardapio:ler"],
+    "fuso": "America/Sao_Paulo"
   }
 }

@@ -7,6 +7,7 @@ import {
   validarAlertasCompromissos,
   validarAlertasFinanceiros,
   validarAlertasOperacionais,
+  validarPaginaResumos,
   validarResumos,
   validarSessao,
 } from './validadores';
@@ -25,6 +26,15 @@ describe('contrato: sessão', () => {
     // nenhuma permissão devolvida pelo servidor foi descartada como "desconhecida"
     expect(s.permissoes).toHaveLength((corpo.permissoes as string[]).length);
   });
+
+  it.each(PERFIS)(
+    'perfil %s: o servidor real informa o fuso cadastrado da empresa (03D)',
+    (perfil) => {
+      const { corpo } = contrato(`sessao-${perfil}`);
+      expect(corpo.fuso).toBe('America/Sao_Paulo');
+      expect(validarSessao(corpo).fuso).toBe('America/Sao_Paulo');
+    },
+  );
 
   it('sem identidade: 401 NAO_AUTENTICADO', () => {
     const r = contrato('sessao-sem-identidade');
@@ -97,6 +107,35 @@ describe('contrato: aprovações (lista)', () => {
   });
 });
 
+describe('contrato: aprovações paginadas e filtro por guardião (03D, respostas reais)', () => {
+  it('a primeira página traz total e cursor do servidor; o validador os preserva', () => {
+    const { status, corpo } = contrato('aprovacoes-pagina-1');
+    expect(status).toBe(200);
+    const p = validarPaginaResumos(corpo);
+    expect(p.itens).toHaveLength(2);
+    expect(p.total).toBeGreaterThan(2);
+    expect(p.proximoCursor).not.toBeNull();
+    expect(corpo).not.toHaveProperty('pos_criado_em');
+    expect(JSON.stringify(corpo)).not.toContain('pos_criado_em');
+  });
+
+  it('filtro por guardião: só propostas daquele guardião, total do filtro e sem cursor', () => {
+    const p = validarPaginaResumos(contrato('aprovacoes-por-guardiao').corpo);
+    expect(p.itens.length).toBeGreaterThan(0);
+    expect(p.itens.every((x) => x.agenteId === 'producao')).toBe(true);
+    expect(p.total).toBe(p.itens.length);
+    expect(p.proximoCursor).toBeNull();
+  });
+
+  it('resposta antiga (sem total/cursor) continua aceita, com total desconhecido', () => {
+    const p = validarPaginaResumos(contrato('aprovacoes-todas').corpo);
+    expect(p.itens.length).toBeGreaterThan(0);
+    expect(p.total).not.toBeNull(); // o servidor atual sempre informa
+    const antiga = validarPaginaResumos({ propostas: [] });
+    expect(antiga).toEqual({ itens: [], total: null, proximoCursor: null });
+  });
+});
+
 describe('contrato: alertas e compromissos', () => {
   it('alertas de compromissos (proprietária e Produção) são aceitos e sem `detalhes`', () => {
     for (const nome of [
@@ -134,9 +173,20 @@ describe('contrato: alertas e compromissos', () => {
     };
     const prod = criarValidadorCompromissos('producao')(prodBruto);
     expect(prod.every((c) => c.descricao === null)).toBe(true);
-    // EVIDÊNCIA DA LIMITAÇÃO: o servidor real ainda envia o texto livre a Produção (N4/N6 pendentes).
-    expect(prodBruto.compromissos.every((c) => typeof c.descricao === 'string')).toBe(true);
+    // PROTEÇÃO NO SERVIDOR (N6): a resposta real a Produção já não traz o texto livre.
+    for (const c of prodBruto.compromissos) {
+      expect(c).not.toHaveProperty('descricao');
+      expect(c).not.toHaveProperty('evidencia_conclusao');
+      expect(c).not.toHaveProperty('motivo_cancelamento');
+    }
     expect(JSON.stringify(prod)).not.toContain('Limpar câmara');
+    // Defesa em profundidade: se viesse, o validador de Produção não o copia.
+    const injetado = {
+      compromissos: prodBruto.compromissos.map((c) => ({ ...c, descricao: 'Limpar câmara' })),
+    };
+    expect(JSON.stringify(criarValidadorCompromissos('producao')(injetado))).not.toContain(
+      'Limpar câmara',
+    );
   });
 
   it('Produção só recebe compromissos operacionais (como o servidor filtra)', () => {

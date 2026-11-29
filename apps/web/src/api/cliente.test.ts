@@ -165,6 +165,11 @@ describe('validarSessao', () => {
     const s = validarSessao({ ...base, permissoes: ['sessao:ler', 'inventada:ler', 42] });
     expect(s.permissoes).toEqual(['sessao:ler']);
   });
+  it('usa o fuso informado pelo servidor; ausente ou inválido cai no padrão do produto', () => {
+    expect(validarSessao({ ...base, fuso: 'America/Manaus' }).fuso).toBe('America/Manaus');
+    for (const ruim of [undefined, '', 'Marte/Olimpo', 42, null, {}])
+      expect(validarSessao({ ...base, fuso: ruim }).fuso).toBe('America/Sao_Paulo');
+  });
   it('recusa perfil desconhecido e formas inesperadas', () => {
     expect(() => validarSessao({ ...base, perfil: 'admin' })).toThrow();
     expect(() => validarSessao({ ...base, permissoes: 'sessao:ler' })).toThrow();

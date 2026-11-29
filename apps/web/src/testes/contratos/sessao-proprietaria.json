@@ -28,6 +28,7 @@
       "entradas:criar",
       "entradas:ler",
       "memoria:ler"
-    ]
+    ],
+    "fuso": "America/Sao_Paulo"
   }
 }

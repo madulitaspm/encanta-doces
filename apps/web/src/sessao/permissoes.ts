@@ -43,6 +43,8 @@ export interface Sessao {
   perfil: Perfil;
   empresa: string;
   permissoes: readonly Permissao[];
+  /** Fuso cadastrado da empresa (vem do servidor; base de datas e períodos exibidos). */
+  fuso: string;
 }
 
 /** Padrão negar: sem sessão ou sem a permissão listada, a resposta é sempre falso. */

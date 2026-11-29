@@ -4,6 +4,7 @@ import type { Configuracao, Env } from '../config';
 import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
 import { MemoriaEmpresa } from '../memoria/memoria';
+import { fatiar, lerPagina } from './paginacao';
 
 /**
  * Rotas de LEITURA da Fase 02C (escrita só por /api/entradas → Central). Empresa do contexto
@@ -20,6 +21,16 @@ const CAMPOS_VALOR = [
   'valor_relatado_centavos',
   'produto_versao',
   'preco_acordado_id',
+];
+const ESTADOS_PEDIDO = [
+  'rascunho',
+  'confirmado',
+  'em_producao',
+  'pronto',
+  'entregue',
+  'encerrado',
+  'cancelado',
+  'devolvido',
 ];
 const parse = (s: unknown) => (typeof s === 'string' ? JSON.parse(s) : s);
 
@@ -45,13 +56,37 @@ export function registrarRotas02C(
   const valores = <T>(c: C, v: T): T => (pode(u(c), 'pedidos:valores') ? v : redigirValores(v));
 
   app.get('/api/pedidos', autenticado, permissao('pedidos:ler'), async (c) => {
-    const r = await db(c)
-      .prepare(
-        `SELECT * FROM pedidos WHERE empresa_id = ? ORDER BY data_entrega_prevista, criado_em, id LIMIT 500`,
-      )
-      .bind(u(c).empresaId)
-      .all();
-    return c.json({ pedidos: r.results });
+    // Filtro por estado NO SERVIDOR: o total e a paginação respeitam o filtro (sem "nenhum pedido"
+    // enganoso por filtrar só a primeira página).
+    const estado = c.req.query('estado') ?? null;
+    if (estado !== null && !ESTADOS_PEDIDO.includes(estado))
+      throw new ErroCentral(400, 'ESTADO_INVALIDO');
+    const pg = lerPagina(c, { padrao: 500, maximo: 500, partesDoCursor: 3 });
+    const [cData, cCriado, cId] = pg.cursor ?? [null, null, null];
+    const e = u(c).empresaId;
+    const [r, total] = await Promise.all([
+      db(c)
+        .prepare(
+          `SELECT * FROM pedidos WHERE empresa_id = ?1 AND (?2 IS NULL OR estado = ?2)
+              AND (?3 IS NULL OR data_entrega_prevista > ?3
+                   OR (data_entrega_prevista = ?3 AND (criado_em > CAST(?4 AS INTEGER) OR (criado_em = CAST(?4 AS INTEGER) AND id > ?5))))
+            ORDER BY data_entrega_prevista, criado_em, id LIMIT ?6`,
+        )
+        .bind(e, estado, cData, cCriado, cId, pg.limite + 1)
+        .all<Record<string, unknown>>(),
+      db(c)
+        .prepare(
+          `SELECT COUNT(*) AS n FROM pedidos WHERE empresa_id = ?1 AND (?2 IS NULL OR estado = ?2)`,
+        )
+        .bind(e, estado)
+        .first<{ n: number }>(),
+    ]);
+    const { itens, proximo_cursor } = fatiar(r.results, pg.limite, (p) => [
+      String(p['data_entrega_prevista']),
+      String(p['criado_em']),
+      String(p['id']),
+    ]);
+    return c.json({ pedidos: itens, total: total?.n ?? 0, limite: pg.limite, proximo_cursor });
   });
 
   app.get('/api/pedidos/:id', autenticado, permissao('pedidos:ler'), async (c) => {

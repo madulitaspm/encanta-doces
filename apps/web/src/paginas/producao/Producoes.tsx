@@ -8,7 +8,7 @@ import { EstadoVazio, SemInformacao } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { formatarMilesimos } from '../../formato/quantidade';
 import { pode } from '../../sessao/permissoes';
-import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { idCurto, rotuloEstadoProducao } from '../comum/rotulos03c';
 import { useNomes } from '../comum/useNomes';
 import { Voltar } from '../comum/Voltar';
@@ -17,6 +17,7 @@ import { formatarData, formatarInstante } from '../minha-empresa/periodo';
 const unid = (v: number | null) => (v === null ? <SemInformacao /> : `${v} un`);
 
 export function Producoes() {
+  const fuso = useFuso();
   const { estado, recarregar } = useConsulta('/api/producoes', validarProducoes);
   const nomes = useNomes();
   return (
@@ -71,7 +72,7 @@ export function Producoes() {
                   titulo: 'Data',
                   celula: (p) =>
                     p.realizadaEm ? (
-                      formatarInstante(p.realizadaEm)
+                      formatarInstante(p.realizadaEm, fuso)
                     ) : p.dataPlanejada ? (
                       formatarData(p.dataPlanejada)
                     ) : (
@@ -89,6 +90,7 @@ export function Producoes() {
 
 export function ProducaoDetalhe({ id }: { id: string }) {
   const { sessao } = useSessaoAtiva();
+  const fuso = sessao.fuso;
   const { estado, recarregar } = useConsulta(`/api/producoes/${id}`, validarProducaoDetalhe);
   const nomes = useNomes();
   const estoque = pode(sessao, 'estoque:ler');
@@ -122,7 +124,7 @@ export function ProducaoDetalhe({ id }: { id: string }) {
                   [
                     'Realizada em',
                     d.producao.realizadaEm ? (
-                      formatarInstante(d.producao.realizadaEm)
+                      formatarInstante(d.producao.realizadaEm, fuso)
                     ) : (
                       <SemInformacao />
                     ),
