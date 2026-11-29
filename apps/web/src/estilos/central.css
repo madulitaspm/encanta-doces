@@ -291,3 +291,46 @@
 .cartao h3 {
   font-size: 1.05rem;
 }
+
+/* Tabelas: a ÁREA rola, a página não (nenhuma rolagem horizontal da página em celular). */
+.tab {
+  overflow-x: auto;
+  max-width: 100%;
+  background: var(--superficie);
+  border: 1.5px solid var(--contorno-sutil);
+  border-radius: var(--rm);
+}
+.tab table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9rem;
+}
+.tab th,
+.tab td {
+  text-align: left;
+  padding: var(--e2) var(--e3);
+  border-bottom: 1px solid var(--contorno-sutil);
+  vertical-align: top;
+}
+.tab tr:last-child td {
+  border-bottom: 0;
+}
+.tab th {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+  background: var(--fundo);
+  white-space: nowrap;
+}
+.tab th.num,
+.tab td.num {
+  text-align: right;
+}
+
+/* Células de tabela não quebram no meio da palavra: a área rola. */
+.tab th,
+.tab td {
+  overflow-wrap: normal;
+  word-break: normal;
+}

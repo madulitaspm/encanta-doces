@@ -216,11 +216,16 @@
   color: var(--tinta-suave);
 }
 .linha dd {
-  white-space: nowrap;
-  overflow-wrap: normal;
   margin: 0;
+  min-width: 0;
   font-family: var(--font-numero);
   text-align: right;
+  /* Valores curtos (dinheiro) não quebram no meio; textos e identificadores longos quebram só se não couberem. */
+  overflow-wrap: break-word;
+}
+.linha dt {
+  flex: none;
+  max-width: 55%;
 }
 .lista-simples {
   margin: 0;

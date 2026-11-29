@@ -19,9 +19,7 @@
         "conservacao_status": "adequada",
         "alergenicos": {
           "declarados": [],
-          "incertos": [
-            "475a9e9c-c0b6-4c81-b6c3-aaf0af9a57ab"
-          ],
+          "incertos": ["475a9e9c-c0b6-4c81-b6c3-aaf0af9a57ab"],
           "contaminacaoCruzada": "nao_avaliada",
           "ausenciaComprovada": false
         },
@@ -56,9 +54,7 @@
         "conservacao_status": "adequada",
         "alergenicos": {
           "declarados": [],
-          "incertos": [
-            "475a9e9c-c0b6-4c81-b6c3-aaf0af9a57ab"
-          ],
+          "incertos": ["475a9e9c-c0b6-4c81-b6c3-aaf0af9a57ab"],
           "contaminacaoCruzada": "nao_avaliada",
           "ausenciaComprovada": false
         },
