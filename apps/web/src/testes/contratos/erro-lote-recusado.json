@@ -5,11 +5,11 @@
     "recusas": [
       {
         "motivo": "DECISAO_INDIVIDUAL_OBRIGATORIA",
-        "propostaId": "5bcbb97f-ef50-4bb1-b0d0-cb570fee1074"
+        "propostaId": "24f872ad-3cf2-46e7-ba50-1ff0687d6e0d"
       },
       {
         "motivo": "DEPENDENCIA_NAO_ATENDIDA",
-        "propostaId": "5bcbb97f-ef50-4bb1-b0d0-cb570fee1074"
+        "propostaId": "24f872ad-3cf2-46e7-ba50-1ff0687d6e0d"
       }
     ]
   }

@@ -3,11 +3,11 @@
   "corpo": {
     "receitas": [
       {
-        "id": "6dc5d47e-3552-45a7-b432-a561b39736e3",
+        "id": "5b2599f8-da52-47b0-8d35-414ff4176c51",
         "nome": "Bolo de pote fictício",
-        "produto_id": "690c5776-90e1-4f44-9689-def0bb2ef0f0",
+        "produto_id": "ea51e9f2-57ee-4979-aa4f-5423139fad3d",
         "versao": 2,
-        "versao_vigente_id": "d5abbb59-2969-4df6-8242-a0ae5a6dca4e"
+        "versao_vigente_id": "976dbf7d-6df7-4416-bd47-22bc368cd0d5"
       }
     ]
   }

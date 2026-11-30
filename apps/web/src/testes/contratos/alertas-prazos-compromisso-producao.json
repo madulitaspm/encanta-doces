@@ -4,15 +4,15 @@
     "dominio": "compromisso",
     "alertas": [
       {
-        "id": "0aebd281-a0a0-4635-b85c-d1c57eebb2ac",
+        "id": "cb6fa5f6-9148-463f-bab7-a4deda1a4266",
         "empresa_id": "emp-a",
         "item_tipo": "compromisso",
-        "item_id": "caf18f12-8473-497f-a91b-c187d028f359",
+        "item_id": "3fbcbab6-e3b5-4fb8-9881-f4d508d724c2",
         "tipo_compromisso": "tarefa",
         "responsavel": "planner",
         "janela": "a_confirmar",
-        "chave_base": "compromisso:caf18f12-8473-497f-a91b-c187d028f359:a_confirmar",
-        "chave_dedupe": "compromisso:caf18f12-8473-497f-a91b-c187d028f359:a_confirmar@1800002400000",
+        "chave_base": "compromisso:3fbcbab6-e3b5-4fb8-9881-f4d508d724c2:a_confirmar",
+        "chave_dedupe": "compromisso:3fbcbab6-e3b5-4fb8-9881-f4d508d724c2:a_confirmar@1800002400000",
         "estado": "aberto",
         "criado_em": 1800002400000,
         "resolvido_em": null

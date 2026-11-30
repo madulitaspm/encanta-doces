@@ -34,7 +34,7 @@ export const CLASSIFICACAO_TEXTO: ReadonlyMap<string, ClasseTexto> = new Map([
     `estado tipo status origem origem_tipo modalidade dominio janela item_tipo tipo_compromisso
      responsavel destino_fisico dimensao conservacao_status validade_status situacao_entrega
      situacao_pagamento referencia_tipo insumo_tipo contaminacaoCruzada perfil permissao permissoes
-     erro unidade acoes natureza tipo_insumo`,
+     erro unidade acoes natureza tipo_insumo sala`,
   ),
   ...lista(
     'data',

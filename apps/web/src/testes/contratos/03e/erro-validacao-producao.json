@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "corpo": {
+    "erro": "CONTEUDO_INVALIDO",
+    "problemas": [
+      {
+        "path": ["descricao"]
+      },
+      {
+        "path": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "corpo": {
+    "salas": [
+      {
+        "id": "producao",
+        "nome": "Mestre das Receitas"
+      }
+    ]
+  }
+}

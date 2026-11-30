@@ -3,17 +3,16 @@
   "corpo": {
     "pedidos": [
       {
-        "id": "7296cc58-435c-4b13-85d1-95c92f99f496",
+        "id": "d9f7cfa1-2a94-4ed1-bde3-53669549a193",
         "empresa_id": "emp-a",
         "origem": "pedido",
-        "canal": "WhatsApp fictício",
         "data_pedido": "2027-01-15",
         "data_entrega_prevista": "2027-01-17",
         "modalidade": "retirada",
         "estado": "confirmado",
         "versao": 2,
-        "entrada_id": "28e83a8c-ae47-446f-a468-c12904912531",
-        "proposta_id": "793a8bec-8d8a-4815-8120-ed57147a6469",
+        "entrada_id": "6965342f-43dc-4f90-a484-cf2100cdc572",
+        "proposta_id": "6d62186b-aadb-40c1-a6df-3543ee60837b",
         "criado_em": 1800003720000
       }
     ],

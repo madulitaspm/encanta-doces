@@ -1,0 +1,40 @@
+{
+  "status": 200,
+  "corpo": {
+    "conversa": {
+      "id": "a3918088-92df-4e92-a166-3d04bb5d7977",
+      "sala": "producao",
+      "criado_em": 1800000000000,
+      "oculta": false
+    },
+    "mensagens": [
+      {
+        "id": "2724c840-7dd9-4598-b89a-9099c8dfbf85",
+        "criado_em": 1800000000000,
+        "conteudo": "Receita fictícia de teste: bolo de pote de baunilha, rende 10 potes, 500 g de creme, 300 g de massa, 10 potes plásticos.",
+        "conteudo_oculto": false,
+        "entrada": {
+          "entrada": {
+            "id": "53cfcf78-ff02-424d-af4f-14177bb54bc6",
+            "tipo": "texto",
+            "status": "processada",
+            "erro": null,
+            "simulacao": 1,
+            "recebida_em": 1800000000000,
+            "correlacao_id": "dd32403a-2795-451c-90f8-139770f9fdc0",
+            "sha256": "7109f643b13b73870670f2470bfec6de9272caee632fba2618a93f20f1e49e02"
+          },
+          "grupo": {
+            "id": "2f86d352-0a96-40eb-a790-4fdc6bc8fef9",
+            "titulo": "Receita: Bolo de pote de baunilha (fictício)",
+            "perguntas": [
+              "Informe alergênicos (insumo.criar).",
+              "Informe preço de compra (insumo.criar).",
+              "Informe modo de preparo (receita.criar)."
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

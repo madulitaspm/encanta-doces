@@ -3,7 +3,7 @@
   "corpo": {
     "insumos": [
       {
-        "id": "7809c854-b6c9-4065-a559-16d60789392c",
+        "id": "fc74640a-36f8-4385-86ad-f3557a3fddbc",
         "nome": "Mistura fictícia",
         "nome_normalizado": "mistura ficticia",
         "tipo": "ingrediente",
@@ -11,7 +11,7 @@
         "versao": 1
       },
       {
-        "id": "9b00a911-3b74-49ba-9f92-ab7aabafd6d7",
+        "id": "f67d0d2f-cbba-48c0-82d6-6f2b26957f7b",
         "nome": "Pote fictício",
         "nome_normalizado": "pote ficticio",
         "tipo": "embalagem",

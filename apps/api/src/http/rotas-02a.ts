@@ -3,7 +3,7 @@ import { IDS_GUARDIOES } from '@encanta/guardians';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Configuracao, Env } from '../config';
-import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
+import type { Permissao, PrincipalUsuario } from '../auth/rbac';
 import { aprovarConjunto, decidir, retomarExecucao } from '../central/decisoes';
 import { ErroCentral } from '../central/tipos';
 import { registrarEntrada } from '../entradas/servico';

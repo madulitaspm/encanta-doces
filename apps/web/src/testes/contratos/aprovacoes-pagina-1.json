@@ -3,12 +3,12 @@
   "corpo": {
     "propostas": [
       {
-        "id": "19d1a049-2e53-4979-b8d4-74d479514182",
-        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
-        "agente_id": "precificacao",
-        "action_type": "ficha_tecnica.salvar",
+        "id": "a66f630d-e000-41c7-9f7d-ef7cae4580d9",
+        "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
+        "agente_id": "producao",
+        "action_type": "receita.criar",
         "objeto_tipo": "receita",
-        "objeto_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
+        "objeto_id": "3ea08edd-a7f9-49de-a782-6e35890a3ec9",
         "estado_decisao": "invalidada",
         "estado_execucao": "nao_iniciada",
         "versao": 4,
@@ -17,12 +17,12 @@
         "titulo": "Receita: Brigadeiro fictício"
       },
       {
-        "id": "aa6f066e-35bf-4996-a217-187f8345910d",
-        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+        "id": "cd1f1651-a6d6-4e3c-b08f-bd186ad83290",
+        "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
         "agente_id": "precificacao",
         "action_type": "produto.criar",
         "objeto_tipo": "produto",
-        "objeto_id": "d6de45ee-657f-42e8-915f-cb98534be4d3",
+        "objeto_id": "9877ea32-8ae2-49e0-a14f-43184b143197",
         "estado_decisao": "invalidada",
         "estado_execucao": "nao_iniciada",
         "versao": 3,
@@ -33,6 +33,6 @@
     ],
     "total": 10,
     "limite": 2,
-    "proximo_cursor": "WyIxODAwMDAwMzYwMDAwIiwiYWE2ZjA2NmUtMzViZi00OTk2LWEyMTctMTg3ZjgzNDU5MTBkIl0"
+    "proximo_cursor": "WyIxODAwMDAwMzYwMDAwIiwiY2QxZjE2NTEtYTZkNi00ZTNjLWIwOGYtYmQxODZhZDgzMjkwIl0"
   }
 }

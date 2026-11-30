@@ -2,22 +2,22 @@
   "status": 200,
   "corpo": {
     "proposta": {
-      "id": "aa6f066e-35bf-4996-a217-187f8345910d",
+      "id": "cd1f1651-a6d6-4e3c-b08f-bd186ad83290",
       "empresa_id": "emp-a",
-      "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+      "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
       "agente_id": "precificacao",
       "action_type": "produto.criar",
       "nivel": "aprovacao",
       "individual": 0,
       "objeto_tipo": "produto",
-      "objeto_id": "d6de45ee-657f-42e8-915f-cb98534be4d3",
+      "objeto_id": "9877ea32-8ae2-49e0-a14f-43184b143197",
       "expected_version": 0,
       "payload": {
-        "event_id": "f45652a6-a340-4266-863e-b4717f5f4662",
+        "event_id": "ff922cf5-7645-4657-aad8-5f4c40a267bb",
         "agent_id": "precificacao",
         "action_type": "produto.criar",
-        "object_id": "d6de45ee-657f-42e8-915f-cb98534be4d3",
-        "source_ids": ["57ef6fa9-b54f-469f-a6f7-edd8ae2afd98"],
+        "object_id": "9877ea32-8ae2-49e0-a14f-43184b143197",
+        "source_ids": ["6297ea13-1e33-4316-8b29-aa051ec3a25a"],
         "expected_version": 0,
         "proposed_changes": [
           {
@@ -55,7 +55,7 @@
     },
     "efeitos": [
       {
-        "id": "f74cf015-8827-42ad-bebe-f6fd14236a1b",
+        "id": "b22f111a-7cff-4d0d-bf9f-d06f9d857c98",
         "ordem": 1,
         "etapa": 1,
         "tipo": "produto.criar",

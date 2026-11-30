@@ -3,20 +3,20 @@
   "corpo": {
     "titulos": [
       {
-        "id": "3e28cb5a-0c11-4919-a49b-a3d9ae8c839c",
+        "id": "6218f989-17d9-42ca-95ac-4a3a9a0c16d4",
         "empresa_id": "emp-a",
         "natureza": "receber",
         "origem_tipo": "pedido",
-        "origem_id": "7296cc58-435c-4b13-85d1-95c92f99f496",
+        "origem_id": "d9f7cfa1-2a94-4ed1-bde3-53669549a193",
         "competencia": "2027-01-15",
-        "descricao": "Compromisso a receber do pedido 7296cc58-435c-4b13-85d1-95c92f99f496",
+        "descricao": "Compromisso a receber do pedido d9f7cfa1-2a94-4ed1-bde3-53669549a193",
         "categoria": "venda",
         "contraparte": "Cliente SENTINELA_NOME",
         "valor_original_centavos": 5160,
         "estado": "aberto",
         "renegocia_titulo_id": null,
         "versao": 1,
-        "proposta_id": "aee4c10a-28fa-451c-af37-3a4652262f04",
+        "proposta_id": "afed14fd-48f2-4567-bfd2-eddfaa3be040",
         "criado_em": 1800003720000,
         "devido_centavos": 5160,
         "alocado_centavos": 1290

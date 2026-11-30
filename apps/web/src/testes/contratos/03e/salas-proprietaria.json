@@ -1,0 +1,35 @@
+{
+  "status": 200,
+  "corpo": {
+    "salas": [
+      {
+        "id": "precificacao",
+        "nome": "Alquimista do Lucro"
+      },
+      {
+        "id": "financeiro",
+        "nome": "Protetor do Tesouro"
+      },
+      {
+        "id": "producao",
+        "nome": "Mestre das Receitas"
+      },
+      {
+        "id": "atendimento",
+        "nome": "Mensageiro dos Encantos"
+      },
+      {
+        "id": "conteudo",
+        "nome": "Feiticeiro da Criatividade"
+      },
+      {
+        "id": "vendas",
+        "nome": "Estrategista das Conquistas"
+      },
+      {
+        "id": "planner",
+        "nome": "Sábio do Tempo e da Memória"
+      }
+    ]
+  }
+}

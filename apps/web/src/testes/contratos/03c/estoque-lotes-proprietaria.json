@@ -4,13 +4,13 @@
     "hoje": "2027-01-15",
     "lotes": [
       {
-        "id": "2fff0492-da5c-401e-b83d-74484453ca3e",
+        "id": "0e3049f8-21af-4f0b-917d-56a1f0fc6d8e",
         "empresa_id": "emp-a",
         "item_tipo": "insumo",
-        "insumo_id": "7809c854-b6c9-4065-a559-16d60789392c",
+        "insumo_id": "fc74640a-36f8-4385-86ad-f3557a3fddbc",
         "produto_id": null,
         "origem_tipo": "compra",
-        "compra_item_id": "b3fdbfdc-ee8b-4e61-ab60-1a8980c2bacc",
+        "compra_item_id": "ef6ce888-cf21-4989-9c9b-fdfb59e7ad87",
         "producao_id": null,
         "fabricado_em": null,
         "validade": "2027-03-01",
@@ -19,7 +19,7 @@
         "conservacao_status": "adequada",
         "alergenicos": {
           "declarados": [],
-          "incertos": ["7809c854-b6c9-4065-a559-16d60789392c"],
+          "incertos": ["fc74640a-36f8-4385-86ad-f3557a3fddbc"],
           "contaminacaoCruzada": "nao_avaliada",
           "ausenciaComprovada": false
         },
@@ -27,7 +27,7 @@
         "saldo_milesimos": 4900000,
         "reservado_milesimos": 0,
         "versao": 2,
-        "proposta_id": "c26c33b5-c839-4274-b6c9-e24d37c74996",
+        "proposta_id": "3d2b90dd-bf98-4b41-9bee-3eb3ec802c12",
         "criado_em": 1800001320000,
         "nao_aplicavel_vigente": 0,
         "disponivel_milesimos": 4900000,
@@ -39,14 +39,14 @@
         }
       },
       {
-        "id": "84fa0f69-e5ea-4f47-b7d2-3420268b86f0",
+        "id": "179687a9-4fc0-406c-9dd1-44136d375e9d",
         "empresa_id": "emp-a",
         "item_tipo": "produto",
         "insumo_id": null,
-        "produto_id": "690c5776-90e1-4f44-9689-def0bb2ef0f0",
+        "produto_id": "ea51e9f2-57ee-4979-aa4f-5423139fad3d",
         "origem_tipo": "producao",
         "compra_item_id": null,
-        "producao_id": "e325ad21-aaaa-47cf-bf71-4b3d9ba7e525",
+        "producao_id": "d5c09534-dd7a-4830-8fa8-301b554a6cf0",
         "fabricado_em": "2027-01-15",
         "validade": "2027-01-25",
         "validade_status": "confirmada",
@@ -54,7 +54,7 @@
         "conservacao_status": "adequada",
         "alergenicos": {
           "declarados": [],
-          "incertos": ["7809c854-b6c9-4065-a559-16d60789392c"],
+          "incertos": ["fc74640a-36f8-4385-86ad-f3557a3fddbc"],
           "contaminacaoCruzada": "nao_avaliada",
           "ausenciaComprovada": false
         },
@@ -62,7 +62,7 @@
         "saldo_milesimos": 8000,
         "reservado_milesimos": 0,
         "versao": 2,
-        "proposta_id": "97f5b8bf-0fad-4389-9434-50c059282f23",
+        "proposta_id": "b7a07274-ef93-4e70-ad0c-bce4e9a50dfa",
         "criado_em": 1800001920000,
         "nao_aplicavel_vigente": 0,
         "disponivel_milesimos": 8000,

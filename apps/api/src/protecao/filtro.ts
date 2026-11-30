@@ -3,11 +3,7 @@ import type { Context } from 'hono';
 import type { Env, Configuracao } from '../config';
 import type { PrincipalUsuario } from '../auth/rbac';
 import { INVENTARIO_DE_ROTAS } from './inventario';
-import {
-  classeDaChave,
-  ROTAS_COM_DETALHES_ESTRUTURADOS,
-  TEXTO_DE_DOMINIO_POR_ROTA,
-} from './classificacao';
+import { classeDaChave, TEXTO_DE_DOMINIO_POR_ROTA } from './classificacao';
 import {
   ehCampoDeCliente,
   ehCampoDePrecoDeVenda,

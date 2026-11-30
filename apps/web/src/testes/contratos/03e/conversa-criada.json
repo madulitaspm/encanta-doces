@@ -1,0 +1,8 @@
+{
+  "status": 201,
+  "corpo": {
+    "id": "922e2fa3-0abd-48ea-be16-4013f9537d17",
+    "sala": "producao",
+    "criado_em": 1800000000000
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "status": 200,
+  "corpo": {
+    "entrada": {
+      "id": "286b525c-118f-4cf5-8fbc-a60f5371076a",
+      "tipo": "estruturada",
+      "status": "processada",
+      "erro": null,
+      "simulacao": 0,
+      "recebida_em": 1800000480000,
+      "correlacao_id": "0102b716-4b1f-40fd-a6b4-a30a4639bfc0"
+    },
+    "grupo": {
+      "id": "454d8e62-374b-48a8-a3c8-e5bb3edf1832",
+      "titulo": "Proposta: compromisso.registrar",
+      "perguntas": [],
+      "quantidade_perguntas": 1
+    }
+  }
+}

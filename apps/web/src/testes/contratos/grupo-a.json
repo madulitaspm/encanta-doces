@@ -2,10 +2,10 @@
   "status": 200,
   "corpo": {
     "grupo": {
-      "id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+      "id": "c8851258-44e1-409a-be20-29a3275f848f",
       "empresa_id": "emp-a",
-      "correlacao_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
-      "entrada_id": "0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5",
+      "correlacao_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
+      "entrada_id": "6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4",
       "titulo": "Receita: Bolo de pote fictício",
       "perguntas": [
         "Informe alergênicos (insumo.criar).",
@@ -16,22 +16,134 @@
     },
     "propostas": [
       {
-        "id": "02727089-bfee-49c0-80ef-311ef9383cec",
+        "id": "0ffeb606-a327-40fd-8122-6d05a2941aff",
         "empresa_id": "emp-a",
-        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "grupo_id": "c8851258-44e1-409a-be20-29a3275f848f",
+        "agente_id": "precificacao",
+        "action_type": "produto.criar",
+        "nivel": "aprovacao",
+        "individual": 0,
+        "objeto_tipo": "produto",
+        "objeto_id": "a84eca8b-89d7-4e21-9ccf-86e4482eb813",
+        "expected_version": 0,
+        "payload": {
+          "event_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
+          "agent_id": "precificacao",
+          "action_type": "produto.criar",
+          "object_id": "a84eca8b-89d7-4e21-9ccf-86e4482eb813",
+          "source_ids": ["6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4"],
+          "expected_version": 0,
+          "proposed_changes": [
+            {
+              "campo": "produto",
+              "antes": null,
+              "depois": {
+                "nome": "Bolo de pote fictício"
+              }
+            }
+          ],
+          "calculations": {},
+          "missing_fields": [],
+          "assumptions": [],
+          "confidence": 1,
+          "blockers": [],
+          "approval_required": true,
+          "status": "proposta",
+          "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
+        },
+        "antes": null,
+        "depois": {
+          "nome": "Bolo de pote fictício"
+        },
+        "bloqueios": [],
+        "faltantes": [],
+        "estado_decisao": "pendente",
+        "estado_execucao": "nao_iniciada",
+        "motivo_estado": null,
+        "versao": 1,
+        "revisao_de": null,
+        "expira_em": null,
+        "expira_justificativa": null,
+        "criado_em": 1800000120000,
+        "atualizado_em": 1800000120000
+      },
+      {
+        "id": "24f872ad-3cf2-46e7-ba50-1ff0687d6e0d",
+        "empresa_id": "emp-a",
+        "grupo_id": "c8851258-44e1-409a-be20-29a3275f848f",
+        "agente_id": "precificacao",
+        "action_type": "preco.alterar",
+        "nivel": "aprovacao",
+        "individual": 1,
+        "objeto_tipo": "produto",
+        "objeto_id": "a84eca8b-89d7-4e21-9ccf-86e4482eb813",
+        "expected_version": 1,
+        "payload": {
+          "event_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
+          "agent_id": "precificacao",
+          "action_type": "preco.alterar",
+          "object_id": "a84eca8b-89d7-4e21-9ccf-86e4482eb813",
+          "source_ids": ["6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4"],
+          "expected_version": 1,
+          "proposed_changes": [
+            {
+              "campo": "preco_venda_centavos",
+              "antes": null,
+              "depois": 1290
+            }
+          ],
+          "calculations": {
+            "margem": "desconhecida"
+          },
+          "missing_fields": [],
+          "assumptions": ["Margem desconhecida: custo ou taxas incompletos (G-01-02)."],
+          "confidence": 1,
+          "blockers": [],
+          "approval_required": true,
+          "status": "proposta",
+          "ferramentas_usadas": [
+            "avaliar_preco",
+            "calcular_custo_receita",
+            "ler_cardapio",
+            "ler_custos_insumos",
+            "propor_ficha_tecnica"
+          ]
+        },
+        "antes": {
+          "preco_centavos": null
+        },
+        "depois": {
+          "preco_centavos": 1290
+        },
+        "bloqueios": [],
+        "faltantes": [],
+        "estado_decisao": "pendente",
+        "estado_execucao": "nao_iniciada",
+        "motivo_estado": null,
+        "versao": 1,
+        "revisao_de": null,
+        "expira_em": null,
+        "expira_justificativa": null,
+        "criado_em": 1800000120000,
+        "atualizado_em": 1800000120000
+      },
+      {
+        "id": "5959b97f-7076-40c4-8cf1-4003bbec0c8f",
+        "empresa_id": "emp-a",
+        "grupo_id": "c8851258-44e1-409a-be20-29a3275f848f",
         "agente_id": "producao",
         "action_type": "receita.criar",
         "nivel": "aprovacao",
         "individual": 0,
         "objeto_tipo": "receita",
-        "objeto_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
+        "objeto_id": "77c13b53-d482-43b7-a37d-742583be1822",
         "expected_version": 0,
         "payload": {
-          "event_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
+          "event_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
           "agent_id": "producao",
           "action_type": "receita.criar",
-          "object_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
-          "source_ids": ["0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5"],
+          "object_id": "77c13b53-d482-43b7-a37d-742583be1822",
+          "source_ids": ["6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -102,246 +214,22 @@
         "atualizado_em": 1800000120000
       },
       {
-        "id": "2ed83547-5d36-4590-b25c-c0457f49d1df",
+        "id": "8e5e9a4c-a077-4590-b864-3100519ae1db",
         "empresa_id": "emp-a",
-        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
-        "agente_id": "producao",
-        "action_type": "insumo.criar",
-        "nivel": "aprovacao",
-        "individual": 0,
-        "objeto_tipo": "insumo",
-        "objeto_id": "3f65112e-0e13-4745-831b-c3001583f5fa",
-        "expected_version": 0,
-        "payload": {
-          "event_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
-          "agent_id": "producao",
-          "action_type": "insumo.criar",
-          "object_id": "3f65112e-0e13-4745-831b-c3001583f5fa",
-          "source_ids": ["0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5"],
-          "expected_version": 0,
-          "proposed_changes": [
-            {
-              "campo": "insumo",
-              "antes": null,
-              "depois": {
-                "nome": "Mistura fictícia",
-                "tipo": "ingrediente",
-                "dimensao": "massa"
-              }
-            }
-          ],
-          "calculations": {},
-          "missing_fields": ["alergênicos (a confirmar)", "preço de compra"],
-          "assumptions": ["Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."],
-          "confidence": 1,
-          "blockers": [],
-          "approval_required": true,
-          "status": "informativa",
-          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
-        },
-        "antes": null,
-        "depois": {
-          "nome": "Mistura fictícia",
-          "tipo": "ingrediente",
-          "dimensao": "massa"
-        },
-        "bloqueios": [],
-        "faltantes": ["alergênicos", "preço de compra"],
-        "estado_decisao": "pendente",
-        "estado_execucao": "nao_iniciada",
-        "motivo_estado": null,
-        "versao": 1,
-        "revisao_de": null,
-        "expira_em": null,
-        "expira_justificativa": null,
-        "criado_em": 1800000120000,
-        "atualizado_em": 1800000120000
-      },
-      {
-        "id": "5bcbb97f-ef50-4bb1-b0d0-cb570fee1074",
-        "empresa_id": "emp-a",
-        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
-        "agente_id": "precificacao",
-        "action_type": "preco.alterar",
-        "nivel": "aprovacao",
-        "individual": 1,
-        "objeto_tipo": "produto",
-        "objeto_id": "8c4912c3-8ade-4ecb-b93d-b8ecafab1d07",
-        "expected_version": 1,
-        "payload": {
-          "event_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
-          "agent_id": "precificacao",
-          "action_type": "preco.alterar",
-          "object_id": "8c4912c3-8ade-4ecb-b93d-b8ecafab1d07",
-          "source_ids": ["0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5"],
-          "expected_version": 1,
-          "proposed_changes": [
-            {
-              "campo": "preco_venda_centavos",
-              "antes": null,
-              "depois": 1290
-            }
-          ],
-          "calculations": {
-            "margem": "desconhecida"
-          },
-          "missing_fields": [],
-          "assumptions": ["Margem desconhecida: custo ou taxas incompletos (G-01-02)."],
-          "confidence": 1,
-          "blockers": [],
-          "approval_required": true,
-          "status": "proposta",
-          "ferramentas_usadas": [
-            "avaliar_preco",
-            "calcular_custo_receita",
-            "ler_cardapio",
-            "ler_custos_insumos",
-            "propor_ficha_tecnica"
-          ]
-        },
-        "antes": {
-          "preco_centavos": null
-        },
-        "depois": {
-          "preco_centavos": 1290
-        },
-        "bloqueios": [],
-        "faltantes": [],
-        "estado_decisao": "pendente",
-        "estado_execucao": "nao_iniciada",
-        "motivo_estado": null,
-        "versao": 1,
-        "revisao_de": null,
-        "expira_em": null,
-        "expira_justificativa": null,
-        "criado_em": 1800000120000,
-        "atualizado_em": 1800000120000
-      },
-      {
-        "id": "83a62838-81f1-40dd-8b71-e7f1926d07c0",
-        "empresa_id": "emp-a",
-        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
-        "agente_id": "producao",
-        "action_type": "insumo.criar",
-        "nivel": "aprovacao",
-        "individual": 0,
-        "objeto_tipo": "insumo",
-        "objeto_id": "aa5a7e9e-f50d-47f0-ad59-70a37720dd34",
-        "expected_version": 0,
-        "payload": {
-          "event_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
-          "agent_id": "producao",
-          "action_type": "insumo.criar",
-          "object_id": "aa5a7e9e-f50d-47f0-ad59-70a37720dd34",
-          "source_ids": ["0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5"],
-          "expected_version": 0,
-          "proposed_changes": [
-            {
-              "campo": "insumo",
-              "antes": null,
-              "depois": {
-                "nome": "Pote fictício",
-                "tipo": "embalagem",
-                "dimensao": "unidade"
-              }
-            }
-          ],
-          "calculations": {},
-          "missing_fields": ["alergênicos (a confirmar)", "preço de compra"],
-          "assumptions": ["Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."],
-          "confidence": 1,
-          "blockers": [],
-          "approval_required": true,
-          "status": "informativa",
-          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
-        },
-        "antes": null,
-        "depois": {
-          "nome": "Pote fictício",
-          "tipo": "embalagem",
-          "dimensao": "unidade"
-        },
-        "bloqueios": [],
-        "faltantes": ["alergênicos", "preço de compra"],
-        "estado_decisao": "pendente",
-        "estado_execucao": "nao_iniciada",
-        "motivo_estado": null,
-        "versao": 1,
-        "revisao_de": null,
-        "expira_em": null,
-        "expira_justificativa": null,
-        "criado_em": 1800000120000,
-        "atualizado_em": 1800000120000
-      },
-      {
-        "id": "b4ea06e2-1001-479e-ae87-735f405c19cc",
-        "empresa_id": "emp-a",
-        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
-        "agente_id": "precificacao",
-        "action_type": "produto.criar",
-        "nivel": "aprovacao",
-        "individual": 0,
-        "objeto_tipo": "produto",
-        "objeto_id": "8c4912c3-8ade-4ecb-b93d-b8ecafab1d07",
-        "expected_version": 0,
-        "payload": {
-          "event_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
-          "agent_id": "precificacao",
-          "action_type": "produto.criar",
-          "object_id": "8c4912c3-8ade-4ecb-b93d-b8ecafab1d07",
-          "source_ids": ["0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5"],
-          "expected_version": 0,
-          "proposed_changes": [
-            {
-              "campo": "produto",
-              "antes": null,
-              "depois": {
-                "nome": "Bolo de pote fictício"
-              }
-            }
-          ],
-          "calculations": {},
-          "missing_fields": [],
-          "assumptions": [],
-          "confidence": 1,
-          "blockers": [],
-          "approval_required": true,
-          "status": "proposta",
-          "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
-        },
-        "antes": null,
-        "depois": {
-          "nome": "Bolo de pote fictício"
-        },
-        "bloqueios": [],
-        "faltantes": [],
-        "estado_decisao": "pendente",
-        "estado_execucao": "nao_iniciada",
-        "motivo_estado": null,
-        "versao": 1,
-        "revisao_de": null,
-        "expira_em": null,
-        "expira_justificativa": null,
-        "criado_em": 1800000120000,
-        "atualizado_em": 1800000120000
-      },
-      {
-        "id": "b861f7c4-ecc5-4f22-85f4-770ddb2834a9",
-        "empresa_id": "emp-a",
-        "grupo_id": "7a128c8e-d93b-4751-9b95-d6078ea5e265",
+        "grupo_id": "c8851258-44e1-409a-be20-29a3275f848f",
         "agente_id": "precificacao",
         "action_type": "ficha_tecnica.salvar",
         "nivel": "aprovacao",
         "individual": 0,
         "objeto_tipo": "receita",
-        "objeto_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
+        "objeto_id": "77c13b53-d482-43b7-a37d-742583be1822",
         "expected_version": 0,
         "payload": {
-          "event_id": "61b5d719-4807-4289-b8be-b5c53f140a95",
+          "event_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
           "agent_id": "precificacao",
           "action_type": "ficha_tecnica.salvar",
-          "object_id": "4d3a23aa-4236-47f6-9d77-55b9ff21828f",
-          "source_ids": ["0a31f26e-3ed9-4f56-a1bb-a5965a6e1ee5"],
+          "object_id": "77c13b53-d482-43b7-a37d-742583be1822",
+          "source_ids": ["6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -414,32 +302,144 @@
         "expira_justificativa": null,
         "criado_em": 1800000120000,
         "atualizado_em": 1800000120000
+      },
+      {
+        "id": "af0ed7bc-b65f-4cb4-8ccc-5ed181cd3b29",
+        "empresa_id": "emp-a",
+        "grupo_id": "c8851258-44e1-409a-be20-29a3275f848f",
+        "agente_id": "producao",
+        "action_type": "insumo.criar",
+        "nivel": "aprovacao",
+        "individual": 0,
+        "objeto_tipo": "insumo",
+        "objeto_id": "977d0188-041a-4a0a-a1e8-89927d7991bb",
+        "expected_version": 0,
+        "payload": {
+          "event_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
+          "agent_id": "producao",
+          "action_type": "insumo.criar",
+          "object_id": "977d0188-041a-4a0a-a1e8-89927d7991bb",
+          "source_ids": ["6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4"],
+          "expected_version": 0,
+          "proposed_changes": [
+            {
+              "campo": "insumo",
+              "antes": null,
+              "depois": {
+                "nome": "Pote fictício",
+                "tipo": "embalagem",
+                "dimensao": "unidade"
+              }
+            }
+          ],
+          "calculations": {},
+          "missing_fields": ["alergênicos (a confirmar)", "preço de compra"],
+          "assumptions": ["Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."],
+          "confidence": 1,
+          "blockers": [],
+          "approval_required": true,
+          "status": "informativa",
+          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
+        },
+        "antes": null,
+        "depois": {
+          "nome": "Pote fictício",
+          "tipo": "embalagem",
+          "dimensao": "unidade"
+        },
+        "bloqueios": [],
+        "faltantes": ["alergênicos", "preço de compra"],
+        "estado_decisao": "pendente",
+        "estado_execucao": "nao_iniciada",
+        "motivo_estado": null,
+        "versao": 1,
+        "revisao_de": null,
+        "expira_em": null,
+        "expira_justificativa": null,
+        "criado_em": 1800000120000,
+        "atualizado_em": 1800000120000
+      },
+      {
+        "id": "c8b03c16-68d5-4797-a22c-a8958f738a50",
+        "empresa_id": "emp-a",
+        "grupo_id": "c8851258-44e1-409a-be20-29a3275f848f",
+        "agente_id": "producao",
+        "action_type": "insumo.criar",
+        "nivel": "aprovacao",
+        "individual": 0,
+        "objeto_tipo": "insumo",
+        "objeto_id": "c0871b5a-a37c-4bca-beb6-a559c5677ca7",
+        "expected_version": 0,
+        "payload": {
+          "event_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
+          "agent_id": "producao",
+          "action_type": "insumo.criar",
+          "object_id": "c0871b5a-a37c-4bca-beb6-a559c5677ca7",
+          "source_ids": ["6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4"],
+          "expected_version": 0,
+          "proposed_changes": [
+            {
+              "campo": "insumo",
+              "antes": null,
+              "depois": {
+                "nome": "Mistura fictícia",
+                "tipo": "ingrediente",
+                "dimensao": "massa"
+              }
+            }
+          ],
+          "calculations": {},
+          "missing_fields": ["alergênicos (a confirmar)", "preço de compra"],
+          "assumptions": ["Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."],
+          "confidence": 1,
+          "blockers": [],
+          "approval_required": true,
+          "status": "informativa",
+          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
+        },
+        "antes": null,
+        "depois": {
+          "nome": "Mistura fictícia",
+          "tipo": "ingrediente",
+          "dimensao": "massa"
+        },
+        "bloqueios": [],
+        "faltantes": ["alergênicos", "preço de compra"],
+        "estado_decisao": "pendente",
+        "estado_execucao": "nao_iniciada",
+        "motivo_estado": null,
+        "versao": 1,
+        "revisao_de": null,
+        "expira_em": null,
+        "expira_justificativa": null,
+        "criado_em": 1800000120000,
+        "atualizado_em": 1800000120000
       }
     ],
     "dependencias": [
       {
-        "proposta_id": "02727089-bfee-49c0-80ef-311ef9383cec",
-        "depende_de_id": "2ed83547-5d36-4590-b25c-c0457f49d1df",
-        "inseparavel": 1
-      },
-      {
-        "proposta_id": "02727089-bfee-49c0-80ef-311ef9383cec",
-        "depende_de_id": "83a62838-81f1-40dd-8b71-e7f1926d07c0",
-        "inseparavel": 1
-      },
-      {
-        "proposta_id": "02727089-bfee-49c0-80ef-311ef9383cec",
-        "depende_de_id": "b4ea06e2-1001-479e-ae87-735f405c19cc",
-        "inseparavel": 1
-      },
-      {
-        "proposta_id": "5bcbb97f-ef50-4bb1-b0d0-cb570fee1074",
-        "depende_de_id": "b4ea06e2-1001-479e-ae87-735f405c19cc",
+        "proposta_id": "24f872ad-3cf2-46e7-ba50-1ff0687d6e0d",
+        "depende_de_id": "0ffeb606-a327-40fd-8122-6d05a2941aff",
         "inseparavel": 0
       },
       {
-        "proposta_id": "b861f7c4-ecc5-4f22-85f4-770ddb2834a9",
-        "depende_de_id": "02727089-bfee-49c0-80ef-311ef9383cec",
+        "proposta_id": "5959b97f-7076-40c4-8cf1-4003bbec0c8f",
+        "depende_de_id": "0ffeb606-a327-40fd-8122-6d05a2941aff",
+        "inseparavel": 1
+      },
+      {
+        "proposta_id": "5959b97f-7076-40c4-8cf1-4003bbec0c8f",
+        "depende_de_id": "af0ed7bc-b65f-4cb4-8ccc-5ed181cd3b29",
+        "inseparavel": 1
+      },
+      {
+        "proposta_id": "5959b97f-7076-40c4-8cf1-4003bbec0c8f",
+        "depende_de_id": "c8b03c16-68d5-4797-a22c-a8958f738a50",
+        "inseparavel": 1
+      },
+      {
+        "proposta_id": "8e5e9a4c-a077-4590-b864-3100519ae1db",
+        "depende_de_id": "5959b97f-7076-40c4-8cf1-4003bbec0c8f",
         "inseparavel": 1
       }
     ]

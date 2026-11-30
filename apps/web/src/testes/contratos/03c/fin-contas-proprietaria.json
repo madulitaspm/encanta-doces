@@ -3,14 +3,14 @@
   "corpo": {
     "contas": [
       {
-        "id": "4a82a7f3-a6a9-47bb-95a9-610e64efc666",
+        "id": "b628f1e3-8d09-41d1-923d-520eee8580b2",
         "empresa_id": "emp-a",
         "nome": "Conta Pix fictícia",
         "nome_normalizado": "conta pix ficticia",
         "tipo": "conta_pagamento",
         "natureza": "empresarial",
         "ativa": 1,
-        "proposta_id": "cf8f8361-1ab8-4656-b9ae-d60cb89270ef",
+        "proposta_id": "fd59e729-5aab-4ca3-b5ee-d59b02ffe7fb",
         "criado_em": 1800002520000,
         "data_abertura": "2027-01-15",
         "saldo": {

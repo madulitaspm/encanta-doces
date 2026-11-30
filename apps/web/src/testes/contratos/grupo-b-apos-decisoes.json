@@ -2,10 +2,10 @@
   "status": 200,
   "corpo": {
     "grupo": {
-      "id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+      "id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
       "empresa_id": "emp-a",
-      "correlacao_id": "f45652a6-a340-4266-863e-b4717f5f4662",
-      "entrada_id": "57ef6fa9-b54f-469f-a6f7-edd8ae2afd98",
+      "correlacao_id": "ff922cf5-7645-4657-aad8-5f4c40a267bb",
+      "entrada_id": "6297ea13-1e33-4316-8b29-aa051ec3a25a",
       "titulo": "Receita: Brigadeiro fictício",
       "perguntas": [
         "Informe alergênicos (insumo.criar).",
@@ -16,22 +16,148 @@
     },
     "propostas": [
       {
-        "id": "19d1a049-2e53-4979-b8d4-74d479514182",
+        "id": "a66f630d-e000-41c7-9f7d-ef7cae4580d9",
         "empresa_id": "emp-a",
-        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+        "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
+        "agente_id": "producao",
+        "action_type": "receita.criar",
+        "nivel": "aprovacao",
+        "individual": 0,
+        "objeto_tipo": "receita",
+        "objeto_id": "3ea08edd-a7f9-49de-a782-6e35890a3ec9",
+        "expected_version": 0,
+        "payload": {
+          "event_id": "ff922cf5-7645-4657-aad8-5f4c40a267bb",
+          "agent_id": "producao",
+          "action_type": "receita.criar",
+          "object_id": "3ea08edd-a7f9-49de-a782-6e35890a3ec9",
+          "source_ids": ["6297ea13-1e33-4316-8b29-aa051ec3a25a"],
+          "expected_version": 0,
+          "proposed_changes": [
+            {
+              "campo": "receita",
+              "antes": null,
+              "depois": {
+                "nome": "Brigadeiro fictício",
+                "numero": 1,
+                "rendimento": 10,
+                "preparo": "Montar camadas e refrigerar.",
+                "itens": [
+                  {
+                    "nome": "Chocolate fictício",
+                    "tipo": "ingrediente",
+                    "quantidade_milesimos": "1000000",
+                    "dimensao": "massa"
+                  }
+                ]
+              }
+            }
+          ],
+          "calculations": {},
+          "missing_fields": [],
+          "assumptions": ["Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."],
+          "confidence": 1,
+          "blockers": [],
+          "approval_required": true,
+          "status": "proposta",
+          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
+        },
+        "antes": null,
+        "depois": {
+          "nome": "Brigadeiro fictício",
+          "numero": 1,
+          "rendimento": 10,
+          "preparo": "Montar camadas e refrigerar.",
+          "itens": [
+            {
+              "nome": "Chocolate fictício",
+              "tipo": "ingrediente",
+              "quantidade_milesimos": "1000000",
+              "dimensao": "massa"
+            }
+          ]
+        },
+        "bloqueios": [],
+        "faltantes": [],
+        "estado_decisao": "invalidada",
+        "estado_execucao": "nao_iniciada",
+        "motivo_estado": "DEPENDENCIA_INVALIDA: cfa7b06f-3eba-447a-a89f-53f041bead05",
+        "versao": 4,
+        "revisao_de": null,
+        "expira_em": null,
+        "expira_justificativa": null,
+        "criado_em": 1800000360000,
+        "atualizado_em": 1800000480000
+      },
+      {
+        "id": "cd1f1651-a6d6-4e3c-b08f-bd186ad83290",
+        "empresa_id": "emp-a",
+        "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
+        "agente_id": "precificacao",
+        "action_type": "produto.criar",
+        "nivel": "aprovacao",
+        "individual": 0,
+        "objeto_tipo": "produto",
+        "objeto_id": "9877ea32-8ae2-49e0-a14f-43184b143197",
+        "expected_version": 0,
+        "payload": {
+          "event_id": "ff922cf5-7645-4657-aad8-5f4c40a267bb",
+          "agent_id": "precificacao",
+          "action_type": "produto.criar",
+          "object_id": "9877ea32-8ae2-49e0-a14f-43184b143197",
+          "source_ids": ["6297ea13-1e33-4316-8b29-aa051ec3a25a"],
+          "expected_version": 0,
+          "proposed_changes": [
+            {
+              "campo": "produto",
+              "antes": null,
+              "depois": {
+                "nome": "Brigadeiro fictício"
+              }
+            }
+          ],
+          "calculations": {},
+          "missing_fields": [],
+          "assumptions": [],
+          "confidence": 1,
+          "blockers": [],
+          "approval_required": true,
+          "status": "proposta",
+          "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
+        },
+        "antes": null,
+        "depois": {
+          "nome": "Brigadeiro fictício"
+        },
+        "bloqueios": [],
+        "faltantes": [],
+        "estado_decisao": "invalidada",
+        "estado_execucao": "nao_iniciada",
+        "motivo_estado": "DEPENDENCIA_INVALIDA: cfa7b06f-3eba-447a-a89f-53f041bead05",
+        "versao": 3,
+        "revisao_de": null,
+        "expira_em": null,
+        "expira_justificativa": null,
+        "criado_em": 1800000360000,
+        "atualizado_em": 1800000480000
+      },
+      {
+        "id": "cfa7b06f-3eba-447a-a89f-53f041bead05",
+        "empresa_id": "emp-a",
+        "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
         "agente_id": "precificacao",
         "action_type": "ficha_tecnica.salvar",
         "nivel": "aprovacao",
         "individual": 0,
         "objeto_tipo": "receita",
-        "objeto_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
+        "objeto_id": "3ea08edd-a7f9-49de-a782-6e35890a3ec9",
         "expected_version": 0,
         "payload": {
-          "event_id": "f45652a6-a340-4266-863e-b4717f5f4662",
+          "event_id": "ff922cf5-7645-4657-aad8-5f4c40a267bb",
           "agent_id": "precificacao",
           "action_type": "ficha_tecnica.salvar",
-          "object_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
-          "source_ids": ["57ef6fa9-b54f-469f-a6f7-edd8ae2afd98"],
+          "object_id": "3ea08edd-a7f9-49de-a782-6e35890a3ec9",
+          "source_ids": ["6297ea13-1e33-4316-8b29-aa051ec3a25a"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -93,132 +219,6 @@
           "custo de embalagem",
           "tempo e valor da hora"
         ],
-        "estado_decisao": "invalidada",
-        "estado_execucao": "nao_iniciada",
-        "motivo_estado": "DEPENDENCIA_INVALIDA: bec4df91-5255-451e-a158-260ad4ba58ad",
-        "versao": 4,
-        "revisao_de": null,
-        "expira_em": null,
-        "expira_justificativa": null,
-        "criado_em": 1800000360000,
-        "atualizado_em": 1800000480000
-      },
-      {
-        "id": "aa6f066e-35bf-4996-a217-187f8345910d",
-        "empresa_id": "emp-a",
-        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
-        "agente_id": "precificacao",
-        "action_type": "produto.criar",
-        "nivel": "aprovacao",
-        "individual": 0,
-        "objeto_tipo": "produto",
-        "objeto_id": "d6de45ee-657f-42e8-915f-cb98534be4d3",
-        "expected_version": 0,
-        "payload": {
-          "event_id": "f45652a6-a340-4266-863e-b4717f5f4662",
-          "agent_id": "precificacao",
-          "action_type": "produto.criar",
-          "object_id": "d6de45ee-657f-42e8-915f-cb98534be4d3",
-          "source_ids": ["57ef6fa9-b54f-469f-a6f7-edd8ae2afd98"],
-          "expected_version": 0,
-          "proposed_changes": [
-            {
-              "campo": "produto",
-              "antes": null,
-              "depois": {
-                "nome": "Brigadeiro fictício"
-              }
-            }
-          ],
-          "calculations": {},
-          "missing_fields": [],
-          "assumptions": [],
-          "confidence": 1,
-          "blockers": [],
-          "approval_required": true,
-          "status": "proposta",
-          "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
-        },
-        "antes": null,
-        "depois": {
-          "nome": "Brigadeiro fictício"
-        },
-        "bloqueios": [],
-        "faltantes": [],
-        "estado_decisao": "invalidada",
-        "estado_execucao": "nao_iniciada",
-        "motivo_estado": "DEPENDENCIA_INVALIDA: bec4df91-5255-451e-a158-260ad4ba58ad",
-        "versao": 3,
-        "revisao_de": null,
-        "expira_em": null,
-        "expira_justificativa": null,
-        "criado_em": 1800000360000,
-        "atualizado_em": 1800000480000
-      },
-      {
-        "id": "bec4df91-5255-451e-a158-260ad4ba58ad",
-        "empresa_id": "emp-a",
-        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
-        "agente_id": "producao",
-        "action_type": "receita.criar",
-        "nivel": "aprovacao",
-        "individual": 0,
-        "objeto_tipo": "receita",
-        "objeto_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
-        "expected_version": 0,
-        "payload": {
-          "event_id": "f45652a6-a340-4266-863e-b4717f5f4662",
-          "agent_id": "producao",
-          "action_type": "receita.criar",
-          "object_id": "11c9d761-e79f-455b-83e9-9bf343f82e54",
-          "source_ids": ["57ef6fa9-b54f-469f-a6f7-edd8ae2afd98"],
-          "expected_version": 0,
-          "proposed_changes": [
-            {
-              "campo": "receita",
-              "antes": null,
-              "depois": {
-                "nome": "Brigadeiro fictício",
-                "numero": 1,
-                "rendimento": 10,
-                "preparo": "Montar camadas e refrigerar.",
-                "itens": [
-                  {
-                    "nome": "Chocolate fictício",
-                    "tipo": "ingrediente",
-                    "quantidade_milesimos": "1000000",
-                    "dimensao": "massa"
-                  }
-                ]
-              }
-            }
-          ],
-          "calculations": {},
-          "missing_fields": [],
-          "assumptions": ["Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."],
-          "confidence": 1,
-          "blockers": [],
-          "approval_required": true,
-          "status": "proposta",
-          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
-        },
-        "antes": null,
-        "depois": {
-          "nome": "Brigadeiro fictício",
-          "numero": 1,
-          "rendimento": 10,
-          "preparo": "Montar camadas e refrigerar.",
-          "itens": [
-            {
-              "nome": "Chocolate fictício",
-              "tipo": "ingrediente",
-              "quantidade_milesimos": "1000000",
-              "dimensao": "massa"
-            }
-          ]
-        },
-        "bloqueios": [],
-        "faltantes": [],
         "estado_decisao": "rejeitada",
         "estado_execucao": "nao_iniciada",
         "motivo_estado": "Não faz sentido agora",
@@ -230,22 +230,22 @@
         "atualizado_em": 1800000480000
       },
       {
-        "id": "fa6427c7-88aa-45bc-9b29-c03954a2206e",
+        "id": "ee607270-30c5-4398-bad4-2d15340b38cc",
         "empresa_id": "emp-a",
-        "grupo_id": "3cc3b654-da31-4cb7-99c9-eba278c781ea",
+        "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
         "agente_id": "producao",
         "action_type": "insumo.criar",
         "nivel": "aprovacao",
         "individual": 0,
         "objeto_tipo": "insumo",
-        "objeto_id": "87a6d750-2626-4df4-88f1-b0e33e8c7ee1",
+        "objeto_id": "b64058d7-9137-45fb-b3a6-a486e8626a62",
         "expected_version": 0,
         "payload": {
-          "event_id": "f45652a6-a340-4266-863e-b4717f5f4662",
+          "event_id": "ff922cf5-7645-4657-aad8-5f4c40a267bb",
           "agent_id": "producao",
           "action_type": "insumo.criar",
-          "object_id": "87a6d750-2626-4df4-88f1-b0e33e8c7ee1",
-          "source_ids": ["57ef6fa9-b54f-469f-a6f7-edd8ae2afd98"],
+          "object_id": "b64058d7-9137-45fb-b3a6-a486e8626a62",
+          "source_ids": ["6297ea13-1e33-4316-8b29-aa051ec3a25a"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -277,7 +277,7 @@
         "faltantes": ["alergênicos", "preço de compra"],
         "estado_decisao": "invalidada",
         "estado_execucao": "nao_iniciada",
-        "motivo_estado": "DEPENDENCIA_INVALIDA: bec4df91-5255-451e-a158-260ad4ba58ad",
+        "motivo_estado": "DEPENDENCIA_INVALIDA: cfa7b06f-3eba-447a-a89f-53f041bead05",
         "versao": 2,
         "revisao_de": null,
         "expira_em": null,
@@ -288,18 +288,18 @@
     ],
     "dependencias": [
       {
-        "proposta_id": "19d1a049-2e53-4979-b8d4-74d479514182",
-        "depende_de_id": "bec4df91-5255-451e-a158-260ad4ba58ad",
+        "proposta_id": "a66f630d-e000-41c7-9f7d-ef7cae4580d9",
+        "depende_de_id": "cd1f1651-a6d6-4e3c-b08f-bd186ad83290",
         "inseparavel": 1
       },
       {
-        "proposta_id": "bec4df91-5255-451e-a158-260ad4ba58ad",
-        "depende_de_id": "aa6f066e-35bf-4996-a217-187f8345910d",
+        "proposta_id": "a66f630d-e000-41c7-9f7d-ef7cae4580d9",
+        "depende_de_id": "ee607270-30c5-4398-bad4-2d15340b38cc",
         "inseparavel": 1
       },
       {
-        "proposta_id": "bec4df91-5255-451e-a158-260ad4ba58ad",
-        "depende_de_id": "fa6427c7-88aa-45bc-9b29-c03954a2206e",
+        "proposta_id": "cfa7b06f-3eba-447a-a89f-53f041bead05",
+        "depende_de_id": "a66f630d-e000-41c7-9f7d-ef7cae4580d9",
         "inseparavel": 1
       }
     ]

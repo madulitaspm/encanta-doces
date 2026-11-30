@@ -1,0 +1,31 @@
+{
+  "status": 200,
+  "corpo": {
+    "conversa": {
+      "id": "922e2fa3-0abd-48ea-be16-4013f9537d17",
+      "sala": "producao",
+      "criado_em": 1800000000000,
+      "oculta": false
+    },
+    "mensagens": [
+      {
+        "id": "cd2c9b30-c7a6-472a-b746-3590bac48f2d",
+        "criado_em": 1800000000000,
+        "conteudo": "Texto sem interpretação possível",
+        "conteudo_oculto": false,
+        "entrada": {
+          "entrada": {
+            "id": "733901ce-9f02-47c4-8eef-7047db31fcba",
+            "tipo": "texto",
+            "status": "falhou",
+            "erro": "INTERPRETACAO_FALHOU",
+            "simulacao": 0,
+            "recebida_em": 1800000000000,
+            "correlacao_id": "09c2423e-379a-456f-8c21-c8a85a3b4923"
+          },
+          "grupo": null
+        }
+      }
+    ]
+  }
+}

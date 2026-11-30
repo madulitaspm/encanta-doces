@@ -2,31 +2,31 @@
   "status": 200,
   "corpo": {
     "titulo": {
-      "id": "3e28cb5a-0c11-4919-a49b-a3d9ae8c839c",
+      "id": "6218f989-17d9-42ca-95ac-4a3a9a0c16d4",
       "empresa_id": "emp-a",
       "natureza": "receber",
       "origem_tipo": "pedido",
-      "origem_id": "7296cc58-435c-4b13-85d1-95c92f99f496",
+      "origem_id": "d9f7cfa1-2a94-4ed1-bde3-53669549a193",
       "competencia": "2027-01-15",
-      "descricao": "Compromisso a receber do pedido 7296cc58-435c-4b13-85d1-95c92f99f496",
+      "descricao": "Compromisso a receber do pedido d9f7cfa1-2a94-4ed1-bde3-53669549a193",
       "categoria": "venda",
       "contraparte": "Cliente SENTINELA_NOME",
       "valor_original_centavos": 5160,
       "estado": "aberto",
       "renegocia_titulo_id": null,
       "versao": 1,
-      "proposta_id": "aee4c10a-28fa-451c-af37-3a4652262f04",
+      "proposta_id": "afed14fd-48f2-4567-bfd2-eddfaa3be040",
       "criado_em": 1800003720000
     },
     "parcelas": [
       {
-        "id": "8d077621-71f4-4fe7-b973-932bd9cbe2f9",
+        "id": "4161ed98-3724-4e11-a069-89df8770d6a2",
         "empresa_id": "emp-a",
-        "titulo_id": "3e28cb5a-0c11-4919-a49b-a3d9ae8c839c",
+        "titulo_id": "6218f989-17d9-42ca-95ac-4a3a9a0c16d4",
         "numero": 1,
         "vencimento": "2027-01-17",
         "valor_centavos": 5160,
-        "proposta_id": "aee4c10a-28fa-451c-af37-3a4652262f04",
+        "proposta_id": "afed14fd-48f2-4567-bfd2-eddfaa3be040",
         "criado_em": 1800003720000,
         "data_efetiva": "2027-01-15",
         "liquido_centavos": 5160,
@@ -36,13 +36,13 @@
     "ajustes": [],
     "alocacoes": [
       {
-        "id": "f3dc59a5-88e1-436b-998d-68bc8932a1c8",
+        "id": "e44c8317-4331-45a4-bf6f-b2bc6b49130d",
         "empresa_id": "emp-a",
-        "movimento_id": "acaacc6b-ecae-4402-aa38-ed245a3e27f0",
-        "parcela_id": "8d077621-71f4-4fe7-b973-932bd9cbe2f9",
+        "movimento_id": "3011f2fa-71e2-4f22-8f21-89cab5bde97c",
+        "parcela_id": "4161ed98-3724-4e11-a069-89df8770d6a2",
         "valor_centavos": 1290,
         "estorno_de": null,
-        "proposta_id": "e1b33203-9151-4c3d-a714-e0bba4c2bb26",
+        "proposta_id": "3874acf4-9ee4-47eb-a30d-544b55e0aa23",
         "criado_em": 1800004320000,
         "data_efetiva": "2027-01-15"
       }

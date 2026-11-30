@@ -67,7 +67,9 @@ function montar(): Servidor {
     if (m) {
       registra();
       if (s.detalhe) return json(s.detalhe);
-      return m[1] === idProd ? json(g('conversa-detalhe-producao').corpo) : json(g('erro-conversa-inexistente').corpo, 404);
+      return m[1] === idProd
+        ? json(g('conversa-detalhe-producao').corpo)
+        : json(g('erro-conversa-inexistente').corpo, 404);
     }
     return original(entrada, init);
   }) as typeof fetch;
@@ -82,7 +84,11 @@ async function abrir(usuario: string, s = montar()) {
 }
 const entrarNaSala = async (nome: RegExp | string) => {
   const cartoes = await screen.findByRole('list', { name: 'Guardiões' });
-  const cartao = within(cartoes).getAllByRole('listitem').find((li) => (typeof nome === 'string' ? li.textContent?.includes(nome) : nome.test(li.textContent ?? '')))!;
+  const cartao = within(cartoes)
+    .getAllByRole('listitem')
+    .find((li) =>
+      typeof nome === 'string' ? li.textContent?.includes(nome) : nome.test(li.textContent ?? ''),
+    )!;
   await userEvent.click(within(cartao).getByRole('button', { name: 'Entrar na sala' }));
 };
 
@@ -107,7 +113,9 @@ describe('contratos reais do Conselho × validadores', () => {
     const a = JSON.stringify(g('erro-conversa-de-terceiro').corpo);
     expect(a).toBe(JSON.stringify(g('erro-conversa-inexistente').corpo));
     expect(g('erro-conversa-de-terceiro').status).toBe(404);
-    expect(JSON.stringify(g('erro-validacao-producao').corpo)).not.toMatch(/ECO|message|Unrecognized/);
+    expect(JSON.stringify(g('erro-validacao-producao').corpo)).not.toMatch(
+      /ECO|message|Unrecognized/,
+    );
     expect(g('erro-entrada-de-terceiro').status).toBe(404);
   });
 
@@ -124,7 +132,12 @@ describe('Conselho: salas por perfil (D1) e aviso de IA simulada', () => {
     await abrir('dev-proprietaria');
     const lista = await screen.findByRole('list', { name: 'Guardiões' });
     expect(within(lista).getAllByRole('listitem')).toHaveLength(7);
-    expect(screen.getByRole('note')).toHaveTextContent(/IA simulada.*nenhuma IA real/);
+    expect(
+      screen
+        .getAllByRole('note')
+        .map((n) => n.textContent)
+        .join(' '),
+    ).toMatch(/IA simulada.*nenhuma IA real/);
   });
 
   it('Produção: uma sala só', async () => {
@@ -134,11 +147,14 @@ describe('Conselho: salas por perfil (D1) e aviso de IA simulada', () => {
     expect(lista).toHaveTextContent('Mestre das Receitas');
   });
 
-  it.each(['dev-atendimento', 'dev-marketing'])('%s: "Sem permissão" e nenhuma consulta', async (u) => {
-    const s = await abrir(u);
-    expect(await screen.findByRole('heading', { name: 'Sem permissão' })).toBeInTheDocument();
-    expect(s.api.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao']);
-  });
+  it.each(['dev-atendimento', 'dev-marketing'])(
+    '%s: "Sem permissão" e nenhuma consulta',
+    async (u) => {
+      const s = await abrir(u);
+      expect(await screen.findByRole('heading', { name: 'Sem permissão' })).toBeInTheDocument();
+      expect(s.api.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao']);
+    },
+  );
 });
 
 describe('Conselho: conversa, envio e linha do tempo', () => {
@@ -171,7 +187,9 @@ describe('Conselho: conversa, envio e linha do tempo', () => {
     const s = await abrirConversa();
     await userEvent.type(screen.getByLabelText(/Mensagem para/), '  Olá, guardião  ');
     await userEvent.dblClick(screen.getByRole('button', { name: 'Enviar' }));
-    await waitFor(() => expect(s.posts.filter((p) => p.caminho.endsWith('/mensagens'))).toHaveLength(1));
+    await waitFor(() =>
+      expect(s.posts.filter((p) => p.caminho.endsWith('/mensagens'))).toHaveLength(1),
+    );
     const p = s.posts.find((x) => x.caminho.endsWith('/mensagens'))!;
     expect(p.corpo.texto).toBe('Olá, guardião');
     expect(String(p.corpo.chave_idempotencia)).toMatch(/^msg-.{8,}/);
@@ -186,14 +204,19 @@ describe('Conselho: conversa, envio e linha do tempo', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
     expect(await screen.findByText(/Não foi possível confirmar o envio/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
-    await waitFor(() => expect(s.posts.filter((p) => p.caminho.endsWith('/mensagens'))).toHaveLength(2));
+    await waitFor(() =>
+      expect(s.posts.filter((p) => p.caminho.endsWith('/mensagens'))).toHaveLength(2),
+    );
     const [a, b] = s.posts.filter((p) => p.caminho.endsWith('/mensagens'));
     expect(b!.corpo.chave_idempotencia).toBe(a!.corpo.chave_idempotencia);
   });
 
   it('404 uniforme do servidor vira mensagem própria, sem revelar o motivo; 400 também', async () => {
     const s = montar();
-    s.respostasPost.push(json(g('erro-conversa-inexistente').corpo, 404), json({ erro: 'ENTRADA_INVALIDA' }, 400));
+    s.respostasPost.push(
+      json(g('erro-conversa-inexistente').corpo, 404),
+      json({ erro: 'ENTRADA_INVALIDA' }, 400),
+    );
     await abrirConversa(s);
     await userEvent.type(screen.getByLabelText(/Mensagem para/), 'Teste');
     await userEvent.click(screen.getByRole('button', { name: 'Enviar' }));
@@ -212,7 +235,20 @@ describe('Conselho: conversa, envio e linha do tempo', () => {
   it('processada com proposta: selo IA simulada, título, atalho à Central só para quem pode e nada em storage', async () => {
     const s = montar();
     const d = structuredClone(g('conversa-detalhe-producao').corpo);
-    d.mensagens[0].entrada = { entrada: { ...d.mensagens[0].entrada.entrada, status: 'processada', erro: null, simulacao: 1 }, grupo: { id: 'g1', titulo: 'Proposta: compromisso.registrar', perguntas: [], quantidade_perguntas: 2 } };
+    d.mensagens[0].entrada = {
+      entrada: {
+        ...d.mensagens[0].entrada.entrada,
+        status: 'processada',
+        erro: null,
+        simulacao: 1,
+      },
+      grupo: {
+        id: 'g1',
+        titulo: 'Proposta: compromisso.registrar',
+        perguntas: [],
+        quantidade_perguntas: 2,
+      },
+    };
     s.detalhe = d;
     await abrirConversa(s);
     const linha = await screen.findByRole('list', { name: 'Situação da mensagem' });
@@ -227,11 +263,14 @@ describe('Conselho: conversa, envio e linha do tempo', () => {
 
   it('conteúdo oculto (permissão removida): sem mensagens e sem formulário', async () => {
     const s = montar();
-    s.detalhe = { conversa: { ...g('conversa-detalhe-producao').corpo.conversa, oculta: true }, mensagens: [{ id: 'm', criado_em: 1, conteudo: null, conteudo_oculto: true, entrada: null }] };
+    s.detalhe = {
+      conversa: { ...g('conversa-detalhe-producao').corpo.conversa, oculta: true },
+      mensagens: [{ id: 'm', criado_em: 1, conteudo: null, conteudo_oculto: true, entrada: null }],
+    };
     await abrir('dev-producao', s);
     await entrarNaSala('Mestre das Receitas');
     await userEvent.click(await screen.findByRole('button', { name: /Conversa #/ }));
-    expect(await screen.findByText(/Conteúdo oculto\./)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Conteúdo oculto\./)).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/Mensagem para/)).toBeNull();
     expect(document.body.textContent).not.toContain('Texto sem interpretação');
   });

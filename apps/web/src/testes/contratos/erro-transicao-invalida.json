@@ -2,7 +2,7 @@
   "status": 409,
   "corpo": {
     "erro": "TRANSICAO_INVALIDA",
-    "proposta": "aa6f066e-35bf-4996-a217-187f8345910d",
+    "proposta": "cd1f1651-a6d6-4e3c-b08f-bd186ad83290",
     "de": "em_revisao",
     "para": "aprovada"
   }
