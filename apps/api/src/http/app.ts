@@ -2,7 +2,12 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 import { validarConfiguracao, type Configuracao, type Env } from '../config';
-import { carregarUsuario, ehHostLocal, resolverIdentidade } from '../auth/identidade';
+import {
+  carregarUsuario,
+  carregarUsuarioPorId,
+  ehHostLocal,
+  resolverIdentidade,
+} from '../auth/identidade';
 import {
   COOKIE_TESTE,
   acessoDeTesteLiberado,
@@ -30,6 +35,10 @@ type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
 
 export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {}) {
   const app = new Hono<{ Bindings: Env; Variables: Variaveis }>();
+  // Segredo desta instância para as chamadas INTERNAS dos agentes (nunca sai do processo).
+  const SEGREDO_INTERNO = crypto.randomUUID();
+  const ehInterno = (c: { req: { header: (n: string) => string | undefined } }) =>
+    c.req.header('x-agente-interno') === SEGREDO_INTERNO;
 
   // Condicionante 3: configuração validada em TODA requisição; inválida → 503, sem servir nada.
   app.use('/api/*', async (c, next) => {
@@ -46,6 +55,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     if (
       r.config.redeLocalDeTeste &&
       c.req.path !== '/api/teste/entrar' &&
+      !ehInterno(c) &&
       !(await acessoDeTesteLiberado(
         c.req.header('cookie') ?? null,
         c.env.CODIGO_ACESSO_TESTE ?? '',
@@ -55,6 +65,8 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     await next();
     c.header('x-encanta-autenticacao', 'DEV; nao utilizar com dados reais');
     if (r.config.provedorIA === 'simulado') c.header('x-encanta-ia', 'SIMULADA');
+    if (r.config.provedorIA === 'workers-ai')
+      c.header('x-encanta-ia', 'REAL; Workers AI; plano gratuito');
   });
 
   // Entrada do ambiente de testes: troca o código por um cookie (HttpOnly) e volta para a tela inicial.
@@ -86,13 +98,40 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       status: 'ok',
       ambiente: cfg.ambiente,
       autenticacao: 'DEV',
-      ia: cfg.provedorIA === 'simulado' ? 'SIMULADA' : 'DESATIVADA',
+      ia:
+        cfg.provedorIA === 'simulado'
+          ? 'SIMULADA'
+          : cfg.provedorIA === 'workers-ai'
+            ? 'REAL (WORKERS AI, PLANO GRATUITO)'
+            : 'DESATIVADA',
     });
   });
 
   type Ambiente = { Bindings: Env; Variables: Variaveis };
 
+  /** Rotas que a identidade interna dos agentes pode chamar (além de qualquer GET). */
+  const POST_INTERNO_PERMITIDO = new Set([
+    '/api/calculos/ficha',
+    '/api/simulacoes/promocao',
+    '/api/entradas',
+  ]);
   const autenticado = createMiddleware<Ambiente>(async (c, next) => {
+    if (c.req.header('x-agente-interno') !== undefined) {
+      // Identidade INTERNA dos agentes: só com o segredo da instância, só GET (ou os 3 POST
+      // listados), e sempre COMO a pessoa (perfil e empresa vêm do banco, nunca do cabeçalho).
+      const metodoOk =
+        c.req.method === 'GET' ||
+        (c.req.method === 'POST' && POST_INTERNO_PERMITIDO.has(c.req.path));
+      const uid = c.req.header('x-agente-usuario');
+      const emp = c.req.header('x-agente-empresa');
+      const interno =
+        ehInterno(c) && metodoOk && uid && emp
+          ? await carregarUsuarioPorId(c.env.DB, emp, uid)
+          : null;
+      if (!interno) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
+      c.set('usuario', interno);
+      return next();
+    }
     const reivindicacao = resolverIdentidade(c.get('config'), c.req.url, c.req.raw.headers);
     const usuario = reivindicacao ? await carregarUsuario(c.env.DB, reivindicacao) : null;
     if (!usuario) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
@@ -166,5 +205,38 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     console.error('erro interno', e instanceof Error ? e.message : String(e));
     return c.json({ erro: 'ERRO_INTERNO' }, 500);
   });
-  return app;
+
+  /**
+   * Executa uma rota da própria API COMO a pessoa informada (ferramentas dos agentes). O perfil e a
+   * empresa vêm do banco; RBAC, projeção de saída e demais controles valem como numa chamada da tela.
+   */
+  const interno = async (
+    env: Env,
+    usuario: PrincipalUsuario,
+    metodo: 'GET' | 'POST',
+    caminho: string,
+    corpoJson?: unknown,
+  ): Promise<{ status: number; json: unknown }> => {
+    const r = await app.request(
+      `http://localhost${caminho}`,
+      {
+        method: metodo,
+        headers: {
+          'x-agente-interno': SEGREDO_INTERNO,
+          'x-agente-usuario': usuario.id,
+          'x-agente-empresa': usuario.empresaId,
+          'content-type': 'application/json',
+        },
+        ...(corpoJson !== undefined ? { body: JSON.stringify(corpoJson) } : {}),
+      },
+      env,
+    );
+    const texto = await r.text();
+    try {
+      return { status: r.status, json: JSON.parse(texto) };
+    } catch {
+      return { status: r.status, json: null };
+    }
+  };
+  return Object.assign(app, { interno });
 }

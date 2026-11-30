@@ -1,0 +1,471 @@
+import { z } from 'zod';
+import { GUARDIOES, type EscopoLeitura, type IdGuardiao } from '@encanta/guardians';
+import type { Perfil, PrincipalUsuario } from '../auth/rbac';
+import { escopoPermitidoAoPerfil } from '../protecao/escopos';
+import { TIPOS_POR_SALA, tipoPermitidoNaSala } from '../conversas/salas';
+import { podeNaSala } from '../conversas/servico';
+import type { PesquisaExterna } from './pesquisa';
+
+/**
+ * Ferramentas dos agentes. REGRA: o modelo nunca toca o banco. Cada ferramenta de LEITURA é uma
+ * rota GET da própria API executada COMO A PESSOA que conversa (mesma autenticação, RBAC, projeção
+ * de saída N4/N6, `no-store`, controles C1–C11). Antes de cada execução o servidor confere:
+ *   1. a ferramenta existe e está na lista do guardião (escopos do guardião);
+ *   2. o escopo é permitido ao PERFIL da pessoa (C1: guardião ∩ perfil);
+ *   3. os argumentos passam no esquema (zod, estrito);
+ *   4. e só então a rota é chamada, onde o RBAC e a projeção voltam a valer (defesa em camadas).
+ * Cálculos usam as rotas determinísticas existentes; PROPOSTAS entram como entrada estruturada na
+ * Central (nada é gravado direto). O texto devolvido ao modelo é DADO NÃO CONFIÁVEL.
+ */
+export type TipoFerramenta =
+  | 'leitura'
+  | 'calculo'
+  | 'proposta'
+  | 'guardiao'
+  | 'memoria'
+  | 'pesquisa';
+
+export interface ExecutorInterno {
+  (
+    usuario: PrincipalUsuario,
+    metodo: 'GET' | 'POST',
+    caminho: string,
+    corpo?: unknown,
+  ): Promise<{ status: number; json: unknown }>;
+}
+
+export interface ContextoFerramenta {
+  usuario: PrincipalUsuario;
+  guardiao: IdGuardiao;
+  interno: ExecutorInterno;
+  pesquisa: PesquisaExterna;
+  /** Chave estável para idempotência de propostas (resposta + ordem da chamada). */
+  chaveBase: string;
+  lembrar: (nota: string) => Promise<void>;
+  consultarGuardiao: (alvo: IdGuardiao, pergunta: string) => Promise<string>;
+}
+
+export interface DefinicaoFerramenta {
+  nome: string;
+  tipo: TipoFerramenta;
+  descricao: string;
+  /** Quem pode: guardiões que têm ALGUM destes escopos (e a pessoa também). `null` = sem escopo. */
+  escopos: readonly EscopoLeitura[] | null;
+  parametros: z.ZodTypeAny;
+  /** Forma dos parâmetros para o prompt (texto curto). */
+  forma: string;
+  executar: (ctx: ContextoFerramenta, args: never) => Promise<unknown>;
+}
+
+export type ResultadoFerramenta =
+  | { estado: 'ok'; dados: unknown; resumo: string; entradaId?: string }
+  | { estado: 'negada' | 'erro' | 'indisponivel'; dados: { erro: string }; resumo: string };
+
+const id = z.string().trim().min(1).max(64);
+const busca = z.string().trim().min(1).max(100).optional();
+const data = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const vazio = z.object({}).strict();
+
+const qs = (o: Record<string, string | undefined>): string => {
+  const p = Object.entries(o).filter((e): e is [string, string] => e[1] !== undefined);
+  return p.length ? `?${new URLSearchParams(p).toString()}` : '';
+};
+
+const rota = (
+  nome: string,
+  descricao: string,
+  escopos: readonly EscopoLeitura[],
+  parametros: z.ZodTypeAny,
+  forma: string,
+  caminho: (a: never) => string,
+): DefinicaoFerramenta => ({
+  nome,
+  tipo: 'leitura',
+  descricao,
+  escopos,
+  parametros,
+  forma,
+  executar: async (ctx, a) => {
+    const r = await ctx.interno(ctx.usuario, 'GET', caminho(a));
+    if (r.status !== 200)
+      throw new ErroFerramenta(r.status === 403 ? 'negada' : 'erro', `HTTP ${r.status}`);
+    return r.json;
+  },
+});
+
+export class ErroFerramenta extends Error {
+  constructor(
+    readonly estado: 'negada' | 'erro' | 'indisponivel',
+    mensagem: string,
+  ) {
+    super(mensagem);
+  }
+}
+
+const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
+  rota(
+    'listar_receitas',
+    'Lista as receitas cadastradas (nome, versão).',
+    ['receitas'],
+    z.object({ busca }).strict(),
+    '{"busca"?: texto}',
+    (a: { busca?: string }) => `/api/memoria/receitas${qs({ busca: a.busca })}`,
+  ),
+  rota(
+    'ver_receita',
+    'Detalha uma receita: versões, itens e fichas técnicas já calculadas.',
+    ['receitas'],
+    z.object({ id }).strict(),
+    '{"id": id da receita}',
+    (a: { id: string }) => `/api/memoria/receitas/${encodeURIComponent(a.id)}`,
+  ),
+  rota(
+    'listar_insumos',
+    'Lista os insumos (ingredientes e embalagens) cadastrados.',
+    ['receitas'],
+    z.object({ busca }).strict(),
+    '{"busca"?: texto}',
+    (a: { busca?: string }) => `/api/memoria/insumos${qs({ busca: a.busca })}`,
+  ),
+  rota(
+    'ver_estoque',
+    'Resume o estoque por item (saldo, reservado, disponível).',
+    ['estoque'],
+    vazio,
+    '{}',
+    () => '/api/estoque',
+  ),
+  rota(
+    'listar_lotes',
+    'Lista os lotes de estoque (insumos e produtos) com validade e saldo.',
+    ['lotes'],
+    vazio,
+    '{}',
+    () => '/api/estoque/lotes',
+  ),
+  rota(
+    'listar_compras',
+    'Lista as compras registradas.',
+    ['compras'],
+    vazio,
+    '{}',
+    () => '/api/compras',
+  ),
+  rota(
+    'listar_fornecedores',
+    'Lista os fornecedores cadastrados.',
+    ['fornecedores'],
+    vazio,
+    '{}',
+    () => '/api/fornecedores',
+  ),
+  rota(
+    'listar_producoes',
+    'Lista as produções registradas.',
+    ['producao'],
+    vazio,
+    '{}',
+    () => '/api/producoes',
+  ),
+  rota(
+    'listar_pedidos',
+    'Lista os pedidos (os dados de cliente só aparecem a quem tem permissão).',
+    ['pedidos'],
+    vazio,
+    '{}',
+    () => '/api/pedidos',
+  ),
+  rota(
+    'ver_pedido',
+    'Detalha um pedido: itens, entregas, situação.',
+    ['pedidos'],
+    z.object({ id }).strict(),
+    '{"id": id do pedido}',
+    (a: { id: string }) => `/api/pedidos/${encodeURIComponent(a.id)}`,
+  ),
+  rota(
+    'ver_contas',
+    'Lista as contas financeiras da empresa com saldo.',
+    ['financeiro'],
+    vazio,
+    '{}',
+    () => '/api/financeiro/contas',
+  ),
+  rota(
+    'ver_titulos',
+    'Lista contas a pagar e a receber (títulos).',
+    ['financeiro'],
+    vazio,
+    '{}',
+    () => '/api/financeiro/titulos',
+  ),
+  rota(
+    'ver_movimentos_financeiros',
+    'Lista os movimentos financeiros recentes.',
+    ['financeiro'],
+    vazio,
+    '{}',
+    () => '/api/financeiro/movimentos',
+  ),
+  rota(
+    'ver_indicadores',
+    'Indicadores gerenciais de um período (faturamento, caixa, margem quando houver).',
+    ['financeiro', 'vendas'],
+    z.object({ inicio: data, fim: data }).strict(),
+    '{"inicio": "AAAA-MM-DD", "fim": "AAAA-MM-DD"}',
+    (a: { inicio: string; fim: string }) =>
+      `/api/indicadores${qs({ inicio: a.inicio, fim: a.fim })}`,
+  ),
+  rota(
+    'listar_compromissos',
+    'Lista compromissos e prazos (tarefas, entregas, obrigações).',
+    ['prazos', 'combinados'],
+    vazio,
+    '{}',
+    () => '/api/compromissos',
+  ),
+  rota(
+    'ver_alertas_de_prazo',
+    'Alertas de prazos e compromissos.',
+    ['prazos'],
+    z.object({ dominio: z.enum(['compromisso', 'financeiro', 'validade']).optional() }).strict(),
+    '{"dominio"?: "compromisso"|"financeiro"|"validade"}',
+    (a: { dominio?: string }) => `/api/alertas/prazos${qs({ dominio: a.dominio })}`,
+  ),
+  rota(
+    'ver_alertas_de_estoque',
+    'Alertas de validade e de estoque mínimo.',
+    ['estoque', 'lotes'],
+    vazio,
+    '{}',
+    () => '/api/alertas',
+  ),
+  {
+    nome: 'calcular_ficha_tecnica',
+    tipo: 'calculo',
+    descricao:
+      'Calcula (sem gravar) a ficha técnica de uma versão de receita pelo código determinístico: custo, custo unitário e o que falta informar. O modelo NUNCA faz a conta.',
+    escopos: ['receitas', 'custos'],
+    parametros: z.object({ versao_id: id }).strict(),
+    forma: '{"versao_id": id da versão (campo versao_vigente_id da receita)}',
+    executar: async (ctx, a: { versao_id: string }) => {
+      const r = await ctx.interno(ctx.usuario, 'POST', '/api/calculos/ficha', {
+        versao_id: a.versao_id,
+      });
+      if (r.status !== 200)
+        throw new ErroFerramenta(r.status === 403 ? 'negada' : 'erro', `HTTP ${r.status}`);
+      return r.json;
+    },
+  },
+  {
+    nome: 'simular_promocao',
+    tipo: 'calculo',
+    descricao:
+      'Simula (sem gravar) o efeito de uma promoção no resultado pelo código determinístico.',
+    escopos: ['custos', 'vendas'],
+    parametros: z
+      .object({
+        produto_id: id,
+        preco_promocional_centavos: z.number().int().nonnegative().max(100_000_000),
+        quantidade: z.number().int().positive().max(100_000),
+      })
+      .strict(),
+    forma: '{"produto_id": id, "preco_promocional_centavos": inteiro, "quantidade": inteiro}',
+    executar: async (ctx, a: object) => {
+      const r = await ctx.interno(ctx.usuario, 'POST', '/api/simulacoes/promocao', a);
+      if (r.status !== 200)
+        throw new ErroFerramenta(r.status === 403 ? 'negada' : 'erro', `HTTP ${r.status}`);
+      return r.json;
+    },
+  },
+  {
+    nome: 'propor_entrada',
+    tipo: 'proposta',
+    descricao:
+      'Encaminha à Central de Aprovações uma entrada ESTRUTURADA (ex.: pedido, compra, produção, recebimento, receita, compromisso, fornecedor). NADA é gravado: o servidor valida o conteúdo e a proprietária decide. Use só com dados que a pessoa informou ou que você consultou; se faltar dado, peça esclarecimento.',
+    escopos: null,
+    parametros: z.object({ conteudo: z.record(z.unknown()) }).strict(),
+    forma: '{"conteudo": {"tipo": "...", ...campos do tipo}}',
+    executar: async (ctx, a: { conteudo: Record<string, unknown> }) => {
+      const tipo = a.conteudo['tipo'];
+      if (typeof tipo !== 'string' || !tipoPermitidoNaSala(ctx.guardiao, tipo))
+        throw new ErroFerramenta('negada', 'tipo de entrada fora do domínio deste guardião');
+      const r = await ctx.interno(ctx.usuario, 'POST', '/api/entradas', {
+        tipo: 'estruturada',
+        conteudo: a.conteudo,
+        chave_idempotencia: `agente:${ctx.chaveBase}:${await resumoCurto(JSON.stringify(a.conteudo))}`,
+      });
+      if (r.status === 403)
+        throw new ErroFerramenta('negada', 'sem permissão para este tipo de entrada');
+      if (r.status !== 202 && r.status !== 200)
+        throw new ErroFerramenta(
+          'erro',
+          `o servidor recusou o conteúdo (HTTP ${r.status}): ${JSON.stringify(r.json).slice(0, 400)}`,
+        );
+      return r.json;
+    },
+  },
+  {
+    nome: 'consultar_guardiao',
+    tipo: 'guardiao',
+    descricao:
+      'Pede a opinião de OUTRO guardião sobre uma pergunta (ele responde dentro do que a sua pessoa pode ver). Limite de consultas por conversa; sem encadeamento.',
+    escopos: null,
+    parametros: z
+      .object({
+        guardiao: z.enum([
+          'precificacao',
+          'financeiro',
+          'producao',
+          'atendimento',
+          'conteudo',
+          'vendas',
+          'planner',
+        ]),
+        pergunta: z.string().trim().min(3).max(600),
+      })
+      .strict(),
+    forma: '{"guardiao": id, "pergunta": texto}',
+    executar: async (ctx, a: { guardiao: IdGuardiao; pergunta: string }) => {
+      if (a.guardiao === ctx.guardiao)
+        throw new ErroFerramenta('negada', 'não consulte a si mesmo');
+      return { resposta: await ctx.consultarGuardiao(a.guardiao, a.pergunta) };
+    },
+  },
+  {
+    nome: 'lembrar',
+    tipo: 'memoria',
+    descricao:
+      'Guarda uma nota curta na SUA memória persistente (só desta pessoa), para conversas futuras. Use quando a pessoa pedir para lembrar de algo ou informar uma preferência.',
+    escopos: null,
+    parametros: z.object({ nota: z.string().trim().min(3).max(500) }).strict(),
+    forma: '{"nota": texto curto}',
+    executar: async (ctx, a: { nota: string }) => {
+      await ctx.lembrar(a.nota);
+      return { guardado: true };
+    },
+  },
+  {
+    nome: 'pesquisar_web',
+    tipo: 'pesquisa',
+    descricao:
+      'Pesquisa externa (internet). Se estiver indisponível, a resposta diz isso: nunca invente resultados.',
+    escopos: null,
+    parametros: z.object({ consulta: z.string().trim().min(3).max(200) }).strict(),
+    forma: '{"consulta": texto}',
+    executar: async (ctx, a: { consulta: string }) => {
+      const r = await ctx.pesquisa.buscar(a.consulta);
+      if (!r.disponivel) throw new ErroFerramenta('indisponivel', r.motivo);
+      return r;
+    },
+  },
+];
+
+async function resumoCurto(t: string): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(h)]
+    .slice(0, 8)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+export const TODAS_AS_FERRAMENTAS = FERRAMENTAS;
+
+/** Ferramentas que o guardião pode usar PARA ESTA PESSOA (guardião ∩ perfil, C1). */
+export function ferramentasDisponiveis(
+  guardiao: IdGuardiao,
+  perfil: Perfil,
+): DefinicaoFerramenta[] {
+  const leitura = GUARDIOES[guardiao].leitura;
+  return FERRAMENTAS.filter((f) => {
+    if (f.escopos !== null)
+      return f.escopos.some((e) => leitura.includes(e) && escopoPermitidoAoPerfil(perfil, e));
+    // Sem escopo de leitura: depende de haver o que fazer.
+    if (f.nome === 'propor_entrada') {
+      const t = TIPOS_POR_SALA[guardiao];
+      return t === 'todos' || t.length > 0;
+    }
+    if (f.nome === 'consultar_guardiao') return guardioesConsultaveis(perfil, guardiao).length > 0;
+    return true;
+  });
+}
+
+/** Guardiões que a pessoa pode consultar: só os das salas a que o perfil tem acesso (D1). */
+export const guardioesConsultaveis = (perfil: Perfil, de: IdGuardiao): IdGuardiao[] =>
+  (Object.keys(GUARDIOES) as IdGuardiao[]).filter((g) => g !== de && podeNaSala(perfil, g));
+
+const LIMITE_DADOS = 6_000;
+
+/** Executa UMA ferramenta com todas as conferências do servidor. Nunca lança: devolve o estado. */
+export async function executarFerramenta(
+  ctx: ContextoFerramenta,
+  nome: string,
+  argsBrutos: unknown,
+): Promise<ResultadoFerramenta> {
+  const disponiveis = ferramentasDisponiveis(ctx.guardiao, ctx.usuario.perfil);
+  const def = disponiveis.find((f) => f.nome === nome);
+  if (!def)
+    return {
+      estado: 'negada',
+      dados: { erro: 'ferramenta inexistente ou não autorizada para este guardião e esta pessoa' },
+      resumo: `Tentativa negada: ${nome.slice(0, 60)}`,
+    };
+  const a = def.parametros.safeParse(argsBrutos ?? {});
+  if (!a.success)
+    return {
+      estado: 'erro',
+      dados: {
+        erro: `argumentos inválidos para ${nome}: ${a.error.issues
+          .slice(0, 3)
+          .map((i) => `${i.path.join('.')}: ${i.message}`)
+          .join('; ')}`,
+      },
+      resumo: `Argumentos inválidos em ${nome}`,
+    };
+  try {
+    const dados = await def.executar(ctx, a.data as never);
+    let texto = JSON.stringify(dados);
+    let enviado: unknown = dados;
+    if (texto.length > LIMITE_DADOS) {
+      enviado = {
+        truncado: true,
+        aviso: 'resultado muito grande; peça um recorte menor',
+        inicio: texto.slice(0, LIMITE_DADOS),
+      };
+      texto = JSON.stringify(enviado);
+    }
+    const entradaId =
+      def.tipo === 'proposta' &&
+      typeof dados === 'object' &&
+      dados !== null &&
+      typeof (dados as Record<string, unknown>)['entrada_id'] === 'string'
+        ? ((dados as Record<string, unknown>)['entrada_id'] as string)
+        : undefined;
+    return {
+      estado: 'ok',
+      dados: enviado,
+      resumo: resumoDe(def, a.data),
+      ...(entradaId ? { entradaId } : {}),
+    };
+  } catch (e) {
+    if (e instanceof ErroFerramenta)
+      return { estado: e.estado, dados: { erro: e.message }, resumo: `${def.nome}: ${e.estado}` };
+    return {
+      estado: 'erro',
+      dados: { erro: 'falha ao executar a ferramenta' },
+      resumo: `${def.nome}: erro`,
+    };
+  }
+}
+
+const resumoDe = (f: DefinicaoFerramenta, a: unknown): string => {
+  const base = {
+    leitura: 'Consultou',
+    calculo: 'Calculou',
+    proposta: 'Encaminhou à Central',
+    guardiao: 'Consultou o guardião',
+    memoria: 'Guardou na memória',
+    pesquisa: 'Pesquisou',
+  }[f.tipo];
+  return `${base}: ${f.nome}${a && typeof a === 'object' && Object.keys(a).length ? ` ${JSON.stringify(a).slice(0, 120)}` : ''}`;
+};

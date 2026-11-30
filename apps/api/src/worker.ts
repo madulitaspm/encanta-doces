@@ -7,6 +7,7 @@ import { despacharEventos } from './central/despacho';
 import { gerarAlertas } from './alertas/servico';
 import { preencherAssinaturas } from './manutencao/assinaturas';
 import { prepararFechamentos } from './fechamentos/servico';
+import { resolverAgentes } from './agentes/manipulador';
 
 const app = criarApp();
 
@@ -32,7 +33,11 @@ export default {
             db: env.DB,
             dono: `cron-${crypto.randomUUID()}`,
             agora: Date.now,
-            manipuladores: criarManipuladores(env.DB, r.config),
+            manipuladores: criarManipuladores(env.DB, r.config, {
+              dependencias: resolverAgentes(env, r.config),
+              interno: (usuario, metodo, caminho, corpo) =>
+                app.interno(env, usuario, metodo, caminho, corpo),
+            }),
             limiteTarefas: 10,
             orcamentoMs: 20_000,
             leaseMs: 60_000,

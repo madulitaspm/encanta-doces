@@ -4,6 +4,8 @@ import { GUARDIOES } from '@encanta/guardians';
 import type { Permissao } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
 import { registrarEntrada } from '../entradas/servico';
+import { resolverAgentes } from '../agentes/manipulador';
+import { instrucaoEnfileirar } from '../engine/tarefas';
 import {
   liberarLeituraDeTerceiros,
   naoEncontrado,
@@ -139,6 +141,68 @@ export function registrarRotas03E(
       x.id,
     ]);
     const cronologicas = [...itens].reverse();
+    // Respostas dos guardiões (agentes reais) e o RASTRO verificável do que fizeram: consultas,
+    // cálculos, propostas e recusas. Nunca o raciocínio interno do modelo.
+    const respostas = new Map<string, Record<string, unknown>>();
+    if (!oculta && cronologicas.length > 0) {
+      const ids = cronologicas.map((m) => m.id);
+      const marcas = ids.map(() => '?').join(',');
+      const rs = await db(c)
+        .prepare(
+          `SELECT id, mensagem_id, guardiao, estado, texto, fontes, erro, modelo, criado_em FROM agente_respostas WHERE empresa_id = ? AND mensagem_id IN (${marcas})`,
+        )
+        .bind(u(c).empresaId, ...ids)
+        .all<{
+          id: string;
+          mensagem_id: string;
+          guardiao: string;
+          estado: string;
+          texto: string | null;
+          fontes: string;
+          erro: string | null;
+          modelo: string | null;
+          criado_em: number;
+        }>();
+      const ch = rs.results.length
+        ? await db(c)
+            .prepare(
+              `SELECT resposta_id, ordem, guardiao, tipo, nome, estado, resumo, entrada_id FROM agente_chamadas WHERE empresa_id = ? AND resposta_id IN (${rs.results.map(() => '?').join(',')}) ORDER BY ordem`,
+            )
+            .bind(u(c).empresaId, ...rs.results.map((r) => r.id))
+            .all<{
+              resposta_id: string;
+              ordem: number;
+              guardiao: string;
+              tipo: string;
+              nome: string;
+              estado: string;
+              resumo: string;
+              entrada_id: string | null;
+            }>()
+        : { results: [] };
+      for (const r of rs.results)
+        respostas.set(r.mensagem_id, {
+          id: r.id,
+          guardiao: r.guardiao,
+          estado: r.estado,
+          texto: r.texto,
+          fontes: JSON.parse(r.fontes) as unknown,
+          erro: r.erro,
+          modelo: r.modelo,
+          criado_em: r.criado_em,
+          acoes: ch.results
+            .filter((x) => x.resposta_id === r.id)
+            .map((x) => ({
+              ordem: x.ordem,
+              guardiao: x.guardiao,
+              tipo: x.tipo,
+              nome: x.nome,
+              estado: x.estado,
+              resumo: x.resumo,
+              entrada_id: x.entrada_id,
+            })),
+        });
+    }
     const mensagens = [];
     for (const m of cronologicas) {
       const s =
@@ -151,6 +215,7 @@ export function registrarRotas03E(
         conteudo: oculta ? null : m.conteudo,
         conteudo_oculto: oculta,
         entrada: s,
+        resposta: respostas.get(m.id) ?? null,
       });
     }
     return c.json({
@@ -173,6 +238,31 @@ export function registrarRotas03E(
       throw naoEncontrado();
     const agora = relogio();
     const idMsg = crypto.randomUUID();
+    // Agente real ativo (configuração liberada ou modelo injetado em teste)?
+    const agentes = resolverAgentes(c.env, c.get('config'), opcoes.agentes);
+    const respostaId = crypto.randomUUID();
+    const agente = (): D1PreparedStatement[] =>
+      agentes
+        ? [
+            db(c)
+              .prepare(
+                `INSERT INTO agente_respostas (id, empresa_id, conversa_id, mensagem_id, usuario_id, guardiao, estado, criado_em, atualizado_em)
+                 VALUES (?, ?, ?, ?, ?, ?, 'pendente', ?, ?)`,
+              )
+              .bind(respostaId, u(c).empresaId, conv.id, idMsg, u(c).id, conv.sala, agora, agora),
+            instrucaoEnfileirar(
+              db(c),
+              {
+                id: crypto.randomUUID(),
+                tipo: 'agente.responder',
+                payload: { respostaId },
+                chaveDedupe: `agente:${respostaId}`,
+                empresaId: u(c).empresaId,
+              },
+              agora,
+            ),
+          ]
+        : [];
     const inserir = (entradaId: string) =>
       db(c)
         .prepare(
@@ -200,12 +290,13 @@ export function registrarRotas03E(
           {
             tipo: 'texto',
             texto: b.texto,
+            ...(agentes ? { semInterpretar: true } : {}),
             ...(b.chave_idempotencia
               ? { chave_idempotencia: `${conv.id}:${b.chave_idempotencia}` }
               : {}),
           },
           agora,
-          (entradaId) => [inserir(entradaId)],
+          (entradaId) => [inserir(entradaId), ...agente()],
         );
       } catch (x) {
         if (!(x instanceof ErroCentral) || x.codigo !== 'CONCORRENCIA' || tentativa === 2) throw x;

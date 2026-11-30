@@ -7,8 +7,25 @@
  */
 export type Ambiente = 'development' | 'test' | 'staging' | 'production';
 
+/** Binding do Workers AI (só o que usamos). Ausente em todos os ambientes por padrão. */
+export interface BindingIA {
+  run(modelo: string, entrada: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface Env {
   DB: D1Database;
+  /** Workers AI. Só existe em ambientes declarados com `[ai]` e `AI_PROVIDER=workers-ai`. */
+  AI?: BindingIA | undefined;
+  IA_MODELO?: string | undefined;
+  /** Operador confirma que a conta está no plano GRATUITO ("1"). Sem isso, nenhuma chamada. */
+  IA_CONFIRMA_PLANO_GRATUITO?: string | undefined;
+  IA_LIMITE_NEURONS_DIA?: string | undefined;
+  IA_LIMITE_CHAMADAS_DIA?: string | undefined;
+  /** Neurons por milhão de tokens (valores da documentação oficial, conferidos pelo operador). */
+  IA_NEURONS_ENTRADA_POR_MILHAO?: string | undefined;
+  IA_NEURONS_SAIDA_POR_MILHAO?: string | undefined;
+  IA_MAX_TOKENS_SAIDA?: string | undefined;
+  IA_MAX_PASSOS?: string | undefined;
   APP_ENV?: string | undefined;
   AUTH_MODE?: string | undefined;
   AI_PROVIDER?: string | undefined;
@@ -23,11 +40,23 @@ export interface Env {
 export interface Configuracao {
   ambiente: Ambiente;
   autenticacao: 'dev';
-  provedorIA: 'simulado' | 'nenhum';
+  provedorIA: 'simulado' | 'nenhum' | 'workers-ai';
   orcamentoIA: { diarioMicroUsd: number; mensalMicroUsd: number };
   fuso: string;
   /** `true` só em development com código de acesso: aceita hosts de rede privada (celular/tablet em casa). */
   redeLocalDeTeste: boolean;
+  /** Agentes generativos reais (Workers AI). `null` = desativados (nenhuma chamada a modelo). */
+  agentes: ConfiguracaoAgentes | null;
+}
+
+export interface ConfiguracaoAgentes {
+  modelo: string;
+  limiteNeuronsDia: number;
+  limiteChamadasDia: number;
+  neuronsEntradaPorMilhao: number;
+  neuronsSaidaPorMilhao: number;
+  maxTokensSaida: number;
+  maxPassos: number;
 }
 
 export type ResultadoConfiguracao =
@@ -76,8 +105,52 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
   const ia = env.AI_PROVIDER ?? 'nenhum';
   if (ia === 'simulado' && !local)
     erros.push('AI_PROVIDER=simulado é proibido fora de development/test');
-  else if (ia !== 'simulado' && ia !== 'nenhum')
-    erros.push(`AI_PROVIDER "${ia}" não autorizado nesta fase (apenas "simulado" ou "nenhum")`);
+  else if (ia === 'workers-ai' && !local)
+    erros.push('AI_PROVIDER=workers-ai só é aceito em development/test (produção segue bloqueada)');
+  else if (ia !== 'simulado' && ia !== 'nenhum' && ia !== 'workers-ai')
+    erros.push(`AI_PROVIDER "${ia}" não autorizado (apenas "simulado", "workers-ai" ou "nenhum")`);
+  // Workers AI: custo zero. Tudo abaixo é obrigatório e FECHA a chamada se faltar (sem padrões).
+  let agentes: ConfiguracaoAgentes | null = null;
+  if (ia === 'workers-ai') {
+    const faltas: string[] = [];
+    if (!env.AI) faltas.push('binding AI ausente');
+    if (!env.IA_MODELO || !/^@cf\/[\w.\-/]+$/.test(env.IA_MODELO))
+      faltas.push('IA_MODELO deve ser um identificador @cf/... do Workers AI');
+    if (env.IA_CONFIRMA_PLANO_GRATUITO !== '1')
+      faltas.push('IA_CONFIRMA_PLANO_GRATUITO=1 (plano gratuito confirmado pelo operador)');
+    const num = (v: string | undefined, nome: string, min = 1) => {
+      const n = v !== undefined && /^\d{1,12}$/.test(v) ? Number(v) : 0;
+      if (n < min) faltas.push(`${nome} (inteiro ≥ ${min}) é obrigatório`);
+      return n;
+    };
+    const limiteNeuronsDia = num(env.IA_LIMITE_NEURONS_DIA, 'IA_LIMITE_NEURONS_DIA');
+    const limiteChamadasDia = num(env.IA_LIMITE_CHAMADAS_DIA, 'IA_LIMITE_CHAMADAS_DIA');
+    const neuronsEntradaPorMilhao = num(
+      env.IA_NEURONS_ENTRADA_POR_MILHAO,
+      'IA_NEURONS_ENTRADA_POR_MILHAO',
+    );
+    const neuronsSaidaPorMilhao = num(
+      env.IA_NEURONS_SAIDA_POR_MILHAO,
+      'IA_NEURONS_SAIDA_POR_MILHAO',
+    );
+    const maxTokensSaida = env.IA_MAX_TOKENS_SAIDA
+      ? num(env.IA_MAX_TOKENS_SAIDA, 'IA_MAX_TOKENS_SAIDA')
+      : 700;
+    const maxPassos = env.IA_MAX_PASSOS ? num(env.IA_MAX_PASSOS, 'IA_MAX_PASSOS') : 5;
+    if (maxTokensSaida > 2_000) faltas.push('IA_MAX_TOKENS_SAIDA acima de 2000');
+    if (maxPassos > 8) faltas.push('IA_MAX_PASSOS acima de 8');
+    if (faltas.length > 0) erros.push(`Workers AI recusado: ${faltas.join('; ')}`);
+    else
+      agentes = {
+        modelo: env.IA_MODELO!,
+        limiteNeuronsDia,
+        limiteChamadasDia,
+        neuronsEntradaPorMilhao,
+        neuronsSaidaPorMilhao,
+        maxTokensSaida,
+        maxPassos,
+      };
+  }
 
   const diario = inteiroNaoNegativo(
     env.AI_ORCAMENTO_DIARIO_MICRO_USD,
@@ -107,10 +180,11 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
     config: {
       ambiente,
       autenticacao: 'dev',
-      provedorIA: ia as 'simulado' | 'nenhum',
+      provedorIA: ia as 'simulado' | 'nenhum' | 'workers-ai',
       orcamentoIA: { diarioMicroUsd: diario, mensalMicroUsd: mensal },
       fuso,
       redeLocalDeTeste: redeLocal,
+      agentes,
     },
   };
 }

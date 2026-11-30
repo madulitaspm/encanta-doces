@@ -3,6 +3,8 @@ import type { Configuracao } from '../config';
 import { criarManipuladorExecucao } from '../central/execucao';
 import { criarManipuladorEntrada } from '../entradas/servico';
 import { criarManipuladorRecalculo } from '../fichas/recalculo';
+import { criarManipuladorAgente, type DependenciasAgentes } from '../agentes/manipulador';
+import type { ExecutorInterno } from '../agentes/ferramentas';
 
 /**
  * Manipuladores de tarefas. `TIPOS_TAREFA` são os que um usuário pode enfileirar por HTTP
@@ -14,11 +16,23 @@ export type TipoTarefa = (typeof TIPOS_TAREFA)[number];
 export function criarManipuladores(
   db: D1Database,
   config?: Configuracao,
+  /** Agentes generativos: modelo e executor interno (rotas da API como a pessoa). */
+  agentes?: { dependencias: DependenciasAgentes | null; interno: ExecutorInterno | null },
 ): Record<string, Manipulador> {
   return {
     'aprovacao.executar': criarManipuladorExecucao(db),
     'ficha.recalcular': criarManipuladorRecalculo(db),
     ...(config ? { 'entrada.interpretar': criarManipuladorEntrada(db, config) } : {}),
+    ...(config
+      ? {
+          'agente.responder': criarManipuladorAgente(
+            db,
+            config,
+            agentes?.dependencias ?? null,
+            agentes?.interno ?? null,
+          ),
+        }
+      : {}),
     'sistema.diagnostico': async (ctx) => {
       await ctx.efeito(`${ctx.tarefa.id}:diagnostico`, [
         db

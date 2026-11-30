@@ -119,6 +119,8 @@ export interface PedidoEntrada {
   conteudo?: unknown;
   texto?: string;
   chave_idempotencia?: string;
+  /** Mensagem de conversa tratada por um agente: não enfileira a interpretação simulada. */
+  semInterpretar?: boolean;
   /** Correção de um grupo existente: as propostas abertas dele são invalidadas. */
   corrige?: { grupoId: string; versoes: Record<string, number> };
 }
@@ -254,17 +256,24 @@ export async function registrarEntrada(
         agora,
         correlacao,
       ),
-    instrucaoEnfileirar(
-      db,
-      {
-        id: crypto.randomUUID(),
-        tipo: 'entrada.interpretar',
-        payload: { entradaId: id, ...(pedido.corrige ? { corrige: pedido.corrige.grupoId } : {}) },
-        chaveDedupe: `entrada:${id}`,
-        empresaId: u.empresaId,
-      },
-      agora,
-    ),
+    ...(pedido.semInterpretar
+      ? []
+      : [
+          instrucaoEnfileirar(
+            db,
+            {
+              id: crypto.randomUUID(),
+              tipo: 'entrada.interpretar',
+              payload: {
+                entradaId: id,
+                ...(pedido.corrige ? { corrige: pedido.corrige.grupoId } : {}),
+              },
+              chaveDedupe: `entrada:${id}`,
+              empresaId: u.empresaId,
+            },
+            agora,
+          ),
+        ]),
     ...(extras ? extras(id) : []),
     auditoria(db, {
       empresaId: u.empresaId,

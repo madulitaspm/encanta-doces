@@ -34,6 +34,8 @@ export const podeNaSala = (perfil: Perfil, sala: string): boolean =>
   (salasDoPerfil(perfil) as readonly string[]).includes(sala);
 
 export interface OpcoesApp {
+  /** Só testes: injeta o modelo (roteirizado) dos agentes. Em runtime vem da configuração. */
+  agentes?: import('../agentes/manipulador').DependenciasAgentes;
   /** Só vale com `APP_ENV=test`. Abre a leitura de terceiros (com trilha) para os testes de C6/C7. */
   leituraDeTerceiros?: boolean;
 }

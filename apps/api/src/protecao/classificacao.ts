@@ -34,7 +34,7 @@ export const CLASSIFICACAO_TEXTO: ReadonlyMap<string, ClasseTexto> = new Map([
     `estado tipo status origem origem_tipo modalidade dominio janela item_tipo tipo_compromisso
      responsavel destino_fisico dimensao conservacao_status validade_status situacao_entrega
      situacao_pagamento referencia_tipo insumo_tipo contaminacaoCruzada perfil permissao permissoes
-     erro unidade acoes natureza tipo_insumo sala fuso`,
+     erro unidade acoes natureza tipo_insumo sala fuso guardiao`,
   ),
   ...lista(
     'data',
@@ -44,7 +44,7 @@ export const CLASSIFICACAO_TEXTO: ReadonlyMap<string, ClasseTexto> = new Map([
     'cadastro',
     'nome nome_normalizado insumo_nome produto_nome aliases numero_normalizado serie_normalizada declarados incertos',
   ),
-  ...lista('sistema', 'assinatura chave_base chave_dedupe usuario empresa proximo_cursor'),
+  ...lista('sistema', 'assinatura chave_base chave_dedupe usuario empresa proximo_cursor modelo'),
 ]);
 
 /** Padrões estruturais (identificadores, instantes e qualidades) para não listar centenas de colunas. */
@@ -71,7 +71,9 @@ export const TEXTO_DE_DOMINIO_POR_ROTA: Readonly<Record<string, readonly string[
   // Título SEGURO (códigos das ações, gerado pelo servidor) da situação de uma entrada.
   '/api/entradas/:id': ['titulo'],
   // Texto da PRÓPRIA autora/autor (a conversa é dela) e o título seguro da situação.
-  '/api/conversas/:id': ['titulo', 'conteudo'],
+  // Conversa: título, mensagem e a resposta do guardião (texto, fonte e resumo do rastro). O que o
+  // guardião leu já veio projetado para o perfil, então o texto dele não carrega dado protegido.
+  '/api/conversas/:id': ['titulo', 'conteudo', 'texto', 'detalhe', 'resumo'],
   '/api/memoria/receitas/:id': [
     'preparo',
     'faltantes',

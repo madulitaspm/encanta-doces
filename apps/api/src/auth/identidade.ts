@@ -88,3 +88,31 @@ export async function carregarUsuario(
     identificador: u.identificador,
   };
 }
+
+/**
+ * Identidade INTERNA dos agentes: as ferramentas de leitura chamam a própria API COMO a pessoa que
+ * conversa (mesmo RBAC e mesma projeção de saída). Só o servidor sabe o segredo (gerado por
+ * instância, nunca exposto); a pessoa precisa estar ativa e pertencer à empresa informada.
+ */
+export async function carregarUsuarioPorId(
+  db: D1Database,
+  empresaId: string,
+  usuarioId: string,
+): Promise<PrincipalUsuario | null> {
+  const u = await db
+    .prepare(
+      `SELECT u.id, u.empresa_id, u.perfil, u.identificador FROM usuarios u
+         JOIN empresas e ON e.id = u.empresa_id
+        WHERE u.id = ? AND u.empresa_id = ? AND u.ativo = 1`,
+    )
+    .bind(usuarioId, empresaId)
+    .first<{ id: string; empresa_id: string; perfil: string; identificador: string }>();
+  if (!u || !ehPerfil(u.perfil)) return null;
+  return {
+    tipo: 'usuario',
+    id: u.id,
+    perfil: u.perfil,
+    empresaId: u.empresa_id,
+    identificador: u.identificador,
+  };
+}
