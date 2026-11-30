@@ -3,7 +3,13 @@ import type { Context } from 'hono';
 import type { Env, Configuracao } from '../config';
 import type { PrincipalUsuario } from '../auth/rbac';
 import { INVENTARIO_DE_ROTAS } from './inventario';
-import { classeDaChave, TEXTO_DE_DOMINIO_POR_ROTA } from './classificacao';
+import {
+  classeDaChave,
+  ehEstruturado,
+  numeroPermitido,
+  TEXTO_DE_DOMINIO_POR_ROTA,
+  valorTextualValido,
+} from './classificacao';
 import {
   ehCampoDeCliente,
   ehCampoDePrecoDeVenda,
@@ -49,7 +55,12 @@ const excecao = (rota: string, caminho: string) =>
 export interface ContextoProjecao {
   /** Rota registrada (ex.: `/api/pedidos/:id`). */
   rota: string;
+  /** Perfil de quem recebe (decide os números financeiros permitidos); ausente = o mais restrito. */
+  perfil?: string;
 }
+
+const numerico = (v: unknown): boolean =>
+  typeof v === 'number' || (Array.isArray(v) && v.some((e) => typeof e === 'number'));
 
 const textual = (v: unknown): boolean =>
   typeof v === 'string' || (Array.isArray(v) && v.some((e) => typeof e === 'string'));
@@ -57,8 +68,33 @@ const textual = (v: unknown): boolean =>
 /** `true` se um valor TEXTUAL com esta chave pode sair para o perfil (lista positiva). */
 function chaveTextualPermitida(chave: string, politica: Politica, ctx: ContextoProjecao): boolean {
   if (politica.cliente && ehCampoDeCliente(chave)) return true;
-  if (classeDaChave(chave) !== null) return true;
+  if (classeDaChave(chave) !== null || ehEstruturado(chave)) return true;
   return TEXTO_DE_DOMINIO_POR_ROTA[ctx.rota]?.includes(chave) ?? false;
+}
+
+const TITULO_SEGURO = /^Proposta: [a-z0-9_.,\s-]{1,300}$/;
+
+function valorDeDominioOuClasseValido(
+  chave: string,
+  valor: unknown,
+  politica: Politica,
+  ctx: ContextoProjecao,
+): boolean {
+  if (politica.cliente && ehCampoDeCliente(chave)) {
+    // dado de cliente de quem pode vê-lo: só confere tamanho e ausência de controle
+    return (Array.isArray(valor) ? valor : [valor]).every(
+      (v) => typeof v !== 'string' || v.length <= 4000,
+    );
+  }
+  if (classeDaChave(chave) !== null || ehEstruturado(chave))
+    return valorTextualValido(chave, valor);
+  if (TEXTO_DE_DOMINIO_POR_ROTA[ctx.rota]?.includes(chave)) {
+    const itens = Array.isArray(valor) ? valor : [valor];
+    if (chave === 'titulo')
+      return itens.every((v) => typeof v === 'string' && TITULO_SEGURO.test(v));
+    return itens.every((v) => typeof v !== 'string' || v.length <= 20_000);
+  }
+  return false;
 }
 
 /**
@@ -85,7 +121,13 @@ export function projetar(
       if (!politica.precoDeVenda && ehCampoDePrecoDeVenda(k)) continue;
       const cam = caminho ? `${caminho}.${k}` : k;
       if (!politica.textoLivre && ehCampoDeTextoLivre(k) && !excecao(ctx.rota, cam)) continue;
-      if (restrito && textual(x) && !chaveTextualPermitida(k, politica, ctx)) continue;
+      if (restrito && textual(x)) {
+        if (!chaveTextualPermitida(k, politica, ctx)) continue;
+        // A018-01: a classe é conferida no VALOR (forma esperada), não só no nome da chave.
+        if (!valorDeDominioOuClasseValido(k, x, politica, ctx)) continue;
+      }
+      // A018-01: números também só saem se a chave estiver classificada para o perfil.
+      if (restrito && numerico(x) && !numeroPermitido(k, ctx.perfil)) continue;
       saida[k] = projetar(x, politica, ctx, cam, nivel + 1);
     }
     return saida;
@@ -266,7 +308,7 @@ export const filtroDeSaida = () =>
       if (res.body === null) return;
       if (!/^application\/json\b/i.test(tipo)) throw new ErroProtecao('nao-json');
       const bruto = JSON.parse(await res.clone().text()) as unknown;
-      const limpo = projetar(bruto, politica, { rota });
+      const limpo = projetar(bruto, politica, { rota, perfil: usuario.perfil });
       c.res = new Response(JSON.stringify(limpo), { status: res.status, headers: cabecalhos });
     } catch (e) {
       console.error('protecao falhou', e instanceof Error ? e.message : String(e));

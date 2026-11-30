@@ -522,7 +522,7 @@ describe('política fixa por perfil e projeção (unidade)', () => {
   it('remove em qualquer profundidade, em qualquer grafia, sem formas derivadas', () => {
     const entrada = {
       a: { cliente_nome: 'X', clienteNome: 'X', 'cliente-nome': 'X', CLIENTE_CONTATO: 'X' },
-      lista: [{ nested: [{ observacoes: 'X', Observações: 'X', ok: 1 }] }],
+      lista: [{ nested: [{ observacoes: 'X', Observações: 'X', versao: 1 }] }],
       derivadas: {
         cliente_primeiro_nome: 'M.',
         cliente_iniciais: 'MS',
@@ -541,21 +541,29 @@ describe('política fixa por perfil e projeção (unidade)', () => {
     const saida = JSON.stringify(projetar(entrada, nada, ctx));
     for (const proibido of ['"X"', 'M.', 'MS', 'c1', '1290', 'Observa'])
       expect(saida, proibido).not.toContain(proibido);
-    expect(saida).toContain('"ok":1');
-    expect(saida).toContain('preco_unitario_centavos'); // valor de pedido: controle é `pedidos:valores`
+    expect(saida).toContain('"versao":1');
+    // A018-01: número financeiro de pedido não sai para Produção (só `pedidos:valores`).
+    expect(saida).not.toContain('preco_unitario_centavos');
+    const atend = JSON.stringify(
+      projetar(entrada, politicaDoPerfil('atendimento'), {
+        rota: '/api/pedidos/:id',
+        perfil: 'atendimento',
+      }),
+    );
+    expect(atend).toContain('preco_unitario_centavos');
   });
 
   it('JSON serializado em texto é projetado por dentro (colunas JSON do D1)', () => {
     const s = JSON.stringify({ itens: [{ cliente_nome: 'SENT', qtd: 2 }], detalhes: { x: 1 } });
     const saida = projetar(
-      { nome: s, aliases: `[${s}]`, tipo: '[1,2]', estado: '[ajuste] ok' },
+      { nome: s, aliases: `[${s}]`, estado: 'ajuste_ok', tipo: 'frase com espaços' },
       nada,
       ctx,
     );
     const t = JSON.stringify(saida);
     expect(t).not.toContain('SENT');
-    expect(t).toContain('[ajuste] ok');
-    expect(t).toContain('[1,2]');
+    expect(t).toContain('ajuste_ok');
+    expect(t).not.toContain('frase com espaços'); // A018-01: o valor não tem a forma de um código
   });
 
   it('A017-02: só o `detalhes` ESTRUTURADO de /api/alertas continua liberado; as demais exceções viraram bloqueio', () => {
@@ -624,9 +632,9 @@ describe('filtro global: negação por padrão', () => {
 
   it('rota nova de perfil restrito é filtrada sem precisar conhecer a rota', async () => {
     const r = await montar('producao', (c) =>
-      c.json({ novo: [{ cliente_nome: 'SENT', observacoes: 'SENT', ok: true }] }),
+      c.json({ novo: [{ cliente_nome: 'SENT', observacoes: 'SENT', ordem: 1 }] }),
     ).request('/api/pedidos');
-    expect(await r.json()).toEqual({ novo: [{ ok: true }] });
+    expect(await r.json()).toEqual({ novo: [{ ordem: 1 }] });
   });
 
   it('exportação/arquivo (não-JSON) para perfil restrito é negada; para a proprietária passa', async () => {
@@ -652,10 +660,10 @@ describe('filtro global: negação por padrão', () => {
   it('mantém status e cabeçalhos úteis; remove content-length antigo', async () => {
     const r = await montar('producao', (c) => {
       c.header('x-teste', 'sim');
-      return c.json({ cliente_nome: 'SENT', n: 1 }, 202);
+      return c.json({ cliente_nome: 'SENT', versao: 1 }, 202);
     }).request('/api/pedidos');
     expect(r.status).toBe(202);
     expect(r.headers.get('x-teste')).toBe('sim');
-    expect(await r.json()).toEqual({ n: 1 });
+    expect(await r.json()).toEqual({ versao: 1 });
   });
 });

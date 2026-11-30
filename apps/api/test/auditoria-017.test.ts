@@ -6,6 +6,7 @@ import {
   CLASSIFICACAO_DAS_EXCECOES,
   CLASSIFICACAO_TEXTO,
   classeDaChave,
+  ehEstruturado,
 } from '../src/protecao/classificacao';
 import { FUNDAMENTO_DA_POLITICA, politicaDoPerfil } from '../src/protecao/politica';
 import { aprovarGrupo, criarMundo, enviarEProcessar, type Mundo } from './apoio-02a';
@@ -161,6 +162,7 @@ describe('A017-01/02: projeção explícita e exceções classificadas (API dire
         typeof v === 'string' &&
         k &&
         classeDaChave(k) === null &&
+        !ehEstruturado(k) &&
         ![
           'preparo',
           'faltantes',

@@ -28,17 +28,17 @@ const lista = (classe: ClasseTexto, chaves: string): [string, ClasseTexto][] =>
 
 /** Classificação INDIVIDUAL de cada chave textual hoje devolvida a perfis restritos. */
 export const CLASSIFICACAO_TEXTO: ReadonlyMap<string, ClasseTexto> = new Map([
-  ...lista('identificador', 'id autor_id empresa_id entrada_id proposta_id causa impressao'),
+  ...lista('identificador', 'id autor_id empresa_id entrada_id proposta_id causa'),
   ...lista(
     'codigo',
     `estado tipo status origem origem_tipo modalidade dominio janela item_tipo tipo_compromisso
      responsavel destino_fisico dimensao conservacao_status validade_status situacao_entrega
      situacao_pagamento referencia_tipo insumo_tipo contaminacaoCruzada perfil permissao permissoes
-     erro unidade acoes natureza tipo_insumo sala`,
+     erro unidade acoes natureza tipo_insumo sala fuso`,
   ),
   ...lista(
     'data',
-    'competencia validade prazo hoje fabricado_em data_compra data_efetiva data_entrega_prevista data_pedido data_fabricacao fuso',
+    'competencia validade prazo hoje fabricado_em data_compra data_efetiva data_entrega_prevista data_pedido data_fabricacao',
   ),
   ...lista(
     'cadastro',
@@ -171,3 +171,148 @@ export const CLASSIFICACAO_DAS_EXCECOES: readonly {
 
 /** Rotas em que o objeto `detalhes` (estruturado) é permitido a perfis restritos. */
 export const ROTAS_COM_DETALHES_ESTRUTURADOS: ReadonlySet<string> = new Set(['/api/alertas']);
+
+// ---------------------------------------------------------------------------------------------
+// A018-01: VALIDAÇÃO DO VALOR, não só do nome da chave, e classificação dos NÚMEROS.
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Forma esperada do valor de cada classe textual. Um valor que não tem a forma da sua classe
+ * (texto com espaços num "id", frase num "estado", texto numa "data") é DESCARTADO, mesmo que a
+ * chave esteja classificada: a classe é uma promessa sobre o conteúdo, e aqui ela é conferida.
+ * A forma NÃO prova procedência (um nome de cadastro digitado continua sendo um nome); a
+ * procedência é garantida pelas colunas de origem (CHECKs do D1 e valores gerados pelo servidor) e
+ * pelo inventário, e a limitação está registrada no relatório.
+ */
+const FORMAS: Readonly<Record<ClasseTexto | 'estruturado', RegExp>> = {
+  identificador: /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$/,
+  codigo: /^[A-Za-z][A-Za-z0-9_:.+/-]{0,63}$/,
+  data: /^\d{4}-\d{2}-\d{2}([T ][0-9:.]+Z?)?$/,
+  // eslint-disable-next-line no-control-regex -- recusa caracteres de controle (quebra de linha, NUL)
+  cadastro: /^[^\u0000-\u001f\u007f]{1,200}$/,
+  sistema: /^[A-Za-z0-9._:/@-]{1,200}$/,
+  estruturado: /^[[{]/,
+};
+
+/** Chaves cujo valor é um JSON serializado (a projeção percorre o conteúdo por dentro). */
+const ESTRUTURADOS: ReadonlySet<string> = new Set(['impressao']);
+
+export const ehEstruturado = (chave: string): boolean => ESTRUTURADOS.has(chave);
+
+/** `true` se o texto tem a forma da classe da chave. Lista de textos: todos precisam ter. */
+export function valorTextualValido(chave: string, valor: unknown): boolean {
+  const itens = Array.isArray(valor) ? valor : [valor];
+  const classe: ClasseTexto | 'estruturado' | null = ESTRUTURADOS.has(chave)
+    ? 'estruturado'
+    : classeDaChave(chave);
+  if (classe === null) return true; // texto de domínio: validado por tamanho em `filtro.ts`
+  return itens.every((v) => typeof v !== 'string' || FORMAS[classe].test(v));
+}
+
+const norm = (c: string) => c.toLowerCase().replace(/[^a-z0-9]/g, '');
+const conj = (...nomes: string[]) => new Set(nomes.map(norm));
+
+/** Números operacionais: contagens, quantidades, versões, instantes e marcadores de estado. */
+const NUMEROS_OPERACIONAIS = conj(
+  'bloqueado_milesimos',
+  'calculada_em',
+  'cancelado',
+  'concluido_em',
+  'contem_estimativa',
+  'criada_em',
+  'criado_em',
+  'delta_fisico',
+  'delta_reservado',
+  'devolvido',
+  'disponivel_milesimos',
+  'embalagem_dispensada',
+  'entregue',
+  'fisico_milesimos',
+  'liberado_milesimos',
+  'limite',
+  'nao_aplicavel_vigente',
+  'numero',
+  'ordem',
+  'perda_pb',
+  'qtd_itens',
+  'quantidade',
+  'quantidade_milesimos',
+  'realizada_em',
+  'rendimento_unidades',
+  'reservado_milesimos',
+  'saldo_milesimos',
+  'sinal',
+  'tempo_minutos',
+  'total',
+  'unidades_produzidas',
+  'versao',
+  'individual',
+  'simulacao',
+  'ativo',
+  'provisorio',
+  'quantidade_perguntas',
+  'total_mensagens',
+  'dias_restantes',
+  'antecedencia_provisoria_dias',
+  'conteudo_milesimos',
+  'conteudomilesimos',
+  'quantidade_pedida',
+  'quantidade_atendida',
+  'perdas_unidades',
+  'estoque_minimo_milesimos',
+  'minimo',
+  'disponivel',
+  'abaixo',
+  'versao_atual',
+  'versao_vigente',
+  'produto_versao',
+);
+const PADROES_NUMERICOS: readonly RegExp[] = [
+  /_em$/,
+  /_milesimos$/,
+  /_minutos$/,
+  /_unidades$/,
+  /^versao/,
+  /^dias_/,
+];
+
+/**
+ * Números FINANCEIROS, por quem pode vê-los (as permissões existentes; nada novo):
+ *  - `pedidos`: valores do pedido (preço unitário, total, faturamento líquido, valor relatado):
+ *    `pedidos:valores` = proprietária e Atendimento;
+ *  - `custos`: custos de cadastro que a ficha técnica e as compras mostram a Produção (D5):
+ *    energia, preço de compra do insumo, custo do item.
+ * Número fora destas listas e das operacionais é DESCARTADO para perfil restrito.
+ */
+const NUMEROS_PEDIDOS = conj(
+  'preco_unitario_centavos',
+  'total_centavos',
+  'valor_centavos',
+  'excedente_centavos',
+  'faturamento_liquido_centavos',
+  'valor_relatado_centavos',
+);
+const NUMEROS_CUSTOS = conj(
+  'energia_centavos',
+  'preco_total_centavos',
+  'preco_centavos',
+  'precocentavos',
+);
+
+export type PerfilNumerico = 'proprietaria' | 'producao' | 'atendimento' | 'marketing' | string;
+
+/** `true` se um número com esta chave pode sair para o perfil restrito. */
+export function numeroPermitido(chave: string, perfil: PerfilNumerico | undefined): boolean {
+  const n = norm(chave);
+  if (NUMEROS_OPERACIONAIS.has(n) || PADROES_NUMERICOS.some((re) => re.test(chave))) return true;
+  if (NUMEROS_PEDIDOS.has(n)) return perfil === 'atendimento';
+  if (NUMEROS_CUSTOS.has(n)) return perfil === 'producao';
+  return false;
+}
+
+/** Lista exportada para o inventário e para o teste de cobertura das chaves numéricas. */
+export const CHAVES_NUMERICAS_CLASSIFICADAS = {
+  operacionais: [...NUMEROS_OPERACIONAIS],
+  pedidos: [...NUMEROS_PEDIDOS],
+  custos: [...NUMEROS_CUSTOS],
+} as const;
