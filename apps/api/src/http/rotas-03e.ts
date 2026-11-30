@@ -115,14 +115,32 @@ export function registrarRotas03E(
       );
     // Permissão removida: a conversa continua sendo dela, mas o conteúdo fica oculto.
     const oculta = conv.autor_id === u(c).id && !podeNaSala(u(c).perfil, conv.sala);
-    const ms = await db(c)
-      .prepare(
-        `SELECT id, conteudo, entrada_id, criado_em FROM mensagens WHERE empresa_id = ? AND conversa_id = ? ORDER BY criado_em, id LIMIT 200`,
-      )
-      .bind(u(c).empresaId, conv.id)
-      .all<{ id: string; conteudo: string; entrada_id: string | null; criado_em: number }>();
+    // A018-04: as mensagens MAIS RECENTES primeiro (página de `limite`), com cursor para as
+    // anteriores; ordem estável (criado_em, id). A página sai em ordem cronológica.
+    const pg = lerPagina(c, { padrao: 50, maximo: 100, partesDoCursor: 2 });
+    const [cEm, cId] = pg.cursor ?? [null, null];
+    const [ms, total] = await Promise.all([
+      db(c)
+        .prepare(
+          `SELECT id, conteudo, entrada_id, criado_em FROM mensagens
+            WHERE empresa_id = ?1 AND conversa_id = ?2
+              AND (?3 IS NULL OR criado_em < CAST(?3 AS INTEGER) OR (criado_em = CAST(?3 AS INTEGER) AND id < ?4))
+            ORDER BY criado_em DESC, id DESC LIMIT ?5`,
+        )
+        .bind(u(c).empresaId, conv.id, cEm, cId, pg.limite + 1)
+        .all<{ id: string; conteudo: string; entrada_id: string | null; criado_em: number }>(),
+      db(c)
+        .prepare(`SELECT COUNT(*) AS n FROM mensagens WHERE empresa_id = ? AND conversa_id = ?`)
+        .bind(u(c).empresaId, conv.id)
+        .first<{ n: number }>(),
+    ]);
+    const { itens, proximo_cursor } = fatiar(ms.results, pg.limite, (x) => [
+      String(x.criado_em),
+      x.id,
+    ]);
+    const cronologicas = [...itens].reverse();
     const mensagens = [];
-    for (const m of ms.results) {
+    for (const m of cronologicas) {
       const s =
         !oculta && m.entrada_id
           ? await situacaoDaEntrada(db(c), u(c).empresaId, m.entrada_id, u(c).perfil)
@@ -138,6 +156,8 @@ export function registrarRotas03E(
     return c.json({
       conversa: { id: conv.id, sala: conv.sala, criado_em: conv.criado_em, oculta },
       mensagens,
+      total_mensagens: total?.n ?? 0,
+      proximo_cursor,
     });
   });
 
@@ -151,46 +171,72 @@ export function registrarRotas03E(
     // Só a autora/o autor escreve; sala fora do perfil também é 404 (uniforme).
     if (!conv || conv.autor_id !== u(c).id || !podeNaSala(u(c).perfil, conv.sala))
       throw naoEncontrado();
-    if (b.chave_idempotencia) {
-      const antes = await db(c)
-        .prepare(
-          `SELECT id, entrada_id FROM mensagens WHERE empresa_id = ? AND conversa_id = ? AND chave_idempotencia = ?`,
-        )
-        .bind(u(c).empresaId, conv.id, b.chave_idempotencia)
-        .first<{ id: string; entrada_id: string | null }>();
-      if (antes)
-        return c.json({ mensagem_id: antes.id, entrada_id: antes.entrada_id, reenvio: true }, 200);
-    }
     const agora = relogio();
-    const e = await registrarEntrada(
-      db(c),
-      u(c),
-      {
-        tipo: 'texto',
-        texto: b.texto,
-        ...(b.chave_idempotencia
-          ? { chave_idempotencia: `${conv.id}:${b.chave_idempotencia}` }
-          : {}),
-      },
-      agora,
-    );
-    const id = crypto.randomUUID();
-    await db(c)
-      .prepare(
-        `INSERT INTO mensagens (id, empresa_id, conversa_id, autor_id, conteudo, entrada_id, chave_idempotencia, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        id,
-        u(c).empresaId,
-        conv.id,
-        u(c).id,
-        b.texto,
-        e.entrada_id,
-        b.chave_idempotencia ?? null,
-        agora,
-      )
-      .run();
-    return c.json({ mensagem_id: id, entrada_id: e.entrada_id, reenvio: false }, 202);
+    const idMsg = crypto.randomUUID();
+    const inserir = (entradaId: string) =>
+      db(c)
+        .prepare(
+          `INSERT INTO mensagens (id, empresa_id, conversa_id, autor_id, conteudo, entrada_id, chave_idempotencia, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          idMsg,
+          u(c).empresaId,
+          conv.id,
+          u(c).id,
+          b.texto,
+          entradaId,
+          b.chave_idempotencia ?? null,
+          agora,
+        );
+    // A018-03: a ENTRADA e a MENSAGEM são gravadas na MESMA transação (nada de entrada órfã) e a
+    // chave de repetição vale para o par. Duas requisições simultâneas com a mesma chave: uma
+    // grava, a outra é reconhecida como reenvio (e recupera a mensagem se ela faltasse).
+    let e: Awaited<ReturnType<typeof registrarEntrada>> | null = null;
+    for (let tentativa = 0; tentativa < 3 && e === null; tentativa++) {
+      try {
+        e = await registrarEntrada(
+          db(c),
+          u(c),
+          {
+            tipo: 'texto',
+            texto: b.texto,
+            ...(b.chave_idempotencia
+              ? { chave_idempotencia: `${conv.id}:${b.chave_idempotencia}` }
+              : {}),
+          },
+          agora,
+          (entradaId) => [inserir(entradaId)],
+        );
+      } catch (x) {
+        if (!(x instanceof ErroCentral) || x.codigo !== 'CONCORRENCIA' || tentativa === 2) throw x;
+      }
+    }
+    if (e === null) throw new ErroCentral(409, 'CONCORRENCIA');
+    if (e.reenvio) {
+      // Mesma chave: a mensagem já existe (ou é recuperada agora, sem duplicar).
+      await db(c)
+        .prepare(
+          `INSERT OR IGNORE INTO mensagens (id, empresa_id, conversa_id, autor_id, conteudo, entrada_id, chave_idempotencia, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          idMsg,
+          u(c).empresaId,
+          conv.id,
+          u(c).id,
+          b.texto,
+          e.entrada_id,
+          b.chave_idempotencia ?? null,
+          agora,
+        )
+        .run();
+      const m = await db(c)
+        .prepare(`SELECT id FROM mensagens WHERE empresa_id = ? AND entrada_id = ?`)
+        .bind(u(c).empresaId, e.entrada_id)
+        .first<{ id: string }>();
+      if (!m) throw new ErroCentral(409, 'CONCORRENCIA');
+      return c.json({ mensagem_id: m.id, entrada_id: e.entrada_id, reenvio: true }, 200);
+    }
+    return c.json({ mensagem_id: idMsg, entrada_id: e.entrada_id, reenvio: false }, 202);
   });
 
   // C6: revisão da trilha de leitura pela proprietária (só ids; nunca o conteúdo lido).

@@ -49,6 +49,7 @@ import { auditoria } from '../central/auditar';
 import { persistirGrupo } from '../central/grupos';
 import { ErroCentral, type PropostaRascunho } from '../central/tipos';
 import { AcessoNegadoError, MemoriaEmpresa } from '../memoria/memoria';
+import { salaDaEntrada, tipoPermitidoNaSala } from '../conversas/salas';
 import { ContextoGuardiao, type MetaEntrada } from '../guardioes/contexto';
 import { proporInsumoNovo, proporReceita } from '../guardioes/producao';
 import {
@@ -142,6 +143,8 @@ export async function registrarEntrada(
   u: PrincipalUsuario,
   pedido: PedidoEntrada,
   agora: number,
+  /** Instruções extras gravadas NA MESMA transação da entrada (ex.: a mensagem do Conselho). */
+  extras?: (entradaId: string) => D1PreparedStatement[],
 ) {
   let conteudoTexto: string | null = null;
   let texto: string | null = null;
@@ -262,6 +265,7 @@ export async function registrarEntrada(
       },
       agora,
     ),
+    ...(extras ? extras(id) : []),
     auditoria(db, {
       empresaId: u.empresaId,
       agora,
@@ -900,6 +904,12 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
         );
         return;
       }
+    }
+    // A018-02: texto enviado numa SALA só segue se o tipo interpretado é do domínio dessa sala.
+    const sala = await salaDaEntrada(db, empresaId, e.id);
+    if (sala !== null && !tipoPermitidoNaSala(sala, conteudo.tipo)) {
+      await falhar('SALA_INCOMPATIVEL');
+      return;
     }
     // C1/C2: os guardiões trabalham no contexto do PERFIL de quem originou a entrada.
     const autorDoContexto = await db

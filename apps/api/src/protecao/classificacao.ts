@@ -44,7 +44,7 @@ export const CLASSIFICACAO_TEXTO: ReadonlyMap<string, ClasseTexto> = new Map([
     'cadastro',
     'nome nome_normalizado insumo_nome produto_nome aliases numero_normalizado serie_normalizada declarados incertos',
   ),
-  ...lista('sistema', 'assinatura chave_base chave_dedupe usuario empresa'),
+  ...lista('sistema', 'assinatura chave_base chave_dedupe usuario empresa proximo_cursor'),
 ]);
 
 /** Padrões estruturais (identificadores, instantes e qualidades) para não listar centenas de colunas. */
@@ -190,7 +190,7 @@ const FORMAS: Readonly<Record<ClasseTexto | 'estruturado', RegExp>> = {
   data: /^\d{4}-\d{2}-\d{2}([T ][0-9:.]+Z?)?$/,
   // eslint-disable-next-line no-control-regex -- recusa caracteres de controle (quebra de linha, NUL)
   cadastro: /^[^\u0000-\u001f\u007f]{1,200}$/,
-  sistema: /^[A-Za-z0-9._:/@-]{1,200}$/,
+  sistema: /^[A-Za-z0-9._:/@_-]{1,200}$/,
   estruturado: /^[[{]/,
 };
 
