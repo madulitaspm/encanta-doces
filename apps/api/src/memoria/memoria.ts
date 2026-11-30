@@ -1,5 +1,9 @@
 import { GUARDIOES, type EscopoLeitura, type IdGuardiao } from '@encanta/guardians';
 import { normalizarNome, type Qualidade } from '@encanta/domain';
+import type { Perfil } from '../auth/rbac';
+import { escopoPermitidoAoPerfil, GUARDIAO_DA_SALA } from '../protecao/escopos';
+import { removerCampos } from '../protecao/filtro';
+import { politicaDoPerfil, semRestricao } from '../protecao/politica';
 
 /**
  * Memória empresarial COMPARTILHADA pelos sete guardiões (Fase 02A).
@@ -89,15 +93,61 @@ export class MemoriaEmpresa {
     private readonly db: D1Database,
     readonly empresaId: string,
     private readonly leitor: Leitor = { tipo: 'usuario' },
+    /** Perfil de quem originou o contexto (C1/C2); ausente = contexto de sistema sem restrição. */
+    private readonly perfilDoContexto?: Perfil,
+    private readonly interseccaoDeEscopos = false,
   ) {}
 
-  /** Visão da mesma memória para um guardião, com seus escopos. */
+  /** Memória no contexto de quem originou a entrada: guardiões herdam as restrições do PERFIL. */
+  paraPerfil(perfil: Perfil): MemoriaEmpresa {
+    return new MemoriaEmpresa(this.db, this.empresaId, this.leitor, perfil, false);
+  }
+
+  /**
+   * Visão da mesma memória para um guardião, com seus escopos.
+   * C1: escopos = os do guardião ∩ os permitidos ao perfil do contexto.
+   * C2: para perfil restrito, toda leitura passa pela remoção dos campos protegidos ANTES de
+   * entrar no contexto do guardião (mesma lista da proteção de saída).
+   */
   paraGuardiao(id: IdGuardiao): MemoriaEmpresa {
-    return new MemoriaEmpresa(this.db, this.empresaId, { tipo: 'guardiao', id });
+    // C1: a interseção vale para o guardião que RESPONDE ao perfil (a sala dele). Os demais
+    // guardiões do fluxo calculam para a Central (proposta ao decisor) e a saída ao perfil é
+    // sempre projetada; mesmo assim recebem a remoção de campos protegidos (C2) abaixo.
+    const responde =
+      this.perfilDoContexto !== undefined && GUARDIAO_DA_SALA[this.perfilDoContexto] === id;
+    const visao = new MemoriaEmpresa(
+      this.db,
+      this.empresaId,
+      { tipo: 'guardiao', id },
+      this.perfilDoContexto,
+      responde,
+    );
+    if (!this.perfilDoContexto) return visao;
+    const politica = politicaDoPerfil(this.perfilDoContexto);
+    if (semRestricao(politica)) return visao;
+    return new Proxy(visao, {
+      get(alvo, prop) {
+        const v: unknown = Reflect.get(alvo, prop, alvo);
+        if (typeof v !== 'function') return v;
+        return (...args: unknown[]) => {
+          const r: unknown = (v as (...a: unknown[]) => unknown).apply(alvo, args);
+          return r instanceof Promise
+            ? r.then((x) => removerCampos(x, politica))
+            : removerCampos(r, politica);
+        };
+      },
+    });
   }
 
   private exigir(escopo: EscopoLeitura): void {
-    if (this.leitor.tipo === 'guardiao' && !GUARDIOES[this.leitor.id].leitura.includes(escopo))
+    if (this.leitor.tipo !== 'guardiao') return;
+    if (!GUARDIOES[this.leitor.id].leitura.includes(escopo))
+      throw new AcessoNegadoError(this.leitor.id, escopo);
+    if (
+      this.interseccaoDeEscopos &&
+      this.perfilDoContexto &&
+      !escopoPermitidoAoPerfil(this.perfilDoContexto, escopo)
+    )
       throw new AcessoNegadoError(this.leitor.id, escopo);
   }
 

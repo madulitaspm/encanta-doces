@@ -14,10 +14,12 @@ import { registrarRotas02B } from './rotas-02b';
 import { registrarRotas02C } from './rotas-02c';
 import { registrarRotas02C2 } from './rotas-02c2';
 import { registrarRotas02C3 } from './rotas-02c3';
+import { registrarRotas03E } from './rotas-03e';
+import type { OpcoesApp } from '../conversas/servico';
 
 type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
 
-export function criarApp(relogio: () => number = Date.now) {
+export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {}) {
   const app = new Hono<{ Bindings: Env; Variables: Variaveis }>();
 
   // Condicionante 3: configuração validada em TODA requisição; inválida → 503, sem servir nada.
@@ -112,11 +114,12 @@ export function criarApp(relogio: () => number = Date.now) {
     return c.json({ tarefa_id: r.id, criada: r.criada, status: 'pendente' }, 202);
   });
 
-  registrarRotas02A(app, autenticado, permissao, relogio);
+  registrarRotas02A(app, autenticado, permissao, relogio, opcoes);
   registrarRotas02B(app, autenticado, permissao, relogio);
   registrarRotas02C(app, autenticado, permissao);
   registrarRotas02C2(app, autenticado, permissao);
   registrarRotas02C3(app, autenticado, permissao);
+  registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
 
   app.notFound((c) => c.json({ erro: 'NAO_ENCONTRADO' }, 404));
   app.onError((e, c) => {

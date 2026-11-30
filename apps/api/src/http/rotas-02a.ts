@@ -10,6 +10,13 @@ import { registrarEntrada } from '../entradas/servico';
 import { calcularFicha, versaoCalculavelDoBanco } from '../fichas/calculo';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import { fatiar, lerPagina } from './paginacao';
+import {
+  liberarLeituraDeTerceiros,
+  naoEncontrado,
+  privado,
+  situacaoDaEntrada,
+  type OpcoesApp,
+} from '../conversas/servico';
 
 /**
  * Rotas da Fase 02A. Empresa e usuário SEMPRE do contexto autenticado; IDs de outra
@@ -75,6 +82,7 @@ export function registrarRotas02A(
   autenticado: MiddlewareHandler<Ambiente>,
   permissao: (p: Permissao) => MiddlewareHandler<Ambiente>,
   relogio: () => number,
+  opcoes: OpcoesApp = {},
 ) {
   const u = (c: C) => c.get('usuario');
   const memoria = (c: C) => new MemoriaEmpresa(c.env.DB, u(c).empresaId);
@@ -97,21 +105,25 @@ export function registrarRotas02A(
   });
 
   app.get('/api/entradas/:id', autenticado, permissao('entradas:ler'), async (c) => {
-    // Isolamento (Auditoria 012): sem `financeiro:ler`, só as entradas da própria autora/autor
-    // (títulos e perguntas de grupos alheios podem revelar fatos financeiros).
-    const todas = pode(u(c), 'financeiro:ler');
-    const e = await c.env.DB.prepare(
-      `SELECT id, tipo, status, erro, simulacao, recebida_em, correlacao_id, sha256 FROM entradas WHERE empresa_id = ? AND id = ? AND (? = 1 OR autor_id = ?)`,
-    )
-      .bind(u(c).empresaId, c.req.param('id'), todas ? 1 : 0, u(c).id)
-      .first();
-    if (!e) throw new ErroCentral(404, 'NAO_ENCONTRADO');
-    const g = await c.env.DB.prepare(
-      `SELECT id, titulo, perguntas FROM grupos_aprovacao WHERE empresa_id = ? AND entrada_id = ?`,
+    privado(c);
+    // C7/N3: entrada de TERCEIROS não é lida por ninguém (nem pela proprietária) sem a trilha de
+    // leitura funcional; inexistente, de outra empresa e de outra pessoa dão o MESMO 404.
+    const dono = await c.env.DB.prepare(
+      `SELECT autor_id FROM entradas WHERE empresa_id = ? AND id = ?`,
     )
       .bind(u(c).empresaId, c.req.param('id'))
-      .first<{ id: string; titulo: string; perguntas: string }>();
-    return c.json({ entrada: e, grupo: g ? { ...g, perguntas: parse(g.perguntas) } : null });
+      .first<{ autor_id: string }>();
+    if (!dono) throw naoEncontrado();
+    if (dono.autor_id !== u(c).id)
+      await liberarLeituraDeTerceiros(
+        c,
+        opcoes,
+        { tipo: 'entrada', id: c.req.param('id'), autorId: dono.autor_id },
+        relogio(),
+      );
+    const s = await situacaoDaEntrada(c.env.DB, u(c).empresaId, c.req.param('id'), u(c).perfil);
+    if (!s) throw naoEncontrado();
+    return c.json(s);
   });
 
   // ---------- memória (leitura sem IA) ----------

@@ -1,5 +1,6 @@
 import { criarBancoSemeado, type BancoTeste } from './d1';
 import { criarApp } from '../src/http/app';
+import type { OpcoesApp } from '../src/conversas/servico';
 import { validarConfiguracao, type Env } from '../src/config';
 import { criarManipuladores } from '../src/engine/manipuladores';
 import { processarPendentes } from '../src/engine/tarefas';
@@ -30,7 +31,10 @@ export interface Mundo {
   fechar: () => Promise<void>;
 }
 
-export async function criarMundo(ajusteEnv: Partial<Env> = {}): Promise<Mundo> {
+export async function criarMundo(
+  ajusteEnv: Partial<Env> = {},
+  opcoesApp: OpcoesApp = {},
+): Promise<Mundo> {
   const banco = await criarBancoSemeado();
   const relogio = { agora: 1_800_000_000_000 };
   const env: Env = {
@@ -40,7 +44,7 @@ export async function criarMundo(ajusteEnv: Partial<Env> = {}): Promise<Mundo> {
     AI_PROVIDER: 'simulado',
     ...ajusteEnv,
   };
-  const app = criarApp(() => relogio.agora);
+  const app = criarApp(() => relogio.agora, opcoesApp);
   const req = (
     metodo: string,
     caminho: string,

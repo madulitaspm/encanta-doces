@@ -48,7 +48,7 @@ import { instrucaoEnfileirar, type Manipulador } from '../engine/tarefas';
 import { auditoria } from '../central/auditar';
 import { persistirGrupo } from '../central/grupos';
 import { ErroCentral, type PropostaRascunho } from '../central/tipos';
-import { MemoriaEmpresa } from '../memoria/memoria';
+import { AcessoNegadoError, MemoriaEmpresa } from '../memoria/memoria';
 import { ContextoGuardiao, type MetaEntrada } from '../guardioes/contexto';
 import { proporInsumoNovo, proporReceita } from '../guardioes/producao';
 import {
@@ -901,7 +901,18 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
         return;
       }
     }
-    const memoria = new MemoriaEmpresa(db, empresaId);
+    // C1/C2: os guardiões trabalham no contexto do PERFIL de quem originou a entrada.
+    const autorDoContexto = await db
+      .prepare(
+        `SELECT u.perfil FROM entradas e JOIN usuarios u ON u.id = e.autor_id AND u.empresa_id = e.empresa_id WHERE e.empresa_id = ? AND e.id = ?`,
+      )
+      .bind(empresaId, e.id)
+      .first<{ perfil: string }>();
+    if (!autorDoContexto || !ehPerfil(autorDoContexto.perfil)) {
+      await falhar('AUTOR_INVALIDO');
+      return;
+    }
+    const memoria = new MemoriaEmpresa(db, empresaId).paraPerfil(autorDoContexto.perfil);
     const meta: MetaEntrada = {
       entradaId: e.id,
       correlacaoId: e.correlacao_id,
@@ -916,12 +927,23 @@ export function criarManipuladorEntrada(db: D1Database, config: Configuracao): M
           .bind(empresaId)
           .first<{ fuso: string | null }>()
       )?.fuso ?? 'America/Sao_Paulo';
-    const { rascunhos, titulo, nota } = await montarRascunhos(memoria, meta, conteudo, hoje, {
-      db,
-      empresaId,
-      agora: ctx.agora(),
-      fuso,
-    });
+    let montado: Awaited<ReturnType<typeof montarRascunhos>>;
+    try {
+      montado = await montarRascunhos(memoria, meta, conteudo, hoje, {
+        db,
+        empresaId,
+        agora: ctx.agora(),
+        fuso,
+      });
+    } catch (erro) {
+      // C1: leitura fora da interseção perfil × guardião falha FECHADO, de forma visível.
+      if (erro instanceof AcessoNegadoError) {
+        await falhar('ESCOPO_NEGADO');
+        return;
+      }
+      throw erro;
+    }
+    const { rascunhos, titulo, nota } = montado;
     const planner = new ContextoGuardiao('planner', memoria, meta);
     const consolidado = consolidar(planner, rascunhos, titulo || 'Entrada');
     let revisaoDe: Record<string, string> | undefined;
