@@ -1,3 +1,4 @@
+import { AcessoNegadoError } from '../memoria/memoria';
 import {
   avaliarPreco,
   fracao,
@@ -33,7 +34,16 @@ export async function resolverProduto(
 }> {
   if (!produto) return { resolvido: null, rascunho: null, versao: 0 };
   ctx.usar('ler_cardapio');
-  const existente = await ctx.memoria.produtoPorNome(produto.nome);
+  let existente: { id: string; nome: string; versao: number } | null;
+  try {
+    existente = await ctx.memoria.produtoPorNome(produto.nome);
+  } catch (e) {
+    // C1: no contexto de um perfil sem acesso ao cardápio (Produção), o produto NÃO é resolvido
+    // aqui; a receita segue sem vínculo e a proprietária confirma o produto. Nenhuma exceção de
+    // leitura do cardápio foi autorizada.
+    if (e instanceof AcessoNegadoError) return { resolvido: null, rascunho: null, versao: 0 };
+    throw e;
+  }
   if (existente)
     return {
       resolvido: { id: existente.id, chave: null },

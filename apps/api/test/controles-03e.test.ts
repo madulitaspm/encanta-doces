@@ -388,8 +388,9 @@ describe('C1: interseção perfil × guardião (D2) e C2: campos protegidos fora
     const memoria = new MemoriaEmpresa(m.db, 'emp-a');
     const ctxProd = memoria.paraPerfil('producao').paraGuardiao('producao');
     await expect(ctxProd.insumoPorId('x')).resolves.toBeNull(); // 'receitas' ∈ interseção
+    // C1 estrito (Estabilização): a interseção vale para TODOS os guardiões do contexto restrito.
     const ctxPrecoProd = memoria.paraPerfil('producao').paraGuardiao('precificacao');
-    await expect(ctxPrecoProd.parametrosVigentes()).resolves.toBeDefined(); // guardião que não responde à sala: sem interseção
+    await expect(ctxPrecoProd.parametrosVigentes()).rejects.toBeInstanceOf(AcessoNegadoError);
     // Guardião sem o escopo na própria configuração segue negado (regra existente).
     await expect(memoria.paraGuardiao('conteudo').insumoPorId('x')).rejects.toBeInstanceOf(
       AcessoNegadoError,

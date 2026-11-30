@@ -42,3 +42,40 @@ export const escoposDoPerfil = (perfil: Perfil, todos: readonly EscopoLeitura[])
 export const GUARDIAO_DA_SALA: Readonly<Partial<Record<Perfil, IdGuardiao>>> = {
   producao: 'producao',
 };
+
+/**
+ * EXCEÇÕES do C1, uma por OPERAÇÃO (decisão da proprietária): a interseção perfil × guardião vale
+ * para TODOS os guardiões do contexto de um perfil restrito, e só estas operações, nomeadas, podem
+ * ler um escopo a mais. Não é autorização genérica: vale para um perfil, um guardião, uma operação
+ * e um escopo, e só nos leitores que declaram a operação.
+ *
+ * - `ficha_tecnica`: o cálculo da ficha técnica de uma receita de Produção precisa do preço mais
+ *   recente dos insumos e dos parâmetros de custo (valor da hora). O escopo `financeiro` e os
+ *   demais escopos de custos (metas, margens...) NÃO são liberados; o resultado ao perfil segue
+ *   projetado na saída.
+ */
+export type OperacaoComExcecao = 'ficha_tecnica';
+
+export const EXCECOES_DE_OPERACAO: readonly {
+  perfil: Perfil;
+  guardiao: IdGuardiao;
+  operacao: OperacaoComExcecao;
+  escopo: EscopoLeitura;
+}[] = [
+  { perfil: 'producao', guardiao: 'precificacao', operacao: 'ficha_tecnica', escopo: 'custos' },
+];
+
+export const excecaoDeOperacao = (
+  perfil: Perfil,
+  guardiao: IdGuardiao,
+  operacao: OperacaoComExcecao | undefined,
+  escopo: EscopoLeitura,
+): boolean =>
+  operacao !== undefined &&
+  EXCECOES_DE_OPERACAO.some(
+    (e) =>
+      e.perfil === perfil &&
+      e.guardiao === guardiao &&
+      e.operacao === operacao &&
+      e.escopo === escopo,
+  );

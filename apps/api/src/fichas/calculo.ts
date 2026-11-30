@@ -79,9 +79,11 @@ export function versaoCalculavelDoBanco(v: VersaoMemoria, itens: ItemMemoria[]):
 }
 
 export async function calcularFicha(
-  memoria: MemoriaEmpresa,
+  memoriaDoContexto: MemoriaEmpresa,
   v: VersaoCalculavel,
 ): Promise<FichaCalculada> {
+  // C1: única operação com exceção de leitura de custos (preço mais recente e valor da hora).
+  const memoria = memoriaDoContexto.paraOperacao('ficha_tecnica');
   const precos = new Map<string, Valor<PrecoInsumo>>();
   const precosUsados: string[] = [];
   const precosPorInsumo: Record<string, string | null> = {};
@@ -111,7 +113,7 @@ export async function calcularFicha(
       ),
     );
   }
-  const parametros = await memoria.parametrosVigentes();
+  const parametros = await memoria.parametrosDaFicha();
   const valorHora =
     parametros?.valor_hora_centavos !== null && parametros?.valor_hora_centavos !== undefined
       ? parametros.valor_hora_centavos

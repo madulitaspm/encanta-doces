@@ -1,7 +1,11 @@
 import { GUARDIOES, type EscopoLeitura, type IdGuardiao } from '@encanta/guardians';
 import { normalizarNome, type Qualidade } from '@encanta/domain';
 import type { Perfil } from '../auth/rbac';
-import { escopoPermitidoAoPerfil, GUARDIAO_DA_SALA } from '../protecao/escopos';
+import {
+  escopoPermitidoAoPerfil,
+  excecaoDeOperacao,
+  type OperacaoComExcecao,
+} from '../protecao/escopos';
 import { removerCampos } from '../protecao/filtro';
 import { politicaDoPerfil, semRestricao } from '../protecao/politica';
 
@@ -96,6 +100,8 @@ export class MemoriaEmpresa {
     /** Perfil de quem originou o contexto (C1/C2); ausente = contexto de sistema sem restrição. */
     private readonly perfilDoContexto?: Perfil,
     private readonly interseccaoDeEscopos = false,
+    /** Operação nomeada em curso (só ela pode usar uma exceção de C1). */
+    private readonly operacao?: OperacaoComExcecao,
   ) {}
 
   /** Memória no contexto de quem originou a entrada: guardiões herdam as restrições do PERFIL. */
@@ -105,23 +111,42 @@ export class MemoriaEmpresa {
 
   /**
    * Visão da mesma memória para um guardião, com seus escopos.
-   * C1: escopos = os do guardião ∩ os permitidos ao perfil do contexto.
+   * C1: escopos = os do guardião ∩ os permitidos ao perfil do contexto, para TODOS os guardiões
+   * (exceções só por operação nomeada: `paraOperacao`).
    * C2: para perfil restrito, toda leitura passa pela remoção dos campos protegidos ANTES de
    * entrar no contexto do guardião (mesma lista da proteção de saída).
    */
   paraGuardiao(id: IdGuardiao): MemoriaEmpresa {
-    // C1: a interseção vale para o guardião que RESPONDE ao perfil (a sala dele). Os demais
-    // guardiões do fluxo calculam para a Central (proposta ao decisor) e a saída ao perfil é
-    // sempre projetada; mesmo assim recebem a remoção de campos protegidos (C2) abaixo.
-    const responde =
-      this.perfilDoContexto !== undefined && GUARDIAO_DA_SALA[this.perfilDoContexto] === id;
-    const visao = new MemoriaEmpresa(
-      this.db,
-      this.empresaId,
-      { tipo: 'guardiao', id },
-      this.perfilDoContexto,
-      responde,
+    return this.protegida(
+      new MemoriaEmpresa(
+        this.db,
+        this.empresaId,
+        { tipo: 'guardiao', id },
+        this.perfilDoContexto,
+        this.perfilDoContexto !== undefined,
+      ),
     );
+  }
+
+  /**
+   * Habilita UMA exceção nomeada do C1 (ex.: `ficha_tecnica`) para os leitores que a declaram.
+   * Sem exceção cadastrada para (perfil, guardião, operação, escopo), nada muda.
+   */
+  paraOperacao(operacao: OperacaoComExcecao): MemoriaEmpresa {
+    return this.protegida(
+      new MemoriaEmpresa(
+        this.db,
+        this.empresaId,
+        this.leitor,
+        this.perfilDoContexto,
+        this.interseccaoDeEscopos,
+        operacao,
+      ),
+    );
+  }
+
+  /** C2: para perfil restrito, envolve a visão para remover campos protegidos de toda leitura. */
+  private protegida(visao: MemoriaEmpresa): MemoriaEmpresa {
     if (!this.perfilDoContexto) return visao;
     const politica = politicaDoPerfil(this.perfilDoContexto);
     if (semRestricao(politica)) return visao;
@@ -139,14 +164,19 @@ export class MemoriaEmpresa {
     });
   }
 
-  private exigir(escopo: EscopoLeitura): void {
+  private exigir(escopo: EscopoLeitura, operacao?: OperacaoComExcecao): void {
     if (this.leitor.tipo !== 'guardiao') return;
     if (!GUARDIOES[this.leitor.id].leitura.includes(escopo))
       throw new AcessoNegadoError(this.leitor.id, escopo);
     if (
       this.interseccaoDeEscopos &&
       this.perfilDoContexto &&
-      !escopoPermitidoAoPerfil(this.perfilDoContexto, escopo)
+      !escopoPermitidoAoPerfil(this.perfilDoContexto, escopo) &&
+      !(
+        operacao !== undefined &&
+        operacao === this.operacao &&
+        excecaoDeOperacao(this.perfilDoContexto, this.leitor.id, operacao, escopo)
+      )
     )
       throw new AcessoNegadoError(this.leitor.id, escopo);
   }
@@ -237,7 +267,34 @@ export class MemoriaEmpresa {
    * referência mais recente. É uma PREMISSA PROVISÓRIA registrada em toda ficha.
    */
   async precoMaisRecente(insumoId: string): Promise<PrecoInsumoMemoria | null> {
-    return (await this.historicoPrecos(insumoId))[0] ?? null;
+    // Exceção de C1 por OPERAÇÃO (`ficha_tecnica`): só o preço mais recente, nunca o histórico.
+    this.exigir('custos', 'ficha_tecnica');
+    return this.db
+      .prepare(
+        `SELECT id, insumo_id, preco_centavos, conteudo_milesimos, dimensao, data_referencia, qualidade,
+                fornecedor_texto, registrado_em
+           FROM precos_insumo WHERE empresa_id = ? AND insumo_id = ?
+          ORDER BY data_referencia DESC, registrado_em DESC, id DESC LIMIT 1`,
+      )
+      .bind(this.empresaId, insumoId)
+      .first<PrecoInsumoMemoria>();
+  }
+
+  /**
+   * Parâmetros usados SÓ pela ficha técnica (valor da hora). Não devolve taxa nem tarifa de venda.
+   * Exceção de C1 por OPERAÇÃO (`ficha_tecnica`).
+   */
+  async parametrosDaFicha(): Promise<Pick<
+    ParametrosMemoria,
+    'id' | 'numero' | 'valor_hora_centavos' | 'provisorio'
+  > | null> {
+    this.exigir('custos', 'ficha_tecnica');
+    return this.db
+      .prepare(
+        `SELECT id, numero, valor_hora_centavos, provisorio FROM parametros_custo WHERE empresa_id = ? AND vigente = 1`,
+      )
+      .bind(this.empresaId)
+      .first<Pick<ParametrosMemoria, 'id' | 'numero' | 'valor_hora_centavos' | 'provisorio'>>();
   }
 
   async parametrosVigentes(): Promise<ParametrosMemoria | null> {
