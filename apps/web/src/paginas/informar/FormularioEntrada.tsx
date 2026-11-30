@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef, useState } from 'react';
+import { useAgora } from '../../app/relogio';
 import { ErroApi } from '../../api/erros';
 import { useConsulta } from '../../api/useConsulta';
 import { criarValidadorCompromissos } from '../../api/validadores';
@@ -9,15 +10,25 @@ import { Campo } from '../../componentes/Campo';
 import { EstadoCarregando, EstadoErro } from '../../componentes/estados';
 import { formatarMilesimos } from '../../formato/quantidade';
 import { exibicaoReduzidaPermitida, veTextoLivre } from '../../seguranca';
-import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { useNomes } from '../comum/useNomes';
 import { idCurto } from '../comum/rotulos03c';
-import { formatarData } from '../minha-empresa/periodo';
+import { dataNoFuso, formatarData } from '../minha-empresa/periodo';
 import {
+  ProvedorDeOpcoes,
+  TIPOS_DE_LISTA,
+  useItensDoPedido,
+  useOpcoes,
+  type TipoDeLista,
+} from './opcoes';
+import {
+  linhasDe,
+  serializarLinhas,
   validarCampos,
   type CampoDef,
   type FormularioDef,
   type OpcaoCampo,
+  type TipoCampo,
   type Valores,
 } from './formularios';
 
@@ -199,7 +210,8 @@ function CampoDeLista({
   );
 }
 
-function CampoGenerico({
+/** Seletor de um cadastro existente (receita, produto, insumo, fornecedor, conta, pedido). */
+function CampoSeletor({
   def,
   valor,
   aoMudar,
@@ -212,9 +224,208 @@ function CampoGenerico({
   erro: string | undefined;
   desabilitado: boolean;
 }) {
+  const id = useId();
+  const l = useOpcoes().lista(def.tipo as TipoDeLista);
+  if (l.situacao === 'sem-permissao')
+    return (
+      <p className="estado estado-sem-permissao" role="status">
+        Seu perfil não pode listar {def.rotulo.toLowerCase()}. Nada foi carregado.
+      </p>
+    );
+  if (l.situacao === 'erro')
+    return <EstadoErro erro={new ErroApi('rede')} aoTentarDeNovo={l.recarregar} />;
+  if (l.situacao === 'carregando') return <EstadoCarregando rotulo={`Carregando ${def.rotulo}`} />;
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{def.rotulo}</label>
+      <select
+        id={id}
+        value={valor}
+        disabled={desabilitado}
+        aria-invalid={erro ? true : undefined}
+        onChange={(e) => aoMudar(e.target.value)}
+      >
+        <option value="">Selecione…</option>
+        {l.opcoes.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.rotulo}
+          </option>
+        ))}
+      </select>
+      {l.opcoes.length === 0 ? (
+        <p className="campo-ajuda">{def.vazioAjuda ?? 'Nada cadastrado ainda.'}</p>
+      ) : null}
+      {erro ? <p className="campo-erro">{erro}</p> : null}
+    </div>
+  );
+}
+
+/** Item de um pedido já escolhido (entrega parcial). */
+function CampoItemDoPedido({
+  def,
+  valor,
+  aoMudar,
+  erro,
+  desabilitado,
+  pedidoId,
+}: {
+  def: CampoDef;
+  valor: string;
+  aoMudar: (v: string) => void;
+  erro: string | undefined;
+  desabilitado: boolean;
+  pedidoId: string;
+}) {
+  const id = useId();
+  const it = useItensDoPedido(pedidoId);
+  return (
+    <div className="campo">
+      <label htmlFor={id}>{def.rotulo}</label>
+      <select
+        id={id}
+        value={valor}
+        disabled={desabilitado || it.situacao !== 'ok'}
+        aria-invalid={erro ? true : undefined}
+        onChange={(e) => aoMudar(e.target.value)}
+      >
+        <option value="">Selecione…</option>
+        {it.opcoes.map((o) => (
+          <option key={o.valor} value={o.valor}>
+            {o.rotulo}
+          </option>
+        ))}
+      </select>
+      {it.situacao === 'sem-pedido' ? (
+        <p className="campo-ajuda">Escolha primeiro o pedido.</p>
+      ) : it.situacao === 'carregando' ? (
+        <p className="campo-ajuda">Carregando os itens do pedido…</p>
+      ) : it.situacao === 'erro' ? (
+        <p className="campo-erro">Não foi possível carregar os itens do pedido.</p>
+      ) : null}
+      {erro ? <p className="campo-erro">{erro}</p> : null}
+    </div>
+  );
+}
+
+/** Grupo repetível de linhas (itens). As linhas ficam em `valores` como JSON; nada é calculado. */
+function CampoItens({
+  def,
+  valor,
+  aoMudar,
+  erros,
+  desabilitado,
+  valoresDoFormulario,
+}: {
+  def: CampoDef;
+  valor: string;
+  aoMudar: (v: string) => void;
+  erros: Record<string, string>;
+  desabilitado: boolean;
+  valoresDoFormulario: Valores;
+}) {
+  const linhas = linhasDe(valor);
+  const colunas = def.colunas ?? [];
+  const maximo = def.maximoLinhas ?? 200;
+  const minimo = def.obrigatorio ? Math.max(1, def.minimoLinhas ?? 1) : (def.minimoLinhas ?? 0);
+  const gravar = (novas: Valores[]) => aoMudar(serializarLinhas(novas));
+  const vazia = Object.fromEntries(colunas.map((c) => [c.id, '']));
+  return (
+    <fieldset className="grupo-itens">
+      <legend>{def.rotulo}</legend>
+      {linhas.length === 0 ? <p className="campo-ajuda">Nenhum item adicionado.</p> : null}
+      {linhas.map((l, i) => (
+        <fieldset key={i} className="item-da-lista">
+          <legend>Item {i + 1}</legend>
+          {colunas.map((col) => (
+            <CampoGenerico
+              key={col.id}
+              def={col}
+              valor={l[col.id] ?? ''}
+              aoMudar={(v) => gravar(linhas.map((x, k) => (k === i ? { ...x, [col.id]: v } : x)))}
+              erro={erros[`${def.id}.${i}.${col.id}`]}
+              erros={erros}
+              desabilitado={desabilitado}
+              valoresDoFormulario={valoresDoFormulario}
+              {...(col.dependeDe ? { pedidoId: valoresDoFormulario[col.dependeDe] ?? '' } : {})}
+            />
+          ))}
+          <Botao
+            variante="secundario"
+            disabled={desabilitado || linhas.length <= minimo}
+            onClick={() => gravar(linhas.filter((_, k) => k !== i))}
+          >
+            Remover item {i + 1}
+          </Botao>
+        </fieldset>
+      ))}
+      <div className="linha-botoes">
+        <Botao
+          variante="secundario"
+          disabled={desabilitado || linhas.length >= maximo}
+          onClick={() => gravar([...linhas, { ...vazia }])}
+        >
+          Adicionar item
+        </Botao>
+      </div>
+      {erros[def.id] ? <p className="campo-erro">{erros[def.id]}</p> : null}
+    </fieldset>
+  );
+}
+
+function CampoGenerico({
+  def,
+  valor,
+  aoMudar,
+  erro,
+  erros = {},
+  desabilitado,
+  valoresDoFormulario = {},
+  pedidoId,
+}: {
+  def: CampoDef;
+  valor: string;
+  aoMudar: (v: string) => void;
+  erro: string | undefined;
+  erros?: Record<string, string>;
+  desabilitado: boolean;
+  valoresDoFormulario?: Valores;
+  pedidoId?: string;
+}) {
   const { sessao } = useSessaoAtiva();
   const id = useId();
   const rotulo = `${def.rotulo}${def.obrigatorio ? '' : ' (opcional)'}`;
+  if (def.tipo === 'itens')
+    return (
+      <CampoItens
+        def={def}
+        valor={valor}
+        aoMudar={aoMudar}
+        erros={erros}
+        desabilitado={desabilitado}
+        valoresDoFormulario={valoresDoFormulario}
+      />
+    );
+  if (TIPOS_DE_LISTA.includes(def.tipo))
+    return (
+      <CampoSeletor
+        def={{ ...def, rotulo }}
+        valor={valor}
+        aoMudar={aoMudar}
+        erro={erro}
+        desabilitado={desabilitado}
+      />
+    );
+  if (def.tipo === 'pedidoItem')
+    return (
+      <CampoItemDoPedido
+        def={{ ...def, rotulo }}
+        valor={valor}
+        aoMudar={aoMudar}
+        erro={erro}
+        desabilitado={desabilitado}
+        pedidoId={pedidoId ?? ''}
+      />
+    );
   if (def.tipo === 'lote' || def.tipo === 'compromisso')
     return (
       <CampoDeLista
@@ -272,7 +483,11 @@ function CampoGenerico({
       erro={erro ?? null}
       {...(def.ajuda ? { ajuda: def.ajuda } : {})}
       type={def.tipo === 'data' ? 'date' : 'text'}
-      {...(def.tipo === 'decimal' ? { inputMode: 'decimal' as const } : {})}
+      {...(def.tipo === 'decimal' || def.tipo === 'dinheiro'
+        ? { inputMode: 'decimal' as const }
+        : def.tipo === 'inteiro'
+          ? { inputMode: 'numeric' as const }
+          : {})}
       {...(def.maximo && def.tipo !== 'data' ? { maxLength: def.maximo } : {})}
       onChange={(e) => aoMudar(e.target.value)}
     />
@@ -287,7 +502,7 @@ function CampoGenerico({
  *  - nunca reenvia sozinho; nunca guarda o conteúdo fora da memória da tela (sem localStorage);
  *  - o servidor valida tudo (conteúdo, permissão por tipo): a tela só evita pedidos inválidos.
  */
-export function FormularioEntrada({
+function FormularioInterno({
   formulario,
   inicial = {},
   travados = [],
@@ -310,7 +525,16 @@ export function FormularioEntrada({
   aoCancelar?: () => void;
 }) {
   const { cliente } = useSessaoAtiva();
-  const [valores, setValores] = useState<Record<string, string>>({ ...inicial });
+  const opcoes = useOpcoes();
+  const fuso = useFuso();
+  const agora = useAgora();
+  const [valores, setValores] = useState<Record<string, string>>(() => {
+    // Valores iniciais: o que veio da correção e a data de hoje (fuso da empresa) nos campos de data.
+    const hoje = dataNoFuso(agora(), fuso);
+    const base: Record<string, string> = {};
+    for (const c of formulario.campos) if (c.padrao === 'hoje') base[c.id] = hoje;
+    return { ...base, ...inicial };
+  });
   const [erros, setErros] = useState<Record<string, string>>({});
   const [chave, setChave] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -337,7 +561,7 @@ export function FormularioEntrada({
     const k = chave ?? novaChave();
     setChave(k);
     try {
-      const { caminho, corpo } = destino(formulario.montar(valores), k);
+      const { caminho, corpo } = destino(formulario.montar(valores, opcoes.montagem), k);
       const r = await cliente.enviar(caminho, corpo, validarEntradaCriada);
       setChave(null);
       aoEnviado(r);
@@ -370,6 +594,8 @@ export function FormularioEntrada({
           valor={valores[c.id] ?? ''}
           aoMudar={(v) => mudar(c.id, v)}
           erro={erros[c.id]}
+          erros={erros}
+          valoresDoFormulario={valores}
           desabilitado={enviando || travados.includes(c.id)}
         />
       ))}
@@ -401,5 +627,24 @@ export function FormularioEntrada({
         ) : null}
       </div>
     </form>
+  );
+}
+
+/** Tipos de seletor que o formulário usa (campos e colunas): só eles são consultados. */
+const tiposUsados = (f: FormularioDef): Set<TipoCampo> => {
+  const usados = new Set<TipoCampo>();
+  for (const c of f.campos) {
+    usados.add(c.tipo);
+    for (const col of c.colunas ?? []) usados.add(col.tipo);
+  }
+  return usados;
+};
+
+export function FormularioEntrada(props: Parameters<typeof FormularioInterno>[0]) {
+  const usadas = useMemo(() => tiposUsados(props.formulario), [props.formulario]);
+  return (
+    <ProvedorDeOpcoes usadas={usadas}>
+      <FormularioInterno {...props} />
+    </ProvedorDeOpcoes>
   );
 }

@@ -14,10 +14,30 @@ export type TipoCampo =
   | 'texto'
   | 'textoLongo'
   | 'decimal'
+  | 'inteiro'
+  | 'dinheiro'
   | 'data'
   | 'selecao'
   | 'lote'
-  | 'compromisso';
+  | 'compromisso'
+  /** Seletores de cadastros que já existem (o servidor continua validando a identidade). */
+  | 'receita'
+  | 'produto'
+  | 'insumo'
+  | 'fornecedor'
+  | 'conta'
+  | 'pedido'
+  | 'pedidoItem'
+  /** Grupo repetível de linhas (itens do pedido, da compra, consumos da produção...). */
+  | 'itens';
+
+/** Fontes de nomes para montar o conteúdo (a interface só repassa identificadores e nomes). */
+export type FonteDeNome = 'produto' | 'insumo' | 'fornecedor';
+
+export interface ContextoMontagem {
+  /** Nome de um cadastro já carregado na tela (vazio se desconhecido). */
+  nome: (fonte: FonteDeNome, id: string) => string;
+}
 
 export interface OpcaoCampo {
   valor: string;
@@ -34,6 +54,16 @@ export interface CampoDef {
   maximo?: number;
   /** Opções fixas (ou, quando função, dependentes da sessão). */
   opcoes?: readonly OpcaoCampo[] | ((s: Sessao) => readonly OpcaoCampo[]);
+  /** `itens`: colunas de cada linha e limites de linhas. */
+  colunas?: readonly CampoDef[];
+  minimoLinhas?: number;
+  maximoLinhas?: number;
+  /** Valor inicial: a data de hoje no fuso da empresa (só preenche; nada é calculado). */
+  padrao?: 'hoje';
+  /** `pedidoItem`: campo (do mesmo formulário) que escolhe o pedido cujos itens são listados. */
+  dependeDe?: string;
+  /** Nome do texto fixo de apoio quando a lista de opções está vazia. */
+  vazioAjuda?: string;
 }
 
 export type Valores = Readonly<Record<string, string>>;
@@ -46,11 +76,37 @@ export interface FormularioDef {
   exige: readonly Permissao[];
   campos: readonly CampoDef[];
   /** Conteúdo estruturado da entrada, exatamente no formato do servidor. */
-  montar: (v: Valores) => Record<string, unknown>;
+  montar: (v: Valores, ctx: ContextoMontagem) => Record<string, unknown>;
 }
 
 const vazio = (v: string | undefined): boolean => v === undefined || v.trim() === '';
 const opc = (v: string | undefined): string | undefined => (vazio(v) ? undefined : v!.trim());
+
+/** Linhas de um campo `itens` (guardadas como JSON em `Valores`). Forma inesperada → lista vazia. */
+export function linhasDe(bruto: string | undefined): Valores[] {
+  if (!bruto) return [];
+  try {
+    const v: unknown = JSON.parse(bruto);
+    return Array.isArray(v)
+      ? v.filter((x): x is Valores => typeof x === 'object' && x !== null && !Array.isArray(x))
+      : [];
+  } catch {
+    return [];
+  }
+}
+export const serializarLinhas = (l: readonly Valores[]): string => JSON.stringify(l);
+
+/**
+ * "12,50" → 1250. Só muda a FORMA (reais com vírgula → centavos inteiros), sem ponto flutuante e
+ * sem regra de negócio; valor fora do formato → `null` (o servidor valida o resto).
+ */
+export function centavosDeReais(texto: string | undefined): number | null {
+  const t = (texto ?? '').trim();
+  const m = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(t);
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || '0');
+}
+export const inteiroDe = (texto: string | undefined): number => Number((texto ?? '').trim());
 
 export const UNIDADES: readonly OpcaoCampo[] = [
   { valor: 'kg', rotulo: 'kg' },
@@ -73,6 +129,14 @@ const TIPOS_COMPROMISSO_RESTRITOS: readonly OpcaoCampo[] = [
   { valor: 'obrigacao', rotulo: 'Obrigação (imposto, taxa, prazo legal)' },
   { valor: 'campanha', rotulo: 'Campanha' },
 ];
+
+const SIM_NAO: readonly OpcaoCampo[] = [
+  { valor: 'sim', rotulo: 'Sim' },
+  { valor: 'nao', rotulo: 'Não' },
+];
+/** "sim" → true, "não" → false, vazio → ausente ("a confirmar"): nunca presume. */
+const simNao = (chave: string, v: string | undefined): Record<string, boolean> =>
+  v === 'sim' ? { [chave]: true } : v === 'nao' ? { [chave]: false } : {};
 
 export const FORMULARIOS: readonly FormularioDef[] = [
   {
@@ -278,6 +342,546 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     ],
     montar: (v) => ({ tipo: 'conta_financeira', nome: v.nome?.trim(), tipo_conta: v.tipo_conta }),
   },
+  // ---------------- Conclusão operacional: cadastros e fluxos do dia a dia ----------------
+  {
+    id: 'receita',
+    titulo: 'Nova receita (e produto do cardápio)',
+    resumo:
+      'Cadastra uma receita com os insumos. O servidor cria o produto e propõe a ficha técnica e o preço; nada vale sem a sua decisão na Central.',
+    exige: ['receitas:propor'],
+    campos: [
+      {
+        id: 'nome',
+        rotulo: 'Nome da receita',
+        tipo: 'texto',
+        obrigatorio: true,
+        minimo: 1,
+        maximo: 200,
+      },
+      {
+        id: 'produto_nome',
+        rotulo: 'Nome do produto no cardápio',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 200,
+        ajuda: 'Se ficar vazio, usa o nome da receita.',
+      },
+      {
+        id: 'preparo',
+        rotulo: 'Modo de preparo',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 20000,
+      },
+      {
+        id: 'rendimento_unidades',
+        rotulo: 'Rendimento (unidades que a receita produz)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        ajuda: 'Sem rendimento, o custo fica "a confirmar": nada é inventado.',
+      },
+      {
+        id: 'tempo_minutos',
+        rotulo: 'Tempo de preparo (minutos)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+      },
+      {
+        id: 'preco_venda',
+        rotulo: 'Preço de venda por unidade (R$)',
+        tipo: 'dinheiro',
+        obrigatorio: false,
+        ajuda: 'Vira uma proposta de preço, que exige a sua decisão individual.',
+      },
+      {
+        id: 'itens',
+        rotulo: 'Insumos da receita',
+        tipo: 'itens',
+        obrigatorio: true,
+        minimoLinhas: 1,
+        maximoLinhas: 200,
+        colunas: [
+          {
+            id: 'nome',
+            rotulo: 'Insumo',
+            tipo: 'texto',
+            obrigatorio: true,
+            minimo: 1,
+            maximo: 200,
+          },
+          { id: 'quantidade', rotulo: 'Quantidade', tipo: 'decimal', obrigatorio: true },
+          {
+            id: 'unidade',
+            rotulo: 'Unidade',
+            tipo: 'selecao',
+            obrigatorio: true,
+            opcoes: UNIDADES,
+          },
+          {
+            id: 'tipo',
+            rotulo: 'Tipo',
+            tipo: 'selecao',
+            obrigatorio: false,
+            opcoes: [
+              { valor: 'ingrediente', rotulo: 'Ingrediente' },
+              { valor: 'embalagem', rotulo: 'Embalagem' },
+            ],
+          },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'receita',
+      nome: v.nome?.trim(),
+      produto: { nome: opc(v.produto_nome) ?? v.nome?.trim() },
+      ...(opc(v.preparo) ? { preparo: opc(v.preparo) } : {}),
+      ...(opc(v.rendimento_unidades)
+        ? { rendimento_unidades: inteiroDe(v.rendimento_unidades) }
+        : {}),
+      ...(opc(v.tempo_minutos) ? { tempo_minutos: inteiroDe(v.tempo_minutos) } : {}),
+      ...(centavosDeReais(v.preco_venda) !== null
+        ? { preco_venda_centavos: centavosDeReais(v.preco_venda) }
+        : {}),
+      itens: linhasDe(v.itens).map((l) => ({
+        nome: l.nome?.trim(),
+        quantidade: l.quantidade?.trim(),
+        unidade: l.unidade,
+        tipo: opc(l.tipo) ?? 'ingrediente',
+      })),
+    }),
+  },
+  {
+    id: 'compra',
+    titulo: 'Compra de insumos',
+    resumo:
+      'Registra uma compra feita a um fornecedor já cadastrado, com os insumos já cadastrados. Entra no estoque só depois da sua aprovação. O pagamento não é presumido.',
+    exige: ['compras:ler'],
+    campos: [
+      {
+        id: 'fornecedor_id',
+        rotulo: 'Fornecedor',
+        tipo: 'fornecedor',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhum fornecedor cadastrado. Cadastre antes em "Novo fornecedor".',
+      },
+      {
+        id: 'data_compra',
+        rotulo: 'Data da compra',
+        tipo: 'data',
+        obrigatorio: true,
+        padrao: 'hoje',
+      },
+      {
+        id: 'numero',
+        rotulo: 'Número da nota ou pedido',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 30,
+      },
+      { id: 'serie', rotulo: 'Série', tipo: 'texto', obrigatorio: false, maximo: 10 },
+      {
+        id: 'forma_pagamento',
+        rotulo: 'Forma de pagamento informada',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 50,
+      },
+      {
+        id: 'itens',
+        rotulo: 'Itens comprados',
+        tipo: 'itens',
+        obrigatorio: true,
+        minimoLinhas: 1,
+        maximoLinhas: 200,
+        colunas: [
+          {
+            id: 'insumo_id',
+            rotulo: 'Insumo',
+            tipo: 'insumo',
+            obrigatorio: true,
+            vazioAjuda: 'Nenhum insumo cadastrado. Insumos nascem ao cadastrar uma receita.',
+          },
+          { id: 'quantidade', rotulo: 'Quantidade', tipo: 'decimal', obrigatorio: true },
+          {
+            id: 'unidade',
+            rotulo: 'Unidade',
+            tipo: 'selecao',
+            obrigatorio: true,
+            opcoes: UNIDADES,
+          },
+          {
+            id: 'preco_total',
+            rotulo: 'Preço total do item (R$)',
+            tipo: 'dinheiro',
+            obrigatorio: true,
+          },
+          {
+            id: 'validade',
+            rotulo: 'Validade',
+            tipo: 'data',
+            obrigatorio: false,
+            ajuda: 'Sem validade informada, fica "a confirmar".',
+          },
+          {
+            id: 'conservacao',
+            rotulo: 'Conservação adequada?',
+            tipo: 'selecao',
+            obrigatorio: false,
+            opcoes: SIM_NAO,
+          },
+        ],
+      },
+    ],
+    montar: (v, c) => ({
+      tipo: 'compra',
+      fornecedor: c.nome('fornecedor', v.fornecedor_id ?? ''),
+      fornecedor_id: v.fornecedor_id,
+      data_compra: v.data_compra,
+      ...(opc(v.numero) ? { numero: opc(v.numero) } : {}),
+      ...(opc(v.serie) ? { serie: opc(v.serie) } : {}),
+      ...(opc(v.forma_pagamento) ? { pagamento: { forma: opc(v.forma_pagamento) } } : {}),
+      itens: linhasDe(v.itens).map((l) => ({
+        insumo: c.nome('insumo', l.insumo_id ?? ''),
+        insumo_id: l.insumo_id,
+        quantidade: l.quantidade?.trim(),
+        unidade: l.unidade,
+        preco_total_centavos: centavosDeReais(l.preco_total),
+        ...(opc(l.validade) ? { validade: opc(l.validade) } : {}),
+        ...simNao('conservacao_adequada', l.conservacao),
+      })),
+    }),
+  },
+  {
+    id: 'producao_realizada',
+    titulo: 'Produção realizada',
+    resumo:
+      'Registra o que foi produzido e quanto de cada insumo foi realmente consumido. Baixa o estoque e cria o lote do produto só depois da sua aprovação.',
+    exige: ['producao:ler'],
+    campos: [
+      {
+        id: 'receita_id',
+        rotulo: 'Receita produzida',
+        tipo: 'receita',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhuma receita cadastrada. Cadastre antes em "Nova receita".',
+      },
+      {
+        id: 'unidades_produzidas',
+        rotulo: 'Unidades produzidas',
+        tipo: 'inteiro',
+        obrigatorio: true,
+      },
+      {
+        id: 'perdas_unidades',
+        rotulo: 'Unidades perdidas na produção',
+        tipo: 'inteiro',
+        obrigatorio: false,
+      },
+      {
+        id: 'data_fabricacao',
+        rotulo: 'Data de fabricação',
+        tipo: 'data',
+        obrigatorio: true,
+        padrao: 'hoje',
+      },
+      {
+        id: 'validade',
+        rotulo: 'Validade do produto',
+        tipo: 'data',
+        obrigatorio: false,
+        ajuda: 'Sem validade informada, fica "a confirmar".',
+      },
+      {
+        id: 'conservacao',
+        rotulo: 'Conservação adequada?',
+        tipo: 'selecao',
+        obrigatorio: false,
+        opcoes: SIM_NAO,
+      },
+      {
+        id: 'evidencia',
+        rotulo: 'Evidência do registro',
+        tipo: 'textoLongo',
+        obrigatorio: true,
+        minimo: 3,
+        maximo: 2000,
+      },
+      {
+        id: 'consumos',
+        rotulo: 'Insumos realmente consumidos',
+        tipo: 'itens',
+        obrigatorio: true,
+        minimoLinhas: 1,
+        maximoLinhas: 200,
+        colunas: [
+          { id: 'insumo_id', rotulo: 'Insumo', tipo: 'insumo', obrigatorio: true },
+          { id: 'quantidade', rotulo: 'Quantidade consumida', tipo: 'decimal', obrigatorio: true },
+          {
+            id: 'unidade',
+            rotulo: 'Unidade',
+            tipo: 'selecao',
+            obrigatorio: true,
+            opcoes: UNIDADES,
+          },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'producao_realizada',
+      receita_id: v.receita_id,
+      unidades_produzidas: inteiroDe(v.unidades_produzidas),
+      ...(opc(v.perdas_unidades) ? { perdas_unidades: inteiroDe(v.perdas_unidades) } : {}),
+      data_fabricacao: v.data_fabricacao,
+      ...(opc(v.validade) ? { validade: opc(v.validade) } : {}),
+      ...simNao('conservacao_adequada', v.conservacao),
+      evidencia: v.evidencia?.trim(),
+      consumos: linhasDe(v.consumos).map((l) => ({
+        insumo_id: l.insumo_id,
+        quantidade: l.quantidade?.trim(),
+        unidade: l.unidade,
+      })),
+    }),
+  },
+  {
+    id: 'pedido',
+    titulo: 'Novo pedido de cliente',
+    resumo:
+      'Registra um pedido com os produtos do cardápio. O preço vem do cardápio vigente (nunca é calculado aqui); um preço diferente exige a sua decisão individual na Central.',
+    exige: ['pedidos:valores'],
+    campos: [
+      {
+        id: 'cliente_nome',
+        rotulo: 'Nome do cliente',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 200,
+      },
+      {
+        id: 'cliente_contato',
+        rotulo: 'Contato do cliente',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 200,
+      },
+      {
+        id: 'canal',
+        rotulo: 'Canal (WhatsApp, balcão...)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 50,
+      },
+      {
+        id: 'data_pedido',
+        rotulo: 'Data do pedido',
+        tipo: 'data',
+        obrigatorio: true,
+        padrao: 'hoje',
+      },
+      {
+        id: 'data_entrega_prevista',
+        rotulo: 'Data prevista de entrega ou retirada',
+        tipo: 'data',
+        obrigatorio: true,
+      },
+      {
+        id: 'modalidade',
+        rotulo: 'Modalidade',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'retirada', rotulo: 'Retirada' },
+          { valor: 'entrega', rotulo: 'Entrega' },
+        ],
+      },
+      {
+        id: 'itens',
+        rotulo: 'Produtos do pedido',
+        tipo: 'itens',
+        obrigatorio: true,
+        minimoLinhas: 1,
+        maximoLinhas: 100,
+        colunas: [
+          {
+            id: 'produto_id',
+            rotulo: 'Produto',
+            tipo: 'produto',
+            obrigatorio: true,
+            vazioAjuda: 'Nenhum produto no cardápio. Cadastre antes em "Nova receita".',
+          },
+          { id: 'quantidade', rotulo: 'Quantidade', tipo: 'inteiro', obrigatorio: true },
+          {
+            id: 'preco_acordado',
+            rotulo: 'Preço acordado diferente do cardápio (R$)',
+            tipo: 'dinheiro',
+            obrigatorio: false,
+            ajuda: 'Só preencha para desconto ou exceção; exige motivo.',
+          },
+          {
+            id: 'motivo_preco',
+            rotulo: 'Motivo do preço acordado',
+            tipo: 'texto',
+            obrigatorio: false,
+            minimo: 3,
+            maximo: 500,
+          },
+        ],
+      },
+      {
+        id: 'observacoes',
+        rotulo: 'Observações',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 1000,
+      },
+    ],
+    montar: (v, c) => {
+      const nome = opc(v.cliente_nome);
+      const contato = opc(v.cliente_contato);
+      return {
+        tipo: 'pedido',
+        ...(nome || contato
+          ? { cliente: { ...(nome ? { nome } : {}), ...(contato ? { contato } : {}) } }
+          : {}),
+        ...(opc(v.canal) ? { canal: opc(v.canal) } : {}),
+        data_pedido: v.data_pedido,
+        data_entrega_prevista: v.data_entrega_prevista,
+        modalidade: v.modalidade,
+        itens: linhasDe(v.itens).map((l) => ({
+          produto: c.nome('produto', l.produto_id ?? ''),
+          produto_id: l.produto_id,
+          quantidade: inteiroDe(l.quantidade),
+          ...(centavosDeReais(l.preco_acordado) !== null
+            ? {
+                preco_acordado_centavos: centavosDeReais(l.preco_acordado),
+                ...(opc(l.motivo_preco) ? { motivo_preco: opc(l.motivo_preco) } : {}),
+              }
+            : {}),
+        })),
+        ...(opc(v.observacoes) ? { observacoes: opc(v.observacoes) } : {}),
+      };
+    },
+  },
+  {
+    id: 'entrega',
+    titulo: 'Entrega ou retirada de pedido',
+    resumo:
+      'Registra que um pedido foi entregue ou retirado, com os itens e quantidades entregues e a evidência. Nunca é inferido: a entrega parcial é simplesmente menos itens ou menos unidades.',
+    exige: ['pedidos:valores'],
+    campos: [
+      {
+        id: 'pedido_id',
+        rotulo: 'Pedido',
+        tipo: 'pedido',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhum pedido registrado.',
+      },
+      {
+        id: 'data_efetiva',
+        rotulo: 'Data em que foi entregue ou retirado',
+        tipo: 'data',
+        obrigatorio: true,
+        padrao: 'hoje',
+        ajuda: 'Nunca pode ser uma data futura.',
+      },
+      {
+        id: 'evidencia',
+        rotulo: 'Evidência',
+        tipo: 'textoLongo',
+        obrigatorio: true,
+        minimo: 3,
+        maximo: 2000,
+      },
+      {
+        id: 'itens',
+        rotulo: 'Itens entregues',
+        tipo: 'itens',
+        obrigatorio: true,
+        minimoLinhas: 1,
+        maximoLinhas: 100,
+        colunas: [
+          {
+            id: 'pedido_item_id',
+            rotulo: 'Item do pedido',
+            tipo: 'pedidoItem',
+            obrigatorio: true,
+            dependeDe: 'pedido_id',
+          },
+          { id: 'quantidade', rotulo: 'Quantidade entregue', tipo: 'inteiro', obrigatorio: true },
+        ],
+      },
+    ],
+    montar: (v) => {
+      const itens = linhasDe(v.itens);
+      return {
+        tipo: 'entrega',
+        pedido_id: v.pedido_id,
+        data_efetiva: v.data_efetiva,
+        evidencia: v.evidencia?.trim(),
+        ...(itens.length > 0
+          ? {
+              itens: itens.map((l) => ({
+                pedido_item_id: l.pedido_item_id,
+                quantidade: inteiroDe(l.quantidade),
+              })),
+            }
+          : {}),
+      };
+    },
+  },
+  {
+    id: 'recebimento',
+    titulo: 'Recebimento (dinheiro que entrou)',
+    resumo:
+      'Registra um valor recebido em uma conta da empresa, com a evidência. Ligado a um pedido, é alocado ao compromisso a receber; nada é presumido.',
+    exige: ['financeiro:ler'],
+    campos: [
+      {
+        id: 'conta_id',
+        rotulo: 'Conta que recebeu',
+        tipo: 'conta',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhuma conta cadastrada. Cadastre antes em "Nova conta da empresa".',
+      },
+      {
+        id: 'data',
+        rotulo: 'Data do recebimento',
+        tipo: 'data',
+        obrigatorio: true,
+        padrao: 'hoje',
+      },
+      { id: 'valor', rotulo: 'Valor recebido (R$)', tipo: 'dinheiro', obrigatorio: true },
+      {
+        id: 'pedido_id',
+        rotulo: 'Pedido a que se refere (opcional)',
+        tipo: 'pedido',
+        obrigatorio: false,
+      },
+      {
+        id: 'meio',
+        rotulo: 'Meio (Pix, dinheiro, cartão...)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 50,
+      },
+      {
+        id: 'evidencia',
+        rotulo: 'Evidência (comprovante)',
+        tipo: 'textoLongo',
+        obrigatorio: true,
+        minimo: 3,
+        maximo: 2000,
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'recebimento',
+      conta_id: v.conta_id,
+      data: v.data,
+      valor_centavos: centavosDeReais(v.valor),
+      evidencia: v.evidencia?.trim(),
+      ...(opc(v.meio) ? { meio: opc(v.meio) } : {}),
+      ...(opc(v.pedido_id) ? { pedido_id: opc(v.pedido_id) } : {}),
+    }),
+  },
 ];
 
 export const formularioPorId = (id: string): FormularioDef | undefined =>
@@ -297,21 +901,20 @@ export function formulariosDisponiveis(s: Sessao): FormularioDef[] {
 export const TIPOS_BLOQUEADOS: readonly { tipo: string; motivo: string }[] = [
   { tipo: 'texto livre / voz / foto', motivo: 'Depende de IA real, que segue bloqueada.' },
   {
-    tipo: 'receita, preço de insumo, preço de produto, parâmetros',
+    tipo: 'preço de insumo, preço de produto, parâmetros de custo',
     motivo:
-      'Envolvem valores que o servidor recalcula (ficha técnica, margem); o formulário exige desenho próprio.',
+      'Envolvem valores que o servidor recalcula (ficha técnica, margem); o formulário exige desenho próprio. O preço de venda de um produto novo entra pela receita.',
   },
   {
-    tipo: 'compra, estoque inicial, produção realizada, reserva',
-    motivo:
-      'Têm vários itens, lotes e conferências de identidade; o formulário exige desenho próprio.',
+    tipo: 'estoque inicial, reserva, produção planejada',
+    motivo: 'Têm vários lotes e conferências de identidade; o formulário exige desenho próprio.',
   },
   {
-    tipo: 'pedido, entrega, devolução, venda de balcão, cancelamento',
-    motivo: 'Dependem de itens, saldos e dados de cliente protegidos (N4/N6).',
+    tipo: 'venda de balcão, devolução, cancelamento de pedido',
+    motivo: 'Dependem de saldos de entrega e de regras de devolução ainda sem formulário.',
   },
   {
-    tipo: 'recebimento, pagamento, transferência, conciliação, títulos, fechamento',
+    tipo: 'pagamento, transferência, conciliação, títulos, fechamento',
     motivo: 'Dependem de alocações financeiras e de Q7; fora desta fase.',
   },
   {
@@ -370,24 +973,48 @@ export const propostaAberta = (p: PropostaCompleta): boolean =>
   ESTADOS_ABERTOS.has(p.estadoDecisao) ||
   (p.estadoDecisao === 'aprovada' && p.estadoExecucao === 'nao_iniciada');
 
-/** Validação de preenchimento (só o que evita um envio que o servidor recusaria). */
+/** Validação de UM valor (campo simples). Só o que evita um envio que o servidor recusaria. */
+export function validarValor(c: CampoDef, val: string): string | undefined {
+  if (vazio(val)) return c.obrigatorio ? 'Preencha este campo.' : undefined;
+  const t = val.trim();
+  const n = t.length;
+  if (c.minimo !== undefined && n < c.minimo) return `Use ao menos ${c.minimo} caractere(s).`;
+  if (c.maximo !== undefined && n > c.maximo && c.tipo !== 'data')
+    return `No máximo ${c.maximo} caracteres.`;
+  if (c.tipo === 'decimal' && !/^\d+(?:[.,]\d+)?$/.test(t))
+    return 'Informe um número positivo (ex.: 2,5).';
+  if (c.tipo === 'inteiro' && !/^\d{1,9}$/.test(t)) return 'Informe um número inteiro (ex.: 12).';
+  if (c.tipo === 'dinheiro' && centavosDeReais(t) === null)
+    return 'Informe um valor em reais (ex.: 12,50).';
+  if (c.tipo === 'data' && !/^\d{4}-\d{2}-\d{2}$/.test(t)) return 'Informe uma data válida.';
+  return undefined;
+}
+
+/**
+ * Validação de preenchimento. Erros de linhas de `itens` ficam em `campo.<linha>.<coluna>`; o erro
+ * do próprio grupo (ex.: nenhuma linha) fica em `campo`.
+ */
 export function validarCampos(f: FormularioDef, v: Valores): Record<string, string> {
   const erros: Record<string, string> = {};
   for (const c of f.campos) {
-    const val = v[c.id] ?? '';
-    if (vazio(val)) {
-      if (c.obrigatorio) erros[c.id] = 'Preencha este campo.';
+    if (c.tipo === 'itens') {
+      const linhas = linhasDe(v[c.id]);
+      const minimo = c.obrigatorio ? Math.max(1, c.minimoLinhas ?? 1) : (c.minimoLinhas ?? 0);
+      if (linhas.length < minimo) erros[c.id] = 'Informe ao menos um item.';
+      else if (c.maximoLinhas !== undefined && linhas.length > c.maximoLinhas)
+        erros[c.id] = `No máximo ${c.maximoLinhas} itens.`;
+      linhas.forEach((l, i) => {
+        for (const col of c.colunas ?? []) {
+          const e = validarValor(col, l[col.id] ?? '');
+          if (e) erros[`${c.id}.${i}.${col.id}`] = e;
+        }
+      });
+      if (Object.keys(erros).some((k) => k.startsWith(`${c.id}.`)) && !erros[c.id])
+        erros[c.id] = 'Corrija os itens indicados.';
       continue;
     }
-    const n = val.trim().length;
-    if (c.minimo !== undefined && n < c.minimo)
-      erros[c.id] = `Use ao menos ${c.minimo} caractere(s).`;
-    else if (c.maximo !== undefined && n > c.maximo)
-      erros[c.id] = `No máximo ${c.maximo} caracteres.`;
-    else if (c.tipo === 'decimal' && !/^\d+(?:[.,]\d+)?$/.test(val.trim()))
-      erros[c.id] = 'Informe um número positivo (ex.: 2,5).';
-    else if (c.tipo === 'data' && !/^\d{4}-\d{2}-\d{2}$/.test(val.trim()))
-      erros[c.id] = 'Informe uma data válida.';
+    const e = validarValor(c, v[c.id] ?? '');
+    if (e) erros[c.id] = e;
   }
   return erros;
 }

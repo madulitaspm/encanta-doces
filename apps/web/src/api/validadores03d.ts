@@ -72,3 +72,14 @@ export function validarEntradaAcompanhada(bruto: unknown): EntradaAcompanhada {
       : null,
   };
 }
+
+export interface Fornecedor {
+  id: string;
+  nome: string;
+}
+/** Fornecedores para seletores: só identificador e nome (contato e condições não entram). */
+export const validarFornecedores = (bruto: unknown): Fornecedor[] =>
+  lista(obj(bruto).fornecedores).map((f) => {
+    const x = obj(f);
+    return { id: texto(x.id), nome: texto(x.nome) };
+  });

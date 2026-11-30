@@ -175,7 +175,31 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Perda, descarte ou ajuste de lote',
       'Novo fornecedor',
       'Nova conta da empresa',
+      'Nova receita (e produto do cardápio)',
+      'Compra de insumos',
+      'Produção realizada',
+      'Novo pedido de cliente',
+      'Entrega ou retirada de pedido',
+      'Recebimento (dinheiro que entrou)',
     ]);
+  });
+
+  it('Produção: vê receita, compra e produção; NÃO vê pedido, entrega nem recebimento (o servidor também recusa)', async () => {
+    await abrir('/informar', 'dev-producao');
+    await screen.findByRole('heading', { name: 'Informar' });
+    const t = opcoesDoTipo();
+    for (const ok of [
+      'Nova receita (e produto do cardápio)',
+      'Compra de insumos',
+      'Produção realizada',
+    ])
+      expect(t).toContain(ok);
+    for (const no of [
+      'Novo pedido de cliente',
+      'Entrega ou retirada de pedido',
+      'Recebimento (dinheiro que entrou)',
+    ])
+      expect(t).not.toContain(no);
   });
 
   it('Produção: sem conta financeira (permissão financeiro:ler ausente)', async () => {
