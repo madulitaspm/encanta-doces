@@ -35,7 +35,13 @@ export interface EntradaAcompanhada {
   recebidaEm: number;
   /** Só o CÓDIGO do erro (ex.: INTERPRETACAO_INDISPONIVEL); o texto do servidor não passa. */
   erroCodigo: string | null;
-  grupo: { id: string; titulo: string; perguntas: string[] } | null;
+  grupo: {
+    id: string;
+    titulo: string;
+    perguntas: string[];
+    /** Perfil restrito recebe só a QUANTIDADE (as perguntas ficam com quem decide). */
+    quantidadePerguntas: number;
+  } | null;
 }
 
 export function validarEntradaAcompanhada(bruto: unknown): EntradaAcompanhada {
@@ -58,6 +64,10 @@ export function validarEntradaAcompanhada(bruto: unknown): EntradaAcompanhada {
           id: texto(g.id),
           titulo: texto(g.titulo),
           perguntas: lista(g.perguntas).filter((x): x is string => typeof x === 'string'),
+          quantidadePerguntas:
+            typeof g.quantidade_perguntas === 'number' && Number.isInteger(g.quantidade_perguntas)
+              ? g.quantidade_perguntas
+              : lista(g.perguntas).length,
         }
       : null,
   };

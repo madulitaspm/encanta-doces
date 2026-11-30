@@ -3,6 +3,7 @@ import { Central } from '../paginas/central/Central';
 import { ContaDetalhe, TituloDetalhe } from '../paginas/financeiro/FinanceiroDetalhes';
 import { Financeiro } from '../paginas/financeiro/Financeiro';
 import { PedidoDetalhe } from '../paginas/pedidos/PedidoDetalhe';
+import { Conselho } from '../paginas/conselho/Conselho';
 import { Informar } from '../paginas/informar/Informar';
 import { Pedidos } from '../paginas/pedidos/Pedidos';
 import { ProducaoDetalhe, Producoes } from '../paginas/producao/Producoes';
@@ -64,6 +65,8 @@ export function Paginas() {
       return <Estoque />;
     case 'lote':
       return <LoteDetalhe key={id} id={id ?? ''} />;
+    case 'conselho':
+      return <Conselho />;
     case 'informar':
       return <Informar />;
     case 'sessao':

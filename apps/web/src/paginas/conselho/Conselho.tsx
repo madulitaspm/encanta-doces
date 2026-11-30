@@ -1,0 +1,374 @@
+import { useMemo, useRef, useState } from 'react';
+import { ErroApi } from '../../api/erros';
+import { useConsulta } from '../../api/useConsulta';
+import {
+  validarConversaCriada,
+  validarConversaDetalhe,
+  validarConversas,
+  validarMensagemEnviada,
+  validarSalas,
+  type ConversaDetalhe,
+  type MensagemConversa,
+  type Sala,
+} from '../../api/validadores03e';
+import { Link } from '../../app/roteador';
+import { Botao } from '../../componentes/Botao';
+import { Carga } from '../../componentes/Carga';
+import { Etiqueta } from '../../componentes/Etiqueta';
+import { Ativo } from '../../componentes/EspacoReservado';
+import { EstadoVazio } from '../../componentes/estados';
+import { pode } from '../../sessao/permissoes';
+import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { idCurto } from '../comum/rotulos03c';
+import { formatarInstante } from '../minha-empresa/periodo';
+
+const LIMITE_TEXTO = 4000;
+
+function novaChave(): string {
+  if (typeof crypto.randomUUID === 'function') return `msg-${crypto.randomUUID()}`;
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  return `msg-${[...b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/** Linha do tempo de UMA mensagem: enviada → interpretada → proposta criada (sem inventar etapas). */
+function LinhaDoTempo({ m }: { m: MensagemConversa }) {
+  const { sessao } = useSessaoAtiva();
+  const veCentral = pode(sessao, 'aprovacoes:ler');
+  const s = m.situacao;
+  return (
+    <ol className="linha-do-tempo" aria-label="Situação da mensagem">
+      <li>Enviada</li>
+      {s === null ? (
+        <li className="nota">Situação indisponível.</li>
+      ) : s.status === 'recebida' ? (
+        <li>
+          <Etiqueta tom="atencao">Aguardando processamento</Etiqueta>
+        </li>
+      ) : s.status === 'falhou' ? (
+        <li>
+          <Etiqueta tom="critico">
+            Não foi interpretada{s.erroCodigo ? ` (${s.erroCodigo})` : ''}
+          </Etiqueta>{' '}
+          <span className="nota">
+            A IA é <strong>simulada</strong> e só entende textos de teste conhecidos: nada foi
+            inventado. Use o formulário em{' '}
+            <Link className="link-alvo" para="/informar">
+              Informar
+            </Link>
+            .
+          </span>
+        </li>
+      ) : (
+        <>
+          <li>
+            Interpretada <Etiqueta tom="neutro">IA simulada</Etiqueta>
+          </li>
+          {s.grupo ? (
+            <li>
+              Proposta criada: <strong>{s.grupo.titulo}</strong>
+              {veCentral ? (
+                <>
+                  {' '}
+                  ·{' '}
+                  <Link className="link-alvo" para="/central">
+                    Abrir a Central de aprovações
+                  </Link>
+                </>
+              ) : (
+                <> · aguardando a decisão da proprietária.</>
+              )}
+              {s.grupo.perguntas.length === 0 && s.grupo.quantidadePerguntas > 0 ? (
+                <span className="nota">
+                  {' '}
+                  ({s.grupo.quantidadePerguntas} pergunta(s) para quem decide, na Central)
+                </span>
+              ) : null}
+              {s.grupo.perguntas.length > 0 ? (
+                <ul className="lista-simples">
+                  {s.grupo.perguntas.map((p, i) => (
+                    <li key={i}>{p}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ) : (
+            <li className="nota">Processada sem proposta nova.</li>
+          )}
+        </>
+      )}
+    </ol>
+  );
+}
+
+function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () => void }) {
+  const { cliente } = useSessaoAtiva();
+  const fuso = useFuso();
+  const { estado, recarregar } = useConsulta(`/api/conversas/${id}`, validarConversaDetalhe);
+  const [texto, setTexto] = useState('');
+  const [chave, setChave] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [falha, setFalha] = useState<string | null>(null);
+  const trava = useRef(false);
+
+  const enviar = async () => {
+    if (trava.current) return;
+    const t = texto.trim();
+    if (t === '') return setFalha('Escreva a mensagem.');
+    if (t.length > LIMITE_TEXTO) return setFalha(`No máximo ${LIMITE_TEXTO} caracteres.`);
+    trava.current = true;
+    setEnviando(true);
+    setFalha(null);
+    const k = chave ?? novaChave();
+    setChave(k);
+    try {
+      await cliente.enviar(
+        `/api/conversas/${id}/mensagens`,
+        { texto: t, chave_idempotencia: k },
+        validarMensagemEnviada,
+      );
+      setTexto('');
+      setChave(null);
+      recarregar();
+      aoMudar();
+    } catch (x) {
+      const e = x instanceof ErroApi ? x : new ErroApi('rede');
+      if (e.tipo === 'cancelado') return;
+      if (e.tipo === 'nao-encontrado') {
+        setChave(null);
+        setFalha('Esta conversa não está disponível para o seu perfil. Nada foi enviado.');
+      } else if (e.tipo === 'requisicao-invalida') {
+        setChave(null);
+        setFalha('O servidor não aceitou a mensagem (1 a 4000 caracteres). Nada foi enviado.');
+      } else {
+        setFalha(
+          'Não foi possível confirmar o envio. A mensagem pode ter sido registrada; se enviar de novo sem mudar nada, o servidor reconhece o mesmo envio e não duplica.',
+        );
+      }
+    } finally {
+      trava.current = false;
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando a conversa">
+      {(c: ConversaDetalhe) => (
+        <section aria-labelledby="conv-titulo">
+          <h3 id="conv-titulo">
+            Conversa <code>#{idCurto(c.id)}</code> · {sala.nome}
+          </h3>
+          {c.oculta ? (
+            <p className="estado estado-sem-permissao" role="status">
+              <strong>Conteúdo oculto.</strong> Sua permissão para esta sala foi removida: as
+              mensagens não são mais mostradas, e nada novo pode ser enviado.
+            </p>
+          ) : null}
+          {c.mensagens.length === 0 && !c.oculta ? (
+            <EstadoVazio>Nenhuma mensagem ainda.</EstadoVazio>
+          ) : (
+            <ul className="lista-simples" aria-label="Mensagens">
+              {c.mensagens.map((m) => (
+                <li key={m.id} className="bolha">
+                  <p className="nota">Você · {formatarInstante(m.criadoEm, fuso)}</p>
+                  {m.conteudoOculto ? (
+                    <p className="nota">Conteúdo oculto.</p>
+                  ) : (
+                    <p className="texto-livre">{m.conteudo}</p>
+                  )}
+                  {m.conteudoOculto ? null : <LinhaDoTempo m={m} />}
+                </li>
+              ))}
+            </ul>
+          )}
+          {c.oculta ? null : (
+            <form
+              noValidate
+              onSubmit={(e) => {
+                e.preventDefault();
+                void enviar();
+              }}
+              aria-label="Nova mensagem"
+            >
+              <div className="campo">
+                <label htmlFor="msg-conselho">Mensagem para {sala.nome}</label>
+                <textarea
+                  id="msg-conselho"
+                  rows={3}
+                  maxLength={LIMITE_TEXTO}
+                  value={texto}
+                  disabled={enviando}
+                  onChange={(e) => {
+                    setTexto(e.target.value);
+                    setChave(null);
+                    setFalha(null);
+                  }}
+                />
+                <p className="campo-ajuda">
+                  {texto.length} de {LIMITE_TEXTO}. A IA é simulada: só textos de teste conhecidos
+                  são interpretados. Os guardiões só propõem; nada vale sem aprovação.
+                </p>
+              </div>
+              {falha ? (
+                <p className="campo-erro" role="alert">
+                  {falha}
+                </p>
+              ) : null}
+              <div className="linha-botoes">
+                <Botao type="submit" disabled={enviando}>
+                  {enviando ? 'Enviando…' : 'Enviar'}
+                </Botao>
+                <Botao variante="secundario" disabled={enviando} onClick={recarregar}>
+                  Verificar situação
+                </Botao>
+              </div>
+            </form>
+          )}
+        </section>
+      )}
+    </Carga>
+  );
+}
+
+function SalaConversas({ sala }: { sala: Sala }) {
+  const { cliente } = useSessaoAtiva();
+  const fuso = useFuso();
+  const [tentativa, setTentativa] = useState(0);
+  const lista = useConsulta(`/api/conversas?limite=100&t=${tentativa}`, validarConversas);
+  const [aberta, setAberta] = useState<string | null>(null);
+  const [criando, setCriando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  const criar = async () => {
+    if (criando) return;
+    setCriando(true);
+    setErro(null);
+    try {
+      const r = await cliente.enviar('/api/conversas', { sala: sala.id }, validarConversaCriada);
+      setTentativa((t) => t + 1);
+      setAberta(r.id);
+    } catch (x) {
+      const e = x instanceof ErroApi ? x : new ErroApi('rede');
+      if (e.tipo !== 'cancelado')
+        setErro(
+          e.tipo === 'nao-encontrado'
+            ? 'Esta sala não está disponível para o seu perfil.'
+            : 'Não foi possível criar a conversa agora. Tente de novo.',
+        );
+    } finally {
+      setCriando(false);
+    }
+  };
+
+  return (
+    <section aria-labelledby="sala-titulo">
+      <h2 id="sala-titulo">Sala: {sala.nome}</h2>
+      <Carga estado={lista.estado} recarregar={lista.recarregar} rotulo="Carregando suas conversas">
+        {(p) => {
+          const daSala = p.itens.filter((c) => c.sala === sala.id);
+          return (
+            <>
+              <div className="linha-botoes">
+                <Botao disabled={criando} onClick={() => void criar()}>
+                  {criando ? 'Criando…' : 'Nova conversa'}
+                </Botao>
+              </div>
+              {erro ? (
+                <p className="campo-erro" role="alert">
+                  {erro}
+                </p>
+              ) : null}
+              {p.proximoCursor !== null ? (
+                <p className="nota">Mostrando as 100 conversas mais recentes; há mais antigas.</p>
+              ) : null}
+              {daSala.length === 0 ? (
+                <EstadoVazio>Você ainda não tem conversas nesta sala.</EstadoVazio>
+              ) : (
+                <ul className="lista-simples" aria-label="Suas conversas">
+                  {daSala.map((c) => (
+                    <li key={c.id}>
+                      <Botao
+                        variante="secundario"
+                        onClick={() => setAberta(c.id)}
+                        aria-pressed={aberta === c.id}
+                      >
+                        Conversa #{idCurto(c.id)} · {formatarInstante(c.criadoEm, fuso)} ·{' '}
+                        {c.totalMensagens} mensagem(ns){c.oculta ? ' · conteúdo oculto' : ''}
+                      </Botao>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {aberta ? (
+                <Conversa
+                  key={aberta}
+                  id={aberta}
+                  sala={sala}
+                  aoMudar={() => setTentativa((t) => t + 1)}
+                />
+              ) : null}
+            </>
+          );
+        }}
+      </Carga>
+    </section>
+  );
+}
+
+/**
+ * Conselho dos Guardiões (03E). Conversas por autoria (só as suas), nas salas que o seu perfil
+ * pode usar (proprietária: as sete; Produção: só o Mestre das Receitas). IA SIMULADA: texto
+ * conhecido vira entrada comum, e todo efeito passa pela Central. Os guardiões só PROPÕEM.
+ */
+export function Conselho() {
+  const salas = useConsulta('/api/conselho/salas', validarSalas);
+  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const semSalas = useMemo(
+    () => salas.estado.tipo === 'ok' && salas.estado.dados.length === 0,
+    [salas.estado],
+  );
+  return (
+    <>
+      <h1>Conselho dos Guardiões</h1>
+      <p className="nota faixa-simulada" role="note">
+        <strong>IA simulada.</strong> Nesta fase o Conselho só interpreta textos de teste
+        conhecidos; nenhuma IA real está ligada. Os guardiões analisam e propõem; ninguém decide ou
+        executa por conta própria: tudo passa pela Central de aprovações.
+      </p>
+      <Carga estado={salas.estado} recarregar={salas.recarregar} rotulo="Carregando as salas">
+        {(lista) =>
+          semSalas ? (
+            <EstadoVazio>Nenhuma sala disponível para o seu perfil.</EstadoVazio>
+          ) : (
+            <>
+              <ul className="grade-cartoes" aria-label="Guardiões">
+                {lista.map((s) => (
+                  <li key={s.id} className="cartao-guardiao">
+                    <Ativo id={`guardiao-${s.id}`} tamanho={72} />
+                    <p>
+                      <strong>{s.nome}</strong>
+                    </p>
+                    <Botao
+                      variante="secundario"
+                      aria-pressed={escolhida === s.id}
+                      onClick={() => setEscolhida(s.id)}
+                    >
+                      Entrar na sala
+                    </Botao>
+                  </li>
+                ))}
+              </ul>
+              {escolhida ? (
+                <SalaConversas
+                  key={escolhida}
+                  sala={lista.find((s) => s.id === escolhida) ?? { id: escolhida, nome: escolhida }}
+                />
+              ) : (
+                <EstadoVazio>Escolha um guardião para conversar.</EstadoVazio>
+              )}
+            </>
+          )
+        }
+      </Carga>
+    </>
+  );
+}

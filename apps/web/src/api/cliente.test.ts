@@ -37,9 +37,11 @@ describe('cliente da API (somente leitura)', () => {
       '/api/aprovacoes/lote',
       '/api/aprovacoes/grupos/abc-123/correcao',
       '/api/entradas',
+      '/api/conversas',
+      '/api/conversas/abc-123/mensagens',
     ];
     for (const caminho of permitidos) await c.enviar(caminho, { x: 1 }, ident);
-    expect(f).toHaveBeenCalledTimes(5);
+    expect(f).toHaveBeenCalledTimes(7);
     for (const [, init] of f.mock.calls as unknown as [string, RequestInit][]) {
       expect(init.method).toBe('POST');
       expect(init.body).toBe('{"x":1}');
@@ -48,6 +50,8 @@ describe('cliente da API (somente leitura)', () => {
   });
 
   it.each([
+    '/api/conversas/abc',
+    '/api/conversas/abc/mensagens/x',
     '/api/entradas/abc',
     '/api/entradas/',
     '/api/tarefas',

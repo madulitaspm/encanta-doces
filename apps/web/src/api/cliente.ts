@@ -30,6 +30,8 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/aprovacoes\/lote$/,
   /^\/api\/aprovacoes\/grupos\/[A-Za-z0-9-]{1,64}\/correcao$/,
   /^\/api\/entradas$/,
+  /^\/api\/conversas$/,
+  /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/mensagens$/,
 ];
 
 export const escritaPermitida = (caminho: string): boolean =>

@@ -100,6 +100,11 @@ function Acompanhamento({
                         ))}
                       </ul>
                     </>
+                  ) : a.situacao.grupo.quantidadePerguntas > 0 ? (
+                    <p className="nota">
+                      O sistema tem {a.situacao.grupo.quantidadePerguntas} pergunta(s) para quem
+                      decide; elas aparecem na Central de aprovações.
+                    </p>
                   ) : null}
                 </div>
               ) : a.situacao?.status === 'processada' ? (
