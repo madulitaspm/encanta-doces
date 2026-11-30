@@ -41,6 +41,7 @@ export function resolverAgentes(
       esforco: config.agentes.esforco,
       timeoutMs: config.agentes.timeoutMs,
       jsonNativo: config.agentes.jsonNativo,
+      enviarEsforco: config.agentes.enviarEsforco,
     }),
     pesquisa: PesquisaIndisponivel,
   };

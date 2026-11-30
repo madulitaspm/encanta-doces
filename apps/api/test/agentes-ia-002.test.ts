@@ -50,6 +50,7 @@ const CFG: ConfiguracaoAgentes = {
   esforco: 'low',
   timeoutMs: 45_000,
   jsonNativo: false,
+  enviarEsforco: true,
   limiteNeuronsEmpresaDia: 1_000_000,
 };
 let m: Mundo | undefined;
@@ -169,6 +170,31 @@ describe('adaptador do gpt-oss-120b: formatos de entrada e saída (a confirmar n
     });
   });
 
+  it('Chat (documentado para execução síncrona): envia messages/max_tokens/temperature; reasoning só se pedido', async () => {
+    const { b, chamadas } = ia({
+      choices: [
+        { message: { content: '{"acao":"esclarecer","pergunta":"?"}' }, finish_reason: 'stop' },
+      ],
+      usage: { prompt_tokens: 40, completion_tokens: 9 },
+    });
+    const base = { formato: 'chat', esforco: 'low', timeoutMs: 1000 } as const;
+    await new ModeloWorkersAI(b, '@cf/openai/gpt-oss-120b', { ...base, jsonNativo: true }).gerar({
+      mensagens: [{ papel: 'user', conteudo: 'U' }],
+      maxTokensSaida: 321,
+      json: true,
+    });
+    expect(chamadas[0].entrada).toEqual({
+      messages: [{ role: 'user', content: 'U' }],
+      max_tokens: 321,
+      temperature: 0.2,
+      response_format: { type: 'json_object' },
+    });
+    await new ModeloWorkersAI(b, '@cf/openai/gpt-oss-120b', { ...base, enviarEsforco: true }).gerar(
+      { mensagens: [], maxTokensSaida: 5, json: false },
+    );
+    expect(chamadas[1].entrada['reasoning']).toEqual({ effort: 'low' });
+  });
+
   it('Chat Completions, { response } antigo e invólucro { result } também são lidos', () => {
     expect(
       extrairResposta({
@@ -254,17 +280,18 @@ describe('configuração do gpt-oss: esforço baixo, formato, tempo e teto por e
       await b.fechar();
     }
   };
-  it('padrões do gpt-oss: formato responses, esforço low, 1500 tokens de saída, 45 s, JSON nativo desligado', async () => {
+  it('padrões do gpt-oss (documentação: execução síncrona = messages): formato chat, esforço low NÃO enviado, 1500 tokens, 45 s', async () => {
     const r = await com({});
     expect(r).toMatchObject({
       ok: true,
       config: {
         agentes: {
-          formato: 'responses',
+          formato: 'chat',
           esforco: 'low',
+          enviarEsforco: false,
           maxTokensSaida: 1500,
           timeoutMs: 45_000,
-          jsonNativo: false,
+          jsonNativo: true,
           limiteNeuronsDia: 8000,
           limiteNeuronsEmpresaDia: 8000,
         },
@@ -275,6 +302,14 @@ describe('configuração do gpt-oss: esforço baixo, formato, tempo e teto por e
     expect(await com({ IA_MODELO: '@cf/meta/llama-3.3-70b-instruct-fp8-fast' })).toMatchObject({
       ok: true,
       config: { agentes: { formato: 'chat', jsonNativo: true, maxTokensSaida: 700 } },
+    });
+    expect(await com({ IA_FORMATO: 'responses' })).toMatchObject({
+      ok: true,
+      config: { agentes: { formato: 'responses', enviarEsforco: true, jsonNativo: false } },
+    });
+    expect(await com({ IA_ENVIAR_ESFORCO: '1' })).toMatchObject({
+      ok: true,
+      config: { agentes: { formato: 'chat', enviarEsforco: true } },
     });
     for (const ruim of [
       { IA_FORMATO: 'xml' },

@@ -33,6 +33,8 @@ export interface Env {
   IA_TIMEOUT_MS?: string | undefined;
   /** "1"/"0": modo JSON nativo do provedor. Padrão: ligado no formato chat, desligado em responses. */
   IA_JSON_NATIVO?: string | undefined;
+  /** "1": envia `reasoning.effort` também no formato chat (a documentação só o descreve para Batch/Responses). */
+  IA_ENVIAR_ESFORCO?: string | undefined;
   /** Teto por EMPRESA (opcional); o teto GLOBAL da aplicação é IA_LIMITE_NEURONS_DIA. */
   IA_LIMITE_NEURONS_EMPRESA_DIA?: string | undefined;
   APP_ENV?: string | undefined;
@@ -73,6 +75,7 @@ export interface ConfiguracaoAgentes {
   /** Tempo máximo de uma chamada ao modelo. */
   timeoutMs: number;
   jsonNativo: boolean;
+  enviarEsforco: boolean;
   /** Teto diário por empresa (≤ global). */
   limiteNeuronsEmpresaDia: number;
 }
@@ -159,7 +162,9 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       : raciocinador
         ? 1_500
         : 700;
-    const formato = env.IA_FORMATO ?? (raciocinador ? 'responses' : 'chat');
+    // Documentação oficial (Workers AI, gpt-oss-120b): a execução síncrona (binding / REST /ai/run)
+    // recebe `messages`; a Responses API existe só no endpoint compatível com OpenAI (/ai/v1/responses).
+    const formato = env.IA_FORMATO ?? 'chat';
     if (formato !== 'responses' && formato !== 'chat')
       faltas.push('IA_FORMATO deve ser responses ou chat');
     const esforco = env.IA_ESFORCO_RACIOCINIO ?? 'low';
@@ -191,6 +196,7 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
         esforco: esforco as 'low' | 'medium' | 'high',
         timeoutMs,
         jsonNativo,
+        enviarEsforco: env.IA_ENVIAR_ESFORCO === '1' || formato === 'responses',
         limiteNeuronsEmpresaDia: limiteEmpresa,
       };
   }

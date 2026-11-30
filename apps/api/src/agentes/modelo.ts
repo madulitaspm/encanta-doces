@@ -74,6 +74,8 @@ export interface OpcoesWorkersAI {
   timeoutMs: number;
   /** Liga o modo JSON nativo do provedor (só depois de confirmado na documentação do modelo). */
   jsonNativo?: boolean;
+  /** Envia `reasoning.effort` no formato chat (não documentado para execução síncrona). */
+  enviarEsforco?: boolean;
 }
 
 const objeto = (v: unknown): Record<string, unknown> =>
@@ -164,6 +166,7 @@ export class ModeloWorkersAI implements ModeloGenerativo {
       messages: mensagens,
       max_tokens: p.maxTokensSaida,
       temperature: 0.2,
+      ...(this.opc.enviarEsforco ? { reasoning: { effort: this.opc.esforco } } : {}),
       ...(p.json && this.opc.jsonNativo !== false
         ? { response_format: { type: 'json_object' } }
         : {}),

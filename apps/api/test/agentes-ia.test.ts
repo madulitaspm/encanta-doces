@@ -30,6 +30,7 @@ const CFG: ConfiguracaoAgentes = {
   esforco: 'low',
   timeoutMs: 45_000,
   jsonNativo: true,
+  enviarEsforco: false,
   limiteNeuronsEmpresaDia: 1_000_000,
 };
 /* eslint-disable @typescript-eslint/no-explicit-any */
