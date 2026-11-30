@@ -17,3 +17,17 @@ export function formatarCentavos(valor: number | null | undefined): string {
   const centavos = String(absoluto % 100).padStart(2, '0');
   return `${negativo ? '−' : ''}R$${ESPACO_FIXO}${reais},${centavos}`;
 }
+
+/**
+ * Texto digitado em REAIS ("12,50") → centavos inteiros (1250). Só muda a FORMA: concatena os
+ * dígitos (sem ponto flutuante, sem multiplicar) e não aplica regra de negócio; formato inválido
+ * → `null` (o servidor valida o resto).
+ */
+export function centavosDeReais(texto: string | undefined): number | null {
+  const m = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec((texto ?? '').trim());
+  if (!m) return null;
+  return Number(`${m[1]}${(m[2] ?? '').padEnd(2, '0')}`);
+}
+
+/** Texto de um campo inteiro → número (a validação de forma é feita antes, na tela). */
+export const inteiroDe = (texto: string | undefined): number => Number((texto ?? '').trim());

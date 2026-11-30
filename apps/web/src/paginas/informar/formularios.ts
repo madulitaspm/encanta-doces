@@ -1,4 +1,5 @@
 import type { PropostaCompleta } from '../../api/validadores';
+import { centavosDeReais, inteiroDe } from '../../formato/centavos';
 import { pode, type Permissao, type Sessao } from '../../sessao/permissoes';
 
 /**
@@ -96,17 +97,7 @@ export function linhasDe(bruto: string | undefined): Valores[] {
 }
 export const serializarLinhas = (l: readonly Valores[]): string => JSON.stringify(l);
 
-/**
- * "12,50" → 1250. Só muda a FORMA (reais com vírgula → centavos inteiros), sem ponto flutuante e
- * sem regra de negócio; valor fora do formato → `null` (o servidor valida o resto).
- */
-export function centavosDeReais(texto: string | undefined): number | null {
-  const t = (texto ?? '').trim();
-  const m = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(t);
-  if (!m) return null;
-  return Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0') || '0');
-}
-export const inteiroDe = (texto: string | undefined): number => Number((texto ?? '').trim());
+export { centavosDeReais, inteiroDe };
 
 export const UNIDADES: readonly OpcaoCampo[] = [
   { valor: 'kg', rotulo: 'kg' },

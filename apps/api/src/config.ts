@@ -108,7 +108,9 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
   else if (ia === 'workers-ai' && !local)
     erros.push('AI_PROVIDER=workers-ai só é aceito em development/test (produção segue bloqueada)');
   else if (ia !== 'simulado' && ia !== 'nenhum' && ia !== 'workers-ai')
-    erros.push(`AI_PROVIDER "${ia}" não autorizado (apenas "simulado", "workers-ai" ou "nenhum")`);
+    erros.push(
+      `AI_PROVIDER "${ia}" não autorizado nesta fase (apenas "simulado", "workers-ai" ou "nenhum")`,
+    );
   // Workers AI: custo zero. Tudo abaixo é obrigatório e FECHA a chamada se faltar (sem padrões).
   let agentes: ConfiguracaoAgentes | null = null;
   if (ia === 'workers-ai') {
