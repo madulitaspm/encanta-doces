@@ -271,7 +271,7 @@ describe('C3: sentinelas não chegam à rede (acesso direto à API, sem interfac
     const pr = JSON.parse((await get(`/api/producoes/${ids.producao}`, 'dev-producao')).texto) as {
       producao: Record<string, unknown>;
     };
-    expect(pr.producao['evidencia']).toBeTruthy();
+    expect(pr.producao).not.toHaveProperty('evidencia'); // A017-02: texto digitado bloqueado
   });
 
   it('Produção: receita sem preço de venda vigente (D5/N2), com o resto da ficha', async () => {
@@ -492,7 +492,7 @@ describe('inventário de rotas (C3)', () => {
 
 describe('política fixa por perfil e projeção (unidade)', () => {
   const nada = politicaDoPerfil('producao');
-  const ctx = { rota: '/api/qualquer', sucesso: true };
+  const ctx = { rota: '/api/qualquer' };
 
   it('perfil desconhecido, vazio ou forjado nega tudo', () => {
     for (const p of ['', 'admin', '__proto__', 'constructor', 'PRODUCAO', undefined, null, 7])
@@ -548,7 +548,7 @@ describe('política fixa por perfil e projeção (unidade)', () => {
   it('JSON serializado em texto é projetado por dentro (colunas JSON do D1)', () => {
     const s = JSON.stringify({ itens: [{ cliente_nome: 'SENT', qtd: 2 }], detalhes: { x: 1 } });
     const saida = projetar(
-      { campo: s, lista: `[${s}]`, curto: '[1,2]', texto: '[ajuste] ok' },
+      { nome: s, aliases: `[${s}]`, tipo: '[1,2]', estado: '[ajuste] ok' },
       nada,
       ctx,
     );
@@ -558,20 +558,32 @@ describe('política fixa por perfil e projeção (unidade)', () => {
     expect(t).toContain('[1,2]');
   });
 
-  it('exceção operacional vale só para a rota E o caminho exatos', () => {
-    const corpo = { movimentos: [{ motivo: 'm', evidencia: 'e' }] };
-    expect(projetar(corpo, nada, { rota: '/api/estoque/movimentos', sucesso: true })).toEqual(
-      corpo,
-    );
-    expect(projetar(corpo, nada, { rota: '/api/pedidos/:id', sucesso: true })).toEqual({
-      movimentos: [{}],
+  it('A017-02: só o `detalhes` ESTRUTURADO de /api/alertas continua liberado; as demais exceções viraram bloqueio', () => {
+    const corpo = { movimentos: [{ motivo: 'm', evidencia: 'e', tipo: 'perda' }] };
+    // Texto livre de movimento deixou de passar, inclusive na rota que antes o liberava.
+    expect(projetar(corpo, nada, { rota: '/api/estoque/movimentos' })).toEqual({
+      movimentos: [{ tipo: 'perda' }],
     });
-    expect(
-      projetar({ outro: { motivo: 'm' } }, nada, {
-        rota: '/api/estoque/movimentos',
-        sucesso: true,
-      }),
-    ).toEqual({ outro: {} });
+    const alerta = {
+      alertas: [
+        {
+          detalhes: {
+            dias_restantes: 3,
+            acoes: ['avisar'],
+            hoje: '2027-01-15',
+            nota: 'TEXTO_LIVRE',
+          },
+        },
+      ],
+    };
+    const ok = projetar(alerta, nada, { rota: '/api/alertas' }) as typeof alerta;
+    expect(ok.alertas[0]!.detalhes).toEqual({
+      dias_restantes: 3,
+      acoes: ['avisar'],
+      hoje: '2027-01-15',
+    });
+    // Em outra rota, `detalhes` sai inteiro.
+    expect(projetar(alerta, nada, { rota: '/api/pedidos/:id' })).toEqual({ alertas: [{}] });
   });
 
   it('falha fechada: profundidade excessiva, bigint, undefined e função não passam', () => {
@@ -598,13 +610,13 @@ describe('filtro global: negação por padrão', () => {
       await next();
     });
     app.use('/api/*', filtroDeSaida() as never);
-    app.get('/api/x', (c) => resposta(c));
+    app.get('/api/pedidos', (c) => resposta(c));
     app.get('/api/saude', (c) => c.json({ status: 'ok' }));
     return app;
   };
 
   it('rota nova que responde sem usuário identificado é BLOQUEADA (não vaza)', async () => {
-    const r = await montar(null, (c) => c.json({ cliente_nome: 'SENT' })).request('/api/x');
+    const r = await montar(null, (c) => c.json({ cliente_nome: 'SENT' })).request('/api/pedidos');
     expect(r.status).toBe(500);
     expect(await r.text()).not.toContain('SENT');
     expect((await montar(null, (c) => c.json({})).request('/api/saude')).status).toBe(200);
@@ -613,27 +625,27 @@ describe('filtro global: negação por padrão', () => {
   it('rota nova de perfil restrito é filtrada sem precisar conhecer a rota', async () => {
     const r = await montar('producao', (c) =>
       c.json({ novo: [{ cliente_nome: 'SENT', observacoes: 'SENT', ok: true }] }),
-    ).request('/api/x');
+    ).request('/api/pedidos');
     expect(await r.json()).toEqual({ novo: [{ ok: true }] });
   });
 
   it('exportação/arquivo (não-JSON) para perfil restrito é negada; para a proprietária passa', async () => {
     const csv = (c: import('hono').Context) =>
       c.body('nome,contato\nSENT,SENT', 200, { 'content-type': 'text/csv' });
-    const r = await montar('producao', csv).request('/api/x');
+    const r = await montar('producao', csv).request('/api/pedidos');
     expect(r.status).toBe(500);
     expect(await r.text()).not.toContain('SENT');
-    expect((await montar('atendimento', csv).request('/api/x')).status).toBe(500);
-    expect((await montar('proprietaria', csv).request('/api/x')).status).toBe(200);
+    expect((await montar('atendimento', csv).request('/api/pedidos')).status).toBe(500);
+    expect((await montar('proprietaria', csv).request('/api/pedidos')).status).toBe(200);
   });
 
   it('JSON inválido ou corpo vazio em 200 para perfil restrito → falha fechada', async () => {
     const r1 = await montar('producao', (c) =>
       c.body('{"cliente_nome":"SENT"', 200, { 'content-type': 'application/json' }),
-    ).request('/api/x');
+    ).request('/api/pedidos');
     expect(r1.status).toBe(500);
     expect(await r1.text()).not.toContain('SENT');
-    const r2 = await montar('producao', (c) => c.body(null, 200)).request('/api/x');
+    const r2 = await montar('producao', (c) => c.body(null, 200)).request('/api/pedidos');
     expect(r2.status).toBe(500);
   });
 
@@ -641,7 +653,7 @@ describe('filtro global: negação por padrão', () => {
     const r = await montar('producao', (c) => {
       c.header('x-teste', 'sim');
       return c.json({ cliente_nome: 'SENT', n: 1 }, 202);
-    }).request('/api/x');
+    }).request('/api/pedidos');
     expect(r.status).toBe(202);
     expect(r.headers.get('x-teste')).toBe('sim');
     expect(await r.json()).toEqual({ n: 1 });

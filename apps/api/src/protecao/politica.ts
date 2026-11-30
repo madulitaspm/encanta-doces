@@ -40,6 +40,32 @@ export function politicaDoPerfil(perfil: unknown): Politica {
     : NEGAR_TUDO;
 }
 
+/**
+ * FUNDAMENTO de cada célula da política (A017-05). Nada aqui é regra definitiva além do que as
+ * decisões aprovadas dizem; onde a decisão cala, o acesso fica RESTRITO e a lacuna é registrada.
+ *
+ * - Cliente (nome, contato, observações, canal): D3, N1, N5 restringem **Produção**. Atendimento
+ *   é o perfil que atende o cliente (`clientes:ler`, `pedidos:ler`): mantido, sem decisão contrária.
+ * - Preço de venda vigente (D5/N2): restringe Produção e, por consequência da matriz, quem não é a
+ *   proprietária; Atendimento não tem `receitas:ler` (a rota nem abre).
+ * - Texto livre (N6): a regra TEMPORÁRIA aprovada é **para o perfil Produção**. Para Atendimento
+ *   as decisões não dizem nada (AMBIGUIDADE). Conforme a Auditoria 017, o acesso de Atendimento a
+ *   esses textos fica RESTRITO até haver decisão expressa; NÃO é regra definitiva. Decisão pendente.
+ * - Marketing não tem rota de dados de empresa (só a sessão).
+ */
+export const FUNDAMENTO_DA_POLITICA: Readonly<
+  Record<Perfil, { fundamento: string; lacuna: string | null }>
+> = Object.freeze({
+  proprietaria: { fundamento: 'Acesso integral (D1, D6)', lacuna: null },
+  atendimento: {
+    fundamento: 'Cliente liberado (atende clientes); preço de venda e N6 restritos',
+    lacuna:
+      'N6 foi aprovada só para Produção: o acesso de Atendimento aos textos livres está restrito por precaução (ambiguidade), aguardando decisão',
+  },
+  producao: { fundamento: 'D3, D5, N1, N2, N4-A, N5, N6', lacuna: null },
+  marketing: { fundamento: 'Sem rotas de dados da empresa', lacuna: null },
+});
+
 export const semRestricao = (p: Politica): boolean => p.cliente && p.precoDeVenda && p.textoLivre;
 
 /**
@@ -67,6 +93,7 @@ export const CAMPOS_CLIENTE = ['cliente_nome', 'cliente_contato', 'observacoes']
 const NOMES_CLIENTE_EXATOS: ReadonlySet<string> = new Set([
   ...CAMPOS_CLIENTE.map((n) => normalizar(n)),
   'observacao',
+  'canal',
   'contato',
   'telefone',
   'celular',

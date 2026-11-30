@@ -2,6 +2,12 @@ import { createMiddleware } from 'hono/factory';
 import type { Context } from 'hono';
 import type { Env, Configuracao } from '../config';
 import type { PrincipalUsuario } from '../auth/rbac';
+import { INVENTARIO_DE_ROTAS } from './inventario';
+import {
+  classeDaChave,
+  ROTAS_COM_DETALHES_ESTRUTURADOS,
+  TEXTO_DE_DOMINIO_POR_ROTA,
+} from './classificacao';
 import {
   ehCampoDeCliente,
   ehCampoDePrecoDeVenda,
@@ -12,14 +18,18 @@ import {
 } from './politica';
 
 /**
- * Filtro CENTRALIZADO de saída (N4/N6; C2/C3). Toda resposta `/api/*` passa por aqui, depois do
- * handler e antes de sair do servidor:
+ * Filtro CENTRALIZADO de saída (N4/N6; C2/C3; Auditoria 017). Toda resposta `/api/*` passa por
+ * aqui, depois do handler e antes de sair do servidor:
  *  - o perfil vem do usuário autenticado no servidor (nunca de cabeçalho ou corpo);
  *  - a política é FIXA por perfil (`politica.ts`), independente das permissões do RBAC;
  *  - campos protegidos são REMOVIDOS (não mascarados) em qualquer profundidade, inclusive dentro de
  *    JSON serializado em texto;
- *  - NEGAÇÃO POR PADRÃO: resposta de perfil restrito que não seja JSON válido, rota que respondeu
- *    sem usuário identificado, ou qualquer falha na projeção → 500 genérico, sem dado nenhum.
+ *  - PROJEÇÃO EXPLÍCITA (A017-01): para perfil restrito, texto só sai se a chave estiver
+ *    classificada (`classificacao.ts`); texto livre e colunas novas são descartados;
+ *  - ERROS (A017-03): corpo de erro de perfil restrito é reduzido a um esquema fechado (código e
+ *    campos estruturados), sem `detalhes`, mensagens nem eco de entrada;
+ *  - NEGAÇÃO POR PADRÃO EM EXECUÇÃO (A017-04): rota que não está no inventário, resposta não-JSON,
+ *    rota sem usuário identificado ou qualquer falha na projeção → 500 genérico, sem dado nenhum.
  */
 type Ambiente = { Bindings: Env; Variables: { config: Configuracao; usuario?: PrincipalUsuario } };
 type C = Context<Ambiente>;
@@ -29,18 +39,11 @@ export class ErroProtecao extends Error {}
 const PROFUNDIDADE_MAXIMA = 40;
 
 /**
- * Exceções OPERACIONAIS ao filtro de texto livre (N6): campos de nome genérico que, nestas rotas,
- * são dados de estoque/produção (não de cliente/compromisso) e que o perfil Produção precisa ver.
- * Cada exceção é (rota registrada, caminho). Nada fora desta lista escapa.
+ * Único objeto que continua liberado a perfis restritos entre as 8 exceções da Auditoria 016: o
+ * `detalhes` ESTRUTURADO dos alertas de estoque (as outras 7 eram texto livre e foram bloqueadas;
+ * ver `CLASSIFICACAO_DAS_EXCECOES`).
  */
 export const EXCECOES_OPERACIONAIS: readonly { rota: string; caminho: string }[] = [
-  { rota: '/api/estoque/movimentos', caminho: 'movimentos[].motivo' },
-  { rota: '/api/estoque/movimentos', caminho: 'movimentos[].evidencia' },
-  { rota: '/api/estoque/lotes/:id', caminho: 'movimentos[].motivo' },
-  { rota: '/api/estoque/lotes/:id', caminho: 'movimentos[].evidencia' },
-  { rota: '/api/estoque/lotes/:id', caminho: 'confirmacoes[].evidencia' },
-  { rota: '/api/producoes', caminho: 'producoes[].evidencia' },
-  { rota: '/api/producoes/:id', caminho: 'producao.evidencia' },
   { rota: '/api/alertas', caminho: 'alertas[].detalhes' },
 ];
 
@@ -48,10 +51,18 @@ const excecao = (rota: string, caminho: string) =>
   EXCECOES_OPERACIONAIS.some((e) => e.rota === rota && e.caminho === caminho);
 
 export interface ContextoProjecao {
-  /** Rota registrada (ex.: `/api/pedidos/:id`), para as exceções operacionais. */
+  /** Rota registrada (ex.: `/api/pedidos/:id`). */
   rota: string;
-  /** Respostas de erro não carregam dados da empresa: valem só as regras de cliente e preço. */
-  sucesso: boolean;
+}
+
+const textual = (v: unknown): boolean =>
+  typeof v === 'string' || (Array.isArray(v) && v.some((e) => typeof e === 'string'));
+
+/** `true` se um valor TEXTUAL com esta chave pode sair para o perfil (lista positiva). */
+function chaveTextualPermitida(chave: string, politica: Politica, ctx: ContextoProjecao): boolean {
+  if (politica.cliente && ehCampoDeCliente(chave)) return true;
+  if (classeDaChave(chave) !== null) return true;
+  return TEXTO_DE_DOMINIO_POR_ROTA[ctx.rota]?.includes(chave) ?? false;
 }
 
 /**
@@ -71,13 +82,14 @@ export function projetar(
   if (Array.isArray(valor))
     return valor.map((x) => projetar(x, politica, ctx, `${caminho}[]`, nivel + 1));
   if (typeof valor === 'object') {
+    const restrito = !semRestricao(politica);
     const saida: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(valor as Record<string, unknown>)) {
       if (!politica.cliente && ehCampoDeCliente(k)) continue;
       if (!politica.precoDeVenda && ehCampoDePrecoDeVenda(k)) continue;
       const cam = caminho ? `${caminho}.${k}` : k;
-      if (!politica.textoLivre && ctx.sucesso && ehCampoDeTextoLivre(k) && !excecao(ctx.rota, cam))
-        continue;
+      if (!politica.textoLivre && ehCampoDeTextoLivre(k) && !excecao(ctx.rota, cam)) continue;
+      if (restrito && textual(x) && !chaveTextualPermitida(k, politica, ctx)) continue;
       saida[k] = projetar(x, politica, ctx, cam, nivel + 1);
     }
     return saida;
@@ -106,12 +118,111 @@ function projetarTexto(
   return JSON.stringify(projetar(interno, politica, ctx, caminho, nivel + 1));
 }
 
+/**
+ * C2: versão para o CONTEXTO DO GUARDIÃO. Remove só os campos PROTEGIDOS (mesma lista e mesmas
+ * funções de nome da projeção de saída), sem a lista positiva de textos, porque o guardião precisa
+ * dos dados operacionais. Tolerante a tipos de domínio (bigint, instâncias): só objetos simples,
+ * listas e JSON em texto são percorridos; o resto passa intacto.
+ */
+export function removerCampos(valor: unknown, politica: Politica, nivel = 0): unknown {
+  if (nivel > PROFUNDIDADE_MAXIMA) throw new ErroProtecao('profundidade');
+  if (typeof valor === 'string') {
+    const t = valor.trimStart();
+    if (t[0] !== '{' && t[0] !== '[') return valor;
+    try {
+      const interno: unknown = JSON.parse(valor);
+      return interno !== null && typeof interno === 'object'
+        ? JSON.stringify(removerCampos(interno, politica, nivel + 1))
+        : valor;
+    } catch {
+      return valor;
+    }
+  }
+  if (Array.isArray(valor)) return valor.map((x) => removerCampos(x, politica, nivel + 1));
+  if (
+    valor !== null &&
+    typeof valor === 'object' &&
+    Object.getPrototypeOf(valor) === Object.prototype
+  ) {
+    const saida: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(valor as Record<string, unknown>)) {
+      if (!politica.cliente && ehCampoDeCliente(k)) continue;
+      if (!politica.precoDeVenda && ehCampoDePrecoDeVenda(k)) continue;
+      if (!politica.textoLivre && ehCampoDeTextoLivre(k)) continue;
+      saida[k] = removerCampos(x, politica, nivel + 1);
+    }
+    return saida;
+  }
+  return valor;
+}
+
+// ---------------- erros (A017-03) ----------------
+
+const CODIGO_DE_ERRO = /^[A-Z][A-Z0-9_]{2,60}$/;
+const CODIGO_CURTO = /^[A-Za-z0-9_.:-]{1,80}$/;
+const ID_CURTO = /^[A-Za-z0-9-]{1,64}$/;
+
+const soCodigo = (v: unknown): string | undefined =>
+  typeof v === 'string' && CODIGO_CURTO.test(v) ? v : undefined;
+
+/**
+ * Esquema FECHADO de erro para perfil restrito: só o código e campos estruturados conhecidos.
+ * `detalhes`, mensagens, eco de entrada e qualquer chave desconhecida são descartados; erros de
+ * validação viram só o CAMINHO dos campos.
+ */
+export function projetarErro(corpo: unknown): Record<string, unknown> {
+  const o =
+    typeof corpo === 'object' && corpo !== null && !Array.isArray(corpo)
+      ? (corpo as Record<string, unknown>)
+      : {};
+  const saida: Record<string, unknown> = {
+    erro: typeof o.erro === 'string' && CODIGO_DE_ERRO.test(o.erro) ? o.erro : 'ERRO',
+  };
+  for (const k of ['permissao', 'estado_decisao', 'estado_execucao', 'de', 'para', 'campo'])
+    if (soCodigo(o[k]) !== undefined) saida[k] = o[k];
+  for (const k of ['proposta', 'entrada_id', 'grupo_id'])
+    if (typeof o[k] === 'string' && ID_CURTO.test(o[k] as string)) saida[k] = o[k];
+  if (typeof o.versao_atual === 'number' && Number.isSafeInteger(o.versao_atual))
+    saida.versao_atual = o.versao_atual;
+  const caminhos = (v: unknown): (string | number)[][] =>
+    Array.isArray(v)
+      ? v.slice(0, 10).flatMap((p) => {
+          const c = (p as { path?: unknown } | null)?.path;
+          return Array.isArray(c) &&
+            c.every((x) => (typeof x === 'string' && x.length < 80) || typeof x === 'number')
+            ? [c as (string | number)[]]
+            : [];
+        })
+      : [];
+  if ('problemas' in o) saida.problemas = caminhos(o.problemas).map((path) => ({ path }));
+  if (Array.isArray(o.recusas))
+    saida.recusas = o.recusas.slice(0, 100).flatMap((r) => {
+      const x = (r ?? {}) as Record<string, unknown>;
+      return soCodigo(x.motivo) !== undefined
+        ? [
+            {
+              motivo: x.motivo,
+              ...(typeof x.propostaId === 'string' && ID_CURTO.test(x.propostaId)
+                ? { propostaId: x.propostaId }
+                : {}),
+            },
+          ]
+        : [];
+    });
+  return saida;
+}
+
+// ---------------- middleware ----------------
+
 const rotaRegistrada = (c: C): string => {
   const finais = c.req.matchedRoutes.filter((r) => r.method !== 'ALL');
   return finais.length ? finais[finais.length - 1]!.path : c.req.path;
 };
 
 const ROTAS_SEM_USUARIO = new Set(['/api/saude']);
+const CLASSIFICADAS: ReadonlySet<string> = new Set(
+  INVENTARIO_DE_ROTAS.map((r) => `${r.metodo} ${r.caminho}`),
+);
 
 const corpoGenerico = (status: number, erro: string) =>
   new Response(JSON.stringify({ erro }), {
@@ -120,7 +231,8 @@ const corpoGenerico = (status: number, erro: string) =>
   });
 
 /**
- * Filtro global. Registrar ANTES das rotas. Perfil sem restrição (proprietária) passa direto.
+ * Filtro global. Registrar ANTES das rotas. Perfil sem restrição (proprietária) passa direto
+ * (rota sem usuário identificado e rota não classificada são tratadas antes).
  */
 export const filtroDeSaida = () =>
   createMiddleware<Ambiente>(async (c, next) => {
@@ -137,17 +249,28 @@ export const filtroDeSaida = () =>
     if (semRestricao(politica)) return;
     try {
       const tipo = res.headers.get('content-type') ?? '';
+      const cabecalhos = new Headers(res.headers);
+      cabecalhos.delete('content-length');
+      if (res.status >= 400) {
+        // Erro de perfil restrito: esquema fechado, qualquer que seja o corpo original.
+        let bruto: unknown = null;
+        if (/^application\/json\b/i.test(tipo)) bruto = JSON.parse(await res.clone().text());
+        c.res = new Response(JSON.stringify(projetarErro(bruto)), {
+          status: res.status,
+          headers: cabecalhos,
+        });
+        return;
+      }
+      const rota = rotaRegistrada(c);
+      // A017-04: em execução, rota fora do inventário não entrega nada a perfil restrito.
+      if (!CLASSIFICADAS.has(`${c.req.method === 'HEAD' ? 'GET' : c.req.method} ${rota}`))
+        throw new ErroProtecao('rota nao classificada');
       if (res.body === null && res.status < 300 && res.status !== 204)
         throw new ErroProtecao('sem corpo');
       if (res.body === null) return;
       if (!/^application\/json\b/i.test(tipo)) throw new ErroProtecao('nao-json');
       const bruto = JSON.parse(await res.clone().text()) as unknown;
-      const limpo = projetar(bruto, politica, {
-        rota: rotaRegistrada(c),
-        sucesso: res.status < 400,
-      });
-      const cabecalhos = new Headers(res.headers);
-      cabecalhos.delete('content-length');
+      const limpo = projetar(bruto, politica, { rota });
       c.res = new Response(JSON.stringify(limpo), { status: res.status, headers: cabecalhos });
     } catch (e) {
       console.error('protecao falhou', e instanceof Error ? e.message : String(e));
