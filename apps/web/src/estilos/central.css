@@ -334,3 +334,20 @@
   overflow-wrap: normal;
   word-break: normal;
 }
+
+/* Conselho dos Guardiões (03E): listas sem marcadores e cartões de guardião. */
+ul.grade-cartoes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--e4);
+}
+.cartao-guardiao {
+  list-style: none;
+}
+.bolha {
+  list-style: none;
+  padding: var(--e2) 0;
+}
+.linha-do-tempo {
+  margin: var(--e2) 0;
+}
