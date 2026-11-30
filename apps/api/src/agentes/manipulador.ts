@@ -72,8 +72,11 @@ export async function recuperarMemorias(
   const recentes = pontuadas.slice(0, 2);
   const vistos = new Set<string>();
   const saida: string[] = [];
-  for (const p of [...parecidas, ...recentes])
-    if (!vistos.has(p.m)) (vistos.add(p.m), saida.push(p.m));
+  for (const p of [...parecidas, ...recentes]) {
+    if (vistos.has(p.m)) continue;
+    vistos.add(p.m);
+    saida.push(p.m);
+  }
   return saida;
 }
 

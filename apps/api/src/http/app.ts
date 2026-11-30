@@ -36,9 +36,11 @@ type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
 export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {}) {
   const app = new Hono<{ Bindings: Env; Variables: Variaveis }>();
   // Segredo desta instância para as chamadas INTERNAS dos agentes (nunca sai do processo).
-  const SEGREDO_INTERNO = crypto.randomUUID();
+  // Gerado sob demanda: o Workers não permite números aleatórios no escopo global.
+  let segredoDaInstancia: string | undefined;
+  const segredoInterno = (): string => (segredoDaInstancia ??= crypto.randomUUID());
   const ehInterno = (c: { req: { header: (n: string) => string | undefined } }) =>
-    c.req.header('x-agente-interno') === SEGREDO_INTERNO;
+    c.req.header('x-agente-interno') === segredoInterno();
 
   // Condicionante 3: configuração validada em TODA requisição; inválida → 503, sem servir nada.
   app.use('/api/*', async (c, next) => {
@@ -222,7 +224,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       {
         method: metodo,
         headers: {
-          'x-agente-interno': SEGREDO_INTERNO,
+          'x-agente-interno': segredoInterno(),
           'x-agente-usuario': usuario.id,
           'x-agente-empresa': usuario.empresaId,
           'content-type': 'application/json',

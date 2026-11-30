@@ -128,6 +128,24 @@ if (comando === 'preparar') {
   // perfil de teste; o build de produção NÃO o contém, de propósito. A API (porta 8787) fica só no
   // próprio computador; com --rede, somente a interface é aberta à rede e repassa /api.
   const rede = args.includes('--rede');
+  // --ia: guardiões com Workers AI REAL (plano gratuito). Exige TUDO por variável de ambiente.
+  const ia = args.includes('--ia');
+  const varsIA = [];
+  if (ia) {
+    const obrig = [
+      'IA_MODELO',
+      'IA_CONFIRMA_PLANO_GRATUITO',
+      'IA_LIMITE_NEURONS_DIA',
+      'IA_LIMITE_CHAMADAS_DIA',
+      'IA_NEURONS_ENTRADA_POR_MILHAO',
+      'IA_NEURONS_SAIDA_POR_MILHAO',
+    ];
+    const faltas = obrig.filter((k) => !process.env[k]);
+    if (faltas.length)
+      falhar(`--ia exige as variáveis: ${faltas.join(', ')} (veja docs/IA_GUARDIOES.md)`);
+    for (const k of [...obrig, 'IA_MAX_TOKENS_SAIDA', 'IA_MAX_PASSOS'])
+      if (process.env[k]) varsIA.push('--var', `${k}:${process.env[k]}`);
+  }
   const codigo = rede ? randomBytes(5).toString('hex') : null; // 10 caracteres, novo a cada início
   mkdirSync(BASE, { recursive: true });
   if (codigo) writeFileSync(join(BASE, 'codigo-da-sessao.txt'), codigo);
@@ -187,7 +205,11 @@ if (comando === 'preparar') {
     4000,
   );
   console.log('\n══════════ AMBIENTE DE TESTE — DADOS FICTÍCIOS ══════════');
-  console.log('IA SIMULADA · sem dados reais · sem deploy · sem internet necessária');
+  console.log(
+    ia
+      ? 'IA REAL (Workers AI, plano gratuito, com limites) · dados FICTÍCIOS · sem deploy'
+      : 'IA SIMULADA · sem dados reais · sem deploy · sem internet necessária',
+  );
   if (!rede) {
     console.log(`\nNo próprio computador, abra:  http://127.0.0.1:${PORTA_WEB}`);
   } else {

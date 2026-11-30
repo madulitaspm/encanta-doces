@@ -51,6 +51,8 @@ export interface DefinicaoFerramenta {
   descricao: string;
   /** Quem pode: guardiões que têm ALGUM destes escopos (e a pessoa também). `null` = sem escopo. */
   escopos: readonly EscopoLeitura[] | null;
+  /** `true`: o guardião (e a pessoa) precisam de TODOS os escopos, não só de um (C1 estrito). */
+  exigeTodos?: boolean;
   parametros: z.ZodTypeAny;
   /** Forma dos parâmetros para o prompt (texto curto). */
   forma: string;
@@ -246,6 +248,8 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     descricao:
       'Calcula (sem gravar) a ficha técnica de uma versão de receita pelo código determinístico: custo, custo unitário e o que falta informar. O modelo NUNCA faz a conta.',
     escopos: ['receitas', 'custos'],
+    // C1 estrito: ficha técnica mostra custos; só quem tem receitas E custos (Precificação).
+    exigeTodos: true,
     parametros: z.object({ versao_id: id }).strict(),
     forma: '{"versao_id": id da versão (campo versao_vigente_id da receita)}',
     executar: async (ctx, a: { versao_id: string }) => {
@@ -376,10 +380,14 @@ export function ferramentasDisponiveis(
   guardiao: IdGuardiao,
   perfil: Perfil,
 ): DefinicaoFerramenta[] {
+  // D1: quem não conversa com este guardião (sala fora do perfil) não recebe ferramenta alguma.
+  if (!podeNaSala(perfil, guardiao)) return [];
   const leitura = GUARDIOES[guardiao].leitura;
   return FERRAMENTAS.filter((f) => {
-    if (f.escopos !== null)
-      return f.escopos.some((e) => leitura.includes(e) && escopoPermitidoAoPerfil(perfil, e));
+    if (f.escopos !== null) {
+      const ok = (e: EscopoLeitura) => leitura.includes(e) && escopoPermitidoAoPerfil(perfil, e);
+      return f.exigeTodos ? f.escopos.every(ok) : f.escopos.some(ok);
+    }
     // Sem escopo de leitura: depende de haver o que fazer.
     if (f.nome === 'propor_entrada') {
       const t = TIPOS_POR_SALA[guardiao];

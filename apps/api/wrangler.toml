@@ -26,3 +26,17 @@ d1_databases = [
   { binding = "DB", database_name = "encanta-dev", database_id = "00000000-0000-0000-0000-000000000000", migrations_dir = "migrations" },
 ]
 triggers = { crons = ["*/10 * * * *"] }
+
+# Ambiente LOCAL com Workers AI REAL (plano GRATUITO). Só por comando explícito
+# (`node scripts/teste-proprietaria/ambiente.mjs iniciar --ia`); NUNCA é o padrão. O modelo, a
+# confirmação do plano gratuito, os limites e as taxas de neurons NÃO ficam aqui: entram por
+# `--var` e, se faltar qualquer um, a API recusa a configuração (503) e nenhuma chamada acontece.
+# Em `wrangler dev` o binding AI usa a conta Cloudflare do operador (requer `wrangler login`).
+[env.local-ia]
+vars = { APP_ENV = "development", AUTH_MODE = "dev", AI_PROVIDER = "workers-ai" }
+ai = { binding = "AI" }
+d1_databases = [
+  { binding = "DB", database_name = "encanta-dev", database_id = "00000000-0000-0000-0000-000000000000", migrations_dir = "migrations" },
+]
+triggers = { crons = ["*/10 * * * *"] }
+

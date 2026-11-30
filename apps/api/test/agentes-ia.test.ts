@@ -27,6 +27,9 @@ const CFG: ConfiguracaoAgentes = {
   maxTokensSaida: 700,
   maxPassos: 5,
 };
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Obj = Record<string, any>;
+let seq = 0;
 let m: Mundo | undefined;
 afterEach(async () => {
   await m?.fechar();
@@ -52,19 +55,15 @@ async function mundo(
   m = await criarMundo({}, { agentes });
   return { modelo, m };
 }
-const j = async <T = Record<string, any>>(
-  u: string,
-  met: string,
-  c: string,
-  b?: unknown, // eslint-disable-line @typescript-eslint/no-explicit-any
-) => (await m!.json<T>(met, c, u, b)).corpo;
+const j = async <T = Obj>(u: string, met: string, c: string, b?: unknown) =>
+  (await m!.json<T>(met, c, u, b)).corpo;
 const conversa = async (u: string, sala: string) =>
   (await j<{ id: string }>(u, 'POST', '/api/conversas', { sala })).id;
 const falar = async (
   u: string,
   conv: string,
   texto: string,
-  chave = `chave-${Math.random().toString(36).slice(2, 12)}`,
+  chave = `chave-${String(++seq).padStart(10, '0')}`,
 ) => {
   const r = await m!.json<{ mensagem_id: string; entrada_id: string }>(
     'POST',
@@ -77,11 +76,11 @@ const falar = async (
   return r.corpo;
 };
 const ultima = async (u: string, conv: string) => {
-  const d = await j<{ mensagens: { id: string; resposta: any }[] }>(
+  const d = await j<{ mensagens: { id: string; resposta: Obj }[] }>(
     u,
     'GET',
     `/api/conversas/${conv}`,
-  ); // eslint-disable-line @typescript-eslint/no-explicit-any
+  );
   return d.mensagens.at(-1)!.resposta;
 };
 const prompt = (p: PedidoModelo) => p.mensagens.map((x) => x.conteudo).join('\n');

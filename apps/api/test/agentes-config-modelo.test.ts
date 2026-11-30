@@ -159,7 +159,7 @@ describe('adaptador ModeloWorkersAI', () => {
     await expect(falha('daily free allocation of 10,000 neurons exceeded')).rejects.toMatchObject({
       codigo: 'LIMITE_DO_PROVEDOR',
     });
-    const e = await falha('segredo-interno token=abc').catch((x) => x as ErroModelo);
+    const e = (await falha('segredo-interno token=abc').catch((x: unknown) => x)) as ErroModelo;
     expect(e).toMatchObject({ codigo: 'INDISPONIVEL' });
     expect(e.message).not.toContain('segredo');
   });
