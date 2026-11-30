@@ -6,6 +6,8 @@ import { ErroCentral } from '../central/tipos';
 import { registrarEntrada } from '../entradas/servico';
 import { resolverAgentes } from '../agentes/manipulador';
 import { instrucaoEnfileirar } from '../engine/tarefas';
+import { consumoDoDia } from '../agentes/consumo';
+import { dataLocal } from '@encanta/domain';
 import {
   liberarLeituraDeTerceiros,
   naoEncontrado,
@@ -340,5 +342,30 @@ export function registrarRotas03E(
       .bind(u(c).empresaId)
       .all();
     return c.json({ leituras: r.results });
+  });
+
+  // Estado dos agentes (qualquer pessoa com acesso ao Conselho): ativos? modelo real ou de teste?
+  app.get('/api/agentes', autenticado, permissao('entradas:ler'), async (c) => {
+    privado(c);
+    const a = resolverAgentes(c.env, c.get('config'), opcoes.agentes);
+    return c.json({
+      ativos: a !== null,
+      modo: a === null ? 'desativado' : a.modelo.simulado ? 'teste' : 'real',
+      modelo: a?.modelo.id ?? null,
+      pesquisa_externa: a?.pesquisa.id ?? 'indisponivel',
+    });
+  });
+
+  // Consumo do dia contra os limites (só a proprietária): base do custo zero.
+  app.get('/api/agentes/consumo', autenticado, permissao('auditoria:ler'), async (c) => {
+    privado(c);
+    const a = resolverAgentes(c.env, c.get('config'), opcoes.agentes);
+    const dia = dataLocal(relogio(), c.get('config').fuso);
+    return c.json({
+      ...(await consumoDoDia(db(c), u(c).empresaId, dia)),
+      limite_neurons_dia: a?.config.limiteNeuronsDia ?? 0,
+      limite_chamadas_dia: a?.config.limiteChamadasDia ?? 0,
+      modelo: a?.modelo.id ?? null,
+    });
   });
 }

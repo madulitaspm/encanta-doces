@@ -97,6 +97,8 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
   it('o teste enumera as rotas reais da API (atualizado na Fase 03E)', () => {
     expect(rotas.map((r) => `${r.method} ${r.path}`).sort()).toEqual(
       [
+        'GET /api/agentes',
+        'GET /api/agentes/consumo',
         'GET /api/alertas',
         'GET /api/alertas/prazos',
         'GET /api/aprovacoes',

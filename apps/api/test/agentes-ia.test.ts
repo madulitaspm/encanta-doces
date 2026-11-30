@@ -668,3 +668,31 @@ describe('isolamento e rastro', () => {
     expect(await m.contar('entradas', "status = 'falhou'")).toBe(1);
   });
 });
+
+describe('estado e consumo dos agentes (rotas)', () => {
+  it('/api/agentes informa modo "teste" com modelo injetado e "desativado" sem agente; consumo só para a proprietária', async () => {
+    await mundo([responder('oi', [])]);
+    expect(await j('dev-producao', 'GET', '/api/agentes')).toMatchObject({
+      ativos: true,
+      modo: 'teste',
+      pesquisa_externa: 'indisponivel',
+    });
+    const c = await conversa('dona', 'producao');
+    await falar('dona', c, 'oi');
+    const consumo = await j('dona', 'GET', '/api/agentes/consumo');
+    expect(consumo).toMatchObject({
+      chamadas: 1,
+      limite_chamadas_dia: 100,
+      modelo: 'roteirizado-de-teste',
+    });
+    expect(consumo['neurons_estimados']).toBeGreaterThan(0);
+    expect((await m!.req('GET', '/api/agentes/consumo', 'dev-producao')).status).toBe(403);
+    await m!.fechar();
+    m = await criarMundo();
+    expect(await j('dona', 'GET', '/api/agentes')).toMatchObject({
+      ativos: false,
+      modo: 'desativado',
+      modelo: null,
+    });
+  });
+});
