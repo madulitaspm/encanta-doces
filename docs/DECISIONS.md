@@ -50,3 +50,12 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - **Infraestrutura (verificada por outro ChatGPT, informada pela proprietária):** conta Workers Free; D1 de teste criado e **sem migração remota**; Workers AI disponível; cota diária identificada de 10.000 neurons; nenhum Worker da Encanta Doces criado; modelo Llama 3.3 **recomendado preliminarmente, não aprovado**. Esta implementação não usou nenhum recurso remoto.
 - **Pendente:** escolha do modelo (comparação real), taxas de neurons conferidas na documentação, provedor de pesquisa externa, autenticação de produção, D1 remoto.
 
+
+## Integração IA 002 — decisões e estado (2026-11-30)
+- **Modelo candidato (decisão da proprietária):** Workers AI `@cf/openai/gpt-oss-120b`, plano Workers Free, **custo extra R$ 0,00**; **GPT-OSS 20B e qualquer modelo alternativo NÃO autorizados**. Taxas conferidas na documentação: 31.818 / 68.182 neurons por milhão de tokens (entrada/saída); franquia 10.000 neurons/dia, reinício 00:00 UTC; acima do limite, a operação falha no plano gratuito.
+- **Limite interno:** 8.000 neurons/dia, **global** (todas as empresas, dia UTC), com reserva atômica antes da chamada e bloqueio quando o orçamento não pode ser verificado.
+- **Cálculos oficiais continuam no backend;** o modelo interpreta e explica. Números citados são conferidos contra os resultados das ferramentas; sem prova, são exibidos como estimados.
+- **Pesquisa externa:** avaliada em `docs/PESQUISA_EXTERNA.md`; **não contratada nem integrada**.
+- **Ambiente remoto de testes:** planejado em `docs/AMBIENTE_REMOTO_TESTES.md`; **nada publicado**.
+- **Não concluída:** nenhuma chamada generativa real foi comprovada (a credencial salva é rejeitada pela Cloudflare: erro 6111, formato inválido do cabeçalho Authorization). A integração **não** é declarada concluída.
+- **Próxima autorização/ação da proprietária:** criar novo token de API da Cloudflare com permissão de Workers AI e salvá-lo **apenas como o texto do token** (sem "Bearer", aspas, espaços ou quebra de linha); depois, autorizar a bateria real limitada (≤ 8.000 neurons). Deploy/migração remota exigem autorização separada.

@@ -111,3 +111,10 @@ Branch `claude/conclusao-operacional`, a partir de `6d02dfb`. Sem merge, deploy,
 
 **Não foi feito / não comprovado:** nenhuma chamada a modelo real (sem credencial e sem rede para a Cloudflare nesta sessão); qualidade dos modelos não medida; modelo não escolhido; pesquisa externa indisponível. Impedimentos de publicação anteriores permanecem (autenticação de produção, D1 remoto, aprovação independente, portões fechados, Q7, artes originais). Ver `docs/IA_GUARDIOES.md`.
 
+
+## Integração IA 002 — situação real (2026-11-30) — aguardando auditoria independente
+Branch `claude/integracao-ia-002`. Sem merge, deploy, migração remota, serviço contratado, dado real ou ampliação de permissões; controles bloqueados continuam bloqueados.
+
+**Existe (local, testado com modelo roteirizado):** adaptador para o formato real do gpt-oss-120b (chat/Responses, raciocínio nunca lido), consumo **global** UTC com reserva atômica e bloqueio por orçamento indeterminado, tempo máximo, números conferidos contra as ferramentas, redação de segredos, teto do prompt, situação real das propostas na tela, migração aditiva 0016, harness real dos sete Guardiões fora do CI.
+
+**Não comprovado:** **nenhuma chamada generativa real** (credencial rejeitada pela Cloudflare, erro 6111); consumo real **não medido** (só estimativas: pior caso ~285–337 neurons/chamada, típico ~100–115); qualidade do modelo, esforço de raciocínio `low` e formato real de saída **a validar na 1ª chamada**; pesquisa externa e ambiente remoto apenas **planejados**.

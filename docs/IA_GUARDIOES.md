@@ -1,6 +1,14 @@
 # Inteligência real dos Guardiões (Workers AI) — arquitetura, limites e como ligar
 
-> **Estado honesto:** a integração está **implementada e testada com modelo roteirizado de teste** (`simulado: true`). **Nenhuma chamada a modelo real foi feita** nesta sessão: não havia credencial, e a rede da sessão não alcança a Cloudflare. A qualidade de qualquer modelo real **não foi medida** e precisa ser validada pela auditoria independente e pela proprietária. O modelo definitivo **não foi escolhido**.
+> **Estado honesto (IA 002):** a integração está **implementada e testada com modelo roteirizado de teste** (`simulado: true`). **Nenhuma chamada generativa real foi comprovada**: a documentação oficial foi lida e confirmada, mas a credencial salva para `api.cloudflare.com` é **recusada pela Cloudflare** ("Invalid format for Authorization header", código 6111) — o valor salvo não tem formato de token de API. A qualidade do modelo candidato (`@cf/openai/gpt-oss-120b`) **não foi medida** e precisa ser validada pela auditoria independente e pela proprietária.
+
+## 0. Documentação oficial conferida (IA 002)
+Lida em `developers.cloudflare.com` (páginas do modelo, preços e compatibilidade OpenAI):
+- **Modelo:** `@cf/openai/gpt-oss-120b` — janela de 128.000 tokens; **function calling: sim**; **raciocínio: low / medium (padrão) / high, não pode ser desligado**; *zero data retention*; **não** está na lista de modelos que exigem plano pago (vale no Workers Free).
+- **Preço (confirmado):** **31.818 neurons / milhão de tokens de entrada** e **68.182 neurons / milhão de tokens de saída**. **Franquia gratuita: 10.000 neurons/dia**; **limites reiniciam às 00:00 UTC**; no plano gratuito, ao exceder, **as operações falham com erro** (acima disso só no Workers Paid, a US$ 0,011 / 1.000 neurons — **não usar**).
+- **Entrada da execução síncrona** (`env.AI.run` / REST `/ai/run`): `messages` (ou `prompt`), `max_tokens` (padrão 256), `temperature`, `response_format` (`type`, `json_schema`), `tools`/`functions`. **O parâmetro `reasoning.effort` está documentado só no esquema de Batch**; a **Responses API (`/ai/v1/responses`, só `stream:false`) existe apenas no endpoint compatível com OpenAI (REST)**, não no binding. Por isso o adaptador usa **`messages` (formato chat) por padrão**; `IA_FORMATO=responses` e `IA_ENVIAR_ESFORCO=1` ficam como opções **a validar na primeira chamada real**.
+- **Saída:** o esquema de saída síncrona não foi lido em detalhe; o adaptador aceita Chat Completions (`choices[0].message.content`, `usage.prompt_tokens/completion_tokens`), Responses (`output[]`, itens `reasoning` **ignorados**, `usage.input_tokens/output_tokens`) e `{response}`/`{result}`. O **raciocínio nunca é lido, gravado nem exibido**; tokens de raciocínio, quando informados (`*_tokens_details.reasoning_tokens`), são contados à parte (e já estão dentro da saída cobrada).
+- **Esforço baixo:** não é garantido no formato chat. O padrão do modelo é **medium**; por isso o teto de saída é 1.500 tokens, o pior caso de cada chamada é reservado e o consumo real é medido. Avaliar na 1ª chamada real se `reasoning: {effort: low}` é aceito e reduz o gasto.
 
 ## 1. Princípios (requisito obrigatório da proprietária)
 
@@ -61,7 +69,10 @@ Toda resposta declara fontes: **banco** (veio de ferramenta do sistema), **pesqu
 | Consultas a outros guardiões | 2 por turno; sem encadeamento |
 | Concorrência | no máximo 2 chamadas simultâneas ao modelo por instância |
 | Plano gratuito | `IA_CONFIRMA_PLANO_GRATUITO=1` (o operador confirma; sem isso, nenhuma chamada) |
-| Taxas de neurons | `IA_NEURONS_ENTRADA_POR_MILHAO` e `IA_NEURONS_SAIDA_POR_MILHAO`: **informadas pelo operador a partir da documentação oficial** (esta sessão não conseguiu lê-la; nenhum número foi presumido) |
+| Taxas de neurons | `IA_NEURONS_ENTRADA_POR_MILHAO=31818` e `IA_NEURONS_SAIDA_POR_MILHAO=68182` (gpt-oss-120b, **confirmadas** na documentação em IA 002) |
+| Limite global e por empresa | `IA_LIMITE_NEURONS_DIA` (GLOBAL da aplicação, **UTC**; inicial recomendado **8.000**) e `IA_LIMITE_NEURONS_EMPRESA_DIA` (opcional, ≤ global); reserva atômica nos dois |
+| Tempo | `IA_TIMEOUT_MS` (padrão 45 s; 5–120 s): excedido → `TEMPO_ESGOTADO` |
+| Orçamento não verificável | erro ao reservar no banco → **bloqueia** (`ORCAMENTO_INDETERMINADO`) |
 
 A cota gratuita (informada: 10.000 neurons/dia) **pode ser compartilhada com outros projetos da conta**: configure o limite desta aplicação **abaixo** da cota. Ao exceder, a conversa mostra a indisponibilidade; não há resposta gravada nem modelo pago.
 
@@ -76,12 +87,12 @@ Negação por padrão (ferramenta fora da lista → `negada`), C1 estrito e exce
 3. Exportar as variáveis e iniciar:
 
 ```bash
-export IA_MODELO='@cf/meta/llama-3.3-70b-instruct-fp8-fast'   # candidato; NÃO aprovado
+export IA_MODELO='@cf/openai/gpt-oss-120b'   # candidato escolhido para teste; qualidade NÃO medida
 export IA_CONFIRMA_PLANO_GRATUITO=1
-export IA_LIMITE_NEURONS_DIA=3000        # exemplo: abaixo da cota da conta
+export IA_LIMITE_NEURONS_DIA=8000        # inicial conservador (cota gratuita: 10.000/dia, da CONTA)
 export IA_LIMITE_CHAMADAS_DIA=40
-export IA_NEURONS_ENTRADA_POR_MILHAO=<valor da documentação>
-export IA_NEURONS_SAIDA_POR_MILHAO=<valor da documentação>
+export IA_NEURONS_ENTRADA_POR_MILHAO=31818
+export IA_NEURONS_SAIDA_POR_MILHAO=68182
 node scripts/teste-proprietaria/ambiente.mjs iniciar --ia
 ```
 
@@ -99,3 +110,11 @@ Se faltar qualquer variável, o comando recusa e a API (503) também. Produção
 - Atendimento e Marketing seguem sem acesso ao Conselho (D1/C11).
 - Estimativa de neurons depende das taxas informadas; sem uso informado pelo provedor conta-se o pior caso.
 - O texto livre do guardião chega ao perfil restrito (Produção) porque o que o guardião leu já veio projetado; a projeção da tela **não** consegue provar ausência de dado protegido num texto livre gerado por modelo (mesma limitação de A018-01).
+
+## 11. Integração IA 002 — o que mudou
+- **Consumo:** teto **global** da aplicação (todas as empresas) além do da empresa, **dia UTC**, reserva atômica dupla, bloqueio quando o orçamento não pode ser verificado, tempo máximo por chamada, concorrência ≤ 2, ≤ 10 chamadas por turno, prompt ≤ 24.000 caracteres (histórico mais antigo sai primeiro). Medido: o prompt de um Guardião tem **5.700–7.400 caracteres**; pior caso reservado **285–337 neurons** por chamada; custo típico estimado **~100–115 neurons** (≈ 70 chamadas/dia no limite de 8.000; um turno com consulta usa 2–3 chamadas).
+- **Números:** a resposta inclui `numeros` (rótulo, valor, tipo, origem). O servidor **rebaixa para "estimado"** qualquer número declarado "confirmado" (consulta) ou "calculado" (ferramenta de cálculo) que não apareça no resultado de uma ferramenta do tipo correspondente. A tela mostra "confirmado no sistema", "calculado pelo sistema" ou "ESTIMADO (não confirmado)". Limite: compara corridas de dígitos (não distingue dois campos com o mesmo valor; 1 dígito não confirma nada).
+- **Finanças:** o prompt traz o glossário (faturamento ≠ recebimento ≠ saldo ≠ margem/lucro; margem e lucro líquido **indisponíveis** — Q7). O backend já separa confirmado, relatado e previsão em `/api/indicadores`.
+- **Proposto ≠ aprovado ≠ executado:** cada proposta enviada mostra a situação **conferida na Central**: aguardando decisão · aprovada (execução pendente/falha) · executada · não aprovada.
+- **Segredos:** credenciais (Bearer, `sk-`, `cfut_`, tokens de 40 caracteres, `token=...`) e segredos conhecidos do servidor são **removidos** de qualquer texto de saída, com registro no rastro.
+- **Sete Guardiões:** testados um a um (persona, regras, ferramenta própria, rastro); catálogos de ferramentas **diferentes** entre eles.
