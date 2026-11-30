@@ -62,15 +62,6 @@ function migrar() {
   if (r.status !== 0) falhar('as migrações não foram aplicadas');
 }
 
-function compilarInterface() {
-  etapa('Compilando a interface');
-  const r = spawnSync('pnpm', ['--filter', '@encanta/web', 'build'], {
-    cwd: RAIZ,
-    stdio: 'inherit',
-  });
-  if (r.status !== 0) falhar('a interface não compilou');
-}
-
 async function aguardar(url, statusEsperado = 200, tentativas = 90) {
   for (let i = 0; i < tentativas; i++) {
     try {
