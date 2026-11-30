@@ -15,6 +15,9 @@ export interface Env {
   AI_ORCAMENTO_DIARIO_MICRO_USD?: string | undefined;
   AI_ORCAMENTO_MENSAL_MICRO_USD?: string | undefined;
   FUSO?: string | undefined;
+  /** Ambiente de TESTES da proprietária na rede local (dados fictícios): '1' liga; exige código de acesso. */
+  TESTE_REDE_LOCAL?: string | undefined;
+  CODIGO_ACESSO_TESTE?: string | undefined;
 }
 
 export interface Configuracao {
@@ -23,6 +26,8 @@ export interface Configuracao {
   provedorIA: 'simulado' | 'nenhum';
   orcamentoIA: { diarioMicroUsd: number; mensalMicroUsd: number };
   fuso: string;
+  /** `true` só em development com código de acesso: aceita hosts de rede privada (celular/tablet em casa). */
+  redeLocalDeTeste: boolean;
 }
 
 export type ResultadoConfiguracao =
@@ -87,6 +92,13 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
   if (diario > mensal) erros.push('Orçamento diário de IA não pode exceder o mensal');
   const fuso = env.FUSO === undefined || env.FUSO === '' ? 'America/Sao_Paulo' : env.FUSO;
   if (!fusoValido(fuso)) erros.push(`FUSO inválido: "${fuso}"`);
+  const redeLocal = env.TESTE_REDE_LOCAL === '1';
+  if (env.TESTE_REDE_LOCAL !== undefined && env.TESTE_REDE_LOCAL !== '' && !redeLocal)
+    erros.push('TESTE_REDE_LOCAL deve ser "1" ou ausente');
+  if (redeLocal && ambiente !== 'development')
+    erros.push('TESTE_REDE_LOCAL só é aceito com APP_ENV=development');
+  if (redeLocal && (env.CODIGO_ACESSO_TESTE ?? '').length < 8)
+    erros.push('TESTE_REDE_LOCAL exige CODIGO_ACESSO_TESTE com no mínimo 8 caracteres');
   if (!env.DB) erros.push('Binding DB ausente');
 
   if (erros.length > 0) return { ok: false, ambiente, erros };
@@ -98,6 +110,7 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       provedorIA: ia as 'simulado' | 'nenhum',
       orcamentoIA: { diarioMicroUsd: diario, mensalMicroUsd: mensal },
       fuso,
+      redeLocalDeTeste: redeLocal,
     },
   };
 }

@@ -3,6 +3,15 @@ import { createMiddleware } from 'hono/factory';
 import { z } from 'zod';
 import { validarConfiguracao, type Configuracao, type Env } from '../config';
 import { carregarUsuario, ehHostLocal, resolverIdentidade } from '../auth/identidade';
+import {
+  COOKIE_TESTE,
+  acessoDeTesteLiberado,
+  entradaBloqueada,
+  iguais,
+  registrarFalhaDeCodigo,
+  tokenDeAcesso,
+  zerarFalhas,
+} from '../auth/acesso-teste';
 import { pode, PERMISSOES_POR_PERFIL, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
@@ -27,15 +36,45 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     const r = validarConfiguracao(c.env ?? {});
     if (!r.ok) return c.json({ erro: 'CONFIGURACAO_INVALIDA', detalhes: r.erros }, 503);
     // Defesa adicional: autenticação DEV só atende host local, mesmo que APP_ENV seja forjado.
-    if (r.config.autenticacao === 'dev' && !ehHostLocal(c.req.url))
+    if (r.config.autenticacao === 'dev' && !ehHostLocal(c.req.url, r.config.redeLocalDeTeste))
       return c.json(
         { erro: 'CONFIGURACAO_INVALIDA', detalhes: ['Autenticação DEV só é aceita em host local'] },
         503,
       );
     c.set('config', r.config);
+    // Ambiente de testes na rede local: sem o cookie do código, nada é servido (nem no próprio computador).
+    if (
+      r.config.redeLocalDeTeste &&
+      c.req.path !== '/api/teste/entrar' &&
+      !(await acessoDeTesteLiberado(
+        c.req.header('cookie') ?? null,
+        c.env.CODIGO_ACESSO_TESTE ?? '',
+      ))
+    )
+      return c.json({ erro: 'ACESSO_DE_TESTE_REQUERIDO' }, 401);
     await next();
     c.header('x-encanta-autenticacao', 'DEV; nao utilizar com dados reais');
     if (r.config.provedorIA === 'simulado') c.header('x-encanta-ia', 'SIMULADA');
+  });
+
+  // Entrada do ambiente de testes: troca o código por um cookie (HttpOnly) e volta para a tela inicial.
+  // Fica ANTES do filtro de saída: não devolve dados, só redireciona ou recusa em texto simples.
+  app.get('/api/teste/entrar', async (c) => {
+    if (!c.get('config').redeLocalDeTeste) return c.text('Não encontrado', 404);
+    if (entradaBloqueada(relogio())) return c.text('Muitas tentativas. Aguarde 1 minuto.', 429);
+    const codigo = c.env.CODIGO_ACESSO_TESTE ?? '';
+    const informado = c.req.query('codigo') ?? '';
+    if (informado.length === 0 || !iguais(informado, codigo)) {
+      registrarFalhaDeCodigo(relogio());
+      return c.text('Código inválido.', 403);
+    }
+    zerarFalhas();
+    c.header(
+      'set-cookie',
+      `${COOKIE_TESTE}=${await tokenDeAcesso(codigo)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800`,
+    );
+    c.header('cache-control', 'no-store');
+    return c.redirect('/', 302);
   });
 
   // N4/N6 (C2/C3): filtro CENTRAL de saída por perfil, antes de qualquer rota (negação por padrão).

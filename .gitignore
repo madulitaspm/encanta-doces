@@ -160,3 +160,6 @@ vite.config.ts.timestamp-*
 .wrangler/
 .dev.vars
 .dev.vars.*
+
+# Ambiente de testes da proprietária (banco local fictício e backups)
+.teste-proprietaria/

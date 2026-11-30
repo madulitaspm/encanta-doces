@@ -9,9 +9,26 @@ import { ehPerfil, type Perfil, type PrincipalUsuario } from './rbac';
  */
 const HOSTS_LOCAIS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
-export const ehHostLocal = (url: string): boolean => {
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+/** Endereço de rede PRIVADA (RFC 1918) ou nome `.local` (mDNS): nunca um endereço público. */
+export const ehHostDeRedePrivada = (host: string): boolean => {
+  const m = IPV4.exec(host);
+  if (m) {
+    const [a, b, c, d] = m.slice(1).map(Number) as [number, number, number, number];
+    if ([a, b, c, d].some((n) => n > 255)) return false;
+    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+  }
+  return /^[a-z0-9-]{1,63}\.local$/i.test(host);
+};
+
+/**
+ * Host local: loopback sempre; rede privada (celular/tablet na mesma rede doméstica) SÓ no modo de
+ * testes `redeLocalDeTeste` (development + código de acesso). Domínio público nunca.
+ */
+export const ehHostLocal = (url: string, redeLocalDeTeste = false): boolean => {
   try {
-    return HOSTS_LOCAIS.has(new URL(url).hostname);
+    const host = new URL(url).hostname;
+    return HOSTS_LOCAIS.has(host) || (redeLocalDeTeste && ehHostDeRedePrivada(host));
   } catch {
     return false;
   }
@@ -36,7 +53,8 @@ export function resolverIdentidade(
 ): ReivindicacaoDev | null {
   const local = config.ambiente === 'development' || config.ambiente === 'test';
   // Defesa em profundidade: a mesma regra de host local é aplicada aqui e no middleware.
-  if (!local || config.autenticacao !== 'dev' || !ehHostLocal(url)) return null;
+  if (!local || config.autenticacao !== 'dev' || !ehHostLocal(url, config.redeLocalDeTeste))
+    return null;
   const identificador = cabecalhos.get(CABECALHO_USUARIO)?.trim();
   const perfilBruto = cabecalhos.get(CABECALHO_PERFIL);
   if (!identificador || !/^[\w.-]{1,64}$/.test(identificador)) return null;
