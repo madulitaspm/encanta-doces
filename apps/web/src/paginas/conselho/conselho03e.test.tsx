@@ -533,6 +533,113 @@ describe('Conselho: conversa, envio e linha do tempo', () => {
       ).toBeInTheDocument();
     });
 
+    it('mostra os números com a classificação conferida (estimado ≠ confirmado) e a situação da proposta (proposta ≠ aprovada ≠ executada)', async () => {
+      const s = montar();
+      s.agentes = {
+        ativos: true,
+        modo: 'real',
+        modelo: '@cf/openai/gpt-oss-120b',
+        pesquisa_externa: 'indisponivel',
+      };
+      const r = resposta({
+        numeros: [
+          {
+            rotulo: 'Saldo da conta',
+            valor: 'R$ 123,45',
+            tipo: 'confirmado',
+            origem: 'ver_contas',
+          },
+          {
+            rotulo: 'Rendimento provável',
+            valor: '12',
+            tipo: 'estimado',
+            origem:
+              '[não encontrado no resultado de consulta do sistema; tratado como estimativa] premissa',
+          },
+        ],
+        acoes: [
+          {
+            ordem: 1,
+            guardiao: 'producao',
+            tipo: 'proposta',
+            nome: 'propor_entrada',
+            estado: 'ok',
+            resumo: 'Encaminhou à Central',
+            entrada_id: 'ent-12345678-aaaa',
+            situacao_proposta: 'aguardando_decisao',
+          },
+          {
+            ordem: 2,
+            guardiao: 'producao',
+            tipo: 'proposta',
+            nome: 'propor_entrada',
+            estado: 'ok',
+            resumo: 'Encaminhou à Central',
+            entrada_id: 'ent-87654321-bbbb',
+            situacao_proposta: 'executada',
+          },
+        ],
+      });
+      s.detalhe = {
+        conversa: base(),
+        mensagens: [msg(r)],
+        total_mensagens: 1,
+        proximo_cursor: null,
+      };
+      await abrirConversa(s);
+      const g = await screen.findByRole('group', { name: /Resposta de/ });
+      const nums = within(g).getByRole('list', { name: 'Números citados' });
+      expect(nums).toHaveTextContent('confirmado no sistema');
+      expect(nums).toHaveTextContent('ESTIMADO (não confirmado)');
+      const acoes = within(g).getByRole('list', { name: 'Ações do guardião' });
+      expect(acoes).toHaveTextContent('PROPOSTA — aguardando a decisão da proprietária');
+      expect(acoes).toHaveTextContent('EXECUTADA');
+    });
+
+    it('indisponibilidade por tempo esgotado e por orçamento indeterminado tem mensagem própria', async () => {
+      const s = montar();
+      s.detalhe = {
+        conversa: base(),
+        mensagens: [
+          {
+            ...msg(
+              resposta({
+                estado: 'indisponivel',
+                texto: null,
+                erro: 'TEMPO_ESGOTADO',
+                fontes: [],
+                acoes: [],
+                numeros: [],
+              }),
+            ),
+            id: 'm1',
+          },
+          {
+            ...msg(
+              resposta({
+                id: 'r2',
+                estado: 'indisponivel',
+                texto: null,
+                erro: 'ORCAMENTO_INDETERMINADO',
+                fontes: [],
+                acoes: [],
+                numeros: [],
+              }),
+            ),
+            id: 'm2',
+            criado_em: 1_800_000_002_000,
+          },
+        ],
+        total_mensagens: 2,
+        proximo_cursor: null,
+      };
+      await abrirConversa(s);
+      expect(await screen.findByText(/demorou demais para responder/)).toBeInTheDocument();
+      expect(
+        screen.getByText(/Não foi possível verificar o limite de uso de IA/),
+      ).toBeInTheDocument();
+    });
+
     it('formato inesperado da resposta é recusado (nunca mostra dado fora do contrato)', async () => {
       const { validarConversaDetalhe } = await import('../../api/validadores03e');
       const ruim = {

@@ -47,6 +47,16 @@ const ROTULO_ACAO: Readonly<Record<string, string>> = {
   pesquisa: 'Pesquisa externa',
   modelo: 'Modelo de IA',
 };
+const ROTULO_SITUACAO_PROPOSTA: Readonly<Record<string, string>> = {
+  enviada_em_processamento: 'ENVIADA (em processamento)',
+  aguardando_decisao: 'PROPOSTA — aguardando a decisão da proprietária',
+  aprovada_execucao_pendente: 'APROVADA — execução ainda não concluída',
+  aprovada_com_falha_na_execucao: 'APROVADA — a execução falhou ou ficou parcial',
+  executada: 'EXECUTADA',
+  rejeitada_ou_invalidada: 'NÃO APROVADA (rejeitada ou invalidada)',
+  entrada_recusada: 'Entrada recusada pelo servidor',
+  sem_proposta: 'Processada sem proposta',
+};
 const ROTULO_ESTADO_ACAO: Readonly<Record<string, string>> = {
   ok: 'feito',
   negada: 'NEGADO pelo servidor',
@@ -70,6 +80,10 @@ const MOTIVO: Readonly<Record<string, string>> = {
   LIMITE_DE_CHAMADAS:
     'O guardião atingiu o limite de chamadas ao modelo neste turno. Nada foi feito.',
   RESPOSTA_VAZIA: 'O modelo devolveu uma resposta vazia. Nada foi feito.',
+  ORCAMENTO_INDETERMINADO:
+    'Não foi possível verificar o limite de uso de IA. Por segurança, nada foi respondido.',
+  TEMPO_ESGOTADO:
+    'O serviço de IA demorou demais para responder. Nada foi respondido; envie a mensagem de novo.',
   USUARIO_INATIVO: 'Não foi possível identificar a pessoa desta conversa. Nada foi feito.',
 };
 
@@ -125,6 +139,15 @@ function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sala: Sal
                     <span className="nota">
                       {' '}
                       · entrada <code>#{idCurto(a.entradaId)}</code>
+                      {a.situacaoProposta ? (
+                        <>
+                          {' '}
+                          ·{' '}
+                          <strong>
+                            {ROTULO_SITUACAO_PROPOSTA[a.situacaoProposta] ?? a.situacaoProposta}
+                          </strong>
+                        </>
+                      ) : null}
                       {veCentral ? (
                         <>
                           {' '}
@@ -140,6 +163,23 @@ function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sala: Sal
               ))}
             </ol>
           )}
+          {r.numeros.length > 0 ? (
+            <ul aria-label="Números citados">
+              {r.numeros.map((n, i) => (
+                <li key={i}>
+                  <strong>{n.rotulo}:</strong> {n.valor}{' '}
+                  <Etiqueta tom={n.tipo === 'estimado' ? 'atencao' : 'neutro'}>
+                    {n.tipo === 'estimado'
+                      ? 'ESTIMADO (não confirmado)'
+                      : n.tipo === 'calculado'
+                        ? 'calculado pelo sistema'
+                        : 'confirmado no sistema'}
+                  </Etiqueta>{' '}
+                  <span className="nota">{n.origem}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {r.fontes.length > 0 ? (
             <ul aria-label="Fontes declaradas">
               {r.fontes.map((f, i) => (

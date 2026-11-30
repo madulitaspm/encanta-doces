@@ -17,7 +17,11 @@ export function criarManipuladores(
   db: D1Database,
   config?: Configuracao,
   /** Agentes generativos: modelo e executor interno (rotas da API como a pessoa). */
-  agentes?: { dependencias: DependenciasAgentes | null; interno: ExecutorInterno | null },
+  agentes?: {
+    dependencias: DependenciasAgentes | null;
+    interno: ExecutorInterno | null;
+    segredos?: () => readonly string[];
+  },
 ): Record<string, Manipulador> {
   return {
     'aprovacao.executar': criarManipuladorExecucao(db),
@@ -30,6 +34,7 @@ export function criarManipuladores(
             config,
             agentes?.dependencias ?? null,
             agentes?.interno ?? null,
+            agentes?.segredos,
           ),
         }
       : {}),

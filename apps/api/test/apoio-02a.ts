@@ -80,6 +80,7 @@ export async function criarMundo(
         manipuladores: criarManipuladores(banco.db, cfg.config, {
           dependencias: opcoesApp.agentes ?? null,
           interno: (u, met, caminho, corpo) => app.interno(env, u, met, caminho, corpo),
+          segredos: () => app.segredosConhecidos(),
         }),
         limiteTarefas: 50,
         backoffBaseMs: 1_000,

@@ -26,6 +26,11 @@ const CFG: ConfiguracaoAgentes = {
   neuronsSaidaPorMilhao: 204_805,
   maxTokensSaida: 700,
   maxPassos: 5,
+  formato: 'chat',
+  esforco: 'low',
+  timeoutMs: 45_000,
+  jsonNativo: true,
+  limiteNeuronsEmpresaDia: 1_000_000,
 };
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Obj = Record<string, any>;

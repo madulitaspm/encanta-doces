@@ -240,5 +240,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       return { status: r.status, json: null };
     }
   };
-  return Object.assign(app, { interno });
+  /** Valores secretos desta instância (nunca podem aparecer numa resposta de agente). */
+  const segredosConhecidos = (): string[] => [segredoInterno()];
+  return Object.assign(app, { interno, segredosConhecidos });
 }

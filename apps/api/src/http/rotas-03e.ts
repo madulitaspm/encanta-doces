@@ -6,8 +6,7 @@ import { ErroCentral } from '../central/tipos';
 import { registrarEntrada } from '../entradas/servico';
 import { resolverAgentes } from '../agentes/manipulador';
 import { instrucaoEnfileirar } from '../engine/tarefas';
-import { consumoDoDia } from '../agentes/consumo';
-import { dataLocal } from '@encanta/domain';
+import { consumoDoDia, diaUTC } from '../agentes/consumo';
 import {
   liberarLeituraDeTerceiros,
   naoEncontrado,
@@ -34,6 +33,40 @@ const CorpoMensagem = z
     chave_idempotencia: z.string().trim().min(8).max(60).optional(),
   })
   .strict();
+
+/**
+ * Situação das PROPOSTAS geradas por uma entrada (código fixo): enviada ≠ aprovada ≠ executada.
+ * Só códigos, nunca texto de proposta.
+ */
+async function situacaoDasPropostas(
+  db: D1Database,
+  empresaId: string,
+  entradaId: string,
+): Promise<string> {
+  const e = await db
+    .prepare(`SELECT status FROM entradas WHERE empresa_id = ? AND id = ?`)
+    .bind(empresaId, entradaId)
+    .first<{ status: string }>();
+  if (!e) return 'desconhecida';
+  if (e.status === 'falhou') return 'entrada_recusada';
+  const ps = await db
+    .prepare(
+      `SELECT p.estado_decisao d, p.estado_execucao x FROM propostas p JOIN grupos_aprovacao g ON g.id = p.grupo_id AND g.empresa_id = p.empresa_id
+        WHERE g.empresa_id = ? AND g.entrada_id = ?`,
+    )
+    .bind(empresaId, entradaId)
+    .all<{ d: string; x: string }>();
+  const l = ps.results;
+  if (l.length === 0) return e.status === 'recebida' ? 'enviada_em_processamento' : 'sem_proposta';
+  if (l.some((p) => ['pendente', 'em_revisao', 'adiada'].includes(p.d)))
+    return 'aguardando_decisao';
+  const vivas = l.filter((p) => p.d === 'aprovada');
+  if (vivas.length === 0) return 'rejeitada_ou_invalidada';
+  if (vivas.some((p) => p.x === 'falhou' || p.x === 'parcial'))
+    return 'aprovada_com_falha_na_execucao';
+  if (vivas.every((p) => p.x === 'concluida')) return 'executada';
+  return 'aprovada_execucao_pendente';
+}
 
 const corpo = async <T>(c: C, schema: z.ZodType<T>): Promise<T> => {
   const r = schema.safeParse(await c.req.json().catch(() => undefined));
@@ -151,7 +184,7 @@ export function registrarRotas03E(
       const marcas = ids.map(() => '?').join(',');
       const rs = await db(c)
         .prepare(
-          `SELECT id, mensagem_id, guardiao, estado, texto, fontes, erro, modelo, criado_em FROM agente_respostas WHERE empresa_id = ? AND mensagem_id IN (${marcas})`,
+          `SELECT id, mensagem_id, guardiao, estado, texto, fontes, numeros, erro, modelo, criado_em FROM agente_respostas WHERE empresa_id = ? AND mensagem_id IN (${marcas})`,
         )
         .bind(u(c).empresaId, ...ids)
         .all<{
@@ -161,6 +194,7 @@ export function registrarRotas03E(
           estado: string;
           texto: string | null;
           fontes: string;
+          numeros: string;
           erro: string | null;
           modelo: string | null;
           criado_em: number;
@@ -182,6 +216,14 @@ export function registrarRotas03E(
               entrada_id: string | null;
             }>()
         : { results: [] };
+      // Situação das propostas geradas (enviada ≠ aprovada ≠ executada), uma vez por entrada.
+      const situacoes = new Map<string, string>();
+      for (const x of ch.results)
+        if (x.entrada_id && !situacoes.has(x.entrada_id))
+          situacoes.set(
+            x.entrada_id,
+            await situacaoDasPropostas(db(c), u(c).empresaId, x.entrada_id),
+          );
       for (const r of rs.results)
         respostas.set(r.mensagem_id, {
           id: r.id,
@@ -189,6 +231,7 @@ export function registrarRotas03E(
           estado: r.estado,
           texto: r.texto,
           fontes: JSON.parse(r.fontes) as unknown,
+          numeros: JSON.parse(r.numeros) as unknown,
           erro: r.erro,
           modelo: r.modelo,
           criado_em: r.criado_em,
@@ -202,6 +245,9 @@ export function registrarRotas03E(
               estado: x.estado,
               resumo: x.resumo,
               entrada_id: x.entrada_id,
+              situacao_proposta: x.entrada_id
+                ? (situacoes.get(x.entrada_id) ?? 'desconhecida')
+                : null,
             })),
         });
     }
@@ -360,11 +406,12 @@ export function registrarRotas03E(
   app.get('/api/agentes/consumo', autenticado, permissao('auditoria:ler'), async (c) => {
     privado(c);
     const a = resolverAgentes(c.env, c.get('config'), opcoes.agentes);
-    const dia = dataLocal(relogio(), c.get('config').fuso);
+    const dia = diaUTC(relogio());
     return c.json({
       ...(await consumoDoDia(db(c), u(c).empresaId, dia)),
       limite_neurons_dia: a?.config.limiteNeuronsDia ?? 0,
       limite_chamadas_dia: a?.config.limiteChamadasDia ?? 0,
+      limite_neurons_empresa_dia: a?.config.limiteNeuronsEmpresaDia ?? 0,
       modelo: a?.modelo.id ?? null,
     });
   });

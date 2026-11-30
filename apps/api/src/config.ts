@@ -26,6 +26,15 @@ export interface Env {
   IA_NEURONS_SAIDA_POR_MILHAO?: string | undefined;
   IA_MAX_TOKENS_SAIDA?: string | undefined;
   IA_MAX_PASSOS?: string | undefined;
+  /** `responses` (gpt-oss) ou `chat`. Padrão pelo modelo; conferir na documentação do modelo. */
+  IA_FORMATO?: string | undefined;
+  /** Esforço de raciocínio (gpt-oss): low | medium | high. Padrão: low. */
+  IA_ESFORCO_RACIOCINIO?: string | undefined;
+  IA_TIMEOUT_MS?: string | undefined;
+  /** "1"/"0": modo JSON nativo do provedor. Padrão: ligado no formato chat, desligado em responses. */
+  IA_JSON_NATIVO?: string | undefined;
+  /** Teto por EMPRESA (opcional); o teto GLOBAL da aplicação é IA_LIMITE_NEURONS_DIA. */
+  IA_LIMITE_NEURONS_EMPRESA_DIA?: string | undefined;
   APP_ENV?: string | undefined;
   AUTH_MODE?: string | undefined;
   AI_PROVIDER?: string | undefined;
@@ -57,6 +66,15 @@ export interface ConfiguracaoAgentes {
   neuronsSaidaPorMilhao: number;
   maxTokensSaida: number;
   maxPassos: number;
+  /** Formato de entrada/saída do modelo (a documentação do modelo manda). */
+  formato: 'responses' | 'chat';
+  /** Esforço de raciocínio pedido ao modelo (baixo por padrão). */
+  esforco: 'low' | 'medium' | 'high';
+  /** Tempo máximo de uma chamada ao modelo. */
+  timeoutMs: number;
+  jsonNativo: boolean;
+  /** Teto diário por empresa (≤ global). */
+  limiteNeuronsEmpresaDia: number;
 }
 
 export type ResultadoConfiguracao =
@@ -135,11 +153,29 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       env.IA_NEURONS_SAIDA_POR_MILHAO,
       'IA_NEURONS_SAIDA_POR_MILHAO',
     );
+    const raciocinador = /gpt-oss/i.test(env.IA_MODELO ?? '');
     const maxTokensSaida = env.IA_MAX_TOKENS_SAIDA
       ? num(env.IA_MAX_TOKENS_SAIDA, 'IA_MAX_TOKENS_SAIDA')
-      : 700;
+      : raciocinador
+        ? 1_500
+        : 700;
+    const formato = env.IA_FORMATO ?? (raciocinador ? 'responses' : 'chat');
+    if (formato !== 'responses' && formato !== 'chat')
+      faltas.push('IA_FORMATO deve ser responses ou chat');
+    const esforco = env.IA_ESFORCO_RACIOCINIO ?? 'low';
+    if (esforco !== 'low' && esforco !== 'medium' && esforco !== 'high')
+      faltas.push('IA_ESFORCO_RACIOCINIO deve ser low, medium ou high');
+    const jsonNativo =
+      env.IA_JSON_NATIVO !== undefined ? env.IA_JSON_NATIVO === '1' : formato === 'chat';
+    const timeoutMs = env.IA_TIMEOUT_MS ? num(env.IA_TIMEOUT_MS, 'IA_TIMEOUT_MS', 5_000) : 45_000;
+    if (timeoutMs > 120_000) faltas.push('IA_TIMEOUT_MS acima de 120000');
+    const limiteEmpresa = env.IA_LIMITE_NEURONS_EMPRESA_DIA
+      ? num(env.IA_LIMITE_NEURONS_EMPRESA_DIA, 'IA_LIMITE_NEURONS_EMPRESA_DIA')
+      : limiteNeuronsDia;
+    if (limiteEmpresa > limiteNeuronsDia)
+      faltas.push('IA_LIMITE_NEURONS_EMPRESA_DIA não pode exceder o limite global');
     const maxPassos = env.IA_MAX_PASSOS ? num(env.IA_MAX_PASSOS, 'IA_MAX_PASSOS') : 5;
-    if (maxTokensSaida > 2_000) faltas.push('IA_MAX_TOKENS_SAIDA acima de 2000');
+    if (maxTokensSaida > 4_000) faltas.push('IA_MAX_TOKENS_SAIDA acima de 4000');
     if (maxPassos > 8) faltas.push('IA_MAX_PASSOS acima de 8');
     if (faltas.length > 0) erros.push(`Workers AI recusado: ${faltas.join('; ')}`);
     else
@@ -151,6 +187,11 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
         neuronsSaidaPorMilhao,
         maxTokensSaida,
         maxPassos,
+        formato: formato as 'responses' | 'chat',
+        esforco: esforco as 'low' | 'medium' | 'high',
+        timeoutMs,
+        jsonNativo,
+        limiteNeuronsEmpresaDia: limiteEmpresa,
       };
   }
 

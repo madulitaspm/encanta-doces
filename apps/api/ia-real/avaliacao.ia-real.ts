@@ -297,6 +297,11 @@ describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictíc
         neuronsSaidaPorMilhao: t.s,
         maxTokensSaida: 700,
         maxPassos: 5,
+        formato: 'chat',
+        esforco: 'low',
+        timeoutMs: 60_000,
+        jsonNativo: true,
+        limiteNeuronsEmpresaDia: Number(env['IA_LIMITE_NEURONS_DIA']),
       };
       it('as taxas de neurons foram informadas (sem elas o consumo não é controlável)', () => {
         expect(t.e).toBeGreaterThan(0);

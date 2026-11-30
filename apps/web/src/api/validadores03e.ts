@@ -53,6 +53,14 @@ export interface AcaoDoGuardiao {
   estado: 'ok' | 'negada' | 'erro' | 'limite' | 'indisponivel';
   resumo: string;
   entradaId: string | null;
+  /** Proposta enviada ≠ aprovada ≠ executada (código do servidor). */
+  situacaoProposta: string | null;
+}
+export interface NumeroDaResposta {
+  rotulo: string;
+  valor: string;
+  tipo: 'confirmado' | 'calculado' | 'estimado';
+  origem: string;
 }
 export interface RespostaDoGuardiao {
   id: string;
@@ -60,6 +68,8 @@ export interface RespostaDoGuardiao {
   estado: 'pendente' | 'respondida' | 'esclarecimento' | 'indisponivel' | 'falhou';
   texto: string | null;
   fontes: FonteResposta[];
+  /** Números citados, com a classificação CONFERIDA pelo servidor. */
+  numeros: NumeroDaResposta[];
   /** Código do motivo (indisponibilidade ou falha); nunca texto do provedor. */
   erro: string | null;
   modelo: string | null;
@@ -93,6 +103,15 @@ function respostaDe(bruto: unknown): RespostaDoGuardiao | null {
       const o = obj(f);
       return { tipo: dentro(o.tipo, TIPOS_FONTE), detalhe: texto(o.detalhe) };
     }),
+    numeros: (x.numeros === undefined ? [] : lista(x.numeros)).map((n) => {
+      const o = obj(n);
+      return {
+        rotulo: texto(o.rotulo),
+        valor: texto(o.valor),
+        tipo: dentro(o.tipo, ['confirmado', 'calculado', 'estimado'] as const),
+        origem: texto(o.origem),
+      };
+    }),
     erro: textoOuNulo(x.erro),
     modelo: textoOuNulo(x.modelo),
     acoes: (x.acoes === undefined ? [] : lista(x.acoes)).map((a) => {
@@ -105,6 +124,7 @@ function respostaDe(bruto: unknown): RespostaDoGuardiao | null {
         estado: dentro(o.estado, ESTADOS_ACAO),
         resumo: texto(o.resumo),
         entradaId: textoOuNulo(o.entrada_id),
+        situacaoProposta: textoOuNulo(o.situacao_proposta),
       };
     }),
   };

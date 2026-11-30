@@ -37,6 +37,7 @@ export default {
               dependencias: resolverAgentes(env, r.config),
               interno: (usuario, metodo, caminho, corpo) =>
                 app.interno(env, usuario, metodo, caminho, corpo),
+              segredos: () => [...app.segredosConhecidos(), env.CODIGO_ACESSO_TESTE ?? ''],
             }),
             limiteTarefas: 10,
             orcamentoMs: 20_000,

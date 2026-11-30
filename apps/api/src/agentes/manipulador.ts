@@ -1,12 +1,18 @@
-import { dataLocal } from '@encanta/domain';
 import type { IdGuardiao } from '@encanta/guardians';
 import { carregarUsuarioPorId } from '../auth/identidade';
 import type { Configuracao, ConfiguracaoAgentes, Env } from '../config';
 import type { Manipulador } from '../engine/tarefas';
 import type { ExecutorInterno } from './ferramentas';
+import { diaUTC } from './consumo';
 import { ModeloWorkersAI, type MensagemModelo, type ModeloGenerativo } from './modelo';
 import { PesquisaIndisponivel, type PesquisaExterna } from './pesquisa';
-import { executarTurno, novoEstado, type DependenciasTurno, type Fonte } from './turno';
+import {
+  executarTurno,
+  novoEstado,
+  type DependenciasTurno,
+  type Fonte,
+  type NumeroCitado,
+} from './turno';
 
 /**
  * Tarefa `agente.responder`: roda o turno do guardião para UMA mensagem da conversa, no mesmo motor
@@ -30,7 +36,12 @@ export function resolverAgentes(
   if (config.provedorIA !== 'workers-ai' || !config.agentes || !env.AI) return null;
   return {
     config: config.agentes,
-    modelo: new ModeloWorkersAI(env.AI, config.agentes.modelo),
+    modelo: new ModeloWorkersAI(env.AI, config.agentes.modelo, {
+      formato: config.agentes.formato,
+      esforco: config.agentes.esforco,
+      timeoutMs: config.agentes.timeoutMs,
+      jsonNativo: config.agentes.jsonNativo,
+    }),
     pesquisa: PesquisaIndisponivel,
   };
 }
@@ -115,6 +126,7 @@ export function criarManipuladorAgente(
   config: Configuracao,
   agentes: DependenciasAgentes | null,
   interno: ExecutorInterno | null,
+  segredos?: () => readonly string[],
 ): Manipulador {
   return async (ctx) => {
     const empresaId = ctx.tarefa.empresa_id;
@@ -139,12 +151,19 @@ export function criarManipuladorAgente(
       texto: string | null,
       fontes: Fonte[],
       erro: string | null,
-      uso: { modelo: string; tokensEntrada: number; tokensSaida: number; neurons: number },
+      uso: {
+        modelo: string;
+        tokensEntrada: number;
+        tokensSaida: number;
+        tokensRaciocinio: number;
+        neurons: number;
+      },
+      numeros: NumeroCitado[] = [],
     ) => {
       await ctx.efeito(`agente:${resp.id}:final`, [
         db
           .prepare(
-            `UPDATE agente_respostas SET estado = ?, texto = ?, fontes = ?, erro = ?, modelo = ?, tokens_entrada = ?, tokens_saida = ?, neurons_estimados = ?, atualizado_em = ?
+            `UPDATE agente_respostas SET estado = ?, texto = ?, fontes = ?, erro = ?, modelo = ?, tokens_entrada = ?, tokens_saida = ?, tokens_raciocinio = ?, neurons_estimados = ?, numeros = ?, atualizado_em = ?
               WHERE empresa_id = ? AND id = ? AND estado = 'pendente'`,
           )
           .bind(
@@ -155,7 +174,9 @@ export function criarManipuladorAgente(
             uso.modelo,
             uso.tokensEntrada,
             uso.tokensSaida,
+            uso.tokensRaciocinio,
             uso.neurons,
+            JSON.stringify(numeros),
             ctx.agora(),
             empresaId,
             resp.id,
@@ -172,6 +193,7 @@ export function criarManipuladorAgente(
       modelo: agentes?.modelo.id ?? 'nenhum',
       tokensEntrada: 0,
       tokensSaida: 0,
+      tokensRaciocinio: 0,
       neurons: 0,
     };
 
@@ -205,8 +227,9 @@ export function criarManipuladorAgente(
       modelo: agentes.modelo,
       pesquisa: agentes.pesquisa,
       interno,
+      ...(segredos ? { segredos } : {}),
       agora: ctx.agora,
-      dia: () => dataLocal(ctx.agora(), config.fuso),
+      dia: () => diaUTC(ctx.agora()),
       registrar: async (r) => {
         n += 1;
         await db
@@ -261,10 +284,11 @@ export function criarManipuladorAgente(
       modelo: est.modelo,
       tokensEntrada: est.tokensEntrada,
       tokensSaida: est.tokensSaida,
+      tokensRaciocinio: est.tokensRaciocinio,
       neurons: est.neurons,
     };
     if (r.estado === 'respondida' || r.estado === 'esclarecimento')
-      await encerrar(r.estado, r.texto, r.fontes, null, uso);
+      await encerrar(r.estado, r.texto, r.fontes, null, uso, r.numeros);
     else if (r.estado === 'indisponivel') await encerrar('indisponivel', null, [], r.codigo, uso);
     else await encerrar('falhou', null, [], r.codigo, uso);
   };
