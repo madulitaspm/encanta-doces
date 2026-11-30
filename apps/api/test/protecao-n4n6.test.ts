@@ -418,7 +418,15 @@ describe('rotas alternativas não contornam o filtro', () => {
 describe('inventário de rotas (C3)', () => {
   const app = criarApp();
   const registradas = [
-    ...new Set(app.routes.filter((r) => r.method !== 'ALL').map((r) => `${r.method} ${r.path}`)),
+    ...new Set(
+      app.routes
+        .filter((r) => r.method !== 'ALL')
+        // Única exceção: entrada do ambiente de testes (só existe com TESTE_REDE_LOCAL=1, registrada
+        // antes do filtro, sem dado de negócio: redireciona ou responde texto simples).
+        // Coberta por estabilizacao-rede-teste.test.ts.
+        .filter((r) => r.path !== '/api/teste/entrar')
+        .map((r) => `${r.method} ${r.path}`),
+    ),
   ].sort();
 
   it('toda rota registrada está classificada e toda classificação existe', () => {
