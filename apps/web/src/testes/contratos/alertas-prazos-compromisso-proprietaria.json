@@ -15,9 +15,7 @@
         "chave_dedupe": "compromisso:d46e4519-9283-4772-b564-312686bd414f:a_confirmar@1800002400000",
         "detalhes": {
           "dias": null,
-          "acoes": [
-            "confirmar_data"
-          ],
+          "acoes": ["confirmar_data"],
           "antecedencia_provisoria_dias": 2
         },
         "estado": "aberto",
@@ -36,9 +34,7 @@
         "chave_dedupe": "compromisso:d50c456b-be4b-4543-a9d9-dbc3763335b1:proximos_7@1800002400000",
         "detalhes": {
           "dias": 1,
-          "acoes": [
-            "verificar_compromisso"
-          ],
+          "acoes": ["verificar_compromisso"],
           "antecedencia_provisoria_dias": 2
         },
         "estado": "aberto",

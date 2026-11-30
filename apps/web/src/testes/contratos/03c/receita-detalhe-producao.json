@@ -90,10 +90,7 @@
             "unitario_centavos": null,
             "componentes": null,
             "precos_usados": "[\"b7f44a48-26fc-4c78-905f-b8c503d24b65\"]",
-            "faltantes": [
-              "custo do insumo Pote fictício",
-              "tempo e valor da hora"
-            ],
+            "faltantes": ["custo do insumo Pote fictício", "tempo e valor da hora"],
             "inconsistencias": "[]",
             "premissas": [
               "Política de custo (Q7) pendente: usado o preço de data de referência mais recente de cada insumo (PROVISÓRIO).",

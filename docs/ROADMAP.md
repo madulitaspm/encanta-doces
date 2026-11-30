@@ -17,3 +17,5 @@ Fases técnicas da V1:
 
 ## Planejamento incremental da Fase 02 (2026-11-26)
 Subdivisão proposta em PHASE_02_PLAN.md: 02A memória/receitas/núcleo da aprovação, 02B compras/estoque/produção/validade, 02C pedidos/vendas/financeiro/prazos. Preserva toda V1 ampliada e as Fases 03–05 já definidas. Fase 01 integrada à main. Q10 aprovada. Cada recorte exige revisão técnica, autorização, branch, testes, auditoria e merge autorizado. A subdivisão não autoriza implementação automaticamente.
+
+**Nota (2026-11-30):** a "Fase 03F" citada no relatório da 03E **não está definida** nestes documentos; fica adiada para depois da primeira versão funcional e nada dela foi implementado. A estabilização e o ambiente de testes da proprietária estão em `docs/ESTABILIZACAO.md` e `docs/TESTES_PROPRIETARIA.md`.

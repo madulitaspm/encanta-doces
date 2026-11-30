@@ -67,9 +67,7 @@
       "A": 0,
       "L": 0
     },
-    "pendencias": [
-      "SEM_CONTA_EMPRESARIAL_CADASTRADA"
-    ],
+    "pendencias": ["SEM_CONTA_EMPRESARIAL_CADASTRADA"],
     "completo": false
   }
 }

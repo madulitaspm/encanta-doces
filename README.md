@@ -24,6 +24,8 @@ curl http://127.0.0.1:8787/api/saude
 curl -H "x-dev-usuario: dona" http://127.0.0.1:8787/api/sessao   # perfil e empresa vêm do banco
 ```
 
+Testes de utilização da proprietária (local, dados **fictícios**, IA simulada, sem deploy): veja `docs/TESTES_PROPRIETARIA.md` e `node scripts/teste-proprietaria/ambiente.mjs`.
+
 ## Estrutura
 - `packages/domain`: cálculos determinísticos (aritmética exata)
 - `packages/guardians`: os sete guardiões

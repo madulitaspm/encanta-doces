@@ -31,9 +31,7 @@
           "agent_id": "producao",
           "action_type": "receita.criar",
           "object_id": "d0256fd7-bbde-4cdd-a6a7-3c10a5d339b2",
-          "source_ids": [
-            "01e45978-94df-4333-82ba-6c5282692d6d"
-          ],
+          "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -63,18 +61,12 @@
           ],
           "calculations": {},
           "missing_fields": [],
-          "assumptions": [
-            "Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."
-          ],
+          "assumptions": ["Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."],
           "confidence": 1,
           "blockers": [],
           "approval_required": true,
           "status": "proposta",
-          "ferramentas_usadas": [
-            "converter_unidades",
-            "ler_receitas",
-            "propor_receita_versao"
-          ]
+          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
         },
         "antes": null,
         "depois": {
@@ -125,9 +117,7 @@
           "agent_id": "precificacao",
           "action_type": "preco.alterar",
           "object_id": "819a83fd-7b04-40e3-9558-82e9c8c60312",
-          "source_ids": [
-            "01e45978-94df-4333-82ba-6c5282692d6d"
-          ],
+          "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
           "expected_version": 1,
           "proposed_changes": [
             {
@@ -140,9 +130,7 @@
             "margem": "desconhecida"
           },
           "missing_fields": [],
-          "assumptions": [
-            "Margem desconhecida: custo ou taxas incompletos (G-01-02)."
-          ],
+          "assumptions": ["Margem desconhecida: custo ou taxas incompletos (G-01-02)."],
           "confidence": 1,
           "blockers": [],
           "approval_required": true,
@@ -189,9 +177,7 @@
           "agent_id": "producao",
           "action_type": "insumo.criar",
           "object_id": "c5c38dd4-0175-4776-86b4-fb65c6d8d038",
-          "source_ids": [
-            "01e45978-94df-4333-82ba-6c5282692d6d"
-          ],
+          "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -205,22 +191,13 @@
             }
           ],
           "calculations": {},
-          "missing_fields": [
-            "alergênicos (a confirmar)",
-            "preço de compra"
-          ],
-          "assumptions": [
-            "Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."
-          ],
+          "missing_fields": ["alergênicos (a confirmar)", "preço de compra"],
+          "assumptions": ["Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."],
           "confidence": 1,
           "blockers": [],
           "approval_required": true,
           "status": "informativa",
-          "ferramentas_usadas": [
-            "converter_unidades",
-            "ler_receitas",
-            "propor_receita_versao"
-          ]
+          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
         },
         "antes": null,
         "depois": {
@@ -229,10 +206,7 @@
           "dimensao": "massa"
         },
         "bloqueios": [],
-        "faltantes": [
-          "alergênicos",
-          "preço de compra"
-        ],
+        "faltantes": ["alergênicos", "preço de compra"],
         "estado_decisao": "pendente",
         "estado_execucao": "nao_iniciada",
         "motivo_estado": null,
@@ -259,9 +233,7 @@
           "agent_id": "precificacao",
           "action_type": "ficha_tecnica.salvar",
           "object_id": "d0256fd7-bbde-4cdd-a6a7-3c10a5d339b2",
-          "source_ids": [
-            "01e45978-94df-4333-82ba-6c5282692d6d"
-          ],
+          "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -351,9 +323,7 @@
           "agent_id": "producao",
           "action_type": "insumo.criar",
           "object_id": "d8981dd7-28e1-4d6b-88e3-89325dc4b607",
-          "source_ids": [
-            "01e45978-94df-4333-82ba-6c5282692d6d"
-          ],
+          "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -367,22 +337,13 @@
             }
           ],
           "calculations": {},
-          "missing_fields": [
-            "alergênicos (a confirmar)",
-            "preço de compra"
-          ],
-          "assumptions": [
-            "Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."
-          ],
+          "missing_fields": ["alergênicos (a confirmar)", "preço de compra"],
+          "assumptions": ["Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."],
           "confidence": 1,
           "blockers": [],
           "approval_required": true,
           "status": "informativa",
-          "ferramentas_usadas": [
-            "converter_unidades",
-            "ler_receitas",
-            "propor_receita_versao"
-          ]
+          "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
         },
         "antes": null,
         "depois": {
@@ -391,10 +352,7 @@
           "dimensao": "unidade"
         },
         "bloqueios": [],
-        "faltantes": [
-          "alergênicos",
-          "preço de compra"
-        ],
+        "faltantes": ["alergênicos", "preço de compra"],
         "estado_decisao": "pendente",
         "estado_execucao": "nao_iniciada",
         "motivo_estado": null,
@@ -421,9 +379,7 @@
           "agent_id": "precificacao",
           "action_type": "produto.criar",
           "object_id": "819a83fd-7b04-40e3-9558-82e9c8c60312",
-          "source_ids": [
-            "01e45978-94df-4333-82ba-6c5282692d6d"
-          ],
+          "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
           "expected_version": 0,
           "proposed_changes": [
             {
@@ -441,10 +397,7 @@
           "blockers": [],
           "approval_required": true,
           "status": "proposta",
-          "ferramentas_usadas": [
-            "ler_cardapio",
-            "propor_ficha_tecnica"
-          ]
+          "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
         },
         "antes": null,
         "depois": {

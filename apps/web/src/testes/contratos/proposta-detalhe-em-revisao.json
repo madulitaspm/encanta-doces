@@ -17,9 +17,7 @@
         "agent_id": "precificacao",
         "action_type": "produto.criar",
         "object_id": "e49ce703-d616-4745-8073-c41251b9ffd2",
-        "source_ids": [
-          "a2861659-5a1f-4e02-b594-7dc506236f04"
-        ],
+        "source_ids": ["a2861659-5a1f-4e02-b594-7dc506236f04"],
         "expected_version": 0,
         "proposed_changes": [
           {
@@ -37,10 +35,7 @@
         "blockers": [],
         "approval_required": true,
         "status": "proposta",
-        "ferramentas_usadas": [
-          "ler_cardapio",
-          "propor_ficha_tecnica"
-        ]
+        "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
       },
       "antes": null,
       "depois": {

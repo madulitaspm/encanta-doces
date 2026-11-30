@@ -17,9 +17,7 @@
         "agent_id": "precificacao",
         "action_type": "preco.alterar",
         "object_id": "819a83fd-7b04-40e3-9558-82e9c8c60312",
-        "source_ids": [
-          "01e45978-94df-4333-82ba-6c5282692d6d"
-        ],
+        "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
         "expected_version": 1,
         "proposed_changes": [
           {
@@ -32,9 +30,7 @@
           "margem": "desconhecida"
         },
         "missing_fields": [],
-        "assumptions": [
-          "Margem desconhecida: custo ou taxas incompletos (G-01-02)."
-        ],
+        "assumptions": ["Margem desconhecida: custo ou taxas incompletos (G-01-02)."],
         "confidence": 1,
         "blockers": [],
         "approval_required": true,

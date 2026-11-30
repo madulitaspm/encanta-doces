@@ -17,9 +17,7 @@
         "agent_id": "producao",
         "action_type": "insumo.criar",
         "object_id": "60ab96da-5df5-4812-a885-4f23196453d6",
-        "source_ids": [
-          "a2861659-5a1f-4e02-b594-7dc506236f04"
-        ],
+        "source_ids": ["a2861659-5a1f-4e02-b594-7dc506236f04"],
         "expected_version": 0,
         "proposed_changes": [
           {
@@ -33,22 +31,13 @@
           }
         ],
         "calculations": {},
-        "missing_fields": [
-          "alergênicos (a confirmar)",
-          "preço de compra"
-        ],
-        "assumptions": [
-          "Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."
-        ],
+        "missing_fields": ["alergênicos (a confirmar)", "preço de compra"],
+        "assumptions": ["Alergênicos ficam \"a confirmar\" até informação confirmada (G-03-06)."],
         "confidence": 1,
         "blockers": [],
         "approval_required": true,
         "status": "informativa",
-        "ferramentas_usadas": [
-          "converter_unidades",
-          "ler_receitas",
-          "propor_receita_versao"
-        ]
+        "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
       },
       "antes": null,
       "depois": {
@@ -57,10 +46,7 @@
         "dimensao": "massa"
       },
       "bloqueios": [],
-      "faltantes": [
-        "alergênicos",
-        "preço de compra"
-      ],
+      "faltantes": ["alergênicos", "preço de compra"],
       "estado_decisao": "pendente",
       "estado_execucao": "nao_iniciada",
       "motivo_estado": null,

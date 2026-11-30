@@ -17,9 +17,7 @@
       "conservacao_status": "adequada",
       "alergenicos": {
         "declarados": [],
-        "incertos": [
-          "9b2a72ae-4178-40d9-80b3-de52f72531dc"
-        ],
+        "incertos": ["9b2a72ae-4178-40d9-80b3-de52f72531dc"],
         "contaminacaoCruzada": "nao_avaliada",
         "ausenciaComprovada": false
       },

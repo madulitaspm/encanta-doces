@@ -17,9 +17,7 @@
         "agent_id": "producao",
         "action_type": "receita.criar",
         "object_id": "d0256fd7-bbde-4cdd-a6a7-3c10a5d339b2",
-        "source_ids": [
-          "01e45978-94df-4333-82ba-6c5282692d6d"
-        ],
+        "source_ids": ["01e45978-94df-4333-82ba-6c5282692d6d"],
         "expected_version": 0,
         "proposed_changes": [
           {
@@ -49,18 +47,12 @@
         ],
         "calculations": {},
         "missing_fields": [],
-        "assumptions": [
-          "Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."
-        ],
+        "assumptions": ["Valores ausentes ficam \"a confirmar\"; nada é inventado (G-03-06)."],
         "confidence": 1,
         "blockers": [],
         "approval_required": true,
         "status": "proposta",
-        "ferramentas_usadas": [
-          "converter_unidades",
-          "ler_receitas",
-          "propor_receita_versao"
-        ]
+        "ferramentas_usadas": ["converter_unidades", "ler_receitas", "propor_receita_versao"]
       },
       "antes": null,
       "depois": {
