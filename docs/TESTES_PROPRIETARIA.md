@@ -48,7 +48,7 @@ No alto da tela há o seletor **"Perfil de desenvolvimento"**: ele serve para te
 
 ### A. Jornada completa criando os SEUS registros (banco vazio, sem seed)
 Tudo pela tela **Informar**. Cada envio vira uma **proposta na Central**; só vale depois da sua aprovação (aprovar ≠ executar: a execução acontece em seguida, sozinha).
-1. **Nova receita (e produto do cardápio):** ex.: "Brigadeiro de colher (fictício)", rendimento 12, preço de venda R$ 14,00, insumos: leite condensado 2 un, chocolate em pó 200 g. Aprove tudo na **Central** (o preço de venda pede a sua decisão individual).
+1. **Nova receita (e produto do cardápio):** ex.: "Brigadeiro de colher (fictício)", rendimento 12, preço de venda R$ 14,00, insumos: leite condensado 2 un, chocolate em pó 200 g. Aprove tudo na **Central** (o preço de venda pede a sua decisão individual). **Dica:** a lista da Central não se atualiza sozinha — depois de enviar um formulário, aguarde alguns segundos e toque em **"Atualizar lista"** para as propostas aparecerem.
 2. **Novo fornecedor:** nome e contato de mentira. Aprove.
 3. **Compra de insumos:** escolha o fornecedor e os insumos (já nascem com a receita), quantidade, **preço total do item em reais** e validade. Se não informar a validade, o lote fica **bloqueado "a confirmar"** — o sistema nunca inventa. Aprove e confira em **Estoque**.
 4. **Nova conta da empresa** (ex.: "Conta Pix (fictício)"). Aprove.
