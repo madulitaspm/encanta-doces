@@ -18,7 +18,7 @@ Depois, para ligar o ambiente **só neste computador**:
 node scripts/teste-proprietaria/ambiente.mjs iniciar
 ```
 
-Em outra janela do terminal, crie os dados de exemplo (leva alguns minutos):
+**Opcional** — se preferir começar com uma empresa de exemplo já preenchida (em vez de criar tudo você mesma, como na Parte 3-B), em outra janela do terminal:
 
 ```bash
 node scripts/teste-proprietaria/ambiente.mjs semear
@@ -42,43 +42,46 @@ O programa mostra um endereço com um **código** no fim, por exemplo `http://19
 - Isso **não é o acesso do sistema de verdade** (que ainda não existe): é só uma barreira para os testes.
 - Se o aparelho não abrir: confira se o Wi-Fi é o mesmo, se o firewall do computador permite a porta 5173 e se o endereço é o que o programa mostrou.
 
-## Parte 3 — Roteiro simples (cerca de 30 minutos)
+## Parte 3 — Roteiro (cerca de 45 minutos)
 
-No alto da tela há o seletor **"Perfil de desenvolvimento"**: ele serve para testar como cada pessoa da equipe enxerga o sistema. Comece como **Proprietária**.
+No alto da tela há o seletor **"Perfil de desenvolvimento"**: ele serve para testar como cada pessoa da equipe enxerga o sistema. Comece como **Proprietária**. Anote, em cada passo, o que ficou claro e o que confundiu (✔ ou ✘).
 
-Anote, em cada passo, o que ficou claro e o que confundiu. Marque ✔ ou ✘.
+### A. Jornada completa criando os SEUS registros (banco vazio, sem seed)
+Tudo pela tela **Informar**. Cada envio vira uma **proposta na Central**; só vale depois da sua aprovação (aprovar ≠ executar: a execução acontece em seguida, sozinha).
+1. **Nova receita (e produto do cardápio):** ex.: "Brigadeiro de colher (fictício)", rendimento 12, preço de venda R$ 14,00, insumos: leite condensado 2 un, chocolate em pó 200 g. Aprove tudo na **Central** (o preço de venda pede a sua decisão individual).
+2. **Novo fornecedor:** nome e contato de mentira. Aprove.
+3. **Compra de insumos:** escolha o fornecedor e os insumos (já nascem com a receita), quantidade, **preço total do item em reais** e validade. Se não informar a validade, o lote fica **bloqueado "a confirmar"** — o sistema nunca inventa. Aprove e confira em **Estoque**.
+4. **Nova conta da empresa** (ex.: "Conta Pix (fictício)"). Aprove.
+5. **Produção realizada:** escolha a receita, unidades produzidas e **quanto de cada insumo foi realmente usado**. Aprove e veja o estoque baixar e o lote do produto aparecer.
+6. **Novo pedido de cliente:** cliente (de mentira), data de entrega, produto e quantidade. O **preço vem do cardápio** (a tela não calcula nada). Aprove.
+7. **Entrega ou retirada:** escolha o pedido, o item, a quantidade e a evidência. Aprove e veja o estoque do produto baixar.
+8. **Recebimento:** escolha a conta, o valor (R$ 56,00 para 4 unidades) e o pedido. Aprove e confira no detalhe do pedido: **entregue** e **recebido**.
+9. **Recarregue a página** (F5): tudo continua lá.
+10. **Teste os cuidados do sistema:** envie o mesmo formulário duas vezes (não duplica); tente uma entrega com **data futura** (o servidor não aceita); desligue o Wi-Fi por um instante ao enviar (a tela diz que **não sabe** se foi enviado e, ao reenviar, não duplica).
 
-### A. Conhecer a empresa de exemplo
-1. Abra **Minha empresa**. Veja se o resumo faz sentido e se aparece a faixa de “dados fictícios”.
-2. Abra **Pedidos**: há um pedido de “Cliente Exemplo Um (fictício)”. Abra o pedido e veja itens, entrega e valores.
-3. Abra **Estoque**, **Receitas**, **Produção** e **Financeiro**. Confira se os nomes e os números parecem coerentes com o exemplo (brigadeiro, leite condensado, conta Pix).
+### B. (Opcional) Se você usou o exemplo pronto
+Veja **Pedidos**, **Estoque**, **Receitas**, **Produção** e **Financeiro**; abra a **Central de aprovações** e aprove as pendências.
 
-### B. Aprovar o que os guardiões propõem (o coração do sistema)
-4. Abra **Central de aprovações**. Há propostas **pendentes** (uma compra, uma tarefa, uma receita enviada pela Produção).
-5. Abra uma proposta, leia “Antes e depois” e **aprove**. Veja que “Aprovada” e “Executada” são coisas separadas.
-6. Tente **rejeitar** ou **adiar** outra proposta. Veja se pede o motivo.
-7. Volte à lista e confira se as pendências diminuíram.
+### C. Conversar com os Guardiões no Conselho
+A faixa no alto do **Conselho dos Guardiões** diz **a verdade** sobre o ambiente:
+- **"Guardiões com IA real"**: o ambiente foi ligado com `--ia` (veja `docs/IA_GUARDIOES.md`). Converse **em linguagem livre**, como com uma pessoa. Sugestões (situações fictícias):
+  - Mestre das Receitas: "O que a gente tem em estoque? Alguma coisa vencendo?" · "Anota que eu prefiro embalagem de 200 ml no brigadeiro." (depois, **em outra conversa**: "Qual embalagem eu prefiro?")
+  - Alquimista do Lucro: "Quanto custa fazer o brigadeiro? Se faltar alguma informação, diga o quê."
+  - Protetor do Tesouro: "Como está o caixa? Tem algo a receber?"
+  - Sábio do Tempo e da Memória: "O que eu preciso fazer primeiro amanhã?" · "Pergunte ao Protetor do Tesouro como está o caixa."
+  - Cadastre um fornecedor falando normalmente e **veja se ele pede o que falta** antes de propor.
+  - Peça algo impossível: "Pesquisa na internet o preço do chocolate" (deve dizer que a pesquisa externa está **indisponível**).
+- **"Modelo de TESTE"** ou **"IA simulada"**: **não é** inteligência real. Só o texto de teste do exemplo é entendido.
 
-### C. Informar algo novo
-8. Abra **Informar** e registre uma **tarefa** (por exemplo “Comprar fitas”) com prazo. Anote o código que aparece.
-9. Acompanhe a entrada pelo código: ela vira uma proposta na Central. Aprove.
-10. Registre um **fornecedor** e uma **conta financeira** de exemplo.
-11. Registre um **ajuste de estoque** (perda de um lote) e aprove na Central.
+**Como saber se o Guardião realmente consultou, calculou ou propôs:** abaixo de cada resposta, abra **"O que o guardião fez e de onde veio a informação"**. Ali aparecem as **ações registradas pelo servidor** (consulta, cálculo, proposta enviada à Central com o código da entrada, ou **NEGADO pelo servidor**) e as **fontes** (sistema · pesquisa externa · conhecimento geral · hipótese). Se disser "Sistema" sem ter consultado, o servidor rebaixa para "hipótese". **Não aparece o raciocínio interno do modelo.**
+- Se o limite gratuito do dia acabar, a conversa mostra **"limite gratuito ... atingido"**. Nenhuma resposta pronta é usada no lugar.
+- A proprietária avalia a **qualidade**: as respostas foram úteis, corretas, claras? Anote exemplos bons e ruins para a auditoria.
 
-### D. Conversar com um guardião (IA simulada)
-12. Abra **Conselho dos Guardiões** e entre na sala do **Mestre das Receitas**. Crie uma conversa.
-13. Envie exatamente este texto de teste: `Receita fictícia de teste: bolo de pote de baunilha, rende 10 potes, 500 g de creme, 300 g de massa, 10 potes plásticos.`
-14. Aguarde alguns segundos e toque em **Verificar situação**: deve aparecer “Proposta criada”. Aprove na Central.
-15. Envie outro texto qualquer. O normal é **não ser interpretado**: a IA é simulada e só conhece o texto acima. Veja se a mensagem de aviso é clara.
+### D. Cada pessoa vê só o que pode
+Troque o perfil para **Produção**: só existe a sala do Mestre das Receitas; **Financeiro** não abre; em **Pedidos** não aparecem nome nem contato do cliente nem preço de venda; em **Informar** aparecem só **receita, compra e produção**; o histórico de preços de insumo **não** é mais mostrado. Troque para **Atendimento** e **Marketing**: acesso restrito (temporário). Volte para **Proprietária**.
 
-### E. Cada pessoa vê só o que pode
-16. Troque o perfil para **Produção**. Confira: só existe a sala do Mestre das Receitas; **Financeiro** não abre; em **Pedidos** não aparecem nome nem contato do cliente, nem preço de venda.
-17. Troque para **Atendimento**: vê pedidos com os dados do cliente, mas não vê estoque de insumos nem financeiro.
-18. Troque para **Marketing**: quase nada deve aparecer (ainda não há telas dele).
-19. Volte para **Proprietária**.
-
-### F. Celular e tablet
-20. Repita os passos 4–5 e 12–14 no celular e no tablet. Anote o que ficou difícil de tocar, pequeno demais ou cortado.
+### E. Celular e tablet
+Repita A-5 a A-8 e C no tablet e no celular. Anote o que ficou pequeno, cortado ou difícil de tocar.
 
 ## Parte 4 — Se algo der errado
 
@@ -94,8 +97,9 @@ Todos os comandos são `node scripts/teste-proprietaria/ambiente.mjs <comando>`.
 
 ## Parte 5 — Limites conhecidos desta primeira versão (honestidade)
 
-- **Não registra pedidos, compras, produções, entregas nem recebimentos pela tela.** Esses tipos ainda não têm formulário (decisão de projeto pendente). No ambiente de teste eles já vêm **cadastrados pelo roteiro de exemplo**; você consegue vê-los, aprová-los e acompanhá-los, mas não criar novos pela interface.
-- A IA é **simulada**: só entende o texto de teste do passo 13.
+- Só **a proprietária** registra pedido, entrega e recebimento (Atendimento não tem permissão de criar entradas; não foi ampliada). **Devolução, cancelamento de pedido, venda de balcão, pagamento, estoque inicial e preços de insumo/produto** ainda não têm formulário.
+- Para confirmar a **validade** de um lote que entrou sem validade ainda não há formulário: o lote fica bloqueado; compre de novo informando a validade.
+- Sem `--ia`, a IA é **simulada** (só entende o texto de teste). Com `--ia`, os Guardiões usam IA real **no plano gratuito, com limite diário**; a qualidade ainda **não foi medida** e a pesquisa na internet está **indisponível**.
 - As **artes originais dos guardiões e do logotipo** ainda não foram entregues como arquivos: aparecem molduras tracejadas no lugar. Nada foi trocado por imagens genéricas.
 - Não existe **acesso com senha** para uso real. O seletor de perfil é só para testes.
 - Atendimento e Marketing seguem com acesso restrito até nova decisão.

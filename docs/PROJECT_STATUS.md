@@ -103,3 +103,11 @@ Branch `claude/estabilizacao-primeira-versao`, a partir de `8fbf6cd`. Sem merge,
 **Existe no código (local, dados fictícios):** interface (Minha empresa, Central de Aprovações, Pedidos, Financeiro, Receitas, Produção, Estoque, Informar, Conselho dos Guardiões); proteção de saída por perfil (N4/N6, A017/A018); conversas com vínculo à entrada, envio atômico e idempotente, histórico paginado (migração 0014); C1 estrito com exceção única por operação (`ficha_tecnica`); ambiente de testes da proprietária (`docs/TESTES_PROPRIETARIA.md`).
 
 **Não está pronto para uso real:** autenticação de produção, D1 remoto e backup remoto, IA real, formulários de pedido/compra/produção/entrega/recebimento, artes originais, aprovação independente das fases 03A–03E. Portões fechados: `PROTECAO_N4_NO_SERVIDOR`, leitura de terceiros, C10. Nenhum controle é registrado como auditado. Ver `docs/ESTABILIZACAO.md` (controles C1–C11, impedimentos de publicação e melhorias adiáveis).
+
+## Conclusão operacional e integração de IA — situação real (2026-11-30) — aguardando auditoria independente
+Branch `claude/conclusao-operacional`, a partir de `6d02dfb`. Sem merge, deploy, migração remota, serviço contratado, dado real ou ampliação de permissões.
+
+**Existe no código (local, dados fictícios):** formulários de receita, compra, produção, pedido, entrega e recebimento (Informar → Central → execução, com reflexos em estoque, pedidos, entregas e financeiro); histórico de preços de insumo restrito à proprietária; **camada de agentes generativos** dos sete Guardiões (modelo substituível, Workers AI, ferramentas por rotas internas com C1, memória, rastro verificável, consumo custo zero; migração aditiva 0015) testada **com modelo roteirizado de teste**.
+
+**Não foi feito / não comprovado:** nenhuma chamada a modelo real (sem credencial e sem rede para a Cloudflare nesta sessão); qualidade dos modelos não medida; modelo não escolhido; pesquisa externa indisponível. Impedimentos de publicação anteriores permanecem (autenticação de produção, D1 remoto, aprovação independente, portões fechados, Q7, artes originais). Ver `docs/IA_GUARDIOES.md`.
+
