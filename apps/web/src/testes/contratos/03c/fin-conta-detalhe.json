@@ -2,14 +2,14 @@
   "status": 200,
   "corpo": {
     "conta": {
-      "id": "b628f1e3-8d09-41d1-923d-520eee8580b2",
+      "id": "20d91f65-5b73-46d1-9d6b-469d2066c7ea",
       "empresa_id": "emp-a",
       "nome": "Conta Pix fictícia",
       "nome_normalizado": "conta pix ficticia",
       "tipo": "conta_pagamento",
       "natureza": "empresarial",
       "ativa": 1,
-      "proposta_id": "fd59e729-5aab-4ca3-b5ee-d59b02ffe7fb",
+      "proposta_id": "3dd28834-aebe-46ee-8b97-facfef3c0883",
       "criado_em": 1800002520000,
       "data_abertura": "2027-01-15"
     },
@@ -21,21 +21,21 @@
       "anterioresIgnorados": 0
     },
     "saldo_inicial": {
-      "id": "c307b855-351d-473b-a804-3c29350659dd",
+      "id": "d6b2a4b5-d523-449d-be70-2e23276e4ffb",
       "empresa_id": "emp-a",
-      "conta_id": "b628f1e3-8d09-41d1-923d-520eee8580b2",
+      "conta_id": "20d91f65-5b73-46d1-9d6b-469d2066c7ea",
       "numero": 1,
       "data_referencia": "2027-01-10",
       "valor_centavos": 20000,
       "evidencia": "Extrato fictício",
       "vigente": 1,
       "substitui_id": null,
-      "proposta_id": "f2ea3092-664f-406d-90fc-d4cc926f185c",
+      "proposta_id": "8b42584e-9471-4aff-ae50-4f7e689c8756",
       "criado_em": 1800003120000
     },
     "movimentos": [
       {
-        "id": "3011f2fa-71e2-4f22-8f21-89cab5bde97c",
+        "id": "32fad2ef-271c-423d-9723-25ebaf8d86e8",
         "tipo": "recebimento",
         "data_caixa": "2027-01-15",
         "valor_centavos": 1290,
@@ -46,16 +46,16 @@
     ],
     "saldos_iniciais": [
       {
-        "id": "c307b855-351d-473b-a804-3c29350659dd",
+        "id": "d6b2a4b5-d523-449d-be70-2e23276e4ffb",
         "empresa_id": "emp-a",
-        "conta_id": "b628f1e3-8d09-41d1-923d-520eee8580b2",
+        "conta_id": "20d91f65-5b73-46d1-9d6b-469d2066c7ea",
         "numero": 1,
         "data_referencia": "2027-01-10",
         "valor_centavos": 20000,
         "evidencia": "Extrato fictício",
         "vigente": 1,
         "substitui_id": null,
-        "proposta_id": "f2ea3092-664f-406d-90fc-d4cc926f185c",
+        "proposta_id": "8b42584e-9471-4aff-ae50-4f7e689c8756",
         "criado_em": 1800003120000
       }
     ]

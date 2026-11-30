@@ -2,31 +2,33 @@
   "status": 200,
   "corpo": {
     "conversa": {
-      "id": "a3918088-92df-4e92-a166-3d04bb5d7977",
+      "id": "1ac26a4c-911b-477b-8e11-1154240c9cb4",
       "sala": "producao",
       "criado_em": 1800000000000,
       "oculta": false
     },
     "mensagens": [
       {
-        "id": "2724c840-7dd9-4598-b89a-9099c8dfbf85",
+        "id": "9430f8cd-3515-4be1-9767-9253661c8fbb",
         "criado_em": 1800000000000,
         "conteudo": "Receita fictícia de teste: bolo de pote de baunilha, rende 10 potes, 500 g de creme, 300 g de massa, 10 potes plásticos.",
         "conteudo_oculto": false,
         "entrada": {
           "entrada": {
-            "id": "53cfcf78-ff02-424d-af4f-14177bb54bc6",
+            "id": "2a77492f-607e-4f49-b304-4bbf13b21925",
             "tipo": "texto",
             "status": "recebida",
             "erro": null,
             "simulacao": 0,
             "recebida_em": 1800000000000,
-            "correlacao_id": "dd32403a-2795-451c-90f8-139770f9fdc0",
+            "correlacao_id": "ca2e852e-20a3-49f8-a179-dc6cb43e6ac0",
             "sha256": "7109f643b13b73870670f2470bfec6de9272caee632fba2618a93f20f1e49e02"
           },
           "grupo": null
         }
       }
-    ]
+    ],
+    "total_mensagens": 1,
+    "proximo_cursor": null
   }
 }

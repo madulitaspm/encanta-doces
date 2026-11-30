@@ -4,7 +4,11 @@
     "usuario": "dev-marketing",
     "perfil": "marketing",
     "empresa": "emp-a",
-    "permissoes": ["sessao:ler", "conteudo:ler", "campanhas:ler"],
+    "permissoes": [
+      "sessao:ler",
+      "conteudo:ler",
+      "campanhas:ler"
+    ],
     "fuso": "America/Sao_Paulo"
   }
 }

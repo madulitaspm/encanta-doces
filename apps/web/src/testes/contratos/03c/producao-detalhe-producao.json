@@ -2,31 +2,31 @@
   "status": 200,
   "corpo": {
     "producao": {
-      "id": "d5c09534-dd7a-4830-8fa8-301b554a6cf0",
+      "id": "ba1b4a11-8ec8-4fc1-b0d3-85b4ee994940",
       "empresa_id": "emp-a",
-      "receita_versao_id": "976dbf7d-6df7-4416-bd47-22bc368cd0d5",
-      "produto_id": "ea51e9f2-57ee-4979-aa4f-5423139fad3d",
+      "receita_versao_id": "a60c35b5-a36c-4ce5-802a-6e559a5f3dc9",
+      "produto_id": "3209a00d-31fe-491c-88d8-3a67a4811790",
       "unidades_planejadas": null,
       "data_planejada": null,
       "estado": "realizada",
       "unidades_produzidas": 10,
       "perdas_unidades": null,
-      "lote_produto_id": "179687a9-4fc0-406c-9dd1-44136d375e9d",
+      "lote_produto_id": "b1ad5587-3c2d-44b8-8a8b-b438b13cb801",
       "versao": 1,
       "proposta_planejamento_id": null,
-      "proposta_realizacao_id": "b7a07274-ef93-4e70-ad0c-bce4e9a50dfa",
+      "proposta_realizacao_id": "0116251c-7476-460b-b303-8879ee0d94ee",
       "criado_em": 1800001920000,
       "realizada_em": 1800001920000
     },
     "consumos": [
       {
-        "id": "98e8bb5a-e7b4-461b-8cb1-4cc218ad97e3",
+        "id": "94fd1317-c9d8-446d-9400-9423e9bd6b08",
         "empresa_id": "emp-a",
-        "producao_id": "d5c09534-dd7a-4830-8fa8-301b554a6cf0",
-        "insumo_id": "fc74640a-36f8-4385-86ad-f3557a3fddbc",
-        "lote_id": "0e3049f8-21af-4f0b-917d-56a1f0fc6d8e",
+        "producao_id": "ba1b4a11-8ec8-4fc1-b0d3-85b4ee994940",
+        "insumo_id": "9b2a72ae-4178-40d9-80b3-de52f72531dc",
+        "lote_id": "4f06e729-1f9b-43cb-ad45-31100f35d84d",
         "quantidade_milesimos": 100000,
-        "movimento_id": "02898ddc-b13f-4ea4-9b1d-5c1447b42971"
+        "movimento_id": "05c55c5c-86df-4b1d-be0f-d74841b37426"
       }
     ],
     "reservas": []

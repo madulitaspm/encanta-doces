@@ -3,11 +3,11 @@
   "corpo": {
     "compromissos": [
       {
-        "id": "0f514a60-fdc9-429d-99dc-2699c55c4ad6",
+        "id": "d50c456b-be4b-4543-a9d9-dbc3763335b1",
         "empresa_id": "emp-a",
         "tipo": "obrigacao",
         "origem_tipo": "entrada",
-        "origem_id": "712444a5-05c0-4c4c-9765-010609a6f2ca",
+        "origem_id": "9a306802-c330-48a6-af6c-535296ff100c",
         "responsavel": "financeiro",
         "descricao": "Declaração fictícia",
         "prazo": "2027-01-16",
@@ -15,16 +15,16 @@
         "evidencia_conclusao": null,
         "motivo_cancelamento": null,
         "versao": 1,
-        "proposta_id": "86b8e945-1fb4-42fd-bb12-bad983fb646c",
+        "proposta_id": "4e7df515-7e65-4e39-8244-69cad266179c",
         "criado_em": 1800001560000,
         "concluido_em": null
       },
       {
-        "id": "3fbcbab6-e3b5-4fb8-9881-f4d508d724c2",
+        "id": "d46e4519-9283-4772-b564-312686bd414f",
         "empresa_id": "emp-a",
         "tipo": "tarefa",
         "origem_tipo": "entrada",
-        "origem_id": "fa05e7fc-71de-4498-ab11-1f5b7cdff13e",
+        "origem_id": "35c722cb-1d9b-4a8e-9390-76b3e0ce6f5b",
         "responsavel": "planner",
         "descricao": "Limpar câmara fria (fictício)",
         "prazo": null,
@@ -32,7 +32,7 @@
         "evidencia_conclusao": null,
         "motivo_cancelamento": null,
         "versao": 1,
-        "proposta_id": "fb837c2a-2337-4cec-91e9-1234cde121c8",
+        "proposta_id": "6f241bd2-5bd8-465a-b788-363f525a8f51",
         "criado_em": 1800002160000,
         "concluido_em": null
       }

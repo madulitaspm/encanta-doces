@@ -4,7 +4,9 @@
     "erro": "CONTEUDO_INVALIDO",
     "problemas": [
       {
-        "path": ["descricao"]
+        "path": [
+          "descricao"
+        ]
       },
       {
         "path": []

@@ -4,11 +4,13 @@
     "status": "decidida",
     "propostas": [
       {
-        "id": "24f872ad-3cf2-46e7-ba50-1ff0687d6e0d",
+        "id": "97eeb863-c09f-41e9-8263-76044ab6dfff",
         "estado_decisao": "aprovada",
         "versao": 2
       }
     ],
-    "tarefas": ["79ea97ca-9f7d-4a60-a8c2-5c0dd42e5f14"]
+    "tarefas": [
+      "32c11ae8-a2bf-4c99-a3fe-fa4a535c57fe"
+    ]
   }
 }

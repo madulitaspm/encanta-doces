@@ -2,24 +2,24 @@
   "status": 200,
   "corpo": {
     "entrega": {
-      "id": "15ca2cb9-692a-438a-aa99-4fce42438770",
+      "id": "25c1bb94-7745-4625-ac80-a0ec86d5fbf0",
       "empresa_id": "emp-a",
-      "pedido_id": "d9f7cfa1-2a94-4ed1-bde3-53669549a193",
+      "pedido_id": "cb769e5d-ee75-47bb-bcae-27662d31745f",
       "data_efetiva": "2027-01-15",
       "evidencia": "Retirada fictícia",
       "ocorrencia_id": null,
-      "proposta_id": "179b9017-7e8a-4a28-ad37-ccd91f7b5bba",
+      "proposta_id": "bf35442e-0798-4316-872d-07bc31c29d12",
       "criado_em": 1800004920000
     },
     "itens": [
       {
-        "id": "21e3e8af-83fa-4ed8-b387-aa91ef872de1",
+        "id": "b485e15b-f2ff-4319-8873-897de9df48de",
         "empresa_id": "emp-a",
-        "entrega_id": "15ca2cb9-692a-438a-aa99-4fce42438770",
-        "pedido_item_id": "b01b8107-b879-48d5-8762-9722175bbcdd",
-        "lote_id": "179687a9-4fc0-406c-9dd1-44136d375e9d",
+        "entrega_id": "25c1bb94-7745-4625-ac80-a0ec86d5fbf0",
+        "pedido_item_id": "df8b0552-9f56-43aa-be16-8a4e597674d2",
+        "lote_id": "b1ad5587-3c2d-44b8-8a8b-b438b13cb801",
         "quantidade": 2,
-        "movimento_id": "937c8744-e04c-487a-9f78-36233038e2ec",
+        "movimento_id": "879c5307-2098-4015-bc53-6bed1d1ee2e2",
         "reserva_pedido_id": null,
         "preco_unitario_centavos": 1290,
         "valor_centavos": 2580
@@ -27,16 +27,16 @@
     ],
     "faturamento": [
       {
-        "id": "df5a76bf-c15a-4f20-b44a-5221a4799f89",
+        "id": "83da6bd4-2abe-4787-a032-ff8b2fdff21c",
         "empresa_id": "emp-a",
         "tipo": "reconhecimento",
         "sinal": 1,
-        "pedido_id": "d9f7cfa1-2a94-4ed1-bde3-53669549a193",
-        "entrega_item_id": "21e3e8af-83fa-4ed8-b387-aa91ef872de1",
+        "pedido_id": "cb769e5d-ee75-47bb-bcae-27662d31745f",
+        "entrega_item_id": "b485e15b-f2ff-4319-8873-897de9df48de",
         "devolucao_id": null,
         "competencia": "2027-01-15",
         "valor_centavos": 2580,
-        "proposta_id": "179b9017-7e8a-4a28-ad37-ccd91f7b5bba",
+        "proposta_id": "bf35442e-0798-4316-872d-07bc31c29d12",
         "criado_em": 1800004920000
       }
     ]

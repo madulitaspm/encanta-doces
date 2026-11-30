@@ -2,16 +2,16 @@
   "status": 200,
   "corpo": {
     "entrada": {
-      "id": "286b525c-118f-4cf5-8fbc-a60f5371076a",
+      "id": "f81ce696-9db0-4eda-b7b0-ece6a5746be2",
       "tipo": "estruturada",
       "status": "processada",
       "erro": null,
       "simulacao": 0,
       "recebida_em": 1800000480000,
-      "correlacao_id": "0102b716-4b1f-40fd-a6b4-a30a4639bfc0"
+      "correlacao_id": "15507a1c-231c-41e6-9f8c-8fa963ecf478"
     },
     "grupo": {
-      "id": "454d8e62-374b-48a8-a3c8-e5bb3edf1832",
+      "id": "36b31d5b-c404-4cce-843d-8abe82258c3c",
       "titulo": "Proposta: compromisso.registrar",
       "perguntas": [],
       "quantidade_perguntas": 1

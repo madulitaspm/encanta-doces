@@ -3,7 +3,7 @@
   "corpo": {
     "pedidos": [
       {
-        "id": "d9f7cfa1-2a94-4ed1-bde3-53669549a193",
+        "id": "cb769e5d-ee75-47bb-bcae-27662d31745f",
         "empresa_id": "emp-a",
         "origem": "pedido",
         "cliente_nome": "Cliente SENTINELA_NOME",
@@ -15,8 +15,8 @@
         "estado": "confirmado",
         "observacoes": "SENTINELA_OBSERVACOES",
         "versao": 2,
-        "entrada_id": "6965342f-43dc-4f90-a484-cf2100cdc572",
-        "proposta_id": "6d62186b-aadb-40c1-a6df-3543ee60837b",
+        "entrada_id": "ebada04d-c14d-49bc-a65a-12caa4d940cb",
+        "proposta_id": "76889662-ad97-4f88-a097-3ebf8d0f4dfe",
         "criado_em": 1800003720000
       }
     ],

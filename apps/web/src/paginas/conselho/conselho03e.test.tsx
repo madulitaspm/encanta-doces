@@ -26,12 +26,21 @@ interface Servidor {
   posts: { caminho: string; corpo: Obj }[];
   respostasPost: (Response | 'rede')[];
   detalhe: Obj | null;
+  anteriores: (Response | Obj)[];
+  cursoresPedidos: string[];
 }
 
 function montar(): Servidor {
   const api = criarApiFalsa();
   const original = api.fetch;
-  const s: Servidor = { api, posts: [], respostasPost: [], detalhe: null };
+  const s: Servidor = {
+    api,
+    posts: [],
+    respostasPost: [],
+    detalhe: null,
+    anteriores: [],
+    cursoresPedidos: [],
+  };
   const idProd = g('conversa-criada').corpo.id as string;
   api.fetch = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(entrada), 'http://localhost');
@@ -66,6 +75,12 @@ function montar(): Servidor {
     const m = /^\/api\/conversas\/([^/]+)$/.exec(url.pathname);
     if (m) {
       registra();
+      if (url.searchParams.has('cursor')) {
+        s.cursoresPedidos.push(url.searchParams.get('cursor')!);
+        const r = s.anteriores.shift();
+        if (r instanceof Response) return r;
+        if (r) return json(r);
+      }
       if (s.detalhe) return json(s.detalhe);
       return m[1] === idProd
         ? json(g('conversa-detalhe-producao').corpo)
@@ -273,5 +288,75 @@ describe('Conselho: conversa, envio e linha do tempo', () => {
     expect((await screen.findAllByText(/Conteúdo oculto\./)).length).toBeGreaterThan(0);
     expect(screen.queryByLabelText(/Mensagem para/)).toBeNull();
     expect(document.body.textContent).not.toContain('Texto sem interpretação');
+  });
+
+  describe('A018-04: histórico paginado', () => {
+    const msg = (n: number) => ({
+      id: `m${n}`,
+      criado_em: 1_800_000_000_000 + n,
+      conteudo: `Texto fictício ${n}`,
+      conteudo_oculto: false,
+      entrada: null,
+    });
+    const detalheComHistorico = () => ({
+      conversa: g('conversa-detalhe-producao').corpo.conversa,
+      mensagens: [msg(3), msg(4)],
+      total_mensagens: 5,
+      proximo_cursor: 'CURSOR_1',
+    });
+    const abrirConversa = async (s: Servidor) => {
+      await abrir('dev-producao', s);
+      await entrarNaSala('Mestre das Receitas');
+      await userEvent.click(await screen.findByRole('button', { name: /Conversa #/ }));
+    };
+
+    it('mostra as mais recentes, informa o total e carrega as anteriores ANTES delas, sem repetir', async () => {
+      const s = montar();
+      s.detalhe = detalheComHistorico();
+      s.anteriores = [
+        { mensagens: [msg(1), msg(2)], proximo_cursor: 'CURSOR_2' },
+        { mensagens: [msg(0)], proximo_cursor: null },
+      ];
+      await abrirConversa(s);
+      expect(await screen.findByText('Mostrando 2 de 5 mensagens.')).toBeInTheDocument();
+      const botao = screen.getByRole('button', { name: 'Carregar mensagens anteriores' });
+      await userEvent.click(botao);
+      await screen.findByText('Texto fictício 1');
+      const ordem = () =>
+        [...screen.getByRole('list', { name: 'Mensagens' }).querySelectorAll(':scope > li')].map(
+          (li) => /Texto fictício (\d)/.exec(li.textContent ?? '')?.[1],
+        );
+      expect(ordem()).toEqual(['1', '2', '3', '4']);
+      await userEvent.click(screen.getByRole('button', { name: 'Carregar mensagens anteriores' }));
+      await screen.findByText('Texto fictício 0');
+      expect(ordem()).toEqual(['0', '1', '2', '3', '4']);
+      expect(s.cursoresPedidos).toEqual(['CURSOR_1', 'CURSOR_2']);
+      expect(screen.queryByRole('button', { name: 'Carregar mensagens anteriores' })).toBeNull();
+      expect(screen.queryByText(/Mostrando \d+ de/)).toBeNull();
+    });
+
+    it('falha ao carregar anteriores mantém o que já está na tela e permite tentar de novo', async () => {
+      const s = montar();
+      s.detalhe = detalheComHistorico();
+      s.anteriores = [json({ erro: 'ERRO' }, 500), { mensagens: [msg(2)], proximo_cursor: null }];
+      await abrirConversa(s);
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Carregar mensagens anteriores' }),
+      );
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /Não foi possível carregar as mensagens anteriores/,
+      );
+      expect(screen.getByText('Texto fictício 4')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Carregar mensagens anteriores' }));
+      await screen.findByText('Texto fictício 2');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('sem anteriores não há botão (conversa curta)', async () => {
+      const s = montar();
+      await abrirConversa(s);
+      await screen.findByRole('list', { name: 'Mensagens' });
+      expect(screen.queryByRole('button', { name: 'Carregar mensagens anteriores' })).toBeNull();
+    });
   });
 });

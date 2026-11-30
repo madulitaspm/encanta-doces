@@ -2,17 +2,17 @@
   "status": 200,
   "corpo": {
     "receita": {
-      "id": "5b2599f8-da52-47b0-8d35-414ff4176c51",
+      "id": "49d9014c-d9f7-4c1a-80a5-a5e573a5ccdb",
       "nome": "Bolo de pote fictício",
-      "produto_id": "ea51e9f2-57ee-4979-aa4f-5423139fad3d",
+      "produto_id": "3209a00d-31fe-491c-88d8-3a67a4811790",
       "versao": 2,
-      "versao_vigente_id": "976dbf7d-6df7-4416-bd47-22bc368cd0d5"
+      "versao_vigente_id": "a60c35b5-a36c-4ce5-802a-6e559a5f3dc9"
     },
     "versoes": [
       {
-        "id": "976dbf7d-6df7-4416-bd47-22bc368cd0d5",
+        "id": "a60c35b5-a36c-4ce5-802a-6e559a5f3dc9",
         "empresa_id": "emp-a",
-        "receita_id": "5b2599f8-da52-47b0-8d35-414ff4176c51",
+        "receita_id": "49d9014c-d9f7-4c1a-80a5-a5e573a5ccdb",
         "numero": 1,
         "preparo": "Montar camadas e refrigerar.",
         "preparo_qualidade": "confirmado",
@@ -27,13 +27,12 @@
         "embalagem_dispensada": 0,
         "qtd_itens": 2,
         "status": "vigente",
-        "origem_entrada_id": "9d4a6142-763d-44d1-b5c1-c9838b6bd103",
-        "proposta_id": "31c81aa9-5d4e-4baf-8f6f-350228bcfaef",
+        "origem_entrada_id": "f6f66e33-6ee2-4ff4-bbb4-5bc5e0472b0c",
+        "proposta_id": "a4cda05f-02ee-41f6-a572-a5f08a879cc0",
         "criada_em": 1800000360000,
-        "assinatura": "f67d0d2f-cbba-48c0-82d6-6f2b26957f7b:1000/1|fc74640a-36f8-4385-86ad-f3557a3fddbc:100000/1",
         "itens": [
           {
-            "insumo_id": "fc74640a-36f8-4385-86ad-f3557a3fddbc",
+            "insumo_id": "9b2a72ae-4178-40d9-80b3-de52f72531dc",
             "ordem": 1,
             "quantidade_milesimos": 1000000,
             "dimensao": "massa",
@@ -41,7 +40,7 @@
             "insumo_nome": "Mistura fictícia"
           },
           {
-            "insumo_id": "f67d0d2f-cbba-48c0-82d6-6f2b26957f7b",
+            "insumo_id": "2d4bde82-5dde-48d1-a187-b68ead15f8ac",
             "ordem": 2,
             "quantidade_milesimos": 10000,
             "dimensao": "unidade",
@@ -51,9 +50,9 @@
         ],
         "fichas": [
           {
-            "id": "38e22028-ce88-4354-9e55-63c71ec857da",
+            "id": "ccc6a2fe-969c-40ec-afa9-576b6cb28247",
             "empresa_id": "emp-a",
-            "receita_versao_id": "976dbf7d-6df7-4416-bd47-22bc368cd0d5",
+            "receita_versao_id": "a60c35b5-a36c-4ce5-802a-6e559a5f3dc9",
             "parametros_id": null,
             "status": "incompleta",
             "total_exato": null,
@@ -74,15 +73,15 @@
               "Embalagem calculada pelos itens de embalagem da receita."
             ],
             "contem_estimativa": 0,
-            "impressao": "{\"itens\":[[\"fc74640a-36f8-4385-86ad-f3557a3fddbc\",\"1000000\",\"ingrediente\"],[\"f67d0d2f-cbba-48c0-82d6-6f2b26957f7b\",\"10000\",\"embalagem\"]],\"precos\":[],\"parametros\":null,\"valores\":[{\"conhecido\":true,\"valor\":10},{\"conhecido\":true,\"valor\":30},{\"conhecido\":true,\"valor\":500},{\"conhecido\":true,\"valor\":300},false]}",
+            "impressao": "{\"itens\":[[\"9b2a72ae-4178-40d9-80b3-de52f72531dc\",\"1000000\",\"ingrediente\"],[\"2d4bde82-5dde-48d1-a187-b68ead15f8ac\",\"10000\",\"embalagem\"]],\"precos\":[],\"parametros\":null,\"valores\":[{\"conhecido\":true},{\"conhecido\":true},{\"conhecido\":true},{\"conhecido\":true},false]}",
             "origem": "aprovacao",
-            "causa": "proposta:851cdb93-7baf-4990-9742-a87c1d35dc16",
+            "causa": "proposta:95f4f465-df25-4edc-87ac-18fc6cddc7d9",
             "calculada_em": 1800000360000
           },
           {
-            "id": "ececd83e-1314-484b-a985-b9ab8593b064",
+            "id": "ba7092d2-780a-469f-a020-f051aac23a70",
             "empresa_id": "emp-a",
-            "receita_versao_id": "976dbf7d-6df7-4416-bd47-22bc368cd0d5",
+            "receita_versao_id": "a60c35b5-a36c-4ce5-802a-6e559a5f3dc9",
             "parametros_id": null,
             "status": "incompleta",
             "total_exato": null,
@@ -90,8 +89,11 @@
             "total_centavos": null,
             "unitario_centavos": null,
             "componentes": null,
-            "precos_usados": "[\"eedb44ca-37c3-457d-8827-f29fe2a99479\"]",
-            "faltantes": ["custo do insumo Pote fictício", "tempo e valor da hora"],
+            "precos_usados": "[\"b7f44a48-26fc-4c78-905f-b8c503d24b65\"]",
+            "faltantes": [
+              "custo do insumo Pote fictício",
+              "tempo e valor da hora"
+            ],
             "inconsistencias": "[]",
             "premissas": [
               "Política de custo (Q7) pendente: usado o preço de data de referência mais recente de cada insumo (PROVISÓRIO).",
@@ -99,10 +101,10 @@
               "Embalagem calculada pelos itens de embalagem da receita."
             ],
             "contem_estimativa": 0,
-            "impressao": "{\"itens\":[[\"fc74640a-36f8-4385-86ad-f3557a3fddbc\",\"1000000\",\"ingrediente\"],[\"f67d0d2f-cbba-48c0-82d6-6f2b26957f7b\",\"10000\",\"embalagem\"]],\"parametros\":null,\"valores\":[{\"conhecido\":true,\"valor\":10},{\"conhecido\":true,\"valor\":30},{\"conhecido\":true,\"valor\":500},{\"conhecido\":true,\"valor\":300},false]}",
+            "impressao": "{\"itens\":[[\"9b2a72ae-4178-40d9-80b3-de52f72531dc\",\"1000000\",\"ingrediente\"],[\"2d4bde82-5dde-48d1-a187-b68ead15f8ac\",\"10000\",\"embalagem\"]],\"parametros\":null,\"valores\":[{\"conhecido\":true},{\"conhecido\":true},{\"conhecido\":true},{\"conhecido\":true},false]}",
             "origem": "recalculo",
-            "causa": "evento:custo.atualizado:6b82e7a5-3459-4a92-8542-af3e1686b722",
-            "calculada_em": 1800001440000
+            "causa": "evento:custo.atualizado:fc39ccaf-7ef5-41cd-a9b7-6d4219e8e7eb",
+            "calculada_em": 1800001560000
           }
         ]
       }

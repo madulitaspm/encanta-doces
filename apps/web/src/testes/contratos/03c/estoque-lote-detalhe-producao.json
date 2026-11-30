@@ -2,14 +2,14 @@
   "status": 200,
   "corpo": {
     "lote": {
-      "id": "179687a9-4fc0-406c-9dd1-44136d375e9d",
+      "id": "b1ad5587-3c2d-44b8-8a8b-b438b13cb801",
       "empresa_id": "emp-a",
       "item_tipo": "produto",
       "insumo_id": null,
-      "produto_id": "ea51e9f2-57ee-4979-aa4f-5423139fad3d",
+      "produto_id": "3209a00d-31fe-491c-88d8-3a67a4811790",
       "origem_tipo": "producao",
       "compra_item_id": null,
-      "producao_id": "d5c09534-dd7a-4830-8fa8-301b554a6cf0",
+      "producao_id": "ba1b4a11-8ec8-4fc1-b0d3-85b4ee994940",
       "fabricado_em": "2027-01-15",
       "validade": "2027-01-25",
       "validade_status": "confirmada",
@@ -17,7 +17,9 @@
       "conservacao_status": "adequada",
       "alergenicos": {
         "declarados": [],
-        "incertos": ["fc74640a-36f8-4385-86ad-f3557a3fddbc"],
+        "incertos": [
+          "9b2a72ae-4178-40d9-80b3-de52f72531dc"
+        ],
         "contaminacaoCruzada": "nao_avaliada",
         "ausenciaComprovada": false
       },
@@ -25,7 +27,7 @@
       "saldo_milesimos": 8000,
       "reservado_milesimos": 0,
       "versao": 2,
-      "proposta_id": "b7a07274-ef93-4e70-ad0c-bce4e9a50dfa",
+      "proposta_id": "0116251c-7476-460b-b303-8879ee0d94ee",
       "criado_em": 1800001920000,
       "nao_aplicavel_vigente": 0,
       "disponivel_milesimos": 8000,
@@ -38,46 +40,46 @@
     },
     "movimentos": [
       {
-        "id": "3757f72e-b5bc-4592-b644-d623d93a6420",
+        "id": "bd0fb2d6-9673-47ef-a5e3-32d1f4d4551b",
         "empresa_id": "emp-a",
-        "lote_id": "179687a9-4fc0-406c-9dd1-44136d375e9d",
+        "lote_id": "b1ad5587-3c2d-44b8-8a8b-b438b13cb801",
         "tipo": "entrada_producao",
         "quantidade_milesimos": 10000,
         "delta_fisico": 10000,
         "delta_reservado": 0,
         "referencia_tipo": "producao",
-        "referencia_id": "d5c09534-dd7a-4830-8fa8-301b554a6cf0",
+        "referencia_id": "ba1b4a11-8ec8-4fc1-b0d3-85b4ee994940",
         "autor_id": "central",
         "estorno_de": null,
-        "proposta_id": "b7a07274-ef93-4e70-ad0c-bce4e9a50dfa",
+        "proposta_id": "0116251c-7476-460b-b303-8879ee0d94ee",
         "criado_em": 1800001920000
       },
       {
-        "id": "937c8744-e04c-487a-9f78-36233038e2ec",
+        "id": "879c5307-2098-4015-bc53-6bed1d1ee2e2",
         "empresa_id": "emp-a",
-        "lote_id": "179687a9-4fc0-406c-9dd1-44136d375e9d",
+        "lote_id": "b1ad5587-3c2d-44b8-8a8b-b438b13cb801",
         "tipo": "saida_venda",
         "quantidade_milesimos": 2000,
         "delta_fisico": -2000,
         "delta_reservado": 0,
         "referencia_tipo": "entrega",
-        "referencia_id": "15ca2cb9-692a-438a-aa99-4fce42438770",
+        "referencia_id": "25c1bb94-7745-4625-ac80-a0ec86d5fbf0",
         "autor_id": "central",
         "estorno_de": null,
-        "proposta_id": "c49d0227-1b65-44ab-a0fc-67071a56baf1",
+        "proposta_id": "e25aea3f-1bff-44e7-812c-ca8040c09264",
         "criado_em": 1800004920000
       }
     ],
     "confirmacoes": [],
     "consumos_de_origem": [
       {
-        "id": "98e8bb5a-e7b4-461b-8cb1-4cc218ad97e3",
+        "id": "94fd1317-c9d8-446d-9400-9423e9bd6b08",
         "empresa_id": "emp-a",
-        "producao_id": "d5c09534-dd7a-4830-8fa8-301b554a6cf0",
-        "insumo_id": "fc74640a-36f8-4385-86ad-f3557a3fddbc",
-        "lote_id": "0e3049f8-21af-4f0b-917d-56a1f0fc6d8e",
+        "producao_id": "ba1b4a11-8ec8-4fc1-b0d3-85b4ee994940",
+        "insumo_id": "9b2a72ae-4178-40d9-80b3-de52f72531dc",
+        "lote_id": "4f06e729-1f9b-43cb-ad45-31100f35d84d",
         "quantidade_milesimos": 100000,
-        "movimento_id": "02898ddc-b13f-4ea4-9b1d-5c1447b42971"
+        "movimento_id": "05c55c5c-86df-4b1d-be0f-d74841b37426"
       }
     ],
     "consumido_em": []

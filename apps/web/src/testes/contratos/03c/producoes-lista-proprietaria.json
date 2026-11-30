@@ -3,20 +3,20 @@
   "corpo": {
     "producoes": [
       {
-        "id": "d5c09534-dd7a-4830-8fa8-301b554a6cf0",
+        "id": "ba1b4a11-8ec8-4fc1-b0d3-85b4ee994940",
         "empresa_id": "emp-a",
-        "receita_versao_id": "976dbf7d-6df7-4416-bd47-22bc368cd0d5",
-        "produto_id": "ea51e9f2-57ee-4979-aa4f-5423139fad3d",
+        "receita_versao_id": "a60c35b5-a36c-4ce5-802a-6e559a5f3dc9",
+        "produto_id": "3209a00d-31fe-491c-88d8-3a67a4811790",
         "unidades_planejadas": null,
         "data_planejada": null,
         "estado": "realizada",
         "unidades_produzidas": 10,
         "perdas_unidades": null,
         "evidencia": "Registro fictício de produção",
-        "lote_produto_id": "179687a9-4fc0-406c-9dd1-44136d375e9d",
+        "lote_produto_id": "b1ad5587-3c2d-44b8-8a8b-b438b13cb801",
         "versao": 1,
         "proposta_planejamento_id": null,
-        "proposta_realizacao_id": "b7a07274-ef93-4e70-ad0c-bce4e9a50dfa",
+        "proposta_realizacao_id": "0116251c-7476-460b-b303-8879ee0d94ee",
         "criado_em": 1800001920000,
         "realizada_em": 1800001920000
       }

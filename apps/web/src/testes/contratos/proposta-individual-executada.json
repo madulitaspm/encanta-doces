@@ -2,22 +2,24 @@
   "status": 200,
   "corpo": {
     "proposta": {
-      "id": "24f872ad-3cf2-46e7-ba50-1ff0687d6e0d",
+      "id": "97eeb863-c09f-41e9-8263-76044ab6dfff",
       "empresa_id": "emp-a",
-      "grupo_id": "c8851258-44e1-409a-be20-29a3275f848f",
+      "grupo_id": "76fe9020-ad66-4658-b2e8-eb0f80ef07e1",
       "agente_id": "precificacao",
       "action_type": "preco.alterar",
       "nivel": "aprovacao",
       "individual": 1,
       "objeto_tipo": "produto",
-      "objeto_id": "a84eca8b-89d7-4e21-9ccf-86e4482eb813",
+      "objeto_id": "819a83fd-7b04-40e3-9558-82e9c8c60312",
       "expected_version": 1,
       "payload": {
-        "event_id": "5dcb2872-4705-48cb-b3ea-6d72e1fa1fc0",
+        "event_id": "d80dcc2d-9c38-48ca-8f10-dae6d09c610f",
         "agent_id": "precificacao",
         "action_type": "preco.alterar",
-        "object_id": "a84eca8b-89d7-4e21-9ccf-86e4482eb813",
-        "source_ids": ["6b41d51a-7d01-4cfa-98ca-5e4c01edb2e4"],
+        "object_id": "819a83fd-7b04-40e3-9558-82e9c8c60312",
+        "source_ids": [
+          "01e45978-94df-4333-82ba-6c5282692d6d"
+        ],
         "expected_version": 1,
         "proposed_changes": [
           {
@@ -30,7 +32,9 @@
           "margem": "desconhecida"
         },
         "missing_fields": [],
-        "assumptions": ["Margem desconhecida: custo ou taxas incompletos (G-01-02)."],
+        "assumptions": [
+          "Margem desconhecida: custo ou taxas incompletos (G-01-02)."
+        ],
         "confidence": 1,
         "blockers": [],
         "approval_required": true,
@@ -63,7 +67,7 @@
     },
     "efeitos": [
       {
-        "id": "c8b39b39-69dd-4dbc-8df4-7d41017be42c",
+        "id": "69496274-6158-4443-b209-5554debf117c",
         "ordem": 1,
         "etapa": 1,
         "tipo": "preco_produto.registrar",

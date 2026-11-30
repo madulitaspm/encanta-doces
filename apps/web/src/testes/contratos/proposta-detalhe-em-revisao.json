@@ -2,22 +2,24 @@
   "status": 200,
   "corpo": {
     "proposta": {
-      "id": "cd1f1651-a6d6-4e3c-b08f-bd186ad83290",
+      "id": "b0bbd561-45f4-4426-9d89-fb90634a3063",
       "empresa_id": "emp-a",
-      "grupo_id": "b6e442f1-11d3-4e76-81c0-a98cf3a891d6",
+      "grupo_id": "a6013685-1d27-460e-bcff-7fd105e6ce19",
       "agente_id": "precificacao",
       "action_type": "produto.criar",
       "nivel": "aprovacao",
       "individual": 0,
       "objeto_tipo": "produto",
-      "objeto_id": "9877ea32-8ae2-49e0-a14f-43184b143197",
+      "objeto_id": "e49ce703-d616-4745-8073-c41251b9ffd2",
       "expected_version": 0,
       "payload": {
-        "event_id": "ff922cf5-7645-4657-aad8-5f4c40a267bb",
+        "event_id": "e636571d-4b60-4ad3-b142-c11ad90c95f7",
         "agent_id": "precificacao",
         "action_type": "produto.criar",
-        "object_id": "9877ea32-8ae2-49e0-a14f-43184b143197",
-        "source_ids": ["6297ea13-1e33-4316-8b29-aa051ec3a25a"],
+        "object_id": "e49ce703-d616-4745-8073-c41251b9ffd2",
+        "source_ids": [
+          "a2861659-5a1f-4e02-b594-7dc506236f04"
+        ],
         "expected_version": 0,
         "proposed_changes": [
           {
@@ -35,7 +37,10 @@
         "blockers": [],
         "approval_required": true,
         "status": "proposta",
-        "ferramentas_usadas": ["ler_cardapio", "propor_ficha_tecnica"]
+        "ferramentas_usadas": [
+          "ler_cardapio",
+          "propor_ficha_tecnica"
+        ]
       },
       "antes": null,
       "depois": {
@@ -55,7 +60,7 @@
     },
     "efeitos": [
       {
-        "id": "b22f111a-7cff-4d0d-bf9f-d06f9d857c98",
+        "id": "0dff9666-6462-4b14-a2ae-32d48005fd10",
         "ordem": 1,
         "etapa": 1,
         "tipo": "produto.criar",

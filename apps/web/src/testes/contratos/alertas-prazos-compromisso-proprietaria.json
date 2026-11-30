@@ -4,18 +4,20 @@
     "dominio": "compromisso",
     "alertas": [
       {
-        "id": "842b70ca-4867-44b8-9eec-d0dc2a7984b8",
+        "id": "d4ad6bd1-904c-48fe-8a58-a438c8d018d1",
         "empresa_id": "emp-a",
         "item_tipo": "compromisso",
-        "item_id": "0f514a60-fdc9-429d-99dc-2699c55c4ad6",
-        "tipo_compromisso": "obrigacao",
-        "responsavel": "financeiro",
-        "janela": "proximos_7",
-        "chave_base": "compromisso:0f514a60-fdc9-429d-99dc-2699c55c4ad6:proximos_7",
-        "chave_dedupe": "compromisso:0f514a60-fdc9-429d-99dc-2699c55c4ad6:proximos_7@1800002400000",
+        "item_id": "d46e4519-9283-4772-b564-312686bd414f",
+        "tipo_compromisso": "tarefa",
+        "responsavel": "planner",
+        "janela": "a_confirmar",
+        "chave_base": "compromisso:d46e4519-9283-4772-b564-312686bd414f:a_confirmar",
+        "chave_dedupe": "compromisso:d46e4519-9283-4772-b564-312686bd414f:a_confirmar@1800002400000",
         "detalhes": {
-          "dias": 1,
-          "acoes": ["verificar_compromisso"],
+          "dias": null,
+          "acoes": [
+            "confirmar_data"
+          ],
           "antecedencia_provisoria_dias": 2
         },
         "estado": "aberto",
@@ -23,18 +25,20 @@
         "resolvido_em": null
       },
       {
-        "id": "cb6fa5f6-9148-463f-bab7-a4deda1a4266",
+        "id": "fb9c55f5-6fdf-45f8-9da9-2ee8bd84b4fb",
         "empresa_id": "emp-a",
         "item_tipo": "compromisso",
-        "item_id": "3fbcbab6-e3b5-4fb8-9881-f4d508d724c2",
-        "tipo_compromisso": "tarefa",
-        "responsavel": "planner",
-        "janela": "a_confirmar",
-        "chave_base": "compromisso:3fbcbab6-e3b5-4fb8-9881-f4d508d724c2:a_confirmar",
-        "chave_dedupe": "compromisso:3fbcbab6-e3b5-4fb8-9881-f4d508d724c2:a_confirmar@1800002400000",
+        "item_id": "d50c456b-be4b-4543-a9d9-dbc3763335b1",
+        "tipo_compromisso": "obrigacao",
+        "responsavel": "financeiro",
+        "janela": "proximos_7",
+        "chave_base": "compromisso:d50c456b-be4b-4543-a9d9-dbc3763335b1:proximos_7",
+        "chave_dedupe": "compromisso:d50c456b-be4b-4543-a9d9-dbc3763335b1:proximos_7@1800002400000",
         "detalhes": {
-          "dias": null,
-          "acoes": ["confirmar_data"],
+          "dias": 1,
+          "acoes": [
+            "verificar_compromisso"
+          ],
           "antecedencia_provisoria_dias": 2
         },
         "estado": "aberto",

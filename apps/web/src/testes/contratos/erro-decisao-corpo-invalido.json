@@ -6,8 +6,17 @@
       {
         "received": "destruir",
         "code": "invalid_enum_value",
-        "options": ["aprovar", "rejeitar", "adiar", "revisar", "retomar", "manter_preco"],
-        "path": ["acao"],
+        "options": [
+          "aprovar",
+          "rejeitar",
+          "adiar",
+          "revisar",
+          "retomar",
+          "manter_preco"
+        ],
+        "path": [
+          "acao"
+        ],
         "message": "Invalid enum value. Expected 'aprovar' | 'rejeitar' | 'adiar' | 'revisar' | 'retomar' | 'manter_preco', received 'destruir'"
       }
     ]

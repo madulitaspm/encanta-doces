@@ -4,6 +4,7 @@ import { useConsulta } from '../../api/useConsulta';
 import {
   validarConversaCriada,
   validarConversaDetalhe,
+  validarMensagensAnteriores,
   validarConversas,
   validarMensagemEnviada,
   validarSalas,
@@ -100,9 +101,98 @@ function LinhaDoTempo({ m }: { m: MensagemConversa }) {
   );
 }
 
-function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () => void }) {
+/**
+ * Mensagens da conversa: a página inicial traz as MAIS RECENTES (A018-04); as anteriores são
+ * carregadas sob demanda, sem repetir nem apagar o que está na tela. Se a conversa for recarregada
+ * (nova mensagem), as páginas anteriores acumuladas são descartadas e voltam a ser pedidas.
+ */
+function Historico({ c }: { c: ConversaDetalhe }) {
   const { cliente } = useSessaoAtiva();
   const fuso = useFuso();
+  const [s, setS] = useState<{
+    origem: ConversaDetalhe;
+    antigas: MensagemConversa[];
+    cursor: string | null;
+    carregando: boolean;
+    falhou: boolean;
+  } | null>(null);
+  const vigente = s !== null && s.origem === c ? s : null;
+  const antigas = vigente?.antigas ?? [];
+  const cursor = vigente ? vigente.cursor : c.proximoCursor;
+  const carregando = vigente?.carregando ?? false;
+
+  const carregarAnteriores = () => {
+    if (cursor === null || carregando) return;
+    const acumuladas = antigas;
+    setS({ origem: c, antigas: acumuladas, cursor, carregando: true, falhou: false });
+    cliente
+      .obter(
+        `/api/conversas/${c.id}?cursor=${encodeURIComponent(cursor)}`,
+        validarMensagensAnteriores,
+      )
+      .then((p) =>
+        setS((atual) =>
+          atual !== null && atual.origem === c
+            ? {
+                origem: c,
+                antigas: [...p.mensagens, ...atual.antigas],
+                cursor: p.proximoCursor,
+                carregando: false,
+                falhou: false,
+              }
+            : atual,
+        ),
+      )
+      .catch((e: unknown) => {
+        if (e instanceof ErroApi && e.tipo === 'cancelado') return;
+        setS((atual) =>
+          atual !== null && atual.origem === c
+            ? { ...atual, carregando: false, falhou: true }
+            : atual,
+        );
+      });
+  };
+
+  const todas = [...antigas, ...c.mensagens];
+  if (todas.length === 0 && !c.oculta) return <EstadoVazio>Nenhuma mensagem ainda.</EstadoVazio>;
+  return (
+    <>
+      {cursor !== null ? (
+        <div className="linha-botoes">
+          <Botao variante="secundario" disabled={carregando} onClick={carregarAnteriores}>
+            {carregando ? 'Carregando…' : 'Carregar mensagens anteriores'}
+          </Botao>
+        </div>
+      ) : null}
+      {vigente?.falhou ? (
+        <p className="campo-erro" role="alert">
+          Não foi possível carregar as mensagens anteriores. O que já está na tela foi mantido.
+        </p>
+      ) : null}
+      {c.totalMensagens > todas.length ? (
+        <p className="nota">
+          Mostrando {todas.length} de {c.totalMensagens} mensagens.
+        </p>
+      ) : null}
+      <ul className="lista-simples" aria-label="Mensagens">
+        {todas.map((m) => (
+          <li key={m.id} className="bolha">
+            <p className="nota">Você · {formatarInstante(m.criadoEm, fuso)}</p>
+            {m.conteudoOculto ? (
+              <p className="nota">Conteúdo oculto.</p>
+            ) : (
+              <p className="texto-livre">{m.conteudo}</p>
+            )}
+            {m.conteudoOculto ? null : <LinhaDoTempo m={m} />}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () => void }) {
+  const { cliente } = useSessaoAtiva();
   const { estado, recarregar } = useConsulta(`/api/conversas/${id}`, validarConversaDetalhe);
   const [texto, setTexto] = useState('');
   const [chave, setChave] = useState<string | null>(null);
@@ -163,23 +253,7 @@ function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () =
               mensagens não são mais mostradas, e nada novo pode ser enviado.
             </p>
           ) : null}
-          {c.mensagens.length === 0 && !c.oculta ? (
-            <EstadoVazio>Nenhuma mensagem ainda.</EstadoVazio>
-          ) : (
-            <ul className="lista-simples" aria-label="Mensagens">
-              {c.mensagens.map((m) => (
-                <li key={m.id} className="bolha">
-                  <p className="nota">Você · {formatarInstante(m.criadoEm, fuso)}</p>
-                  {m.conteudoOculto ? (
-                    <p className="nota">Conteúdo oculto.</p>
-                  ) : (
-                    <p className="texto-livre">{m.conteudo}</p>
-                  )}
-                  {m.conteudoOculto ? null : <LinhaDoTempo m={m} />}
-                </li>
-              ))}
-            </ul>
-          )}
+          <Historico c={c} />
           {c.oculta ? null : (
             <form
               noValidate

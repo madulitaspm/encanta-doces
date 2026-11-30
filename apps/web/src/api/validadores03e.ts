@@ -55,7 +55,21 @@ export interface ConversaDetalhe {
   criadoEm: number;
   oculta: boolean;
   mensagens: MensagemConversa[];
+  /** Total de mensagens da conversa e cursor das ANTERIORES (A018-04: a página traz as mais recentes). */
+  totalMensagens: number;
+  proximoCursor: string | null;
 }
+const mensagemDe = (m: unknown): MensagemConversa => {
+  const x = obj(m);
+  return {
+    id: texto(x.id),
+    criadoEm: inteiro(x.criado_em),
+    conteudo: textoOuNulo(x.conteudo),
+    conteudoOculto: x.conteudo_oculto === true,
+    situacao:
+      x.entrada === null || x.entrada === undefined ? null : validarEntradaAcompanhada(x.entrada),
+  };
+};
 export function validarConversaDetalhe(bruto: unknown): ConversaDetalhe {
   const o = obj(bruto);
   const c = obj(o.conversa);
@@ -64,21 +78,22 @@ export function validarConversaDetalhe(bruto: unknown): ConversaDetalhe {
     sala: texto(c.sala),
     criadoEm: inteiro(c.criado_em),
     oculta: c.oculta === true,
-    mensagens: lista(o.mensagens).map((m): MensagemConversa => {
-      const x = obj(m);
-      return {
-        id: texto(x.id),
-        criadoEm: inteiro(x.criado_em),
-        conteudo: textoOuNulo(x.conteudo),
-        conteudoOculto: x.conteudo_oculto === true,
-        situacao:
-          x.entrada === null || x.entrada === undefined
-            ? null
-            : validarEntradaAcompanhada(x.entrada),
-      };
-    }),
+    mensagens: lista(o.mensagens).map(mensagemDe),
+    totalMensagens: o.total_mensagens === undefined ? 0 : inteiro(o.total_mensagens),
+    proximoCursor: textoOuNulo(o.proximo_cursor),
   };
 }
+
+/** Página de mensagens ANTERIORES (mesma forma da conversa; só as mensagens e o cursor interessam). */
+export const validarMensagensAnteriores = (
+  bruto: unknown,
+): { mensagens: MensagemConversa[]; proximoCursor: string | null } => {
+  const o = obj(bruto);
+  return {
+    mensagens: lista(o.mensagens).map(mensagemDe),
+    proximoCursor: textoOuNulo(o.proximo_cursor),
+  };
+};
 
 export const validarConversaCriada = (bruto: unknown): { id: string; sala: string } => {
   const o = obj(bruto);
