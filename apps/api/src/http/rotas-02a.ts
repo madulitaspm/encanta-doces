@@ -134,10 +134,13 @@ export function registrarRotas02A(
     const m = memoria(c);
     const i = await m.insumoPorId(c.req.param('id'));
     if (!i) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    // Histórico de custos: só a proprietária. As leituras de custo que Produção precisa (ficha
+    // técnica) são feitas DENTRO do servidor pela operação `ficha_tecnica` (C1), nunca por esta rota.
+    const completo = u(c).perfil === 'proprietaria';
     return c.json({
       insumo: i,
       aliases: await m.aliasesDoInsumo(i.id),
-      historico_precos: await m.historicoPrecos(i.id),
+      ...(completo ? { historico_precos: await m.historicoPrecos(i.id) } : {}),
     });
   });
   app.get('/api/memoria/receitas', autenticado, permissao('receitas:ler'), async (c) =>
