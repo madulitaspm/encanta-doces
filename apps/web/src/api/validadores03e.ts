@@ -41,6 +41,89 @@ export const validarConversas = (bruto: unknown) => {
   };
 };
 
+export interface FonteResposta {
+  tipo: 'banco' | 'pesquisa_externa' | 'conhecimento_geral' | 'hipotese';
+  detalhe: string;
+}
+export interface AcaoDoGuardiao {
+  ordem: number;
+  guardiao: string;
+  tipo: string;
+  nome: string;
+  estado: 'ok' | 'negada' | 'erro' | 'limite' | 'indisponivel';
+  resumo: string;
+  entradaId: string | null;
+}
+export interface RespostaDoGuardiao {
+  id: string;
+  guardiao: string;
+  estado: 'pendente' | 'respondida' | 'esclarecimento' | 'indisponivel' | 'falhou';
+  texto: string | null;
+  fontes: FonteResposta[];
+  /** Código do motivo (indisponibilidade ou falha); nunca texto do provedor. */
+  erro: string | null;
+  modelo: string | null;
+  acoes: AcaoDoGuardiao[];
+}
+const TIPOS_FONTE = ['banco', 'pesquisa_externa', 'conhecimento_geral', 'hipotese'] as const;
+const ESTADOS_RESPOSTA = [
+  'pendente',
+  'respondida',
+  'esclarecimento',
+  'indisponivel',
+  'falhou',
+] as const;
+const ESTADOS_ACAO = ['ok', 'negada', 'erro', 'limite', 'indisponivel'] as const;
+const dentro = <T extends string>(x: unknown, lista: readonly T[]): T => {
+  const t = texto(x);
+  return (lista as readonly string[]).includes(t) ? (t as T) : falha();
+};
+const falha = (): never => {
+  throw new Error('forma inesperada');
+};
+function respostaDe(bruto: unknown): RespostaDoGuardiao | null {
+  if (bruto === null || bruto === undefined) return null;
+  const x = obj(bruto);
+  return {
+    id: texto(x.id),
+    guardiao: texto(x.guardiao),
+    estado: dentro(x.estado, ESTADOS_RESPOSTA),
+    texto: textoOuNulo(x.texto),
+    fontes: (x.fontes === undefined ? [] : lista(x.fontes)).map((f) => {
+      const o = obj(f);
+      return { tipo: dentro(o.tipo, TIPOS_FONTE), detalhe: texto(o.detalhe) };
+    }),
+    erro: textoOuNulo(x.erro),
+    modelo: textoOuNulo(x.modelo),
+    acoes: (x.acoes === undefined ? [] : lista(x.acoes)).map((a) => {
+      const o = obj(a);
+      return {
+        ordem: inteiro(o.ordem),
+        guardiao: texto(o.guardiao),
+        tipo: texto(o.tipo),
+        nome: texto(o.nome),
+        estado: dentro(o.estado, ESTADOS_ACAO),
+        resumo: texto(o.resumo),
+        entradaId: textoOuNulo(o.entrada_id),
+      };
+    }),
+  };
+}
+
+export interface EstadoAgentes {
+  ativos: boolean;
+  modo: 'real' | 'teste' | 'desativado';
+  modelo: string | null;
+}
+export const validarEstadoAgentes = (bruto: unknown): EstadoAgentes => {
+  const o = obj(bruto);
+  return {
+    ativos: o.ativos === true,
+    modo: dentro(o.modo, ['real', 'teste', 'desativado'] as const),
+    modelo: textoOuNulo(o.modelo),
+  };
+};
+
 export interface MensagemConversa {
   id: string;
   criadoEm: number;
@@ -48,6 +131,8 @@ export interface MensagemConversa {
   conteudo: string | null;
   conteudoOculto: boolean;
   situacao: EntradaAcompanhada | null;
+  /** Resposta do guardião (agente real) a esta mensagem, com o rastro verificável. */
+  resposta: RespostaDoGuardiao | null;
 }
 export interface ConversaDetalhe {
   id: string;
@@ -68,6 +153,7 @@ const mensagemDe = (m: unknown): MensagemConversa => {
     conteudoOculto: x.conteudo_oculto === true,
     situacao:
       x.entrada === null || x.entrada === undefined ? null : validarEntradaAcompanhada(x.entrada),
+    resposta: respostaDe(x.resposta),
   };
 };
 export function validarConversaDetalhe(bruto: unknown): ConversaDetalhe {

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ErroApi } from '../../api/erros';
 import { useConsulta } from '../../api/useConsulta';
 import {
@@ -7,9 +7,11 @@ import {
   validarMensagensAnteriores,
   validarConversas,
   validarMensagemEnviada,
+  validarEstadoAgentes,
   validarSalas,
   type ConversaDetalhe,
   type MensagemConversa,
+  type RespostaDoGuardiao,
   type Sala,
 } from '../../api/validadores03e';
 import { Link } from '../../app/roteador';
@@ -29,6 +31,137 @@ function novaChave(): string {
   if (typeof crypto.randomUUID === 'function') return `msg-${crypto.randomUUID()}`;
   const b = crypto.getRandomValues(new Uint8Array(16));
   return `msg-${[...b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
+}
+
+const ROTULO_FONTE: Readonly<Record<string, string>> = {
+  banco: 'Sistema (dados da empresa)',
+  pesquisa_externa: 'Pesquisa externa',
+  conhecimento_geral: 'Conhecimento geral do modelo (não confirmado pelo sistema)',
+  hipotese: 'Hipótese (não confirmada)',
+};
+const ROTULO_ACAO: Readonly<Record<string, string>> = {
+  ferramenta: 'Consulta ou cálculo no sistema',
+  proposta: 'Encaminhou à Central de aprovações',
+  guardiao: 'Consultou outro guardião',
+  memoria: 'Guardou na memória',
+  pesquisa: 'Pesquisa externa',
+  modelo: 'Modelo de IA',
+};
+const ROTULO_ESTADO_ACAO: Readonly<Record<string, string>> = {
+  ok: 'feito',
+  negada: 'NEGADO pelo servidor',
+  erro: 'erro',
+  limite: 'limite atingido',
+  indisponivel: 'indisponível',
+};
+/** Mensagens fixas por CÓDIGO (nunca texto do provedor): a falha é dita, nada é inventado. */
+const MOTIVO: Readonly<Record<string, string>> = {
+  LIMITE_DIARIO:
+    'O limite gratuito de uso de IA de hoje foi atingido. Nada foi respondido. Tente de novo mais tarde ou use os formulários em Informar.',
+  LIMITE_DO_PROVEDOR:
+    'O limite gratuito do serviço de IA foi atingido. Nada foi respondido. Tente de novo mais tarde.',
+  PROVEDOR_INDISPONIVEL:
+    'O serviço de IA está temporariamente indisponível. Nada foi respondido; envie a mensagem de novo mais tarde.',
+  IA_NAO_CONFIGURADA: 'A IA real não está ligada neste ambiente.',
+  JSON_INVALIDO:
+    'O guardião não conseguiu formular uma resposta válida desta vez. Nada foi feito. Tente reformular a pergunta.',
+  LIMITE_DE_PASSOS:
+    'O guardião precisou de passos demais e parou. Nada foi feito. Tente uma pergunta mais objetiva.',
+  LIMITE_DE_CHAMADAS:
+    'O guardião atingiu o limite de chamadas ao modelo neste turno. Nada foi feito.',
+  RESPOSTA_VAZIA: 'O modelo devolveu uma resposta vazia. Nada foi feito.',
+  USUARIO_INATIVO: 'Não foi possível identificar a pessoa desta conversa. Nada foi feito.',
+};
+
+/**
+ * Resposta de um guardião (agente real) com o RESUMO VERIFICÁVEL do que ele fez: fontes e ações
+ * registradas pelo servidor. Nunca mostra raciocínio interno do modelo.
+ */
+function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sala: Sala }) {
+  const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
+  const falhou = r.estado === 'indisponivel' || r.estado === 'falhou';
+  return (
+    <div className="resposta-guardiao" role="group" aria-label={`Resposta de ${sala.nome}`}>
+      <p className="nota">
+        <strong>{sala.nome}</strong>
+        {r.modelo ? ` · modelo ${r.modelo}` : ''}
+      </p>
+      {r.estado === 'pendente' ? (
+        <p role="status">
+          <Etiqueta tom="atencao">Preparando a resposta…</Etiqueta>{' '}
+          <span className="nota">
+            A tela atualiza sozinha; você também pode tocar em “Verificar situação”.
+          </span>
+        </p>
+      ) : falhou ? (
+        <p role="alert">
+          <Etiqueta tom="critico">
+            {r.estado === 'indisponivel' ? 'Indisponível agora' : 'Sem resposta'}
+          </Etiqueta>{' '}
+          {MOTIVO[r.erro ?? ''] ?? 'Nada foi respondido nem feito.'}
+        </p>
+      ) : (
+        <>
+          {r.estado === 'esclarecimento' ? (
+            <p className="nota">O guardião precisa de um esclarecimento:</p>
+          ) : null}
+          <p className="texto-livre">{r.texto}</p>
+        </>
+      )}
+      {r.estado === 'pendente' ? null : (
+        <details className="verificavel">
+          <summary>O que o guardião fez e de onde veio a informação</summary>
+          {r.acoes.length === 0 ? (
+            <p className="nota">Nenhuma consulta, cálculo ou proposta foi feita nesta resposta.</p>
+          ) : (
+            <ol aria-label="Ações do guardião">
+              {r.acoes.map((a) => (
+                <li key={a.ordem}>
+                  <strong>{ROTULO_ACAO[a.tipo] ?? a.tipo}</strong> · {a.resumo}{' '}
+                  <Etiqueta tom={a.estado === 'ok' ? 'neutro' : 'atencao'}>
+                    {ROTULO_ESTADO_ACAO[a.estado] ?? a.estado}
+                  </Etiqueta>
+                  {a.entradaId ? (
+                    <span className="nota">
+                      {' '}
+                      · entrada <code>#{idCurto(a.entradaId)}</code>
+                      {veCentral ? (
+                        <>
+                          {' '}
+                          ·{' '}
+                          <Link className="link-alvo" para="/central">
+                            ver na Central
+                          </Link>
+                        </>
+                      ) : null}
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+          )}
+          {r.fontes.length > 0 ? (
+            <ul aria-label="Fontes declaradas">
+              {r.fontes.map((f, i) => (
+                <li key={i}>
+                  <Etiqueta tom={f.tipo === 'banco' ? 'neutro' : 'atencao'}>
+                    {ROTULO_FONTE[f.tipo] ?? f.tipo}
+                  </Etiqueta>{' '}
+                  <span className="nota">{f.detalhe}</span>
+                </li>
+              ))}
+            </ul>
+          ) : r.estado === 'respondida' ? (
+            <p className="nota">Nenhuma fonte declarada.</p>
+          ) : null}
+          <p className="nota">
+            Isto é o registro do servidor (consultas, cálculos e propostas). O guardião só propõe:
+            nada vale sem a decisão da proprietária.
+          </p>
+        </details>
+      )}
+    </div>
+  );
 }
 
 /** Linha do tempo de UMA mensagem: enviada → interpretada → proposta criada (sem inventar etapas). */
@@ -106,7 +239,7 @@ function LinhaDoTempo({ m }: { m: MensagemConversa }) {
  * carregadas sob demanda, sem repetir nem apagar o que está na tela. Se a conversa for recarregada
  * (nova mensagem), as páginas anteriores acumuladas são descartadas e voltam a ser pedidas.
  */
-function Historico({ c }: { c: ConversaDetalhe }) {
+function Historico({ c, sala }: { c: ConversaDetalhe; sala: Sala }) {
   const { cliente } = useSessaoAtiva();
   const fuso = useFuso();
   const [s, setS] = useState<{
@@ -183,7 +316,11 @@ function Historico({ c }: { c: ConversaDetalhe }) {
             ) : (
               <p className="texto-livre">{m.conteudo}</p>
             )}
-            {m.conteudoOculto ? null : <LinhaDoTempo m={m} />}
+            {m.conteudoOculto ? null : m.resposta ? (
+              <RespostaDoGuardiaoVista r={m.resposta} sala={sala} />
+            ) : (
+              <LinhaDoTempo m={m} />
+            )}
           </li>
         ))}
       </ul>
@@ -194,6 +331,22 @@ function Historico({ c }: { c: ConversaDetalhe }) {
 function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () => void }) {
   const { cliente } = useSessaoAtiva();
   const { estado, recarregar } = useConsulta(`/api/conversas/${id}`, validarConversaDetalhe);
+  // Resposta do guardião em preparação: a tela se atualiza sozinha (no máximo 60 vezes, ~4 s cada).
+  const tentativas = useRef(0);
+  const aguardando =
+    estado.tipo === 'ok' && estado.dados.mensagens.some((m) => m.resposta?.estado === 'pendente');
+  useEffect(() => {
+    if (!aguardando) {
+      tentativas.current = 0;
+      return;
+    }
+    if (tentativas.current >= 60) return;
+    const t = setTimeout(() => {
+      tentativas.current += 1;
+      recarregar();
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [aguardando, estado, recarregar]);
   const [texto, setTexto] = useState('');
   const [chave, setChave] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -253,7 +406,7 @@ function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () =
               mensagens não são mais mostradas, e nada novo pode ser enviado.
             </p>
           ) : null}
-          <Historico c={c} />
+          <Historico c={c} sala={sala} />
           {c.oculta ? null : (
             <form
               noValidate
@@ -393,6 +546,35 @@ function SalaConversas({ sala }: { sala: Sala }) {
  * pode usar (proprietária: as sete; Produção: só o Mestre das Receitas). IA SIMULADA: texto
  * conhecido vira entrada comum, e todo efeito passa pela Central. Os guardiões só PROPÕEM.
  */
+/** Declara o que está ligado: IA real, modelo de teste ou nada. Nunca apresenta simulação como real. */
+function FaixaDeIA() {
+  const a = useConsulta('/api/agentes', validarEstadoAgentes);
+  const dados = a.estado.tipo === 'ok' ? a.estado.dados : null;
+  if (dados?.modo === 'real')
+    return (
+      <p className="nota" role="note">
+        <strong>Guardiões com IA real</strong> (modelo {dados.modelo}, plano gratuito com limite
+        diário). Eles consultam o sistema, calculam pelo código e só propõem; nada vale sem a
+        decisão da proprietária na Central. Se o limite do dia acabar, a conversa avisa: nenhuma
+        resposta pronta é usada no lugar.
+      </p>
+    );
+  if (dados?.modo === 'teste')
+    return (
+      <p className="nota faixa-simulada" role="note">
+        <strong>Modelo de TESTE.</strong> Este ambiente usa um modelo roteirizado para testes
+        automáticos: não é inteligência artificial real.
+      </p>
+    );
+  return (
+    <p className="nota faixa-simulada" role="note">
+      <strong>IA simulada.</strong> Nesta fase o Conselho só interpreta textos de teste conhecidos;
+      nenhuma IA real está ligada. Os guardiões analisam e propõem; ninguém decide ou executa por
+      conta própria: tudo passa pela Central de aprovações.
+    </p>
+  );
+}
+
 export function Conselho() {
   const salas = useConsulta('/api/conselho/salas', validarSalas);
   const [escolhida, setEscolhida] = useState<string | null>(null);
@@ -403,11 +585,7 @@ export function Conselho() {
   return (
     <>
       <h1>Conselho dos Guardiões</h1>
-      <p className="nota faixa-simulada" role="note">
-        <strong>IA simulada.</strong> Nesta fase o Conselho só interpreta textos de teste
-        conhecidos; nenhuma IA real está ligada. Os guardiões analisam e propõem; ninguém decide ou
-        executa por conta própria: tudo passa pela Central de aprovações.
-      </p>
+      <FaixaDeIA />
       <Carga estado={salas.estado} recarregar={salas.recarregar} rotulo="Carregando as salas">
         {(lista) =>
           semSalas ? (

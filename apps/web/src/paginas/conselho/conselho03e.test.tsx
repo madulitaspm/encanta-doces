@@ -28,6 +28,8 @@ interface Servidor {
   detalhe: Obj | null;
   anteriores: (Response | Obj)[];
   cursoresPedidos: string[];
+  /** Estado dos agentes devolvido por GET /api/agentes (padrão: desativado). */
+  agentes: Obj;
 }
 
 function montar(): Servidor {
@@ -40,6 +42,7 @@ function montar(): Servidor {
     detalhe: null,
     anteriores: [],
     cursoresPedidos: [],
+    agentes: { ativos: false, modo: 'desativado', modelo: null, pesquisa_externa: 'indisponivel' },
   };
   const idProd = g('conversa-criada').corpo.id as string;
   api.fetch = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
@@ -58,6 +61,10 @@ function montar(): Servidor {
       return url.pathname.endsWith('/mensagens')
         ? json(g('mensagem-sem-fixture').corpo, 202)
         : json(g('conversa-criada').corpo, 201);
+    }
+    if (url.pathname === '/api/agentes') {
+      registra();
+      return json(s.agentes);
     }
     if (url.pathname === '/api/conselho/salas') {
       registra();
@@ -357,6 +364,191 @@ describe('Conselho: conversa, envio e linha do tempo', () => {
       await abrirConversa(s);
       await screen.findByRole('list', { name: 'Mensagens' });
       expect(screen.queryByRole('button', { name: 'Carregar mensagens anteriores' })).toBeNull();
+    });
+  });
+
+  describe('agentes reais: resposta do guardião e rastro verificável', () => {
+    const base = () => g('conversa-detalhe-producao').corpo.conversa;
+    const msg = (resposta: Obj | null) => ({
+      id: 'm-agente',
+      criado_em: 1_800_000_000_000,
+      conteudo: 'Quais receitas temos?',
+      conteudo_oculto: false,
+      entrada: null,
+      resposta,
+    });
+    const resposta = (extra: Obj = {}): Obj => ({
+      id: 'r1',
+      guardiao: 'producao',
+      estado: 'respondida',
+      texto: 'Temos o Bolo de Cenoura Teste cadastrado.',
+      fontes: [
+        { tipo: 'banco', detalhe: 'listar_receitas' },
+        { tipo: 'hipotese', detalhe: 'rendimento estimado' },
+      ],
+      erro: null,
+      modelo: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+      criado_em: 1_800_000_001_000,
+      acoes: [
+        {
+          ordem: 1,
+          guardiao: 'producao',
+          tipo: 'ferramenta',
+          nome: 'listar_receitas',
+          estado: 'ok',
+          resumo: 'Consultou: listar_receitas',
+          entrada_id: null,
+        },
+        {
+          ordem: 2,
+          guardiao: 'producao',
+          tipo: 'ferramenta',
+          nome: 'ver_contas',
+          estado: 'negada',
+          resumo: 'Tentativa negada: ver_contas',
+          entrada_id: null,
+        },
+        {
+          ordem: 3,
+          guardiao: 'producao',
+          tipo: 'proposta',
+          nome: 'propor_entrada',
+          estado: 'ok',
+          resumo: 'Encaminhou à Central: propor_entrada',
+          entrada_id: 'ent-12345678-aaaa',
+        },
+      ],
+      ...extra,
+    });
+    const abrirConversa = async (s: Servidor) => {
+      await abrir('dev-producao', s);
+      await entrarNaSala('Mestre das Receitas');
+      await userEvent.click(await screen.findByRole('button', { name: /Conversa #/ }));
+    };
+
+    it('declara IA real só quando o servidor diz; mostra o texto do guardião, as ações (inclusive NEGADAS) e as fontes', async () => {
+      const s = montar();
+      s.agentes = {
+        ativos: true,
+        modo: 'real',
+        modelo: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+        pesquisa_externa: 'indisponivel',
+      };
+      s.detalhe = {
+        conversa: base(),
+        mensagens: [msg(resposta())],
+        total_mensagens: 1,
+        proximo_cursor: null,
+      };
+      await abrirConversa(s);
+      expect(await screen.findByText(/Guardiões com IA real/)).toBeInTheDocument();
+      const r = await screen.findByRole('group', { name: /Resposta de/ });
+      expect(within(r).getByText('Temos o Bolo de Cenoura Teste cadastrado.')).toBeInTheDocument();
+      const acoes = within(r).getByRole('list', { name: 'Ações do guardião' });
+      expect(within(acoes).getAllByRole('listitem')).toHaveLength(3);
+      expect(acoes).toHaveTextContent('NEGADO pelo servidor');
+      expect(acoes).toHaveTextContent('Encaminhou à Central de aprovações');
+      expect(acoes).toHaveTextContent('#ent-1234');
+      const fontes = within(r).getByRole('list', { name: 'Fontes declaradas' });
+      expect(fontes).toHaveTextContent('Sistema (dados da empresa)');
+      expect(fontes).toHaveTextContent('Hipótese (não confirmada)');
+      expect(within(r).queryByText(/IA simulada/)).toBeNull();
+    });
+
+    it('modelo de teste e IA desativada nunca são apresentados como IA real', async () => {
+      const s = montar();
+      s.agentes = {
+        ativos: true,
+        modo: 'teste',
+        modelo: 'roteirizado-de-teste',
+        pesquisa_externa: 'indisponivel',
+      };
+      await abrir('dev-producao', s);
+      expect(await screen.findByText(/Modelo de TESTE/)).toBeInTheDocument();
+      expect(screen.queryByText(/Guardiões com IA real/)).toBeNull();
+    });
+
+    it('indisponibilidade e falha aparecem como tal, por código, SEM texto de resposta', async () => {
+      const s = montar();
+      s.detalhe = {
+        conversa: base(),
+        mensagens: [
+          {
+            ...msg(
+              resposta({
+                estado: 'indisponivel',
+                texto: null,
+                erro: 'LIMITE_DIARIO',
+                fontes: [],
+                acoes: [],
+              }),
+            ),
+            id: 'm1',
+          },
+          {
+            ...msg(
+              resposta({
+                id: 'r2',
+                estado: 'falhou',
+                texto: null,
+                erro: 'JSON_INVALIDO',
+                fontes: [],
+                acoes: [],
+              }),
+            ),
+            id: 'm2',
+            criado_em: 1_800_000_002_000,
+          },
+        ],
+        total_mensagens: 2,
+        proximo_cursor: null,
+      };
+      await abrirConversa(s);
+      expect(
+        await screen.findByText(/limite gratuito de uso de IA de hoje foi atingido/),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/não conseguiu formular uma resposta válida/)).toBeInTheDocument();
+      expect(screen.getAllByRole('alert').length).toBeGreaterThanOrEqual(2);
+    });
+
+    it('resposta em preparação: avisa, e "Verificar situação" traz a resposta quando ela existir', async () => {
+      const s = montar();
+      s.detalhe = {
+        conversa: base(),
+        mensagens: [msg(resposta({ estado: 'pendente', texto: null, fontes: [], acoes: [] }))],
+        total_mensagens: 1,
+        proximo_cursor: null,
+      };
+      await abrirConversa(s);
+      expect(await screen.findByText('Preparando a resposta…')).toBeInTheDocument();
+      s.detalhe = {
+        conversa: base(),
+        mensagens: [msg(resposta())],
+        total_mensagens: 1,
+        proximo_cursor: null,
+      };
+      await userEvent.click(screen.getByRole('button', { name: 'Verificar situação' }));
+      expect(
+        await screen.findByText('Temos o Bolo de Cenoura Teste cadastrado.'),
+      ).toBeInTheDocument();
+    });
+
+    it('formato inesperado da resposta é recusado (nunca mostra dado fora do contrato)', async () => {
+      const { validarConversaDetalhe } = await import('../../api/validadores03e');
+      const ruim = {
+        conversa: base(),
+        mensagens: [msg(resposta({ estado: 'inventado' }))],
+        total_mensagens: 1,
+        proximo_cursor: null,
+      };
+      expect(() => validarConversaDetalhe(ruim)).toThrow();
+      const ok = validarConversaDetalhe({
+        conversa: base(),
+        mensagens: [msg(resposta())],
+        total_mensagens: 1,
+        proximo_cursor: null,
+      });
+      expect(ok.mensagens[0]?.resposta?.acoes).toHaveLength(3);
     });
   });
 });
