@@ -45,7 +45,9 @@ describe('C11 e D1: quem entra no Conselho e em que sala', () => {
         ['GET', '/api/conversas/x'],
         ['POST', '/api/conversas/x/mensagens'],
       ] as const)
-        expect((await j(mt, rota, u, {})).status, `${u} ${rota}`).toBe(403);
+        expect((await j(mt, rota, u, mt === 'POST' ? {} : undefined)).status, `${u} ${rota}`).toBe(
+          403,
+        );
   });
 
   it('proprietária nas sete salas; Produção só no Mestre das Receitas', async () => {
