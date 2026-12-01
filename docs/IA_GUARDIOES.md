@@ -125,3 +125,8 @@ Se faltar qualquer variável, o comando recusa e a API (503) também. Produção
 - **Proposto ≠ aprovado ≠ executado:** cada proposta enviada mostra a situação **conferida na Central**: aguardando decisão · aprovada (execução pendente/falha) · executada · não aprovada.
 - **Segredos:** credenciais (Bearer, `sk-`, `cfut_`, tokens de 40 caracteres, `token=...`) e segredos conhecidos do servidor são **removidos** de qualquer texto de saída, com registro no rastro.
 - **Sete Guardiões:** testados um a um (persona, regras, ferramenta própria, rastro); catálogos de ferramentas **diferentes** entre eles.
+
+## 12. Calibração e eficiência (IA 003)
+- **Consumo real do Estrategista** na mesma pergunta: 10 chamadas / 787 neurons → **4 chamadas / 351 neurons** (−55 %). Causa principal: cada chamada reenvia o prompt inteiro (≈ 2.090 tokens); 7 das 10 chamadas eram de um Guardião consultado sem teto.
+- **Medidas:** consultas em lote (`usar_ferramentas`, até 3 por passo, cada uma com todas as conferências), consulta entre Guardiões com teto de 3 chamadas e reserva de chamadas, resultados enxutos (sem alterar `null`/listas vazias), orientação de trabalho por Guardião, data de hoje e período padrão no prompt, regra dos milésimos, concisão.
+- **Pendências:** ferramenta de cardápio para o Estrategista (decisão), efeito do esforço `low` não medido, prompt de cache não aplicável ao gpt-oss-120b (sem tarifa de cache), reexecução dos 16 cenários na próxima janela UTC. Detalhes e evidências em `RELATORIO-INTEGRACAO-IA-003.md`.
