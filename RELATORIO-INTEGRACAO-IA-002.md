@@ -89,3 +89,4 @@ Limitações do próprio teste: a segurança foi exercitada **uma vez por cenár
 5. Auditoria independente (responsabilidade do ChatGPT).
 
 ## 11. Verificação e entrega
+`pnpm verificar` completo (lint, formatação, tipos, testes com cobertura, build) no código final: **71 arquivos, 1.207 testes passaram, 1 ignorado (o harness real, que só roda sob confirmação), 0 falhas; `exit=0`.** Cobertura: **linhas 97,27 %**, ramos 87,33 %, funções 97,39 %. Log: `verificar-ia002b.log`. Pacote: relatório, documentos, evidências reais (`evidencias-ia-real/bateria.json`, `rodada2.json`), matriz, código-fonte e bundle. Os resultados reais são de um modelo não determinístico e **não fazem parte do CI**.
