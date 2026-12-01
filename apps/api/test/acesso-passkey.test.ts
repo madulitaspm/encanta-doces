@@ -959,3 +959,34 @@ describe('ferramenta do operador (recuperação sem contornar a autenticação)'
     expect(aud).toHaveLength(1);
   });
 });
+
+describe('plano gratuito: consultas ao D1 por requisição (50 por invocação)', () => {
+  it('cada operação de acesso gasta poucas consultas (autenticar uma requisição = 1)', async () => {
+    const { contarD1 } = await import('../src/db/contador');
+    const a = await ambiente();
+    const aut = (await a.cadastrar(await a.convite('dona'))).aut;
+    const cookie = a.getCookie();
+    const medir = async (acao: () => Promise<unknown>): Promise<number> => {
+      const c = contarD1(a.env.DB);
+      const original = a.env.DB;
+      (a.env as { DB: D1Database }).DB = c.db;
+      try {
+        await acao();
+      } finally {
+        (a.env as { DB: D1Database }).DB = original;
+      }
+      return c.total();
+    };
+    // /api/sessao = 1 (autenticação) + 1 (fuso da empresa); sem regravar o último uso (< 10 min)
+    expect(await medir(() => a.sessao())).toBeLessThanOrEqual(2);
+    // entrada: limitador, desafio, credencial, claim, contador, revogação, nome, sessão, auditoria
+    const op = await a.json(await a.chamar('POST', '/api/acesso/passkey/entrada/opcoes', {}));
+    const resp = await aut.entrar({ challenge: op.opcoes.challenge });
+    const entrada = await medir(() =>
+      a.chamar('POST', '/api/acesso/passkey/entrada/verificar', { resposta: resp }),
+    );
+    expect(entrada).toBeLessThanOrEqual(12);
+    a.setCookie(cookie);
+    expect(await medir(() => a.chamar('GET', '/api/acesso/aparelhos'))).toBeLessThanOrEqual(4);
+  });
+});
