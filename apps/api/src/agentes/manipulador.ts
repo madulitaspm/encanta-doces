@@ -4,6 +4,8 @@ import type { Configuracao, ConfiguracaoAgentes, Env } from '../config';
 import type { Manipulador } from '../engine/tarefas';
 import type { ExecutorInterno } from './ferramentas';
 import { diaUTC } from './consumo';
+import { dataLocal } from '@encanta/domain';
+import { fusoDaEmpresa } from '../central/consultas';
 import { ModeloWorkersAI, type MensagemModelo, type ModeloGenerativo } from './modelo';
 import { PesquisaIndisponivel, type PesquisaExterna } from './pesquisa';
 import {
@@ -222,6 +224,7 @@ export function criarManipuladorAgente(
       .bind(empresaId, resp.id)
       .first<{ n: number }>();
     let n = ordem?.n ?? 0;
+    const fuso = await fusoDaEmpresa(db, empresaId);
     const deps: DependenciasTurno = {
       db,
       config: agentes.config,
@@ -231,6 +234,7 @@ export function criarManipuladorAgente(
       ...(segredos ? { segredos } : {}),
       agora: ctx.agora,
       dia: () => diaUTC(ctx.agora()),
+      hoje: () => dataLocal(ctx.agora(), fuso),
       registrar: async (r) => {
         n += 1;
         await db

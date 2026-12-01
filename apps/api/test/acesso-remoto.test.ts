@@ -26,7 +26,7 @@ const b64 = (b: ArrayBuffer | Uint8Array) =>
 const txt = (o: unknown) => b64(new TextEncoder().encode(JSON.stringify(o)));
 
 async function par() {
-  const k = await crypto.subtle.generateKey(
+  const k = (await crypto.subtle.generateKey(
     {
       name: 'RSASSA-PKCS1-v1_5',
       modulusLength: 2048,
@@ -35,7 +35,7 @@ async function par() {
     },
     true,
     ['sign', 'verify'],
-  );
+  )) as CryptoKeyPair;
   const jwk = (await crypto.subtle.exportKey('jwk', k.publicKey)) as { n: string; e: string };
   return { privada: k.privateKey, jwk };
 }
@@ -287,9 +287,10 @@ describe('configuração do ambiente remoto (fail-closed)', () => {
 
 describe('mapa de usuários e chaves do Access', () => {
   it('lê o mapa, normaliza e-mails e recusa entradas ruins', () => {
-    expect(lerMapaDeUsuarios('A@x.com=dona; b@x.com = prod ')).toEqual(
-      null === 0 ? {} : { 'a@x.com': 'dona', 'b@x.com': 'prod' },
-    );
+    expect(lerMapaDeUsuarios('A@x.com=dona; b@x.com = prod ')).toEqual({
+      'a@x.com': 'dona',
+      'b@x.com': 'prod',
+    });
     for (const ruim of [
       undefined,
       '',

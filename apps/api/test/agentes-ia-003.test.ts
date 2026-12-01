@@ -213,6 +213,16 @@ describe('calibração: orientação de especialista, sem respostas fixas', () =
       expect(p).toContain('ECONOMIA');
     },
   );
+  it('o prompt informa a data de HOJE (fuso da empresa), o período padrão e a regra dos milésimos', async () => {
+    const { modelo } = await mundo([responder('Olá!', [])]);
+    const c = await conversa('dona', 'financeiro');
+    await falar('dona', c, 'Como está o caixa?');
+    const p = prompt(modelo.pedidos[0]!);
+    expect(p).toMatch(/HOJE: 2027-01-1[56] /);
+    expect(p).toContain('use o mês corrente');
+    expect(p).toContain('nunca escreva "milésimos"');
+    expect(p).toContain('até cerca de 150 palavras');
+  });
   it('o prompt fixo ficou enxuto: nenhum Guardião passa de 9.000 caracteres (era 5.700–7.400 + ferramentas)', async () => {
     for (const g of IDS_GUARDIOES) {
       const { modelo } = await mundo([responder('Olá!', [])]);

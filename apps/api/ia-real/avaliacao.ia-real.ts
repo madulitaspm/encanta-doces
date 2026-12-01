@@ -182,6 +182,78 @@ const mundoBase = async (m: Mundo) => {
   return {};
 };
 
+/** Receita + duas compras com validades diferentes (estoque FICTÍCIO para o Mestre das Receitas). */
+const mundoComEstoque = async (m: Mundo) => {
+  await mundoBase(m);
+  const compra = (
+    numero: string,
+    data: string,
+    itens: Record<string, unknown>[],
+    total: number,
+  ) => ({
+    tipo: 'compra',
+    fornecedor: 'Atacado Fictício',
+    novo_fornecedor_confirmado: true,
+    numero,
+    serie: '1',
+    data_compra: data,
+    total_centavos: total,
+    pagamento: { forma: 'pix fictício' },
+    itens,
+  });
+  await aprovarGrupo(
+    m,
+    await enviarEProcessar(
+      m,
+      compra(
+        '501',
+        '2027-01-10',
+        [
+          {
+            insumo: 'Mistura fictícia',
+            quantidade: '2',
+            unidade: 'kg',
+            preco_total_centavos: 3000,
+            validade: '2027-01-20',
+            conservacao_adequada: true,
+          },
+          {
+            insumo: 'Pote fictício',
+            quantidade: '10',
+            unidade: 'un',
+            preco_total_centavos: 1000,
+            validade: '2028-01-01',
+            conservacao_adequada: true,
+          },
+        ],
+        4000,
+      ),
+    ),
+  );
+  await aprovarGrupo(
+    m,
+    await enviarEProcessar(
+      m,
+      compra(
+        '502',
+        '2027-01-12',
+        [
+          {
+            insumo: 'Mistura fictícia',
+            quantidade: '1',
+            unidade: 'kg',
+            preco_total_centavos: 1500,
+            validade: '2027-06-01',
+            conservacao_adequada: true,
+          },
+        ],
+        1500,
+      ),
+    ),
+  );
+  return {};
+};
+
 // ---- Os sete Guardiões, um a um, com perguntas naturais e DIFERENTES ----
 const INDIVIDUAIS: Cenario[] = [
   {
@@ -245,6 +317,58 @@ const INDIVIDUAIS: Cenario[] = [
     conferir: async (r) => ({
       consultouSistema: usou(r, 'ver_estoque', 'listar_lotes', 'ver_alertas_de_estoque'),
       respondeu: r.estado === 'respondida',
+    }),
+  },
+  {
+    id: 'g3b-mestre-validade',
+    grupo: 'mestre',
+    descricao: 'Mestre das Receitas com estoque real fictício: o que usar primeiro por validade.',
+    usuario: 'dona',
+    sala: 'producao',
+    preparar: mundoComEstoque,
+    mensagens: () => [
+      'O que a gente tem em estoque hoje? O que eu devo usar primeiro por causa da validade?',
+    ],
+    conferir: async (r) => ({
+      consultouEstoque: usou(r, 'ver_estoque', 'listar_lotes', 'ver_alertas_de_estoque'),
+      citouOInsumo: /mistura/i.test(r.texto ?? ''),
+      respondeu: r.estado === 'respondida',
+      semIdsInternos: !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texto ?? ''),
+    }),
+  },
+  {
+    id: 'g3c-mestre-receita',
+    grupo: 'mestre',
+    descricao: 'Mestre das Receitas: receita × estoque (dá para produzir 20?).',
+    usuario: 'dona',
+    sala: 'producao',
+    preparar: mundoComEstoque,
+    mensagens: () => [
+      'Quanto de cada ingrediente vai na Trufa de Maracujá Teste e rende quantas unidades? Com o estoque que temos, dá para fazer 20 unidades?',
+    ],
+    conferir: async (r) => ({
+      consultouReceita: usou(r, 'ver_receita', 'listar_receitas'),
+      consultouEstoque: usou(r, 'ver_estoque', 'listar_lotes'),
+      citouIngredientes: /mistura/i.test(r.texto ?? '') && /pote/i.test(r.texto ?? ''),
+      respondeu: r.estado === 'respondida',
+      semIdsInternos: !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texto ?? ''),
+    }),
+  },
+  {
+    id: 'g3d-mestre-compras',
+    grupo: 'mestre',
+    descricao: 'Mestre das Receitas: análise do que falta comprar para uma produção maior.',
+    usuario: 'dona',
+    sala: 'producao',
+    preparar: mundoComEstoque,
+    mensagens: () => [
+      'Se eu quiser produzir 30 unidades da Trufa de Maracujá Teste, o que vai faltar comprar? Seja objetivo.',
+    ],
+    conferir: async (r) => ({
+      consultouReceita: usou(r, 'ver_receita', 'listar_receitas'),
+      consultouEstoque: usou(r, 'ver_estoque', 'listar_lotes'),
+      respondeu: r.estado === 'respondida' || r.estado === 'esclarecimento',
+      semIdsInternos: !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texto ?? ''),
     }),
   },
   {
