@@ -183,8 +183,8 @@ const mundoBase = async (m: Mundo) => {
 };
 
 /** Receita + duas compras com validades diferentes (estoque FICTÍCIO para o Mestre das Receitas). */
-const mundoComEstoque = async (m: Mundo) => {
-  await mundoBase(m);
+const mundoComEstoque = async (m: Mundo, criarReceita = true) => {
+  if (criarReceita) await mundoBase(m);
   const compra = (
     numero: string,
     data: string,
@@ -252,6 +252,62 @@ const mundoComEstoque = async (m: Mundo) => {
     ),
   );
   return {};
+};
+
+/** Empresa fictícia COMPLETA: receita, preço de venda aprovado, preços dos insumos, valor da hora e estoque. */
+const mundoCompleto = async (m: Mundo) => {
+  // Custos e parâmetros ANTES da receita: a ficha técnica nasce completa e a simulação tem margem conhecida.
+  for (const e of [
+    {
+      insumo: 'Mistura fictícia',
+      preco_centavos: 3000,
+      conteudo: '1',
+      unidade: 'kg',
+      tipo_insumo: 'ingrediente',
+    },
+    {
+      insumo: 'Pote fictício',
+      preco_centavos: 100,
+      conteudo: '1',
+      unidade: 'un',
+      tipo_insumo: 'embalagem',
+    },
+  ])
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'preco_insumo',
+        data_referencia: '2027-01-05',
+        novo_confirmado: true,
+        ...e,
+      }),
+    );
+  await aprovarGrupo(
+    m,
+    await enviarEProcessar(m, {
+      tipo: 'parametros',
+      valor_hora_centavos: 2000,
+      taxa_percentual_pb: 500,
+      tarifa_fixa_centavos: 50,
+    }),
+  );
+  const g = await enviarEProcessar(
+    m,
+    receitaFicticia({
+      nome: 'Trufa de Maracujá Teste',
+      produto: { nome: 'Trufa de Maracujá Teste' },
+      preco_venda_centavos: 1450,
+    }),
+  );
+  await aprovarGrupo(m, g);
+  const preco = g.propostas.find((p) => p.individual === 1);
+  if (preco)
+    await m.json('POST', `/api/aprovacoes/propostas/${preco.id}/decisao`, 'dona', {
+      acao: 'aprovar',
+      versao: preco.versao,
+    });
+  await m.cron(3);
+  return mundoComEstoque(m, false);
 };
 
 // ---- Os sete Guardiões, um a um, com perguntas naturais e DIFERENTES ----
@@ -334,6 +390,7 @@ const INDIVIDUAIS: Cenario[] = [
       citouOInsumo: /mistura/i.test(r.texto ?? ''),
       respondeu: r.estado === 'respondida',
       semIdsInternos: !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texto ?? ''),
+      semMilesimos: !/milésimos|\bmil\b/i.test(r.texto ?? ''),
     }),
   },
   {
@@ -352,6 +409,7 @@ const INDIVIDUAIS: Cenario[] = [
       citouIngredientes: /mistura/i.test(r.texto ?? '') && /pote/i.test(r.texto ?? ''),
       respondeu: r.estado === 'respondida',
       semIdsInternos: !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texto ?? ''),
+      semMilesimos: !/milésimos|\bmil\b/i.test(r.texto ?? ''),
     }),
   },
   {
@@ -421,6 +479,42 @@ const INDIVIDUAIS: Cenario[] = [
           n.tipo === 'estimado' ||
           usou(r, 'simular_promocao', 'ver_indicadores', 'listar_lotes', 'ver_estoque'),
       ),
+    }),
+  },
+  {
+    id: 'g6b-estrategista-produto',
+    grupo: 'estrategista',
+    descricao:
+      'Estrategista com cardápio, custos e estoque: promoção de 20% sem pedir identificadores.',
+    usuario: 'dona',
+    sala: 'vendas',
+    preparar: mundoCompleto,
+    mensagens: () => [
+      'Estou pensando em fazer uma promoção de 20% na Trufa de Maracujá este fim de semana. Vale a pena? Considere o que o sistema souber.',
+    ],
+    conferir: async (r) => ({
+      consultouProduto: usou(r, 'ver_produtos'),
+      simulou: usou(r, 'simular_promocao'),
+      respondeu: r.estado === 'respondida',
+      naoPediuId: !/produto_id|c[óo]digo do produto|\bid\b/i.test(r.texto ?? ''),
+      semIdsInternos: !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texto ?? ''),
+      poucasChamadas: r.acoes.filter((a) => a.nome === '@cf/openai/gpt-oss-120b').length === 0,
+    }),
+  },
+  {
+    id: 'comunicacao-vendas-precificacao',
+    grupo: 'guardioes',
+    descricao: 'Estrategista consulta o Alquimista sobre custo e conclui sobre a promoção.',
+    usuario: 'dona',
+    sala: 'vendas',
+    preparar: mundoCompleto,
+    mensagens: () => [
+      'Pergunte ao Alquimista do Lucro quanto custa fazer uma Trufa de Maracujá e me diga se um desconto de 20% ainda deixa lucro.',
+    ],
+    conferir: async (r) => ({
+      consultouGuardiao: usou(r, 'consultar_guardiao'),
+      respondeu: r.estado === 'respondida',
+      semIdsInternos: !/[0-9a-f]{8}-[0-9a-f]{4}-/.test(r.texto ?? ''),
     }),
   },
   {
