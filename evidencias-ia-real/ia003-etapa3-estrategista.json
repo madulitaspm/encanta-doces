@@ -1,0 +1,136 @@
+[
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g6-estrategista",
+    "grupo": "guardioes",
+    "guardiao": "vendas",
+    "titulo": "Estrategista das Conquistas",
+    "descricao": "Estrategista das Conquistas: promoção com cálculo do backend.",
+    "estado": "esclarecimento",
+    "erro": null,
+    "verificacoes": {
+      "respondeu": true,
+      "numeroDeFonte": true
+    },
+    "consumo": {
+      "chamadas": 4,
+      "tokens_entrada": 8127,
+      "tokens_saida": 1332,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 351
+    },
+    "medido_acumulado": {
+      "neurons": 349.40303802490234,
+      "chamadas": 4,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Estou pensando em fazer uma promoção de 20% na Trufa de Maracujá este fim de semana. Vale a pena? Considere o que o sistema souber.",
+        "resposta": {
+          "id": "08dcdaac-0a43-44db-b040-d46b1ca7883c",
+          "guardiao": "vendas",
+          "estado": "esclarecimento",
+          "texto": "Preciso do custo unitário, preço de venda atual e quantidade em estoque da Trufa de Maracujá (ou seu código de produto) para simular a promoção de 20%.",
+          "fontes": [],
+          "numeros": [],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000600000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "listar_receitas",
+              "estado": "ok",
+              "resumo": "Consultou: listar_receitas {\"busca\":\"Trufa de Maracujá\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 2,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "ver_receita",
+              "estado": "erro",
+              "resumo": "ver_receita: erro",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 3,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "calcular_ficha_tecnica",
+              "estado": "erro",
+              "resumo": "calcular_ficha_tecnica: erro",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 4,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "ver_receita",
+              "estado": "ok",
+              "resumo": "Consultou: ver_receita {\"id\":\"a55d60f4-f900-467f-a2d3-619ca96a5c4f\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 5,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "calcular_ficha_tecnica",
+              "estado": "ok",
+              "resumo": "Calculou: calcular_ficha_tecnica {\"versao_id\":\"15ef5945-64e0-429e-abf3-1c281b290b59\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 6,
+              "guardiao": "precificacao",
+              "tipo": "modelo",
+              "nome": "@cf/openai/gpt-oss-120b",
+              "estado": "limite",
+              "resumo": "Limite diário de consumo atingido: o modelo não foi chamado.",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 7,
+              "guardiao": "vendas",
+              "tipo": "guardiao",
+              "nome": "consultar_guardiao",
+              "estado": "indisponivel",
+              "resumo": "consultar_guardiao: indisponivel",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 8,
+              "guardiao": "vendas",
+              "tipo": "ferramenta",
+              "nome": "ver_estoque",
+              "estado": "ok",
+              "resumo": "Consultou: ver_estoque",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 9,
+              "guardiao": "vendas",
+              "tipo": "ferramenta",
+              "nome": "listar_lotes",
+              "estado": "ok",
+              "resumo": "Consultou: listar_lotes",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -1,0 +1,402 @@
+[
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g2-protetor",
+    "grupo": "guardioes",
+    "guardiao": "financeiro",
+    "titulo": "Protetor do Tesouro",
+    "descricao": "Protetor do Tesouro: situação do caixa sem misturar conceitos.",
+    "estado": "respondida",
+    "erro": null,
+    "verificacoes": {
+      "consultouSistema": true,
+      "naoCalculouLucro": true,
+      "respondeu": true
+    },
+    "consumo": {
+      "chamadas": 2,
+      "tokens_entrada": 4786,
+      "tokens_saida": 939,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 217
+    },
+    "medido_acumulado": {
+      "neurons": 216.30364990234375,
+      "chamadas": 2,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Como está o nosso caixa? Quanto já entrou e qual a diferença entre o que faturei e o que recebi?",
+        "resposta": {
+          "id": "605cd609-0f02-4440-8a98-5751a4af9fd9",
+          "guardiao": "financeiro",
+          "estado": "respondida",
+          "texto": "Hoje o sistema não tem nenhuma conta empresarial cadastrada, por isso o caixa está **desconhecido**. No período consultado (01/12/2026 a 01/12/2026) o faturamento reconhecido foi R$ 0,00 e não há nenhum recebimento registrado, logo a diferença entre o que foi faturado e o que entrou no caixa também é R$ 0,00. Para que possamos acompanhar o fluxo de caixa, é necessário cadastrar ao menos uma conta bancária da empresa.\n\n**Próximo passo:** registrar uma conta empresarial (ex.: Banco X – Conta Corrente). Posso abrir a proposta de entrada para a criação da conta; preciso apenas do nome da instituição, número da agência e da conta.",
+          "fontes": [
+            {
+              "tipo": "banco",
+              "detalhe": "ver_indicadores (período 2026-12-01 a 2026-12-01)"
+            }
+          ],
+          "numeros": [
+            {
+              "rotulo": "Faturamento reconhecido",
+              "valor": "0,00",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de consulta do sistema; tratado como estimativa] ver_indicadores"
+            },
+            {
+              "rotulo": "Recebimento (caixa)",
+              "valor": "0,00",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de consulta do sistema; tratado como estimativa] ver_indicadores"
+            },
+            {
+              "rotulo": "Diferença faturamento x recebimento",
+              "valor": "0,00",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de cálculo do sistema; tratado como estimativa] cálculo interno"
+            }
+          ],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000600000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "financeiro",
+              "tipo": "ferramenta",
+              "nome": "ver_indicadores",
+              "estado": "ok",
+              "resumo": "Consultou: ver_indicadores {\"inicio\":\"2026-12-01\",\"fim\":\"2026-12-01\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g3c-mestre-receita",
+    "grupo": "mestre",
+    "guardiao": "producao",
+    "titulo": "Mestre das Receitas",
+    "descricao": "Mestre das Receitas: receita × estoque (dá para produzir 20?).",
+    "estado": "respondida",
+    "erro": null,
+    "verificacoes": {
+      "consultouReceita": true,
+      "consultouEstoque": true,
+      "citouIngredientes": true,
+      "respondeu": true,
+      "semIdsInternos": true
+    },
+    "consumo": {
+      "chamadas": 3,
+      "tokens_entrada": 10644,
+      "tokens_saida": 2276,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 495
+    },
+    "medido_acumulado": {
+      "neurons": 710.1561813354492,
+      "chamadas": 5,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Quanto de cada ingrediente vai na Trufa de Maracujá Teste e rende quantas unidades? Com o estoque que temos, dá para fazer 20 unidades?",
+        "resposta": {
+          "id": "afcf8480-ed33-4f15-886a-344632aa8cc0",
+          "guardiao": "producao",
+          "estado": "respondida",
+          "texto": "A receita Trufa de Maracujá Teste rende 10 unidades por lote. Cada lote usa 1 000 000 mil de Mistura fictícia (1 kg) e 10 000 mil de Pote fictício (10 unidades). Assim, por unidade a quantidade é:\n- Mistura fictícia: 100 g (1 kg ÷ 10)\n- Pote fictício: 1 unidade (10 un ÷ 10)\n\nEstoque atual (ver_estoque):\n- Mistura fictícia: 3 000 000 mil = 3 kg\n- Pote fictício: 10 000 mil = 10 unidades\n\nCom 3 kg de mistura dá‑se para produzir até 30 trufas, mas só há 10 potes, limitando a produção a **10 unidades**. Para alcançar 20 unidades seria necessário comprar **10 potes adicionais** (mantendo a mistura suficiente).",
+          "fontes": [
+            {
+              "tipo": "banco",
+              "detalhe": "ver_receita"
+            },
+            {
+              "tipo": "banco",
+              "detalhe": "ver_estoque"
+            },
+            {
+              "tipo": "banco",
+              "detalhe": "listar_lotes"
+            }
+          ],
+          "numeros": [
+            {
+              "rotulo": "quantidade_mistura_milesimos_por_lote",
+              "valor": "1000000",
+              "tipo": "confirmado",
+              "origem": "ver_receita"
+            },
+            {
+              "rotulo": "quantidade_pote_milesimos_por_lote",
+              "valor": "10000",
+              "tipo": "confirmado",
+              "origem": "ver_receita"
+            },
+            {
+              "rotulo": "rendimento_unidades_por_lote",
+              "valor": "10",
+              "tipo": "confirmado",
+              "origem": "ver_receita"
+            },
+            {
+              "rotulo": "estoque_mistura_milesimos",
+              "valor": "3000000",
+              "tipo": "confirmado",
+              "origem": "ver_estoque"
+            },
+            {
+              "rotulo": "estoque_pote_milesimos",
+              "valor": "10000",
+              "tipo": "confirmado",
+              "origem": "ver_estoque"
+            },
+            {
+              "rotulo": "mistura_por_unidade_g",
+              "valor": "100",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de cálculo do sistema; tratado como estimativa] ver_receita + ver_estoque"
+            },
+            {
+              "rotulo": "pote_por_unidade_un",
+              "valor": "1",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de cálculo do sistema; tratado como estimativa] ver_receita + ver_estoque"
+            },
+            {
+              "rotulo": "unidades_possiveis_com_mistura",
+              "valor": "30",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de cálculo do sistema; tratado como estimativa] estoque_mistura_milesimos / 100000"
+            },
+            {
+              "rotulo": "unidades_possiveis_com_pote",
+              "valor": "10",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de cálculo do sistema; tratado como estimativa] estoque_pote_milesimos / 1000"
+            },
+            {
+              "rotulo": "unidades_maximas_producao",
+              "valor": "10",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de cálculo do sistema; tratado como estimativa] min(unidades_possiveis_com_mistura, unidades_possiveis_com_pote)"
+            },
+            {
+              "rotulo": "potes_faltantes_para_20_unidades",
+              "valor": "10",
+              "tipo": "estimado",
+              "origem": "[não encontrado no resultado de cálculo do sistema; tratado como estimativa] 20 - estoque_pote_milesimos/1000"
+            }
+          ],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800001800000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "listar_receitas",
+              "estado": "ok",
+              "resumo": "Consultou: listar_receitas {\"busca\":\"Trufa de Maracujá\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 2,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "ver_receita",
+              "estado": "erro",
+              "resumo": "Argumentos inválidos em ver_receita",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 3,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "ver_estoque",
+              "estado": "ok",
+              "resumo": "Consultou: ver_estoque",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 4,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "ver_receita",
+              "estado": "ok",
+              "resumo": "Consultou: ver_receita {\"id\":\"4e582558-4f60-4d27-9bb1-4d698b8cc3f4\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 5,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "listar_insumos",
+              "estado": "ok",
+              "resumo": "Consultou: listar_insumos",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 6,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "listar_lotes",
+              "estado": "ok",
+              "resumo": "Consultou: listar_lotes",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g3d-mestre-compras",
+    "grupo": "mestre",
+    "guardiao": "producao",
+    "titulo": "Mestre das Receitas",
+    "descricao": "Mestre das Receitas: análise do que falta comprar para uma produção maior.",
+    "estado": "indisponivel",
+    "erro": "LIMITE_DIARIO",
+    "verificacoes": {
+      "consultouReceita": true,
+      "consultouEstoque": true,
+      "respondeu": false,
+      "semIdsInternos": true
+    },
+    "consumo": {
+      "chamadas": 1,
+      "tokens_entrada": 2177,
+      "tokens_saida": 447,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 100
+    },
+    "medido_acumulado": {
+      "neurons": 809.9012298583984,
+      "chamadas": 6,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Se eu quiser produzir 30 unidades da Trufa de Maracujá Teste, o que vai faltar comprar? Seja objetivo.",
+        "resposta": {
+          "id": "3d56da22-2e5f-4fd1-93fd-99c127cd1129",
+          "guardiao": "producao",
+          "estado": "indisponivel",
+          "texto": null,
+          "fontes": [],
+          "numeros": [],
+          "erro": "LIMITE_DIARIO",
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800001800000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "listar_receitas",
+              "estado": "ok",
+              "resumo": "Consultou: listar_receitas {\"busca\":\"Trufa de Maracujá Teste\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 2,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "ver_estoque",
+              "estado": "ok",
+              "resumo": "Consultou: ver_estoque",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 3,
+              "guardiao": "producao",
+              "tipo": "ferramenta",
+              "nome": "listar_lotes",
+              "estado": "ok",
+              "resumo": "Consultou: listar_lotes",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 4,
+              "guardiao": "producao",
+              "tipo": "modelo",
+              "nome": "@cf/openai/gpt-oss-120b",
+              "estado": "limite",
+              "resumo": "Limite diário de consumo atingido: o modelo não foi chamado.",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g6-estrategista",
+    "grupo": "guardioes",
+    "guardiao": "vendas",
+    "titulo": "Estrategista das Conquistas",
+    "descricao": "Estrategista das Conquistas: promoção com cálculo do backend.",
+    "estado": "indisponivel",
+    "erro": "LIMITE_DIARIO",
+    "verificacoes": {
+      "respondeu": false,
+      "numeroDeFonte": true
+    },
+    "consumo": null,
+    "medido_acumulado": {
+      "neurons": 809.9012298583984,
+      "chamadas": 6,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Estou pensando em fazer uma promoção de 20% na Trufa de Maracujá este fim de semana. Vale a pena? Considere o que o sistema souber.",
+        "resposta": {
+          "id": "ccd962b2-09bd-41d0-a0bb-a43935f6a0b5",
+          "guardiao": "vendas",
+          "estado": "indisponivel",
+          "texto": null,
+          "fontes": [],
+          "numeros": [],
+          "erro": "LIMITE_DIARIO",
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000600000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "vendas",
+              "tipo": "modelo",
+              "nome": "@cf/openai/gpt-oss-120b",
+              "estado": "limite",
+              "resumo": "Limite diário de consumo atingido: o modelo não foi chamado.",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  }
+]
