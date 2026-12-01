@@ -38,6 +38,8 @@ export interface OpcoesApp {
   agentes?: import('../agentes/manipulador').DependenciasAgentes;
   /** Só vale com `APP_ENV=test`. Abre a leitura de terceiros (com trilha) para os testes de C6/C7. */
   leituraDeTerceiros?: boolean;
+  /** Só testes: chaves públicas do Cloudflare Access (em runtime vêm de `https://<time>/cdn-cgi/access/certs`). */
+  buscarChavesAccess?: import('../auth/access').BuscarChaves;
 }
 
 export const naoEncontrado = () => new ErroCentral(404, 'NAO_ENCONTRADO');

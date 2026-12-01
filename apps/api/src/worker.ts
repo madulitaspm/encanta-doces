@@ -1,4 +1,4 @@
-import { validarConfiguracao, type Env } from './config';
+import { validarConfiguracao, type Configuracao, type Env } from './config';
 import { criarApp } from './http/app';
 import { processarPendentes } from './engine/tarefas';
 import { criarManipuladores } from './engine/manipuladores';
@@ -11,8 +11,39 @@ import { resolverAgentes } from './agentes/manipulador';
 
 const app = criarApp();
 
+/** Despacha eventos e processa a fila (mesmo trabalho do Cron), em lote pequeno. */
+async function processarFila(env: Env, config: Configuracao, limite: number): Promise<void> {
+  await despacharEventos(env.DB, Date.now());
+  await processarPendentes({
+    db: env.DB,
+    dono: `fila-${crypto.randomUUID()}`,
+    agora: Date.now,
+    manipuladores: criarManipuladores(env.DB, config, {
+      dependencias: resolverAgentes(env, config),
+      interno: (usuario, metodo, caminho, corpo) =>
+        app.interno(env, usuario, metodo, caminho, corpo),
+      segredos: () => [...app.segredosConhecidos(), env.CODIGO_ACESSO_TESTE ?? ''],
+    }),
+    limiteTarefas: limite,
+    orcamentoMs: 25_000,
+    leaseMs: 60_000,
+  });
+}
+
 export default {
-  fetch: app.fetch,
+  /**
+   * API. No ambiente REMOTO de testes (`PROCESSAR_NA_REQUISICAO=1`), depois de uma escrita aceita a fila é
+   * processada em segundo plano (`waitUntil`), para o Guardião responder sem esperar o Cron (10 min).
+   */
+  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const res = await app.fetch(req, env, ctx);
+    if (req.method === 'POST' && res.status < 300) {
+      const r = validarConfiguracao(env);
+      if (r.ok && r.config.processarNaRequisicao)
+        ctx.waitUntil(processarFila(env, r.config, 3).catch((e) => console.error('fila', e)));
+    }
+    return res;
+  },
 
   /** Cron: processa tarefas pendentes em lote limitado (condicionantes 2 e 5). */
   async scheduled(_evento: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {

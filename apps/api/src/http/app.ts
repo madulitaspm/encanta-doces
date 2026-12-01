@@ -17,6 +17,7 @@ import {
   tokenDeAcesso,
   zerarFalhas,
 } from '../auth/acesso-teste';
+import { buscarChavesDoAccess, verificarJwtAccess } from '../auth/access';
 import { pode, PERMISSOES_POR_PERFIL, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
@@ -65,7 +66,12 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     )
       return c.json({ erro: 'ACESSO_DE_TESTE_REQUERIDO' }, 401);
     await next();
-    c.header('x-encanta-autenticacao', 'DEV; nao utilizar com dados reais');
+    c.header(
+      'x-encanta-autenticacao',
+      r.config.autenticacao === 'access'
+        ? 'ACCESS; ambiente remoto de TESTES com dados ficticios'
+        : 'DEV; nao utilizar com dados reais',
+    );
     if (r.config.provedorIA === 'simulado') c.header('x-encanta-ia', 'SIMULADA');
     if (r.config.provedorIA === 'workers-ai')
       c.header('x-encanta-ia', 'REAL; Workers AI; plano gratuito');
@@ -99,7 +105,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     return c.json({
       status: 'ok',
       ambiente: cfg.ambiente,
-      autenticacao: 'DEV',
+      autenticacao: cfg.autenticacao === 'access' ? 'ACCESS (TESTES)' : 'DEV',
       ia:
         cfg.provedorIA === 'simulado'
           ? 'SIMULADA'
@@ -132,6 +138,23 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
           : null;
       if (!interno) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
       c.set('usuario', interno);
+      return next();
+    }
+    const cfg = c.get('config');
+    if (cfg.autenticacao === 'access' && cfg.acesso) {
+      // Ambiente remoto de TESTES: identidade vem do JWT do Cloudflare Access, verificado AQUI.
+      const j = await verificarJwtAccess(
+        c.req.header('cf-access-jwt-assertion'),
+        cfg.acesso,
+        opcoes.buscarChavesAccess ?? buscarChavesDoAccess,
+        relogio(),
+      );
+      const ident = j.ok ? cfg.acesso.usuarios[j.email] : undefined;
+      const u = ident
+        ? await carregarUsuario(c.env.DB, { identificador: ident, perfil: null })
+        : null;
+      if (!u) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
+      c.set('usuario', u);
       return next();
     }
     const reivindicacao = resolverIdentidade(c.get('config'), c.req.url, c.req.raw.headers);

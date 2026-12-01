@@ -1,3 +1,5 @@
+import { lerMapaDeUsuarios } from './auth/access';
+
 /**
  * Validação da configuração em TODA requisição e execução agendada (condicionante 3).
  * Fail-closed: ambiente ausente ou desconhecido é tratado como produção.
@@ -46,11 +48,25 @@ export interface Env {
   /** Ambiente de TESTES da proprietária na rede local (dados fictícios): '1' liga; exige código de acesso. */
   TESTE_REDE_LOCAL?: string | undefined;
   CODIGO_ACESSO_TESTE?: string | undefined;
+  /** Ambiente REMOTO de testes (staging, dados fictícios) protegido pelo Cloudflare Access. */
+  AMBIENTE_TESTE_REMOTO?: string | undefined;
+  /** Domínio do time Zero Trust (ex.: meutime.cloudflareaccess.com). */
+  ACCESS_TEAM_DOMAIN?: string | undefined;
+  /** AUD (64 hex) do aplicativo Access. */
+  ACCESS_AUD?: string | undefined;
+  /** `email=identificador;...` — quem pode entrar e como usuário cadastrado. */
+  ACESSO_USUARIOS?: string | undefined;
+  /** '1': processa as tarefas dos agentes na própria requisição (sem esperar o Cron). */
+  PROCESSAR_NA_REQUISICAO?: string | undefined;
 }
 
 export interface Configuracao {
   ambiente: Ambiente;
-  autenticacao: 'dev';
+  autenticacao: 'dev' | 'access';
+  /** Só no modo `access`. */
+  acesso: { teamDomain: string; aud: string; usuarios: Record<string, string> } | null;
+  /** Processa as tarefas dos agentes ao responder a requisição (ambiente remoto de testes). */
+  processarNaRequisicao: boolean;
   provedorIA: 'simulado' | 'nenhum' | 'workers-ai';
   orcamentoIA: { diarioMicroUsd: number; mensalMicroUsd: number };
   fuso: string;
@@ -117,17 +133,40 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
   const local = ambiente === 'development' || ambiente === 'test';
 
   const auth = env.AUTH_MODE;
+  let acesso: Configuracao['acesso'] = null;
   if (auth === 'dev' && !local) erros.push('AUTH_MODE=dev é proibido fora de development/test');
-  else if (auth !== 'dev')
+  else if (auth === 'access') {
+    // Ambiente REMOTO de TESTES (dados fictícios). Nunca produção: exige staging + declaração explícita.
+    if (ambiente !== 'staging')
+      erros.push('AUTH_MODE=access só é aceito com APP_ENV=staging (ambiente remoto de TESTES)');
+    if (env.AMBIENTE_TESTE_REMOTO !== '1')
+      erros.push(
+        'AUTH_MODE=access exige AMBIENTE_TESTE_REMOTO=1 (dados fictícios; nunca produção)',
+      );
+    const time = (env.ACCESS_TEAM_DOMAIN ?? '').toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{0,62}\.cloudflareaccess\.com$/.test(time))
+      erros.push('ACCESS_TEAM_DOMAIN deve ser <time>.cloudflareaccess.com');
+    if (!/^[a-f0-9]{64}$/.test(env.ACCESS_AUD ?? ''))
+      erros.push('ACCESS_AUD deve ser o AUD (64 hex) do aplicativo Access');
+    const usuarios = lerMapaDeUsuarios(env.ACESSO_USUARIOS);
+    if (!usuarios)
+      erros.push('ACESSO_USUARIOS deve ser "email=identificador;..." (1 a 10, sem repetir)');
+    if (env.TESTE_REDE_LOCAL === '1') erros.push('TESTE_REDE_LOCAL não existe no ambiente remoto');
+    if (usuarios && erros.length === 0)
+      acesso = { teamDomain: time, aud: env.ACCESS_AUD!, usuarios };
+  } else if (auth !== 'dev')
     erros.push(
       'Autenticação de produção não implementada nesta fase (AUTH_MODE deve ser "dev" em ambiente local)',
     );
+  const remoto = auth === 'access' && ambiente === 'staging' && env.AMBIENTE_TESTE_REMOTO === '1';
 
   const ia = env.AI_PROVIDER ?? 'nenhum';
   if (ia === 'simulado' && !local)
     erros.push('AI_PROVIDER=simulado é proibido fora de development/test');
-  else if (ia === 'workers-ai' && !local)
-    erros.push('AI_PROVIDER=workers-ai só é aceito em development/test (produção segue bloqueada)');
+  else if (ia === 'workers-ai' && !local && !remoto)
+    erros.push(
+      'AI_PROVIDER=workers-ai só é aceito em development/test ou no ambiente remoto de testes (produção segue bloqueada)',
+    );
   else if (ia !== 'simulado' && ia !== 'nenhum' && ia !== 'workers-ai')
     erros.push(
       `AI_PROVIDER "${ia}" não autorizado nesta fase (apenas "simulado", "workers-ai" ou "nenhum")`,
@@ -228,7 +267,9 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
     ok: true,
     config: {
       ambiente,
-      autenticacao: 'dev',
+      autenticacao: auth === 'access' ? 'access' : 'dev',
+      acesso,
+      processarNaRequisicao: env.PROCESSAR_NA_REQUISICAO === '1' && remoto,
       provedorIA: ia as 'simulado' | 'nenhum' | 'workers-ai',
       orcamentoIA: { diarioMicroUsd: diario, mensalMicroUsd: mensal },
       fuso,
