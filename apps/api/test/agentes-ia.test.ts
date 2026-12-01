@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { primeiroObjetoJson } from '../src/agentes/turno';
-import { ModeloRoteirizado, type PedidoModelo } from '../src/agentes/modelo';
+import { normalizarAcao, primeiroObjetoJson } from '../src/agentes/turno';
+import { camposDoTipo } from '../src/agentes/ferramentas';
+import { ErroModelo, ModeloRoteirizado, type PedidoModelo } from '../src/agentes/modelo';
 import type { DependenciasAgentes } from '../src/agentes/manipulador';
 import { PesquisaIndisponivel } from '../src/agentes/pesquisa';
 import type { ConfiguracaoAgentes } from '../src/config';
@@ -526,6 +527,51 @@ describe('JSON inválido, falhas do provedor e limites de consumo (custo zero)',
     expect(await ultima('dona', c)).toMatchObject({
       estado: 'falhou',
       erro: 'JSON_INVALIDO',
+      texto: null,
+    });
+  });
+
+  it('observado no modelo real: nome da ferramenta no campo "acao" é reinterpretado (e só para ferramentas disponíveis)', () => {
+    const f = ['propor_entrada', 'listar_receitas'];
+    expect(normalizarAcao({ acao: 'propor_entrada', conteudo: { tipo: 'fornecedor' } }, f)).toEqual(
+      {
+        acao: 'usar_ferramenta',
+        ferramenta: 'propor_entrada',
+        argumentos: { conteudo: { tipo: 'fornecedor' } },
+      },
+    );
+    expect(normalizarAcao({ acao: 'listar_receitas', argumentos: { busca: 'x' } }, f)).toEqual({
+      acao: 'usar_ferramenta',
+      ferramenta: 'listar_receitas',
+      argumentos: { busca: 'x' },
+    });
+    // não reinterpreta o que já é válido nem nomes desconhecidos (continuam sujeitos ao reparo)
+    const ok = { acao: 'responder', texto: 'oi' };
+    expect(normalizarAcao(ok, f)).toBe(ok);
+    const desconhecida = { acao: 'apagar_tudo', conteudo: {} };
+    expect(normalizarAcao(desconhecida, f)).toBe(desconhecida);
+    expect(normalizarAcao('texto', f)).toBe('texto');
+    expect(normalizarAcao([1], f)).toEqual([1]);
+  });
+
+  it('campos válidos do tipo (para o modelo corrigir uma proposta recusada)', () => {
+    expect(camposDoTipo('fornecedor')).toBe('nome, contato_oficial?, condicoes?, novo_confirmado?');
+    expect(camposDoTipo('inexistente')).toBeNull();
+    expect(camposDoTipo(42)).toBeNull();
+  });
+
+  it('resposta vazia do modelo: uma nova tentativa; se persistir, falha explícita', async () => {
+    await mundo([new ErroModelo('RESPOSTA_VAZIA', 'vazia'), responder('Pronto.', [])]);
+    let c = await conversa('dona', 'producao');
+    await falar('dona', c, 'oi');
+    expect(await ultima('dona', c)).toMatchObject({ estado: 'respondida', texto: 'Pronto.' });
+    await m!.fechar();
+    await mundo([new ErroModelo('RESPOSTA_VAZIA', 'vazia')]);
+    c = await conversa('dona', 'producao');
+    await falar('dona', c, 'oi');
+    expect(await ultima('dona', c)).toMatchObject({
+      estado: 'falhou',
+      erro: 'RESPOSTA_VAZIA',
       texto: null,
     });
   });

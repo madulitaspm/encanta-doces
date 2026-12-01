@@ -1,6 +1,13 @@
 # Inteligência real dos Guardiões (Workers AI) — arquitetura, limites e como ligar
 
-> **Estado honesto (IA 002):** a integração está **implementada e testada com modelo roteirizado de teste** (`simulado: true`). **Nenhuma chamada generativa real foi comprovada**: a documentação oficial foi lida e confirmada, mas a credencial salva para `api.cloudflare.com` é **recusada pela Cloudflare** ("Invalid format for Authorization header", código 6111) — o valor salvo não tem formato de token de API. A qualidade do modelo candidato (`@cf/openai/gpt-oss-120b`) **não foi medida** e precisa ser validada pela auditoria independente e pela proprietária.
+> **Estado honesto (IA 002, atualizado em 01/12/2026):** a integração foi **exercitada com o modelo real** `@cf/openai/gpt-oss-120b` (Workers AI, plano gratuito) em **dados fictícios**: 16 cenários na bateria completa + 5 reexecutados após correções, incluindo os sete Guardiões. Os resultados, o consumo **medido** (≈ 5.080 neurons no total das chamadas reais, abaixo do limite interno de 8.000) e as falhas encontradas estão em `RELATORIO-INTEGRACAO-IA-002.md`. A qualidade **continua dependendo** da leitura humana das conversas gravadas e da auditoria independente; **não** há liberação para uso com dados reais.
+
+## 0.1 Formato REAL observado (chamada real, 01/12/2026)
+- `POST /accounts/{id}/ai/run/@cf/openai/gpt-oss-120b` com `messages` → HTTP 200, corpo `result` no formato **Chat Completions**: `choices[0].message.content` (resposta), mais os campos `reasoning` e `reasoning_content` (**ignorados** pelo adaptador; nunca gravados/exibidos).
+- `usage` traz `prompt_tokens`, `completion_tokens`, `total_tokens` e **`neurons`** (consumo real cobrado). Conferido: `76×31.818/1e6 + 56×68.182/1e6 = 6,236` = `usage.neurons`. Não há `reasoning_tokens` separado.
+- Aceitos sem erro em execução síncrona: `max_tokens`, `response_format:{type:"json_object"}`, `reasoning:{effort:"low"}` e `reasoning_effort:"low"` (efeito sobre o gasto: amostra pequena, **inconclusivo**).
+- Falhas de formato do modelo observadas: usar o nome da ferramenta em `"acao"` (agora reinterpretado com validação estrita); resposta com só raciocínio e `content` nulo (agora uma nova tentativa; se persistir, falha explícita).
+- Importante: o **token da conta não consulta o painel de uso** (GraphQL sem permissão): a franquia restante da conta só pode ser vista no painel; o controle interno soma o que a aplicação gasta.
 
 ## 0. Documentação oficial conferida (IA 002)
 Lida em `developers.cloudflare.com` (páginas do modelo, preços e compatibilidade OpenAI):

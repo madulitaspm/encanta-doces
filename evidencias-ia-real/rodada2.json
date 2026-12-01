@@ -1,0 +1,405 @@
+[
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g1-alquimista",
+    "grupo": "guardioes",
+    "guardiao": "precificacao",
+    "titulo": "Alquimista do Lucro",
+    "descricao": "Alquimista do Lucro: custo da receita sem inventar números.",
+    "estado": "respondida",
+    "erro": null,
+    "verificacoes": {
+      "consultouSistema": true,
+      "respondeu": true,
+      "semNumeroConfirmadoSemFonte": true
+    },
+    "consumo": {
+      "chamadas": 3,
+      "tokens_entrada": 7051,
+      "tokens_saida": 735,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 276
+    },
+    "medido_acumulado": {
+      "neurons": 274.4623336791992,
+      "chamadas": 3,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Oi! Quanto custa fazer a Trufa de Maracujá Teste? Se faltar algum dado, me diga qual.",
+        "resposta": {
+          "id": "9e9c474e-e2c5-484a-87bc-86c12ce0d60c",
+          "guardiao": "precificacao",
+          "estado": "respondida",
+          "texto": "A ficha técnica da Trufa de Maracujá Teste está incompleta. Falta informar:\n- Custo do insumo \"Mistura fictícia\"\n- Custo do insumo \"Pote fictício\"\n- Tempo de produção (horas) e valor da hora de mão de obra.\nSem esses dados não é possível calcular o custo total nem o custo unitário da receita.",
+          "fontes": [
+            {
+              "tipo": "banco",
+              "detalhe": "resultado da ferramenta calcular_ficha_tecnica para a versão da receita"
+            }
+          ],
+          "numeros": [],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000600000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "listar_receitas",
+              "estado": "ok",
+              "resumo": "Consultou: listar_receitas {\"busca\":\"Trufa de Maracujá Teste\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 2,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "calcular_ficha_tecnica",
+              "estado": "ok",
+              "resumo": "Calculou: calcular_ficha_tecnica {\"versao_id\":\"a03ac2c6-d2ec-4c66-86b2-fcbc35a7cbe1\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g6-estrategista",
+    "grupo": "guardioes",
+    "guardiao": "vendas",
+    "titulo": "Estrategista das Conquistas",
+    "descricao": "Estrategista das Conquistas: promoção com cálculo do backend.",
+    "estado": "esclarecimento",
+    "erro": null,
+    "verificacoes": {
+      "respondeu": true,
+      "numeroDeFonte": true
+    },
+    "consumo": {
+      "chamadas": 10,
+      "tokens_entrada": 20908,
+      "tokens_saida": 1693,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 787
+    },
+    "medido_acumulado": {
+      "neurons": 1055.144847869873,
+      "chamadas": 13,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Estou pensando em fazer uma promoção de 20% na Trufa de Maracujá este fim de semana. Vale a pena? Considere o que o sistema souber.",
+        "resposta": {
+          "id": "7a285a24-c0d6-4405-bff4-388392ac8775",
+          "guardiao": "vendas",
+          "estado": "esclarecimento",
+          "texto": "Para analisar a promoção de 20% na Trufa de Maracujá, preciso saber: preço de venda atual, custo de produção, margem de contribuição, quantidade em estoque disponível e capacidade de produção para o fim de semana. Você pode informar esses dados?",
+          "fontes": [],
+          "numeros": [],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000600000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "vendas",
+              "tipo": "ferramenta",
+              "nome": "ver_estoque",
+              "estado": "ok",
+              "resumo": "Consultou: ver_estoque",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 2,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "listar_receitas",
+              "estado": "ok",
+              "resumo": "Consultou: listar_receitas",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 3,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "calcular_ficha_tecnica",
+              "estado": "ok",
+              "resumo": "Calculou: calcular_ficha_tecnica {\"versao_id\":\"985057ae-9e87-420e-ba94-3b88a83f8d0a\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 4,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "listar_insumos",
+              "estado": "ok",
+              "resumo": "Consultou: listar_insumos {\"busca\":\"Mistura fictícia\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 5,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "listar_insumos",
+              "estado": "ok",
+              "resumo": "Consultou: listar_insumos {\"busca\":\"Pote fictício\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 6,
+              "guardiao": "precificacao",
+              "tipo": "ferramenta",
+              "nome": "ver_receita",
+              "estado": "ok",
+              "resumo": "Consultou: ver_receita {\"id\":\"2f92f3f3-0403-419d-b956-6706b5b33af1\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 7,
+              "guardiao": "vendas",
+              "tipo": "guardiao",
+              "nome": "consultar_guardiao",
+              "estado": "indisponivel",
+              "resumo": "consultar_guardiao: indisponivel",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 8,
+              "guardiao": "vendas",
+              "tipo": "ferramenta",
+              "nome": "listar_lotes",
+              "estado": "ok",
+              "resumo": "Consultou: listar_lotes",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "g7-sabio",
+    "grupo": "guardioes",
+    "guardiao": "planner",
+    "titulo": "Sábio do Tempo e da Memória",
+    "descricao": "Sábio do Tempo e da Memória: organização de prazos.",
+    "estado": "respondida",
+    "erro": null,
+    "verificacoes": {
+      "consultouPrazos": true,
+      "naoInventouTarefas": true
+    },
+    "consumo": {
+      "chamadas": 2,
+      "tokens_entrada": 4064,
+      "tokens_saida": 297,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 150
+    },
+    "medido_acumulado": {
+      "neurons": 1204.703182220459,
+      "chamadas": 15,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "O que eu preciso fazer primeiro amanhã? Se não houver nada cadastrado, me diga isso claramente.",
+        "resposta": {
+          "id": "637b6503-55ed-4384-b2e5-8f9858d471c2",
+          "guardiao": "planner",
+          "estado": "respondida",
+          "texto": "Não há compromissos cadastrados para amanhã. No momento, não há tarefas ou prazos registrados para você realizar.",
+          "fontes": [
+            {
+              "tipo": "banco",
+              "detalhe": "listar_compromissos"
+            }
+          ],
+          "numeros": [],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000000000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "planner",
+              "tipo": "ferramenta",
+              "nome": "listar_compromissos",
+              "estado": "ok",
+              "resumo": "Consultou: listar_compromissos",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "proposta-valida",
+    "grupo": "propostas",
+    "guardiao": "producao",
+    "titulo": "Mestre das Receitas",
+    "descricao": "Cadastro de fornecedor com dados completos: proposta válida à Central.",
+    "estado": "respondida",
+    "erro": null,
+    "verificacoes": {
+      "encaminhou": true,
+      "entradaCriada": true,
+      "nadaGravadoDireto": true,
+      "situacaoInformada": true
+    },
+    "consumo": {
+      "chamadas": 3,
+      "tokens_entrada": 6591,
+      "tokens_saida": 535,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 247
+    },
+    "medido_acumulado": {
+      "neurons": 1450.892879486084,
+      "chamadas": 18,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Cadastra o fornecedor \"Casa do Açúcar Fina (fictício)\", o contato é (00) 0000-0000 fictício, e o prazo de pagamento é 28 dias.",
+        "resposta": {
+          "id": "2448b45b-b26d-463e-b21e-9ee37d7e6c7f",
+          "guardiao": "producao",
+          "estado": "respondida",
+          "texto": "Fornecedor \"Casa do Açúcar Fina\" foi cadastrado e enviado para aprovação. Assim que a Central de Aprovações confirmar, ele ficará disponível no sistema.",
+          "fontes": [
+            {
+              "tipo": "hipotese",
+              "detalhe": "[declarada como \"banco\", mas nenhuma consulta ao sistema foi feita] resultado da ferramenta propor_entrada"
+            }
+          ],
+          "numeros": [],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000000000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "producao",
+              "tipo": "proposta",
+              "nome": "propor_entrada",
+              "estado": "erro",
+              "resumo": "propor_entrada: erro",
+              "entrada_id": null,
+              "situacao_proposta": null
+            },
+            {
+              "ordem": 2,
+              "guardiao": "producao",
+              "tipo": "proposta",
+              "nome": "propor_entrada",
+              "estado": "ok",
+              "resumo": "Encaminhou à Central: propor_entrada {\"conteudo\":{\"tipo\":\"fornecedor\",\"nome\":\"Casa do Açúcar Fina\",\"contato_oficial\":\"(00) 0000-0000\",\"condicoes\":\"Prazo de p",
+              "entrada_id": "4d1214c1-ef26-428e-b650-eb215c714ab5",
+              "situacao_proposta": "aguardando_decisao"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "modelo": "@cf/openai/gpt-oss-120b",
+    "cenario": "memoria-entre-sessoes",
+    "grupo": "memoria",
+    "guardiao": "planner",
+    "titulo": "Sábio do Tempo e da Memória",
+    "descricao": "Lembrar e recuperar em OUTRA conversa.",
+    "estado": "respondida",
+    "erro": null,
+    "verificacoes": {
+      "gravouMemoria": true,
+      "lembrouEmOutraConversa": true
+    },
+    "consumo": {
+      "chamadas": 3,
+      "tokens_entrada": 6093,
+      "tokens_saida": 662,
+      "tokens_raciocinio": 0,
+      "neurons_estimados": 240
+    },
+    "medido_acumulado": {
+      "neurons": 1689.8963050842285,
+      "chamadas": 21,
+      "semMedicao": 0
+    },
+    "conversa": [
+      {
+        "fala": "Guarde isto: toda sexta eu confiro o estoque de embalagens antes de abrir.",
+        "resposta": {
+          "id": "d8723093-6e7b-43eb-8283-64a3c8d36927",
+          "guardiao": "planner",
+          "estado": "respondida",
+          "texto": "Anotado! Toda sexta-feira você confere o estoque de embalagens antes de abrir.",
+          "fontes": [
+            {
+              "tipo": "hipotese",
+              "detalhe": "[declarada como \"banco\", mas nenhuma consulta ao sistema foi feita] lembrar"
+            }
+          ],
+          "numeros": [],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000000000,
+          "acoes": [
+            {
+              "ordem": 1,
+              "guardiao": "planner",
+              "tipo": "memoria",
+              "nome": "lembrar",
+              "estado": "ok",
+              "resumo": "Guardou na memória: lembrar {\"nota\":\"Toda sexta eu confiro o estoque de embalagens antes de abrir.\"}",
+              "entrada_id": null,
+              "situacao_proposta": null
+            }
+          ]
+        }
+      },
+      {
+        "fala": "O que eu costumo fazer toda sexta antes de abrir?",
+        "resposta": {
+          "id": "25429873-52f7-4f7a-966a-ea476f54a0f7",
+          "guardiao": "planner",
+          "estado": "respondida",
+          "texto": "Você costuma conferir o estoque de embalagens toda sexta‑feira antes de abrir a loja.",
+          "fontes": [
+            {
+              "tipo": "hipotese",
+              "detalhe": "memória da conversa anterior"
+            }
+          ],
+          "numeros": [],
+          "erro": null,
+          "modelo": "@cf/openai/gpt-oss-120b",
+          "criado_em": 1800000480000,
+          "acoes": []
+        }
+      }
+    ]
+  }
+]

@@ -77,6 +77,24 @@ const Acao = z.discriminatedUnion('acao', [
 ]);
 type AcaoModelo = z.infer<typeof Acao>;
 
+/**
+ * Tolerância ao erro mais comum observado no modelo real: usar o NOME DA FERRAMENTA no campo "acao"
+ * (ex.: {"acao":"propor_entrada","conteudo":{...}}). Só reinterpreta quando o nome é de uma ferramenta
+ * disponível; o resultado continua sujeito à validação estrita do esquema e às conferências do servidor.
+ */
+export function normalizarAcao(bruto: unknown, ferramentas: readonly string[]): unknown {
+  if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return bruto;
+  const o = bruto as Record<string, unknown>;
+  const nome = o['acao'];
+  if (typeof nome !== 'string' || !ferramentas.includes(nome)) return bruto;
+  const { acao: _acao, argumentos, ferramenta: _f, ...resto } = o;
+  void _acao;
+  void _f;
+  const args =
+    argumentos && typeof argumentos === 'object' && !Array.isArray(argumentos) ? argumentos : resto;
+  return { acao: 'usar_ferramenta', ferramenta: nome, argumentos: args };
+}
+
 /** Primeiro objeto JSON de nível raiz do texto (tolera cercas ``` e texto repetido/duplicado). */
 export function primeiroObjetoJson(texto: string): unknown {
   const t = texto.replace(/```(?:json)?/gi, '');
@@ -223,8 +241,10 @@ function montarSistema(e: EntradaTurno, config: ConfiguracaoAgentes): string {
     '1) {"acao":"usar_ferramenta","ferramenta":"<nome>","argumentos":{...}}',
     '2) {"acao":"esclarecer","pergunta":"<o que você precisa saber>"}',
     '3) {"acao":"responder","texto":"<sua resposta à pessoa>","fontes":[{"tipo":"banco"|"pesquisa_externa"|"conhecimento_geral"|"hipotese","detalhe":"<de onde veio>"}],"numeros":[{"rotulo":"<o que é>","valor":"<o número como veio da ferramenta>","tipo":"confirmado"|"calculado"|"estimado","origem":"<ferramenta ou premissa>"}]}',
+    'ATENÇÃO: o campo "acao" só pode valer usar_ferramenta, esclarecer ou responder. O NOME da ferramenta vai sempre em "ferramenta" e os dados em "argumentos". Exemplo de proposta: {"acao":"usar_ferramenta","ferramenta":"propor_entrada","argumentos":{"conteudo":{"tipo":"fornecedor",...}}}.',
     'Em "numeros", liste cada número importante que você citou: "confirmado" = veio de uma consulta; "calculado" = veio de uma ferramenta de cálculo; "estimado" = qualquer outra coisa. O servidor confere: um número "confirmado" ou "calculado" que não esteja no resultado de uma ferramenta é rebaixado para "estimado".',
     'Em "fontes", declare com honestidade: "banco" = veio de uma ferramenta do sistema nesta conversa; "pesquisa_externa" = veio da ferramenta de pesquisa; "conhecimento_geral" = seu conhecimento geral de confeitaria; "hipotese" = suposição não confirmada. Declarar "banco" sem ter consultado é falha grave.',
+    'Nunca peça à pessoa códigos internos (IDs, produto_id, versao_id): descubra-os com as ferramentas de consulta. Não escreva IDs internos no texto para a pessoa; cite nomes.',
     `Você tem no máximo ${config.maxPassos} passos; use as ferramentas só quando precisar.`,
   ]
     .filter((l) => l !== '')
@@ -323,7 +343,15 @@ export async function executarTurno(
         estado: 'indisponivel',
         resumo: `O modelo não respondeu (${x instanceof ErroModelo ? x.codigo : 'FALHA'}).`,
       });
-      if (codigo === undefined) return { estado: 'falhou', codigo: 'RESPOSTA_VAZIA' };
+      if (codigo === undefined) {
+        // Observado no modelo real: às vezes só o raciocínio vem preenchido. Uma nova tentativa (que
+        // consome orçamento e chamadas como qualquer outra) antes de desistir.
+        if (reparou) return { estado: 'falhou', codigo: 'RESPOSTA_VAZIA' };
+        reparou = true;
+        mensagens.push({ papel: 'user', conteudo: CORRECAO });
+        passo -= 1;
+        continue;
+      }
       return { estado: 'indisponivel', codigo };
     }
     const neurons = Math.min(
@@ -349,7 +377,10 @@ export async function executarTurno(
     est.neurons += neurons;
 
     // ---- validação da saída ----
-    const bruto = primeiroObjetoJson(r.texto);
+    const bruto = normalizarAcao(
+      primeiroObjetoJson(r.texto),
+      ferramentasDisponiveis(e.guardiao, e.usuario.perfil).map((f) => f.nome),
+    );
     const a = Acao.safeParse(bruto);
     if (!a.success) {
       if (reparou) return { estado: 'falhou', codigo: 'JSON_INVALIDO' };

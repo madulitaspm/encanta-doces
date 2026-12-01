@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ConteudoEntrada } from '@encanta/schemas';
 import { GUARDIOES, type EscopoLeitura, type IdGuardiao } from '@encanta/guardians';
 import type { Perfil, PrincipalUsuario } from '../auth/rbac';
 import { escopoPermitidoAoPerfil } from '../protecao/escopos';
@@ -304,7 +305,10 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
       if (r.status !== 202 && r.status !== 200)
         throw new ErroFerramenta(
           'erro',
-          `o servidor recusou o conteúdo (HTTP ${r.status}): ${JSON.stringify(r.json).slice(0, 400)}`,
+          `o servidor recusou o conteúdo (HTTP ${r.status}): ${JSON.stringify(r.json).slice(0, 400)}` +
+            (camposDoTipo(tipo)
+              ? ` | campos válidos do tipo "${tipo}": ${camposDoTipo(tipo)}`
+              : ''),
         );
       return r.json;
     },
@@ -403,6 +407,25 @@ export const guardioesConsultaveis = (perfil: Perfil, de: IdGuardiao): IdGuardia
   (Object.keys(GUARDIOES) as IdGuardiao[]).filter((g) => g !== de && podeNaSala(perfil, g));
 
 const LIMITE_DADOS = 6_000;
+
+/** Campos de um tipo de entrada (nomes apenas; `?` = opcional) para o modelo corrigir uma proposta recusada. */
+export function camposDoTipo(tipo: unknown): string | null {
+  if (typeof tipo !== 'string') return null;
+  const opcoes = (
+    ConteudoEntrada as unknown as {
+      _def: { schema: { options: { shape: Record<string, z.ZodTypeAny> }[] } };
+    }
+  )._def.schema.options;
+  const o = opcoes.find(
+    (x) => (x.shape['tipo'] as { value?: unknown } | undefined)?.value === tipo,
+  );
+  if (!o) return null;
+  return Object.entries(o.shape)
+    .filter(([k]) => k !== 'tipo')
+    .map(([k, v]) => (v.isOptional() ? `${k}?` : k))
+    .join(', ')
+    .slice(0, 700);
+}
 
 /** Executa UMA ferramenta com todas as conferências do servidor. Nunca lança: devolve o estado. */
 export async function executarFerramenta(

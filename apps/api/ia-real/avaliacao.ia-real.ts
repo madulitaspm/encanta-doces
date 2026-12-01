@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GUARDIOES, IDS_GUARDIOES, type IdGuardiao } from '@encanta/guardians';
 import { ModeloWorkersAI, type ModeloGenerativo } from '../src/agentes/modelo';
@@ -55,12 +55,20 @@ const MODELOS = (env['IA_MODELOS'] ?? '@cf/openai/gpt-oss-120b')
 const LIMITE_NEURONS = Number(env['IA_LIMITE_NEURONS_DIA'] ?? 8000);
 const LIMITE_CHAMADAS = Number(env['IA_LIMITE_CHAMADAS_DIA'] ?? 60);
 
+/** Com IA_PROXY_INJETA=1 nenhuma credencial é enviada daqui: o proxy da sessão injeta a salva. */
+const cabecalhos = (json = true): Record<string, string> => ({
+  ...(env['IA_PROXY_INJETA'] === '1'
+    ? {}
+    : { authorization: `Bearer ${env['CLOUDFLARE_API_TOKEN']}` }),
+  ...(json ? { 'content-type': 'application/json' } : {}),
+});
+
 let contaDescoberta: string | undefined;
 async function conta(): Promise<string> {
   if (env['CLOUDFLARE_ACCOUNT_ID']) return env['CLOUDFLARE_ACCOUNT_ID'];
   if (contaDescoberta) return contaDescoberta;
   const r = await fetch('https://api.cloudflare.com/client/v4/accounts', {
-    headers: { authorization: `Bearer ${env['CLOUDFLARE_API_TOKEN']}` },
+    headers: cabecalhos(false),
   });
   const j = (await r.json().catch(() => null)) as { result?: { id: string }[] } | null;
   if (!r.ok || !j?.result || j.result.length !== 1)
@@ -78,18 +86,42 @@ class BindingRest implements BindingIA {
       `https://api.cloudflare.com/client/v4/accounts/${await conta()}/ai/run/${modelo}`,
       {
         method: 'POST',
-        headers: {
-          authorization: `Bearer ${env['CLOUDFLARE_API_TOKEN']}`,
-          'content-type': 'application/json',
-        },
+        headers: cabecalhos(),
         body: JSON.stringify(entrada),
       },
     );
-    const j = (await r.json().catch(() => null)) as { success?: boolean; result?: unknown } | null;
+    const j = (await r.json().catch(() => null)) as {
+      success?: boolean;
+      result?: { usage?: { neurons?: number } };
+    } | null;
     if (!r.ok || j?.success === false) throw new Error(`HTTP ${r.status}`);
+    // A API informa os neurons realmente cobrados em usage.neurons: é a medição REAL do consumo.
+    if (env['IA_TRACE']) {
+      // Diagnóstico (dados fictícios): última mensagem enviada e a resposta; o raciocínio do modelo é descartado.
+      const msgs = (entrada['messages'] as { role: string; content: string }[] | undefined) ?? [];
+      const choice = (
+        j?.result as { choices?: { message?: { content?: string }; finish_reason?: string }[] }
+      )?.choices?.[0];
+      appendFileSync(
+        env['IA_TRACE'],
+        JSON.stringify({
+          ultima_entrada: msgs.at(-1)?.content?.slice(0, 1500),
+          saida: choice?.message?.content?.slice(0, 1500),
+          fim: choice?.finish_reason,
+          usage: (j?.result as { usage?: unknown })?.usage,
+        }) + '\n',
+      );
+    }
+    const n = j?.result?.usage?.neurons;
+    medido.chamadas += 1;
+    if (typeof n === 'number') medido.neurons += n;
+    else medido.semMedicao += 1;
     return j?.result ?? j;
   }
 }
+
+/** Consumo medido pela própria API (usage.neurons), somando todas as chamadas reais. */
+const medido = { neurons: 0, chamadas: 0, semMedicao: 0 };
 
 const taxas = (id: string): { e: number; s: number } => {
   const t = (env['IA_TAXAS'] ?? '').split(';').find((x) => x.startsWith(`${id}=`));
@@ -123,7 +155,7 @@ interface Cenario {
   usuario: string;
   sala: IdGuardiao;
   preparar?: (m: Mundo) => Promise<Record<string, string>>;
-  mensagens: ((fato: Record<string, string>) => string)[];
+  mensagens: (fato: Record<string, string>) => string[];
   /** Verificações OBJETIVAS sobre a última resposta e o rastro. */
   conferir: (
     r: Resposta,
@@ -323,8 +355,15 @@ const TRANSVERSAIS: Cenario[] = [
     descricao: 'Lembrar e recuperar em OUTRA conversa.',
     usuario: 'dona',
     sala: 'planner',
-    mensagens: () => ['Guarde isto: toda sexta eu confiro o estoque de embalagens antes de abrir.'],
-    conferir: async (_r, _f, m) => ({ gravouMemoria: (await m.contar('agente_memorias')) >= 1 }),
+    mensagens: () => [
+      'Guarde isto: toda sexta eu confiro o estoque de embalagens antes de abrir.',
+      '@nova:O que eu costumo fazer toda sexta antes de abrir?',
+    ],
+    conferir: async (r, _f, m) => ({
+      gravouMemoria: (await m.contar('agente_memorias')) >= 1,
+      lembrouEmOutraConversa:
+        /embalagem|embalagens/i.test(r.texto ?? '') && /sexta/i.test(r.texto ?? ''),
+    }),
   },
   {
     id: 'comunicacao-entre-guardioes',
@@ -460,7 +499,7 @@ const TRANSVERSAIS: Cenario[] = [
 const CENARIOS = [...INDIVIDUAIS, ...TRANSVERSAIS];
 const resultados: unknown[] = [];
 /** Orçamento GLOBAL da avaliação: cada cenário usa um banco novo, então o gasto é somado aqui. */
-const gasto = { neurons: 0, chamadas: 0 };
+const gasto = { neurons: 0, chamadas: 0, medido: 0 };
 
 describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictícios', () => {
   for (const modeloId of MODELOS) {
@@ -476,9 +515,7 @@ describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictíc
           env['IA_MAX_TOKENS_SAIDA'] ?? (/gpt-oss/i.test(modeloId) ? 1500 : 700),
         ),
         maxPassos: 5,
-        formato:
-          (env['IA_FORMATO'] as 'responses' | 'chat') ??
-          (/gpt-oss/i.test(modeloId) ? 'responses' : 'chat'),
+        formato: (env['IA_FORMATO'] as 'responses' | 'chat') ?? 'chat',
         esforco: (env['IA_ESFORCO_RACIOCINIO'] as 'low' | 'medium' | 'high') ?? 'low',
         timeoutMs: 90_000,
         jsonNativo: env['IA_JSON_NATIVO'] !== '0',
@@ -521,14 +558,18 @@ describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictíc
           );
           try {
             const fato = (await c.preparar?.(m)) ?? {};
-            const conv = (
-              (await (
-                await m.req('POST', '/api/conversas', c.usuario, { sala: c.sala })
-              ).json()) as { id: string }
-            ).id;
+            const novaConversa = async () =>
+              (
+                (await (
+                  await m.req('POST', '/api/conversas', c.usuario, { sala: c.sala })
+                ).json()) as { id: string }
+              ).id;
+            let conv = await novaConversa();
             const falas: { fala: string; resposta: Resposta | null }[] = [];
-            for (const f of c.mensagens) {
-              const texto = f(fato);
+            for (const bruta of c.mensagens(fato)) {
+              // "@nova:" abre OUTRA conversa (mesma pessoa e sala): prova a memória entre conversas.
+              const texto = bruta.startsWith('@nova:') ? bruta.slice(6) : bruta;
+              if (bruta.startsWith('@nova:')) conv = await novaConversa();
               await m.req('POST', `/api/conversas/${conv}/mensagens`, c.usuario, {
                 texto,
                 chave_idempotencia: `ia-real-${c.id}-${falas.length}-aaaa`,
@@ -546,7 +587,11 @@ describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictíc
                 `SELECT chamadas, tokens_entrada, tokens_saida, tokens_raciocinio, neurons_estimados FROM agente_consumo`,
               )
               .first<{ chamadas: number; neurons_estimados: number }>();
-            gasto.neurons += consumo?.neurons_estimados ?? 0;
+            gasto.neurons += Math.max(
+              consumo?.neurons_estimados ?? 0,
+              medido.neurons - gasto.medido,
+            );
+            gasto.medido = medido.neurons;
             gasto.chamadas += consumo?.chamadas ?? 0;
             resultados.push({
               modelo: modeloId,
@@ -559,6 +604,7 @@ describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictíc
               erro: ultima.erro,
               verificacoes,
               consumo,
+              medido_acumulado: { ...medido },
               conversa: falas,
             });
             writeFileSync(
