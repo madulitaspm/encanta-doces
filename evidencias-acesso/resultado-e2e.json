@@ -1,0 +1,122 @@
+[
+  {
+    "nome": "sem sessão: tela de entrada com a chave de acesso (sem menu, sem seletor de perfil)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "convite do operador: link com fragmento (#) e 43 caracteres",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "o convite foi apagado do endereço (fragmento removido)",
+    "ok": true,
+    "extra": "http://localhost:8787/convite"
+  },
+  {
+    "nome": "cadastro do tablet com passkey real (autenticador virtual) e entrada automática",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "cookie de sessão: HttpOnly, SameSite=Strict, 256 bits",
+    "ok": true,
+    "extra": "true/Strict"
+  },
+  {
+    "nome": "o JavaScript da página NÃO enxerga o cookie de sessão",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "API devolve a identidade do BANCO (dona, proprietária)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "convite já usado é recusado com mensagem clara",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "convite para o 2º aparelho emitido pela tela (confirmação recente com passkey)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "2º aparelho cadastrado: mesma pessoa, sessão própria",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "a lista do tablet mostra os dois aparelhos",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "sair encerra a sessão deste aparelho (volta para a entrada)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "entrada diária: um toque na chave de acesso cria sessão nova",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "sem cookie: dados da empresa recusados (401)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "CSRF: POST sem Origin é recusado (403 ORIGEM_INVALIDA)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "CSRF: Origin de outro site é recusado (403)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "cabeçalhos de segurança da API",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "CSP e cabeçalhos do front (assets)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "aparelho removido pela tela (a sessão dele cai junto)",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "o último aparelho NÃO pode ser removido",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "sair de todos: volta para a entrada",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "operador revoga tudo: a sessão aberta cai na próxima requisição",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "chave antiga (aparelho perdido) NÃO entra mais depois da revogação",
+    "ok": true,
+    "extra": ""
+  },
+  {
+    "nome": "recuperação: SÓ um novo convite do operador recadastra um aparelho",
+    "ok": true,
+    "extra": ""
+  }
+]

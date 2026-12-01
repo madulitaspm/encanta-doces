@@ -7,3 +7,4 @@ node_modules/
 *.md
 packages/guardians/src/regras.gerado.ts
 evidencias-ia-real/
+evidencias-acesso/
