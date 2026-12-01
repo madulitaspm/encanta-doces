@@ -45,7 +45,7 @@ describe('validação de ambiente (condicionante 3)', () => {
     ['staging com autenticação DEV', { APP_ENV: 'staging' }, /AUTH_MODE=dev é proibido/],
     ['APP_ENV ausente (tratado como produção)', { APP_ENV: undefined }, /APP_ENV ausente/],
     ['APP_ENV desconhecido', { APP_ENV: 'prod' }, /tratado como production/],
-    ['autenticação de produção não implementada', { AUTH_MODE: 'access' }, /não implementada/],
+    ['autenticação de produção não implementada', { AUTH_MODE: 'oidc' }, /não implementada/],
     ['provedor de IA real', { AI_PROVIDER: 'fornecedor-real' }, /não autorizado nesta fase/],
     ['orçamento inválido', { AI_ORCAMENTO_DIARIO_MICRO_USD: '-1' }, /inteiro não negativo/],
     ['sem banco', { DB: undefined as unknown as D1Database }, /Binding DB ausente/],
