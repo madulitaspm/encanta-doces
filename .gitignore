@@ -163,3 +163,4 @@ vite.config.ts.timestamp-*
 
 # Ambiente de testes da proprietária (banco local fictício e backups)
 .teste-proprietaria/
+.publicacao/

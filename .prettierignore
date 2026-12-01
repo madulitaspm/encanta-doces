@@ -8,3 +8,4 @@ node_modules/
 packages/guardians/src/regras.gerado.ts
 evidencias-ia-real/
 evidencias-acesso/
+.publicacao/

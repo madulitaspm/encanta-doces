@@ -11,7 +11,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'servidor',
-          include: ['packages/*/src/**/*.test.ts', 'apps/api/{src,spike,test}/**/*.test.ts'],
+          include: [
+            'packages/*/src/**/*.test.ts',
+            'apps/api/{src,spike,test}/**/*.test.ts',
+            'scripts/**/*.test.mjs',
+          ],
         },
       },
       {

@@ -60,3 +60,20 @@ Painel Cloudflare → **Gerenciar conta → Tokens de API → Criar token → To
 
 ## 7. Autorizações a conceder (nenhuma concedida)
 **B** migrações (0017 inclusive) e seed remotos · **C** variáveis, e-mails/usuários e convites · **D** deploy · **E** uso da IA no remoto · (opcional) host de rede da sessão; *Account Analytics → Ler*. **Zero Trust, Access e forma de pagamento não são necessários.**
+
+## 8. Script de publicação (`scripts/publicacao/`)
+Publica **somente** o Worker `encanta-doces-teste` e usa **somente** o D1 `encanta-doces-test`, na conta acordada, por API REST (o token é injetado pelo ambiente; o script nunca o lê nem o imprime).
+```bash
+NODE_USE_ENV_PROXY=1 node scripts/publicacao/publicar.mjs <fase> --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa [--executar --autorizacao=<código>]
+```
+| Fase | Efeito remoto | Código de autorização | Pré-requisito |
+|---|---|---|---|
+| `verificar` | **somente leitura**: token, conta, D1 (ID e nome), subdomínio, Worker | `AUTORIZADO-LEITURA` | — |
+| `B` | ponto de restauração (Time Travel) → migrações 0001–0017 pendentes (uma instrução por vez) → seed fictício; confere empresa `ficticia=1` | `AUTORIZADO-B` | `verificar` |
+| `C` | leitura do subdomínio e cálculo da origem/variáveis (arquivo local; nada gravado na nuvem) | `AUTORIZADO-C` | `B` |
+| `D` | envia o Worker (API + front embutido), habilita `workers.dev` **sem pré-visualização**, agenda o cron, verifica `/api/saude` e 401 sem sessão | `AUTORIZADO-D` | `C` |
+| `convite` | grava no D1 só o **hash** do convite e mostra o link (uso único, 15 min) | `AUTORIZADO-C-CONVITE` | `D` |
+| `E` | **sonda** da IA (1 chamada mínima); recusada antes de 03/12 00:00 UTC; interrompe se a franquia estiver esgotada | `AUTORIZADO-E` | `D` |
+| `desativar` | desliga `workers.dev` e o cron (nada é apagado) | `AUTORIZADO-DESATIVAR` | — |
+
+**Salvaguardas:** sem `--executar` é só simulação (nenhuma chamada de rede); o alvo declarado precisa ser idêntico ao acordado; a API só é consultada por uma lista fechada de operações (nenhuma listagem de outros Workers, bancos ou zonas); a identidade (conta, ID e nome do D1) é confirmada **antes** de cada fase e qualquer divergência aborta; o banco precisa estar vazio ou com o controle de migrações; empresas que não sejam a de teste fictícia abortam; o limite de neurons só pode ser **reduzido** (`--limite-neurons`); o log (`.publicacao/log.txt`, fora do Git) redige tokens e nunca contém o link do convite. Testes: `scripts/publicacao/publicar.test.mjs` (API Cloudflare simulada).
