@@ -146,6 +146,11 @@ export function registrarRotas02A(
   app.get('/api/memoria/receitas', autenticado, permissao('receitas:ler'), async (c) =>
     c.json({ receitas: await memoria(c).listarReceitas(c.req.query('busca')) }),
   );
+  // Cardápio (SOMENTE LEITURA): produtos e preço de venda vigente, pela permissão EXISTENTE `cardapio:ler`.
+  // O preço sai só para quem o filtro de saída permite (a proprietária); outros perfis recebem os nomes.
+  app.get('/api/memoria/produtos', autenticado, permissao('cardapio:ler'), async (c) =>
+    c.json({ produtos: await memoria(c).listarProdutos(c.req.query('busca')) }),
+  );
   app.get('/api/memoria/receitas/:id', autenticado, permissao('receitas:ler'), async (c) => {
     const m = memoria(c);
     const r = await m.receitaPorId(c.req.param('id'));

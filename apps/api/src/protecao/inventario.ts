@@ -84,6 +84,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   ),
   G('/api/memoria/insumos', 'memoria:ler'),
   G('/api/memoria/insumos/:id', 'memoria:ler'),
+  G(
+    '/api/memoria/produtos',
+    'cardapio:ler',
+    ['preco_venda'],
+    'Só leitura; preço de venda só para quem o filtro permite.',
+  ),
   G('/api/memoria/receitas', 'receitas:ler', ['preco_venda']),
   G('/api/memoria/receitas/:id', 'receitas:ler', ['preco_venda']),
   P(

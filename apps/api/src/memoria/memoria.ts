@@ -450,6 +450,25 @@ export class MemoriaEmpresa {
       .first();
   }
 
+  /** Produtos do cardápio (por nome) com o preço de venda vigente. Somente leitura (escopo: cardapio). */
+  async listarProdutos(
+    busca?: string,
+  ): Promise<{ id: string; nome: string; versao: number; preco_venda_centavos: number | null }[]> {
+    this.exigir('cardapio');
+    const r = await this.db
+      .prepare(
+        `SELECT p.id, p.nome, p.versao,
+                (SELECT pp.preco_centavos FROM precos_produto pp
+                  WHERE pp.empresa_id = p.empresa_id AND pp.produto_id = p.id
+                  ORDER BY pp.registrado_em DESC, pp.id DESC LIMIT 1) AS preco_venda_centavos
+           FROM produtos p WHERE p.empresa_id = ? AND (?2 IS NULL OR p.nome_normalizado LIKE ?2)
+          ORDER BY p.nome_normalizado, p.id LIMIT 100`,
+      )
+      .bind(this.empresaId, busca ? `%${normalizarNome(busca)}%` : null)
+      .all<{ id: string; nome: string; versao: number; preco_venda_centavos: number | null }>();
+    return r.results;
+  }
+
   async precoVigenteProduto(produtoId: string): Promise<number | null> {
     this.exigir('cardapio');
     const r = await this.db

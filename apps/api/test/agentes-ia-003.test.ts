@@ -220,7 +220,7 @@ describe('calibração: orientação de especialista, sem respostas fixas', () =
     const p = prompt(modelo.pedidos[0]!);
     expect(p).toMatch(/HOJE: 2027-01-1[56] /);
     expect(p).toContain('use o mês corrente');
-    expect(p).toContain('nunca escreva "milésimos"');
+    expect(p).toContain('terminados em _legivel');
     expect(p).toContain('até cerca de 150 palavras');
   });
   it('o prompt fixo ficou enxuto: nenhum Guardião passa de 9.000 caracteres (era 5.700–7.400 + ferramentas)', async () => {

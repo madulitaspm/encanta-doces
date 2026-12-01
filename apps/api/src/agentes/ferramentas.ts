@@ -74,6 +74,18 @@ const qs = (o: Record<string, string | undefined>): string => {
   return p.length ? `?${new URLSearchParams(p).toString()}` : '';
 };
 
+/** Dica curta para o modelo corrigir a chamada (os erros mais comuns observados com o modelo real). */
+export const dicaDeErro = (ferramenta: string, status: number): string => {
+  if (status !== 404 && status !== 400) return '';
+  const base =
+    ferramenta === 'ver_receita'
+      ? ': use o campo "id" da RECEITA devolvido por listar_receitas (não o produto_id nem o id da versão)'
+      : ferramenta === 'calcular_ficha_tecnica'
+        ? ': use "versao_vigente_id" devolvido por listar_receitas'
+        : ': confira o id (use o campo "id" devolvido pela listagem correspondente)';
+  return base;
+};
+
 const rota = (
   nome: string,
   descricao: string,
@@ -91,7 +103,10 @@ const rota = (
   executar: async (ctx, a) => {
     const r = await ctx.interno(ctx.usuario, 'GET', caminho(a));
     if (r.status !== 200)
-      throw new ErroFerramenta(r.status === 403 ? 'negada' : 'erro', `HTTP ${r.status}`);
+      throw new ErroFerramenta(
+        r.status === 403 ? 'negada' : 'erro',
+        `HTTP ${r.status}${dicaDeErro(nome, r.status)}`,
+      );
     return r.json;
   },
 });
@@ -106,6 +121,14 @@ export class ErroFerramenta extends Error {
 }
 
 const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
+  rota(
+    'ver_produtos',
+    'Lista os produtos do cardápio pelo NOME (busca parcial) com o preço de venda vigente quando você puder vê-lo. Traz o id do produto, que simular_promocao exige. Somente leitura.',
+    ['cardapio'],
+    z.object({ busca }).strict(),
+    '{"busca"?: parte do nome do produto}',
+    (a: { busca?: string }) => `/api/memoria/produtos${qs({ busca: a.busca })}`,
+  ),
   rota(
     'listar_receitas',
     'Lista as receitas cadastradas (nome, versão).',
@@ -258,7 +281,10 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
         versao_id: a.versao_id,
       });
       if (r.status !== 200)
-        throw new ErroFerramenta(r.status === 403 ? 'negada' : 'erro', `HTTP ${r.status}`);
+        throw new ErroFerramenta(
+          r.status === 403 ? 'negada' : 'erro',
+          `HTTP ${r.status}${dicaDeErro('calcular_ficha_tecnica', r.status)}`,
+        );
       return r.json;
     },
   },
@@ -408,6 +434,87 @@ export const guardioesConsultaveis = (perfil: Perfil, de: IdGuardiao): IdGuardia
 
 const LIMITE_DADOS = 4_500;
 
+/** Decimal exato (sem ponto flutuante) de `n / 10^escala`, com vírgula e sem zeros à direita. */
+const decimal = (n: number, escala: number): string => {
+  const neg = n < 0;
+  const abs = Math.abs(Math.trunc(n));
+  const f = 10 ** escala;
+  const inteiro = Math.floor(abs / f);
+  const resto = String(abs % f)
+    .padStart(escala, '0')
+    .replace(/0+$/, '');
+  return `${neg ? '-' : ''}${inteiro.toLocaleString('pt-BR')}${resto ? `,${resto}` : ''}`;
+};
+/** Milésimos da unidade-base → texto pronto com unidade: massa (g→kg a partir de 1 kg), volume (ml→l) e unidades. */
+export function textoDeMilesimos(milesimos: number, dimensao: string): string | null {
+  if (!Number.isFinite(milesimos)) return null;
+  if (dimensao === 'unidade') return `${decimal(milesimos, 3)} un`;
+  if (dimensao === 'massa')
+    return Math.abs(milesimos) >= 1_000_000
+      ? `${decimal(milesimos, 6)} kg`
+      : `${decimal(milesimos, 3)} g`;
+  if (dimensao === 'volume')
+    return Math.abs(milesimos) >= 1_000_000
+      ? `${decimal(milesimos, 6)} l`
+      : `${decimal(milesimos, 3)} ml`;
+  return null;
+}
+
+/**
+ * Acrescenta, SEM remover nada, `<campo>_legivel` ("2 kg", "10 un") a todo campo `*_milesimos` cuja
+ * dimensão se conhece (campo `dimensao` do próprio objeto ou o cadastro do insumo) e `insumo_nome` quando
+ * só há o id. Conta determinística no servidor: o modelo só copia o texto pronto.
+ */
+export function legibilizar(
+  v: unknown,
+  insumos: ReadonlyMap<string, { nome: string; dimensao: string }> = new Map(),
+  prof = 0,
+): unknown {
+  if (Array.isArray(v)) return v.map((x) => legibilizar(x, insumos, prof + 1));
+  if (!v || typeof v !== 'object' || prof > 8) return v;
+  const o = v as Record<string, unknown>;
+  const idInsumo =
+    typeof o['insumo_id'] === 'string'
+      ? o['insumo_id']
+      : o['item_tipo'] === 'insumo' && typeof o['item_id'] === 'string'
+        ? o['item_id']
+        : undefined;
+  const cad = idInsumo ? insumos.get(idInsumo) : undefined;
+  const dimensao = typeof o['dimensao'] === 'string' ? o['dimensao'] : cad?.dimensao;
+  const saida: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(o)) {
+    saida[k] = legibilizar(x, insumos, prof + 1);
+    if (k.endsWith('_milesimos') && typeof x === 'number' && dimensao) {
+      const t = textoDeMilesimos(x, dimensao);
+      if (t) saida[`${k.slice(0, -'_milesimos'.length)}_legivel`] = t;
+    }
+  }
+  if (cad && typeof o['insumo_nome'] !== 'string') saida['insumo_nome'] = cad.nome;
+  return saida;
+}
+
+/** Leituras de estoque que só trazem o id do insumo: buscam nome e dimensão no cadastro (só com o escopo `receitas`). */
+const COM_CADASTRO_DE_INSUMOS = new Set(['ver_estoque', 'listar_lotes', 'ver_alertas_de_estoque']);
+async function cadastroDeInsumos(
+  ctx: ContextoFerramenta,
+): Promise<ReadonlyMap<string, { nome: string; dimensao: string }>> {
+  const vazio = new Map<string, { nome: string; dimensao: string }>();
+  if (
+    !(GUARDIOES[ctx.guardiao].leitura as readonly string[]).includes('receitas') ||
+    !escopoPermitidoAoPerfil(ctx.usuario.perfil, 'receitas')
+  )
+    return vazio;
+  try {
+    const r = await ctx.interno(ctx.usuario, 'GET', '/api/memoria/insumos');
+    const lista = (r.json as { insumos?: { id: string; nome: string; dimensao: string }[] })
+      ?.insumos;
+    if (r.status !== 200 || !Array.isArray(lista)) return vazio;
+    return new Map(lista.map((i) => [i.id, { nome: i.nome, dimensao: i.dimensao }]));
+  } catch {
+    return vazio;
+  }
+}
+
 /**
  * Enxuga o resultado enviado ao modelo SEM mudar o significado de nenhum campo: textos longos são
  * cortados e listas grandes mostram os primeiros itens e quantos faltam. `null` (valor desconhecido)
@@ -475,7 +582,14 @@ export async function executarFerramenta(
       resumo: `Argumentos inválidos em ${nome}`,
     };
   try {
-    const dados = await def.executar(ctx, a.data as never);
+    const bruto = await def.executar(ctx, a.data as never);
+    const dados =
+      def.tipo === 'leitura'
+        ? legibilizar(
+            bruto,
+            COM_CADASTRO_DE_INSUMOS.has(def.nome) ? await cadastroDeInsumos(ctx) : undefined,
+          )
+        : bruto;
     const compacto = compactarDados(dados);
     let texto = JSON.stringify(compacto);
     let enviado: unknown = compacto;
