@@ -406,7 +406,28 @@ export function ferramentasDisponiveis(
 export const guardioesConsultaveis = (perfil: Perfil, de: IdGuardiao): IdGuardiao[] =>
   (Object.keys(GUARDIOES) as IdGuardiao[]).filter((g) => g !== de && podeNaSala(perfil, g));
 
-const LIMITE_DADOS = 6_000;
+const LIMITE_DADOS = 4_500;
+
+/**
+ * Enxuga o resultado enviado ao modelo SEM mudar o significado de nenhum campo: textos longos são
+ * cortados e listas grandes mostram os primeiros itens e quantos faltam. `null` (valor desconhecido)
+ * e listas vazias ("nada faltando") são preservados — nunca viram ausência nem zero.
+ */
+export function compactarDados(v: unknown, prof = 0): unknown {
+  if (typeof v === 'string') return v.length > 300 ? `${v.slice(0, 300)}…` : v;
+  if (Array.isArray(v)) {
+    const itens = v.slice(0, 40).map((x) => compactarDados(x, prof + 1));
+    return v.length > 40 ? [...itens, { _itens_omitidos: v.length - 40 }] : itens;
+  }
+  if (v && typeof v === 'object' && prof < 8)
+    return Object.fromEntries(
+      Object.entries(v as Record<string, unknown>).map(([k, x]) => [
+        k,
+        compactarDados(x, prof + 1),
+      ]),
+    );
+  return v;
+}
 
 /** Campos de um tipo de entrada (nomes apenas; `?` = opcional) para o modelo corrigir uma proposta recusada. */
 export function camposDoTipo(tipo: unknown): string | null {
@@ -455,8 +476,9 @@ export async function executarFerramenta(
     };
   try {
     const dados = await def.executar(ctx, a.data as never);
-    let texto = JSON.stringify(dados);
-    let enviado: unknown = dados;
+    const compacto = compactarDados(dados);
+    let texto = JSON.stringify(compacto);
+    let enviado: unknown = compacto;
     if (texto.length > LIMITE_DADOS) {
       enviado = {
         truncado: true,
