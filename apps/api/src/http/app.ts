@@ -18,6 +18,10 @@ import {
   zerarFalhas,
 } from '../auth/acesso-teste';
 import { buscarChavesDoAccess, verificarJwtAccess } from '../auth/access';
+import { registrarRotasAcesso } from '../acesso/rotas';
+import { cabecalhosDeSeguranca, origemPermitida } from '../acesso/protecao';
+import { lerCookie, lerSessao, nomeDoCookie, tocarSessao, type SessaoWeb } from '../acesso/sessao';
+import { tokenBemFormado } from '../acesso/nucleo';
 import { pode, PERMISSOES_POR_PERFIL, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
@@ -32,7 +36,7 @@ import { registrarRotas02C3 } from './rotas-02c3';
 import { registrarRotas03E } from './rotas-03e';
 import type { OpcoesApp } from '../conversas/servico';
 
-type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
+type Variaveis = { config: Configuracao; usuario: PrincipalUsuario; sessaoWeb?: SessaoWeb };
 
 export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {}) {
   const app = new Hono<{ Bindings: Env; Variables: Variaveis }>();
@@ -54,6 +58,13 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
         503,
       );
     c.set('config', r.config);
+    // Modo `sessao`: CSRF — escritas só da própria origem (a chamada INTERNA dos agentes não passa pelo navegador).
+    if (
+      r.config.autenticacao === 'sessao' &&
+      !ehInterno(c) &&
+      !origemPermitida(c.req.raw, r.config.acessoWeb!)
+    )
+      return c.json({ erro: 'ORIGEM_INVALIDA' }, 403);
     // Ambiente de testes na rede local: sem o cookie do código, nada é servido (nem no próprio computador).
     if (
       r.config.redeLocalDeTeste &&
@@ -66,11 +77,14 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     )
       return c.json({ erro: 'ACESSO_DE_TESTE_REQUERIDO' }, 401);
     await next();
+    cabecalhosDeSeguranca(c.res.headers, r.config);
     c.header(
       'x-encanta-autenticacao',
       r.config.autenticacao === 'access'
         ? 'ACCESS; ambiente remoto de TESTES com dados ficticios'
-        : 'DEV; nao utilizar com dados reais',
+        : r.config.autenticacao === 'sessao'
+          ? 'SESSAO (passkey); ambiente de TESTES com dados ficticios'
+          : 'DEV; nao utilizar com dados reais',
     );
     if (r.config.provedorIA === 'simulado') c.header('x-encanta-ia', 'SIMULADA');
     if (r.config.provedorIA === 'workers-ai')
@@ -105,7 +119,12 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
     return c.json({
       status: 'ok',
       ambiente: cfg.ambiente,
-      autenticacao: cfg.autenticacao === 'access' ? 'ACCESS (TESTES)' : 'DEV',
+      autenticacao:
+        cfg.autenticacao === 'access'
+          ? 'ACCESS (TESTES)'
+          : cfg.autenticacao === 'sessao'
+            ? 'SESSAO (TESTES)'
+            : 'DEV',
       ia:
         cfg.provedorIA === 'simulado'
           ? 'SIMULADA'
@@ -141,6 +160,18 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       return next();
     }
     const cfg = c.get('config');
+    if (cfg.autenticacao === 'sessao' && cfg.acessoWeb) {
+      // Passkey + sessão própria: o cookie é só um segredo aleatório; usuário, perfil e empresa vêm do BANCO.
+      const token = lerCookie(c.req.header('cookie'), nomeDoCookie(cfg.acessoWeb));
+      if (!tokenBemFormado(token)) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
+      const agora = relogio();
+      const s = await lerSessao(c.env.DB, token, agora);
+      if (!s) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
+      await tocarSessao(c.env.DB, s.sessao.id, s.ultimoUsoEm, agora);
+      c.set('usuario', s.usuario);
+      c.set('sessaoWeb', s.sessao);
+      return next();
+    }
     if (cfg.autenticacao === 'access' && cfg.acesso) {
       // Ambiente remoto de TESTES: identidade vem do JWT do Cloudflare Access, verificado AQUI.
       const j = await verificarJwtAccess(
@@ -223,6 +254,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotas02C2(app, autenticado, permissao);
   registrarRotas02C3(app, autenticado, permissao);
   registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
+  registrarRotasAcesso(app, autenticado, permissao, relogio);
 
   app.notFound((c) => c.json({ erro: 'NAO_ENCONTRADO' }, 404));
   app.onError((e, c) => {

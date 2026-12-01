@@ -9,7 +9,7 @@ describe('wrangler.toml — ambiente remoto de testes (preparado, não publicado
   it('Worker exclusivo, staging, Access, IA com limites e sem segredos', () => {
     expect(bloco).toMatch(/name = "encanta-doces-teste"/);
     expect(bloco).toMatch(/APP_ENV = "staging"/);
-    expect(bloco).toMatch(/AUTH_MODE = "access"/);
+    expect(bloco).toMatch(/AUTH_MODE = "sessao"/);
     expect(bloco).toMatch(/AMBIENTE_TESTE_REMOTO = "1"/);
     expect(bloco).toMatch(/IA_LIMITE_NEURONS_DIA = "8000"/);
     expect(bloco).toMatch(/IA_MODELO = "@cf\/openai\/gpt-oss-120b"/);

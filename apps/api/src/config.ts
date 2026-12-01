@@ -50,6 +50,13 @@ export interface Env {
   CODIGO_ACESSO_TESTE?: string | undefined;
   /** Ambiente REMOTO de testes (staging, dados fictícios) protegido pelo Cloudflare Access. */
   AMBIENTE_TESTE_REMOTO?: string | undefined;
+  /** Origem pública do ambiente (ex.: https://encanta-doces-teste.<subdominio>.workers.dev) — autenticação por passkey. */
+  ACESSO_ORIGEM?: string | undefined;
+  /** RP ID do WebAuthn: precisa ser o host da origem. */
+  ACESSO_RP_ID?: string | undefined;
+  ACESSO_RP_NOME?: string | undefined;
+  /** Cloudflare Access está DESATIVADO (decisão D1: sem cartão); só reativável com '1' por decisão explícita. */
+  ACCESS_LEGADO_HABILITADO?: string | undefined;
   /** Domínio do time Zero Trust (ex.: meutime.cloudflareaccess.com). */
   ACCESS_TEAM_DOMAIN?: string | undefined;
   /** AUD (64 hex) do aplicativo Access. */
@@ -62,9 +69,19 @@ export interface Env {
   LIMITE_CONSULTAS_D1?: string | undefined;
 }
 
+export interface AcessoWebConfig {
+  origem: string;
+  rpId: string;
+  rpNome: string;
+  /** `true` com origem https: cookie `__Host-` + `Secure`. */
+  cookieSeguro: boolean;
+}
+
 export interface Configuracao {
   ambiente: Ambiente;
-  autenticacao: 'dev' | 'access';
+  autenticacao: 'dev' | 'access' | 'sessao';
+  /** Só no modo `sessao` (passkey + sessão própria). */
+  acessoWeb: AcessoWebConfig | null;
   /** Só no modo `access`. */
   acesso: { teamDomain: string; aud: string; usuarios: Record<string, string> } | null;
   /** Processa as tarefas dos agentes ao responder a requisição (ambiente remoto de testes). */
@@ -138,8 +155,14 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
 
   const auth = env.AUTH_MODE;
   let acesso: Configuracao['acesso'] = null;
+  let acessoWeb: AcessoWebConfig | null = null;
   if (auth === 'dev' && !local) erros.push('AUTH_MODE=dev é proibido fora de development/test');
   else if (auth === 'access') {
+    // DESATIVADO (decisão D1: sem cartão). O código permanece testado, mas só liga por decisão explícita.
+    if (env.ACCESS_LEGADO_HABILITADO !== '1')
+      erros.push(
+        'AUTH_MODE=access está DESATIVADO (decisão D1: sem cadastro de pagamento); use AUTH_MODE=sessao',
+      );
     // Ambiente REMOTO de TESTES (dados fictícios). Nunca produção: exige staging + declaração explícita.
     if (ambiente !== 'staging')
       erros.push('AUTH_MODE=access só é aceito com APP_ENV=staging (ambiente remoto de TESTES)');
@@ -158,11 +181,51 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
     if (env.TESTE_REDE_LOCAL === '1') erros.push('TESTE_REDE_LOCAL não existe no ambiente remoto');
     if (usuarios && erros.length === 0)
       acesso = { teamDomain: time, aud: env.ACCESS_AUD!, usuarios };
+  } else if (auth === 'sessao') {
+    // Passkey + sessão própria em D1: ambiente remoto de TESTES (staging declarado) ou execução local.
+    if (!local && !(ambiente === 'staging' && env.AMBIENTE_TESTE_REMOTO === '1'))
+      erros.push(
+        'AUTH_MODE=sessao só é aceito em development/test ou em staging com AMBIENTE_TESTE_REMOTO=1 (dados fictícios; nunca produção)',
+      );
+    if (env.TESTE_REDE_LOCAL === '1')
+      erros.push('TESTE_REDE_LOCAL não existe com AUTH_MODE=sessao');
+    let origem: URL | null = null;
+    try {
+      origem = new URL(env.ACESSO_ORIGEM ?? '');
+    } catch {
+      origem = null;
+    }
+    const origemLocal =
+      !!origem && (origem.hostname === 'localhost' || origem.hostname === '127.0.0.1');
+    if (
+      !origem ||
+      origem.origin !== (env.ACESSO_ORIGEM ?? '') ||
+      !(origem.protocol === 'https:' || (local && origemLocal && origem.protocol === 'http:')) ||
+      (!local &&
+        (origem.port !== '' || /^[\d.]+$/.test(origem.hostname) || origem.hostname === 'localhost'))
+    )
+      erros.push(
+        'ACESSO_ORIGEM deve ser a origem https exata do ambiente (sem caminho nem porta; http só em localhost local)',
+      );
+    else {
+      const rpId = env.ACESSO_RP_ID ?? origem.hostname;
+      if (rpId !== origem.hostname) erros.push('ACESSO_RP_ID deve ser o host de ACESSO_ORIGEM');
+      else
+        acessoWeb = {
+          origem: origem.origin,
+          rpId,
+          rpNome: (env.ACESSO_RP_NOME ?? 'Encanta Doces — TESTES').slice(0, 60),
+          cookieSeguro: origem.protocol === 'https:',
+        };
+    }
   } else if (auth !== 'dev')
     erros.push(
       'Autenticação de produção não implementada nesta fase (AUTH_MODE deve ser "dev" em ambiente local)',
     );
-  const remoto = auth === 'access' && ambiente === 'staging' && env.AMBIENTE_TESTE_REMOTO === '1';
+  const remoto =
+    (auth === 'access' || auth === 'sessao') &&
+    ambiente === 'staging' &&
+    env.AMBIENTE_TESTE_REMOTO === '1';
 
   const ia = env.AI_PROVIDER ?? 'nenhum';
   if (ia === 'simulado' && !local)
@@ -277,8 +340,9 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
     ok: true,
     config: {
       ambiente,
-      autenticacao: auth === 'access' ? 'access' : 'dev',
+      autenticacao: auth === 'access' ? 'access' : auth === 'sessao' ? 'sessao' : 'dev',
       acesso,
+      acessoWeb,
       processarNaRequisicao: env.PROCESSAR_NA_REQUISICAO === '1' && remoto,
       limiteConsultasD1: limiteD1,
       provedorIA: ia as 'simulado' | 'nenhum' | 'workers-ai',

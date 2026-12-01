@@ -257,7 +257,14 @@ const rotaRegistrada = (c: C): string => {
   return finais.length ? finais[finais.length - 1]!.path : c.req.path;
 };
 
-const ROTAS_SEM_USUARIO = new Set(['/api/saude']);
+/** Públicas por necessidade: saúde e o acesso por passkey (só opções WebAuthn, perfil e códigos; nenhum dado da empresa). */
+const ROTAS_SEM_USUARIO = new Set([
+  '/api/saude',
+  '/api/acesso/passkey/registro/opcoes',
+  '/api/acesso/passkey/registro/verificar',
+  '/api/acesso/passkey/entrada/opcoes',
+  '/api/acesso/passkey/entrada/verificar',
+]);
 const CLASSIFICADAS: ReadonlySet<string> = new Set(
   INVENTARIO_DE_ROTAS.map((r) => `${r.metodo} ${r.caminho}`),
 );

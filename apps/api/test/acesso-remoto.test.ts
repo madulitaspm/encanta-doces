@@ -78,6 +78,8 @@ const ENV_BASE = {
   APP_ENV: 'staging',
   AUTH_MODE: 'access',
   AMBIENTE_TESTE_REMOTO: '1',
+  // Cloudflare Access está DESATIVADO (decisão D1); este arquivo testa o código DORMENTE com a habilitação explícita.
+  ACCESS_LEGADO_HABILITADO: '1',
   ACCESS_TEAM_DOMAIN: TIME,
   ACCESS_AUD: AUD,
   ACESSO_USUARIOS:

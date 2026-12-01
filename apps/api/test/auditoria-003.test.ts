@@ -97,6 +97,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
   it('o teste enumera as rotas reais da API (atualizado na Fase 03E)', () => {
     expect(rotas.map((r) => `${r.method} ${r.path}`).sort()).toEqual(
       [
+        'GET /api/acesso/aparelhos',
         'GET /api/agentes',
         'GET /api/agentes/consumo',
         'GET /api/alertas',
@@ -140,6 +141,16 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'GET /api/saude',
         'GET /api/sessao',
         'GET /api/teste/entrar',
+        'POST /api/acesso/convites',
+        'POST /api/acesso/credenciais/:id/revogar',
+        'POST /api/acesso/passkey/entrada/opcoes',
+        'POST /api/acesso/passkey/entrada/verificar',
+        'POST /api/acesso/passkey/registro/opcoes',
+        'POST /api/acesso/passkey/registro/verificar',
+        'POST /api/acesso/sair',
+        'POST /api/acesso/sair-todos',
+        'POST /api/acesso/sessoes/:id/revogar',
+        'POST /api/acesso/usuarios/:identificador/revogar-tudo',
         'POST /api/aprovacoes/grupos/:id/correcao',
         'POST /api/aprovacoes/lote',
         'POST /api/aprovacoes/propostas/:id/decisao',

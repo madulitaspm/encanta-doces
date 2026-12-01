@@ -126,6 +126,58 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   P('/api/aprovacoes/lote', 'aprovacoes:decidir', ['texto_livre']),
   P('/api/aprovacoes/grupos/:id/correcao', 'aprovacoes:decidir', ['cliente', 'texto_livre']),
   P('/api/aprovacoes/propostas/:id/execucao/retomar', 'aprovacoes:decidir', ['texto_livre']),
+  // Acesso por passkey (ambiente remoto de testes): as 4 primeiras são PÚBLICAS (sem sessão), limitadas por tentativa e só
+  // existem no modo `sessao`; nunca devolvem dado da empresa (opções WebAuthn, perfil e códigos de erro).
+  {
+    metodo: 'POST',
+    caminho: '/api/acesso/passkey/registro/opcoes',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública; convite de uso único; sem dado da empresa.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/acesso/passkey/registro/verificar',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública; convite + desafio de uso único.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/acesso/passkey/entrada/opcoes',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública; só opções WebAuthn.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/acesso/passkey/entrada/verificar',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública; assinatura da passkey + desafio de uso único.',
+  },
+  G('/api/acesso/aparelhos', 'sessao:ler', [], 'Só os aparelhos e sessões da PRÓPRIA pessoa.'),
+  P('/api/acesso/sair', 'sessao:ler'),
+  P('/api/acesso/sair-todos', 'sessao:ler'),
+  P('/api/acesso/sessoes/:id/revogar', 'sessao:ler', [], 'Só sessão da própria pessoa.'),
+  P(
+    '/api/acesso/credenciais/:id/revogar',
+    'sessao:ler',
+    [],
+    'Só da própria pessoa; exige passkey confirmada há ≤ 10 min.',
+  ),
+  P(
+    '/api/acesso/convites',
+    'sessao:ler',
+    [],
+    'Para si; para outra pessoa só a proprietária, na própria empresa; exige passkey confirmada.',
+  ),
+  P(
+    '/api/acesso/usuarios/:identificador/revogar-tudo',
+    'sessao:ler',
+    [],
+    'Só a proprietária, na própria empresa; exige passkey confirmada.',
+  ),
   G('/api/estoque', 'estoque:ler'),
   G('/api/estoque/lotes', 'estoque:ler'),
   G(
