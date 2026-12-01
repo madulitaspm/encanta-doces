@@ -129,6 +129,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'GET /api/indicadores',
         'GET /api/memoria/insumos',
         'GET /api/memoria/insumos/:id',
+        'GET /api/memoria/produtos',
         'GET /api/memoria/receitas',
         'GET /api/memoria/receitas/:id',
         'GET /api/ocorrencias-entrega',
