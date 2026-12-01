@@ -32,7 +32,51 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/entradas$/,
   /^\/api\/conversas$/,
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/mensagens$/,
+  // Gerenciamento de aparelhos e sessões da PRÓPRIA pessoa (ambiente remoto de testes, passkey).
+  /^\/api\/acesso\/(sair|sair-todos|convites)$/,
+  /^\/api\/acesso\/sessoes\/[A-Za-z0-9-]{1,64}\/revogar$/,
+  /^\/api\/acesso\/credenciais\/[A-Za-z0-9-]{1,64}\/revogar$/,
 ];
+
+/**
+ * Únicas rotas PÚBLICAS (sem sessão ainda) usadas na entrada por passkey. O servidor as limita por tentativa,
+ * exige convite/desafio de uso único e só as ativa no modo `sessao`.
+ */
+export const ROTAS_PUBLICAS_DE_ACESSO: readonly string[] = [
+  '/api/acesso/passkey/registro/opcoes',
+  '/api/acesso/passkey/registro/verificar',
+  '/api/acesso/passkey/entrada/opcoes',
+  '/api/acesso/passkey/entrada/verificar',
+];
+
+export interface RespostaPublica {
+  status: number;
+  corpo: Record<string, unknown> | null;
+}
+
+/** POST sem sessão para a entrada por passkey. Nunca guarda nada no navegador; o cookie de sessão é do servidor. */
+export async function postarAcessoPublico(
+  caminho: string,
+  corpo: unknown,
+  fetchImpl?: typeof fetch,
+): Promise<RespostaPublica> {
+  if (!ROTAS_PUBLICAS_DE_ACESSO.includes(caminho)) throw new ErroApi('requisicao-invalida');
+  const executar = fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+  let r: Response;
+  try {
+    r = await executar(caminho, {
+      method: 'POST',
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+  } catch {
+    throw new ErroApi('rede');
+  }
+  const json = (await r.json().catch(() => null)) as Record<string, unknown> | null;
+  return { status: r.status, corpo: json && typeof json === 'object' ? json : null };
+}
 
 export const escritaPermitida = (caminho: string): boolean =>
   ROTAS_DE_ESCRITA.some((r) => r.test(caminho));

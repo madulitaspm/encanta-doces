@@ -1,3 +1,4 @@
+import { Aparelhos } from '../acesso/Aparelhos';
 import { Etiqueta } from '../componentes/Etiqueta';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
 
@@ -36,6 +37,7 @@ export function Sessao() {
           </li>
         ))}
       </ul>
+      <Aparelhos />
     </>
   );
 }

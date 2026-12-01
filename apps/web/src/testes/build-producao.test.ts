@@ -76,9 +76,13 @@ describe('build de produção (03A-5, 03A-2)', () => {
   it('nenhuma URL de terceiros no HTML, JavaScript ou CSS gerados (fontes são locais)', () => {
     const tudo = textoDe(/\.(js|html|css)$/);
     const urls = [...tudo.matchAll(/https?:\/\/[^\s"'`)\\]+/g)].map((m) => m[0]);
-    // O React inclui URLs em mensagens de erro e na documentação interna; nenhuma é requisitada.
+    // O React e a biblioteca de passkey (@simplewebauthn/browser) citam URLs de DOCUMENTAÇÃO em mensagens de erro;
+    // nenhuma é requisitada (e a CSP do ambiente remoto só permite `connect-src 'self'`).
     const suspeitas = urls.filter(
-      (u) => !/react\.dev|reactjs\.org|w3\.org|github\.com\/facebook\/react/.test(u),
+      (u) =>
+        !/react\.dev|reactjs\.org|w3\.org|github\.com\/facebook\/react|^https:\/\/simplewebauthn\.dev\/docs\//.test(
+          u,
+        ),
     );
     expect(suspeitas).toEqual([]);
     expect(tudo).not.toMatch(/fonts\.googleapis|fonts\.gstatic|cdn\./);

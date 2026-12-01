@@ -46,7 +46,11 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
     const api = criarApiFalsa();
     renderizarApp(api, { desenvolvimento: false }); // sem cabeçalho DEV o servidor responde 401
     expect(await screen.findByText(/Sessão não identificada/)).toBeInTheDocument();
-    expect(screen.getByText(/autenticação de produção ainda não existe/)).toBeInTheDocument();
+    // Em produção a tela oferece a entrada por chave de acesso (passkey), nunca a identidade de desenvolvimento.
+    expect(
+      screen.getByRole('button', { name: 'Entrar com a chave de acesso' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText(SELETOR)).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 

@@ -1,6 +1,7 @@
 import { MENSAGEM_ERRO, type ErroApi } from '../api/erros';
 import { Botao } from '../componentes/Botao';
 import { EstadoCarregando } from '../componentes/estados';
+import { AcessoSemSessao } from '../acesso/TelasDeAcesso';
 import { SeletorPerfilDev } from '../dev/SeletorPerfilDev';
 import { useControleSessao } from '../sessao/SessaoProvider';
 
@@ -28,7 +29,7 @@ export function TelaSemSessao() {
           <SeletorPerfilDev />
         </>
       ) : (
-        <p className="nota">A autenticação de produção ainda não existe nesta fase.</p>
+        <AcessoSemSessao />
       )}
     </main>
   );

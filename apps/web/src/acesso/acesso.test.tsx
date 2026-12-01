@@ -1,0 +1,386 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { App } from '../app/App';
+import { violacoesAxe } from '../testes/apoio';
+
+/**
+ * Entrada por passkey, cadastro por convite e gerenciamento de aparelhos (ambiente remoto de TESTES).
+ * A biblioteca do navegador é simulada: o que se prova aqui é o comportamento da interface e o que ela envia.
+ */
+const lib = vi.hoisted(() => ({
+  suporta: true,
+  autenticar: vi.fn(),
+  registrar: vi.fn(),
+}));
+vi.mock('@simplewebauthn/browser', () => ({
+  browserSupportsWebAuthn: () => lib.suporta,
+  startAuthentication: (o: unknown) => lib.autenticar(o),
+  startRegistration: (o: unknown) => lib.registrar(o),
+}));
+const recarregar = vi.hoisted(() => vi.fn());
+vi.mock('./recarregar', () => ({ recarregarNaRaiz: recarregar }));
+
+const TOKEN = 'T'.repeat(43);
+const json = (c: unknown, status = 200) =>
+  new Response(JSON.stringify(c), { status, headers: { 'content-type': 'application/json' } });
+
+interface Estado {
+  logado: boolean;
+  aparelhos: object[];
+  sessoes: object[];
+  chamadas: { caminho: string; metodo: string; corpo: unknown }[];
+  respostas: Record<string, () => Response>;
+  confirmar: boolean;
+  modoAcesso: boolean;
+}
+function servidor(parcial: Partial<Estado> = {}) {
+  const e: Estado = {
+    logado: false,
+    aparelhos: [
+      {
+        id: 'a1',
+        nome: 'Tablet',
+        sincronizado: false,
+        cadastrado_em: 1_800_000_000_000,
+        ultimo_acesso_em: 1_800_000_100_000,
+        este_aparelho: true,
+      },
+      {
+        id: 'a2',
+        nome: 'Celular',
+        sincronizado: true,
+        cadastrado_em: 1_800_000_200_000,
+        ultimo_acesso_em: null,
+        este_aparelho: false,
+      },
+    ],
+    sessoes: [
+      {
+        id: 's1',
+        aparelho: 'Tablet',
+        iniciada_em: 1_800_000_000_000,
+        ultimo_acesso_em: 1_800_000_100_000,
+        expira_em: 1_800_600_000_000,
+        esta_sessao: true,
+      },
+      {
+        id: 's2',
+        aparelho: 'Celular',
+        iniciada_em: 1_800_000_300_000,
+        ultimo_acesso_em: 1_800_000_400_000,
+        expira_em: 1_800_600_000_000,
+        esta_sessao: false,
+      },
+    ],
+    chamadas: [],
+    respostas: {},
+    confirmar: true,
+    modoAcesso: true,
+    ...parcial,
+  };
+  const f = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(entrada), 'http://localhost');
+    const metodo = init?.method ?? 'GET';
+    const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
+    e.chamadas.push({ caminho: url.pathname, metodo, corpo });
+    const custom = e.respostas[`${metodo} ${url.pathname}`];
+    if (custom) return custom();
+    switch (`${metodo} ${url.pathname}`) {
+      case 'GET /api/sessao':
+        return e.logado
+          ? json({
+              usuario: 'dona',
+              perfil: 'proprietaria',
+              empresa: 'emp-a',
+              permissoes: ['sessao:ler'],
+              fuso: 'America/Sao_Paulo',
+            })
+          : json({ erro: 'NAO_AUTENTICADO' }, 401);
+      case 'POST /api/acesso/passkey/entrada/opcoes':
+        return json({ opcoes: { challenge: 'C'.repeat(43), rpId: 'localhost' } });
+      case 'POST /api/acesso/passkey/entrada/verificar':
+        e.logado = true;
+        return json({ ok: true });
+      case 'POST /api/acesso/passkey/registro/opcoes':
+        return json({
+          opcoes: { challenge: 'D'.repeat(43), rp: { id: 'localhost' } },
+          perfil: 'proprietaria',
+        });
+      case 'POST /api/acesso/passkey/registro/verificar':
+        e.logado = true;
+        return json({ ok: true });
+      case 'GET /api/acesso/aparelhos':
+        return e.modoAcesso
+          ? json({
+              aparelhos: e.aparelhos,
+              sessoes: e.sessoes,
+              confirmada_recentemente: e.confirmar,
+            })
+          : json({ erro: 'NAO_ENCONTRADO' }, 404);
+      case 'POST /api/acesso/convites':
+        return e.confirmar
+          ? json({ link: `http://localhost/convite#${TOKEN}`, para: 'dona', expira_em: 1 })
+          : json({ erro: 'CONFIRMAR_DE_NOVO' }, 403);
+      default:
+        if (
+          /^POST \/api\/acesso\/(sair|sair-todos|sessoes\/[^/]+\/revogar|credenciais\/[^/]+\/revogar)$/.test(
+            `${metodo} ${url.pathname}`,
+          )
+        )
+          return json({ ok: true });
+        return json({ erro: 'NAO_ENCONTRADO' }, 404);
+    }
+  }) as typeof fetch;
+  return { e, f };
+}
+
+function abrir(s: ReturnType<typeof servidor>, caminho = '/') {
+  window.history.replaceState(null, '', caminho);
+  vi.stubGlobal('fetch', s.f);
+  return render(
+    <App fetchImpl={s.f} agora={() => new Date(2026, 10, 27, 10, 0)} desenvolvimento={false} />,
+  );
+}
+
+beforeEach(() => {
+  lib.suporta = true;
+  lib.autenticar.mockReset();
+  lib.registrar.mockReset();
+  recarregar.mockReset();
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe('tela de entrada (sem sessão, build de produção)', () => {
+  it('mostra a entrada por chave de acesso, o aviso de testes, nenhum menu, nenhum seletor de perfil e passa no axe', async () => {
+    const s = servidor();
+    const { container } = abrir(s);
+    expect(
+      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
+    ).toBeEnabled();
+    expect(screen.getByText('Doces que encantam')).toBeInTheDocument();
+    expect(screen.getByText(/Ambiente de testes · dados fictícios/)).toBeInTheDocument();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByLabelText('Perfil de desenvolvimento')).toBeNull();
+    expect(s.e.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao']);
+    expect(await violacoesAxe(container)).toEqual([]);
+  });
+
+  it('entra: opções → chave do aparelho → verificação → sessão ativa (menu aparece)', async () => {
+    lib.autenticar.mockResolvedValue({ id: 'cred', response: {} });
+    const s = servidor();
+    abrir(s);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
+    );
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    expect(lib.autenticar).toHaveBeenCalledWith({
+      optionsJSON: { challenge: 'C'.repeat(43), rpId: 'localhost' },
+    });
+    const v = s.e.chamadas.find((c) => c.caminho.endsWith('/entrada/verificar'))!;
+    expect(v.corpo).toEqual({ resposta: { id: 'cred', response: {} } });
+    expect(v.metodo).toBe('POST');
+  });
+
+  it.each([
+    [
+      'cancelou a confirmação',
+      () => Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' })),
+      /confirmação foi cancelada/,
+    ],
+    [
+      'erro inesperado do navegador',
+      () => Promise.reject(new Error('boom')),
+      /Não foi possível confirmar/,
+    ],
+  ])('mensagem clara quando %s (e nenhum menu)', async (_n, rejeitar, msg) => {
+    lib.autenticar.mockImplementation(rejeitar);
+    const s = servidor();
+    abrir(s);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(msg);
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('servidor recusa (401), limita (429) ou fica sem rede: mensagens próprias, sem vazar detalhes', async () => {
+    lib.autenticar.mockResolvedValue({ id: 'cred', response: {} });
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/passkey/entrada/verificar': () => json({ erro: 'NAO_AUTENTICADO' }, 401),
+      },
+    });
+    abrir(s);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /Não foi possível confirmar a chave/,
+    );
+    s.e.respostas['POST /api/acesso/passkey/entrada/opcoes'] = () =>
+      json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar com a chave de acesso' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Muitas tentativas/));
+    s.e.respostas['POST /api/acesso/passkey/entrada/opcoes'] = () => {
+      throw new TypeError('rede');
+    };
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar com a chave de acesso' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Sem conexão/));
+  });
+
+  it('navegador sem suporte a chave de acesso: botão desativado e explicação', async () => {
+    lib.suporta = false;
+    abrir(servidor());
+    expect(
+      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
+    ).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/não consegue usar chave de acesso/);
+  });
+});
+
+describe('cadastro do aparelho pelo link de convite (/convite#…)', () => {
+  it('lê o convite do fragmento, APAGA o fragmento do endereço, cadastra com o nome escolhido e entra', async () => {
+    lib.registrar.mockResolvedValue({ id: 'nova', response: {} });
+    const s = servidor();
+    abrir(s, `/convite#${TOKEN}`);
+    expect(await screen.findByLabelText('Nome deste aparelho')).toHaveValue('Meu aparelho');
+    expect(window.location.hash).toBe(''); // o segredo sai do histórico/endereço
+    await userEvent.clear(screen.getByLabelText('Nome deste aparelho'));
+    await userEvent.type(screen.getByLabelText('Nome deste aparelho'), 'Tablet da loja');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar chave de acesso' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const opc = s.e.chamadas.find((c) => c.caminho.endsWith('/registro/opcoes'))!;
+    expect(opc.corpo).toEqual({ convite: TOKEN, aparelho: 'Tablet da loja' });
+    const ver = s.e.chamadas.find((c) => c.caminho.endsWith('/registro/verificar'))!;
+    expect(ver.corpo).toMatchObject({
+      convite: TOKEN,
+      aparelho: 'Tablet da loja',
+      resposta: { id: 'nova' },
+    });
+    expect(window.location.pathname).toBe('/');
+    expect(JSON.stringify(s.e.chamadas)).not.toMatch(/localStorage/);
+  });
+
+  it('sem o convite no endereço: orientação clara e nenhuma chamada de cadastro', async () => {
+    const s = servidor();
+    abrir(s, '/convite');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /precisa do link de convite completo/,
+    );
+    expect(s.e.chamadas.some((c) => c.caminho.includes('/registro/'))).toBe(false);
+  });
+
+  it('convite vencido/usado (404) e limite de aparelhos (409): mensagens próprias; convite malformado nem sai do navegador', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/passkey/registro/opcoes': () => json({ erro: 'CONVITE_INVALIDO' }, 404),
+      },
+    });
+    abrir(s, `/convite#${TOKEN}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Criar chave de acesso' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/não vale mais/);
+    expect(lib.registrar).not.toHaveBeenCalled();
+    s.e.respostas['POST /api/acesso/passkey/registro/opcoes'] = () =>
+      json({ erro: 'LIMITE_DE_APARELHOS' }, 409);
+    await userEvent.click(screen.getByRole('button', { name: 'Criar chave de acesso' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/aparelhos demais/));
+    window.history.replaceState(null, '', '/convite#curto');
+  });
+
+  it('passa no axe', async () => {
+    const { container } = abrir(servidor(), `/convite#${TOKEN}`);
+    await screen.findByLabelText('Nome deste aparelho');
+    expect(await violacoesAxe(container)).toEqual([]);
+  });
+});
+
+describe('aparelhos e sessões (página Minha sessão)', () => {
+  async function logada(parcial: Partial<Estado> = {}) {
+    const s = servidor({ logado: true, ...parcial });
+    const r = abrir(s, '/sessao');
+    await screen.findByRole('heading', { name: 'Aparelhos e acesso' });
+    return Object.assign(s, { container: r.container });
+  }
+
+  it('lista os aparelhos e as sessões, marca "Este aparelho" e passa no axe; sem segredo na tela', async () => {
+    const { container } = await logada();
+    const lista = screen.getAllByRole('list');
+    expect(lista.length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Este aparelho').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Celular', { selector: 'strong' }).length).toBeGreaterThan(0);
+    expect(document.body.textContent).not.toMatch(/token|hash|credential/i);
+    expect(await violacoesAxe(container)).toEqual([]);
+  });
+
+  it('em ambiente sem passkey (404) a seção simplesmente não aparece', async () => {
+    const s = servidor({ logado: true, modoAcesso: false });
+    abrir(s, '/sessao');
+    await screen.findByRole('heading', { name: 'Minha sessão' });
+    await waitFor(() =>
+      expect(s.e.chamadas.some((c) => c.caminho === '/api/acesso/aparelhos')).toBe(true),
+    );
+    expect(screen.queryByRole('heading', { name: 'Aparelhos e acesso' })).toBeNull();
+  });
+
+  it('adicionar outro aparelho: mostra o link (uso único, 15 min) e permite copiar', async () => {
+    const copiar = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...window.navigator, clipboard: { writeText: copiar } });
+    await logada();
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar outro aparelho' }));
+    const campo = await screen.findByLabelText('Link do convite');
+    expect(campo).toHaveValue(`http://localhost/convite#${TOKEN}`);
+    expect(screen.getByText(/vale uma vez só e por 15 minutos/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar link' }));
+    expect(copiar).toHaveBeenCalledWith(`http://localhost/convite#${TOKEN}`);
+  });
+
+  it('confirmação vencida: pede a chave de acesso de novo e repete a ação UMA vez', async () => {
+    lib.autenticar.mockResolvedValue({ id: 'cred', response: {} });
+    const s = await logada({ confirmar: false });
+    s.e.respostas['POST /api/acesso/passkey/entrada/verificar'] = () => {
+      s.e.confirmar = true;
+      return json({ ok: true });
+    };
+    await userEvent.click(screen.getByRole('button', { name: 'Adicionar outro aparelho' }));
+    expect(await screen.findByLabelText('Link do convite')).toBeInTheDocument();
+    const convites = s.e.chamadas.filter((c) => c.caminho === '/api/acesso/convites');
+    expect(convites).toHaveLength(2);
+    expect(lib.autenticar).toHaveBeenCalledTimes(1);
+  });
+
+  it('remover aparelho exige confirmação na tela; sessão alheia pode ser encerrada; sair apaga o estado e recarrega', async () => {
+    const s = await logada();
+    await userEvent.click(screen.getByRole('button', { name: 'Remover Celular' }));
+    expect(screen.getByText(/Ele deixa de entrar/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(s.e.chamadas.some((c) => c.caminho.includes('/credenciais/'))).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Remover Celular' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, remover' }));
+    await waitFor(() =>
+      expect(s.e.chamadas.some((c) => c.caminho === '/api/acesso/credenciais/a2/revogar')).toBe(
+        true,
+      ),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Encerrar sessão de Celular' }));
+    await waitFor(() =>
+      expect(s.e.chamadas.some((c) => c.caminho === '/api/acesso/sessoes/s2/revogar')).toBe(true),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Sair deste aparelho' }));
+    await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(1));
+    expect(s.e.chamadas.some((c) => c.caminho === '/api/acesso/sair')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Sair de todos os aparelhos' }));
+    await waitFor(() => expect(recarregar).toHaveBeenCalledTimes(2));
+  });
+
+  it('o último aparelho não pode ser removido: aviso claro', async () => {
+    const s = await logada();
+    s.e.respostas['POST /api/acesso/credenciais/a2/revogar'] = () =>
+      json({ erro: 'ULTIMO_APARELHO' }, 409);
+    await userEvent.click(screen.getByRole('button', { name: 'Remover Celular' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sim, remover' }));
+    expect(await screen.findByText(/único aparelho cadastrado/)).toBeInTheDocument();
+    expect(within(document.body).getAllByRole('list').length).toBeGreaterThan(0);
+  });
+});

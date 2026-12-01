@@ -252,3 +252,51 @@
   margin: var(--e2) 0 0;
   padding-left: 1.1rem;
 }
+
+/* Acesso por chave de acesso (passkey): entrada, convite e aparelhos. Paleta e tokens da marca; sem arte nova. */
+.slogan {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-style: italic;
+}
+.faixa-teste {
+  margin: 0;
+  border-radius: var(--rp);
+  padding: var(--e2) var(--e4);
+  background: var(--atencao-fundo);
+  color: var(--atencao-tinta);
+  border: 2px dashed var(--detalhe-amarelo);
+  font-size: 0.9rem;
+}
+.bloco-aparelhos {
+  margin-top: var(--e6);
+  display: grid;
+  gap: var(--e3);
+}
+.lista-aparelhos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e3);
+}
+.lista-aparelhos li {
+  border: 1px solid var(--tinta-suave);
+  border-radius: var(--rp);
+  padding: var(--e3) var(--e4);
+  display: grid;
+  gap: var(--e2);
+}
+.convite-gerado {
+  display: grid;
+  gap: var(--e2);
+  border: 2px dashed var(--detalhe-amarelo);
+  border-radius: var(--rp);
+  padding: var(--e3) var(--e4);
+}
+.convite-gerado input {
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.85rem;
+  word-break: break-all;
+}
