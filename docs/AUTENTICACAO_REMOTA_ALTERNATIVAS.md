@@ -1,5 +1,6 @@
 # Autenticação do ambiente remoto de testes sem Cloudflare Access — análise e plano técnico (IA 004, 01/12/2026)
 
+> **ATUALIZAÇÃO:** as decisões D6–D10 foram tomadas e a opção recomendada (**passkey + sessão própria**) foi **implementada localmente** — ver `docs/AUTENTICACAO_REMOTA.md`. O texto abaixo é a análise original.
 > **Somente análise e plano.** Nada foi implementado, publicado, migrado ou contratado; nenhuma permissão foi ampliada. A validação real dos Guardiões agendada (02/12 00:20 UTC) **não foi alterada**.
 > **Decisão D1 da proprietária: NÃO cadastrar cartão nem qualquer forma de pagamento.** O Zero Trust (e, portanto, o Cloudflare Access) exige dados de pagamento mesmo no plano gratuito (documentação oficial de *Zero Trust setup*), então **está descartado**.
 

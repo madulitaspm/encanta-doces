@@ -64,3 +64,8 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - **D1: a proprietária NÃO autoriza cadastro de cartão ou qualquer forma de pagamento.** Cloudflare Zero Trust/Access (que exige dados de pagamento mesmo no plano gratuito) fica **descartado**.
 - **Análise e plano técnico** da autenticação própria sem cartão (recomendação: passkey WebAuthn + sessão em D1, via convite de uso único; reserva: login com GitHub) em `docs/AUTENTICACAO_REMOTA_ALTERNATIVAS.md`. **Sem implementação autorizada** nesta etapa; decisões D6–D10 pendentes.
 - Mantidos: sem deploy, migração remota, serviço pago, ampliação de permissões ou dado real; **validação real dos Guardiões agendada (02/12 00:20 UTC) inalterada**.
+
+## Autenticação remota 001 — decisões da proprietária (2026-12-01)
+- **D1:** sem cadastro de cartão ou forma de pagamento. **D6:** autenticação por **passkey** com **convite individual de uso único**. **D7:** a compatibilidade dos aparelhos será confirmada pela proprietária. **D8:** cadastro inicial de **dois aparelhos** (tablet e celular). **D9:** GitHub apenas como alternativa futura, **não implementado**. **D10:** código do Cloudflare Access **preservado e desativado** (`AUTH_MODE=access` exige `ACCESS_LEGADO_HABILITADO=1`).
+- **Implementado localmente** (sem deploy, migração remota ou serviço pago): núcleo de sessões, convites, WebAuthn (`@simplewebauthn/*`, versões fixadas), migração aditiva **0017**, telas, revogação, cabeçalhos de segurança, ferramenta do operador e roteiro de publicação. Detalhes em `docs/AUTENTICACAO_REMOTA.md`.
+- Mantidos: validação real dos Guardiões **agendada e inalterada** (02/12 00:20 UTC, branch `claude/integracao-ia-004`); sem merge, deploy, migração remota, ampliação de permissões ou dado real.
