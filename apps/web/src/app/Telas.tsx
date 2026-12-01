@@ -17,20 +17,21 @@ export function TelaIdentificando() {
 
 export function TelaSemSessao() {
   const { desenvolvimento } = useControleSessao();
+  // Produção: a própria tela de acesso (entrada ou convite) traz o cabeçalho; aqui nada se repete.
+  if (!(import.meta.env.DEV && desenvolvimento))
+    return (
+      <main className="tela-neutra" id="conteudo">
+        <AcessoSemSessao />
+      </main>
+    );
   return (
     <main className="tela-neutra" id="conteudo">
       <h1>Encanta Doces</h1>
       <p role="status">Sessão não identificada. Nenhuma informação da empresa é mostrada.</p>
-      {import.meta.env.DEV && desenvolvimento ? (
-        <>
-          <p className="faixa-dev" role="note">
-            Ambiente de desenvolvimento · dados fictícios · identidade DEV, não é autenticação
-          </p>
-          <SeletorPerfilDev />
-        </>
-      ) : (
-        <AcessoSemSessao />
-      )}
+      <p className="faixa-dev" role="note">
+        Ambiente de desenvolvimento · dados fictícios · identidade DEV, não é autenticação
+      </p>
+      <SeletorPerfilDev />
     </main>
   );
 }

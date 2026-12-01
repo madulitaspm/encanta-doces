@@ -187,7 +187,6 @@ export function Aparelhos() {
           <li key={a.id}>
             <strong>{a.nome}</strong>{' '}
             {a.este_aparelho ? <Etiqueta tom="sucesso">Este aparelho</Etiqueta> : null}
-            <br />
             <span className="nota">
               Cadastrado em {quando(a.cadastrado_em)} · último acesso {quando(a.ultimo_acesso_em)}
             </span>
@@ -237,7 +236,6 @@ export function Aparelhos() {
           <li key={s.id}>
             <strong>{s.aparelho}</strong>{' '}
             {s.esta_sessao ? <Etiqueta tom="sucesso">Esta sessão</Etiqueta> : null}
-            <br />
             <span className="nota">
               Iniciada em {quando(s.iniciada_em)} · último acesso {quando(s.ultimo_acesso_em)}
             </span>

@@ -41,6 +41,14 @@ d1_databases = [
 triggers = { crons = ["*/10 * * * *"] }
 
 
+# Execução LOCAL com autenticação por passkey (wrangler dev em http://localhost:8787, D1 local): serve para testar
+# o fluxo real com um autenticador virtual. Nada remoto; dados fictícios.
+[env.local-sessao]
+vars = { APP_ENV = "development", AUTH_MODE = "sessao", AI_PROVIDER = "nenhum", ACESSO_ORIGEM = "http://localhost:8787" }
+d1_databases = [
+  { binding = "DB", database_name = "encanta-dev", database_id = "00000000-0000-0000-0000-000000000000", migrations_dir = "migrations" },
+]
+
 # Ambiente REMOTO de TESTES da proprietária (tablet): Worker EXCLUSIVO da Encanta Doces, D1 de testes já
 # existente e autenticação por PASSKEY com sessão própria em D1 (AUTH_MODE=sessao) — sem cartão (decisão D1).
 # NÃO PUBLICADO. Deploy e migrações remotas exigem autorização específica (docs/AMBIENTE_REMOTO_TESTES.md).

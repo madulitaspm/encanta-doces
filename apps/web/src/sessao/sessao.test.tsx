@@ -45,7 +45,11 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
   it('401 do servidor: volta para "sessão não identificada"', async () => {
     const api = criarApiFalsa();
     renderizarApp(api, { desenvolvimento: false }); // sem cabeçalho DEV o servidor responde 401
-    expect(await screen.findByText(/Sessão não identificada/)).toBeInTheDocument();
+    // Em produção a tela é a de acesso (um único título, sem repetir o aviso de desenvolvimento).
+    expect(
+      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Encanta Doces' })).toHaveLength(1);
     // Em produção a tela oferece a entrada por chave de acesso (passkey), nunca a identidade de desenvolvimento.
     expect(
       screen.getByRole('button', { name: 'Entrar com a chave de acesso' }),
@@ -76,7 +80,7 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
   it('o seletor de perfil de desenvolvimento NÃO aparece quando não é build de desenvolvimento', async () => {
     const api = criarApiFalsa();
     renderizarApp(api, { desenvolvimento: false });
-    await screen.findByText(/Sessão não identificada/);
+    await screen.findByRole('button', { name: 'Entrar com a chave de acesso' });
     expect(screen.queryByLabelText(SELETOR)).toBeNull();
     expect(api.chamadas.every((c) => !('x-dev-usuario' in c.cabecalhos))).toBe(true);
   });
