@@ -49,6 +49,7 @@ triggers = { crons = ["*/10 * * * *"] }
 # e o `wrangler d1 migrations apply --remote` nem encontra o banco.
 [env.remoto-teste]
 name = "encanta-doces-teste"
+preview_urls = false
 vars = { APP_ENV = "staging", AUTH_MODE = "access", AMBIENTE_TESTE_REMOTO = "1", AI_PROVIDER = "workers-ai", IA_MODELO = "@cf/openai/gpt-oss-120b", IA_CONFIRMA_PLANO_GRATUITO = "1", IA_LIMITE_NEURONS_DIA = "8000", IA_LIMITE_CHAMADAS_DIA = "60", IA_NEURONS_ENTRADA_POR_MILHAO = "31818", IA_NEURONS_SAIDA_POR_MILHAO = "68182", IA_FORMATO = "chat", PROCESSAR_NA_REQUISICAO = "1", LIMITE_CONSULTAS_D1 = "45" }
 ai = { binding = "AI" }
 d1_databases = [

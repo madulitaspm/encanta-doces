@@ -14,6 +14,8 @@ describe('wrangler.toml — ambiente remoto de testes (preparado, não publicado
     expect(bloco).toMatch(/IA_LIMITE_NEURONS_DIA = "8000"/);
     expect(bloco).toMatch(/IA_MODELO = "@cf\/openai\/gpt-oss-120b"/);
     expect(bloco).toMatch(/ai = \{ binding = "AI" \}/);
+    expect(bloco).toMatch(/preview_urls = false/);
+    expect(bloco).toMatch(/LIMITE_CONSULTAS_D1 = "45"/);
     // nada de segredos nem de identidade
     for (const proibido of [
       'ACCESS_AUD',
