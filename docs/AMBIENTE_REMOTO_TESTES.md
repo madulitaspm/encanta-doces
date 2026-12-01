@@ -1,5 +1,8 @@
 # Ambiente remoto de testes da proprietária — roteiro definitivo (IA 004)
 
+> ## ⚠️ ATUALIZAÇÃO (01/12/2026): decisão D1 = NÃO — o caminho com Cloudflare Access está SUSPENSO
+> A proprietária **não autorizou cadastro de cartão** (o Zero Trust exige pagamento, mesmo no plano gratuito). As fases deste roteiro que dependem do Zero Trust/Access (0, 3 e o token com permissões de Access) **não serão executadas**. A autenticação alternativa **sem cartão** (passkey + sessão própria em D1) está analisada em `docs/AUTENTICACAO_REMOTA_ALTERNATIVAS.md`; **este roteiro será reescrito depois da decisão D6–D10 e de uma autorização de implementação**. O restante (Worker exclusivo, D1, limites gratuitos, desativação, riscos) continua válido.
+
 > **Estado (01/12/2026): PREPARADO E TESTADO LOCALMENTE; NADA PUBLICADO E NENHUMA AÇÃO REMOTA EXECUTADA.** Este documento é o roteiro para quando você autorizar, passo a passo e em fases separadas. Nenhum Worker, banco, política de acesso, token ou segredo foi criado/alterado na Cloudflare; nenhuma migração remota foi aplicada; outros projetos da conta não foram tocados.
 
 ## 1. Em uma página

@@ -59,3 +59,8 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - **Ambiente remoto de testes:** planejado em `docs/AMBIENTE_REMOTO_TESTES.md`; **nada publicado**.
 - **Não concluída:** nenhuma chamada generativa real foi comprovada (a credencial salva é rejeitada pela Cloudflare: erro 6111, formato inválido do cabeçalho Authorization). A integração **não** é declarada concluída.
 - **Próxima autorização/ação da proprietária:** criar novo token de API da Cloudflare com permissão de Workers AI e salvá-lo **apenas como o texto do token** (sem "Bearer", aspas, espaços ou quebra de linha); depois, autorizar a bateria real limitada (≤ 8.000 neurons). Deploy/migração remota exigem autorização separada.
+
+## Ambiente remoto — decisão D1 e autenticação alternativa (2026-12-01)
+- **D1: a proprietária NÃO autoriza cadastro de cartão ou qualquer forma de pagamento.** Cloudflare Zero Trust/Access (que exige dados de pagamento mesmo no plano gratuito) fica **descartado**.
+- **Análise e plano técnico** da autenticação própria sem cartão (recomendação: passkey WebAuthn + sessão em D1, via convite de uso único; reserva: login com GitHub) em `docs/AUTENTICACAO_REMOTA_ALTERNATIVAS.md`. **Sem implementação autorizada** nesta etapa; decisões D6–D10 pendentes.
+- Mantidos: sem deploy, migração remota, serviço pago, ampliação de permissões ou dado real; **validação real dos Guardiões agendada (02/12 00:20 UTC) inalterada**.
