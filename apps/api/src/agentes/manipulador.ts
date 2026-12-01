@@ -130,6 +130,7 @@ export function criarManipuladorAgente(
   agentes: DependenciasAgentes | null,
   interno: ExecutorInterno | null,
   segredos?: () => readonly string[],
+  consultasD1?: () => number,
 ): Manipulador {
   return async (ctx) => {
     const empresaId = ctx.tarefa.empresa_id;
@@ -232,6 +233,9 @@ export function criarManipuladorAgente(
       pesquisa: agentes.pesquisa,
       interno,
       ...(segredos ? { segredos } : {}),
+      ...(consultasD1 && config.limiteConsultasD1 !== null
+        ? { consultasD1, limiteConsultasD1: config.limiteConsultasD1 }
+        : {}),
       agora: ctx.agora,
       dia: () => diaUTC(ctx.agora()),
       hoje: () => dataLocal(ctx.agora(), fuso),

@@ -58,6 +58,8 @@ export interface Env {
   ACESSO_USUARIOS?: string | undefined;
   /** '1': processa as tarefas dos agentes na própria requisição (sem esperar o Cron). */
   PROCESSAR_NA_REQUISICAO?: string | undefined;
+  /** Orçamento de consultas ao D1 por invocação (plano gratuito: 50); os agentes fecham a resposta ao chegar nele. */
+  LIMITE_CONSULTAS_D1?: string | undefined;
 }
 
 export interface Configuracao {
@@ -67,6 +69,8 @@ export interface Configuracao {
   acesso: { teamDomain: string; aud: string; usuarios: Record<string, string> } | null;
   /** Processa as tarefas dos agentes ao responder a requisição (ambiente remoto de testes). */
   processarNaRequisicao: boolean;
+  /** `null` = sem controle (ambientes locais). */
+  limiteConsultasD1: number | null;
   provedorIA: 'simulado' | 'nenhum' | 'workers-ai';
   orcamentoIA: { diarioMicroUsd: number; mensalMicroUsd: number };
   fuso: string;
@@ -240,6 +244,12 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       };
   }
 
+  let limiteD1: number | null = null;
+  if (env.LIMITE_CONSULTAS_D1 !== undefined && env.LIMITE_CONSULTAS_D1 !== '') {
+    const n = /^\d{1,3}$/.test(env.LIMITE_CONSULTAS_D1) ? Number(env.LIMITE_CONSULTAS_D1) : 0;
+    if (n < 10 || n > 50) erros.push('LIMITE_CONSULTAS_D1 deve ser um inteiro entre 10 e 50');
+    else limiteD1 = n;
+  }
   const diario = inteiroNaoNegativo(
     env.AI_ORCAMENTO_DIARIO_MICRO_USD,
     'AI_ORCAMENTO_DIARIO_MICRO_USD',
@@ -270,6 +280,7 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       autenticacao: auth === 'access' ? 'access' : 'dev',
       acesso,
       processarNaRequisicao: env.PROCESSAR_NA_REQUISICAO === '1' && remoto,
+      limiteConsultasD1: limiteD1,
       provedorIA: ia as 'simulado' | 'nenhum' | 'workers-ai',
       orcamentoIA: { diarioMicroUsd: diario, mensalMicroUsd: mensal },
       fuso,

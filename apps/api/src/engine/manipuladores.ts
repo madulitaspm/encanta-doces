@@ -21,6 +21,8 @@ export function criarManipuladores(
     dependencias: DependenciasAgentes | null;
     interno: ExecutorInterno | null;
     segredos?: () => readonly string[];
+    /** Consultas ao D1 já feitas nesta invocação (plano gratuito: 50 por invocação). */
+    consultasD1?: () => number;
   },
 ): Record<string, Manipulador> {
   return {
@@ -35,6 +37,7 @@ export function criarManipuladores(
             agentes?.dependencias ?? null,
             agentes?.interno ?? null,
             agentes?.segredos,
+            agentes?.consultasD1,
           ),
         }
       : {}),

@@ -8,14 +8,23 @@ import { gerarAlertas } from './alertas/servico';
 import { preencherAssinaturas } from './manutencao/assinaturas';
 import { prepararFechamentos } from './fechamentos/servico';
 import { resolverAgentes } from './agentes/manipulador';
+import { contarD1 } from './db/contador';
 
 const app = criarApp();
 
 /** Despacha eventos e processa a fila (mesmo trabalho do Cron), em lote pequeno. */
-async function processarFila(env: Env, config: Configuracao, limite: number): Promise<void> {
+async function processarFila(
+  env: Env,
+  config: Configuracao,
+  limite: number,
+  consultasD1?: () => number,
+): Promise<void> {
   await despacharEventos(env.DB, Date.now());
   await processarPendentes({
     db: env.DB,
+    ...(consultasD1 && config.limiteConsultasD1 !== null
+      ? { deveParar: () => consultasD1() >= config.limiteConsultasD1! - 20 }
+      : {}),
     dono: `fila-${crypto.randomUUID()}`,
     agora: Date.now,
     manipuladores: criarManipuladores(env.DB, config, {
@@ -23,6 +32,7 @@ async function processarFila(env: Env, config: Configuracao, limite: number): Pr
       interno: (usuario, metodo, caminho, corpo) =>
         app.interno(env, usuario, metodo, caminho, corpo),
       segredos: () => [...app.segredosConhecidos(), env.CODIGO_ACESSO_TESTE ?? ''],
+      ...(consultasD1 ? { consultasD1 } : {}),
     }),
     limiteTarefas: limite,
     orcamentoMs: 25_000,
@@ -35,18 +45,25 @@ export default {
    * API. No ambiente REMOTO de testes (`PROCESSAR_NA_REQUISICAO=1`), depois de uma escrita aceita a fila é
    * processada em segundo plano (`waitUntil`), para o Guardião responder sem esperar o Cron (10 min).
    */
-  async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(req: Request, bruto: Env, ctx: ExecutionContext): Promise<Response> {
+    // Plano gratuito: 50 consultas ao D1 por invocação. Conta todas (requisição + fila em segundo plano).
+    const contado = bruto.DB ? contarD1(bruto.DB) : null;
+    const env: Env = contado ? { ...bruto, DB: contado.db } : bruto;
     const res = await app.fetch(req, env, ctx);
     if (req.method === 'POST' && res.status < 300) {
       const r = validarConfiguracao(env);
       if (r.ok && r.config.processarNaRequisicao)
-        ctx.waitUntil(processarFila(env, r.config, 3).catch((e) => console.error('fila', e)));
+        ctx.waitUntil(
+          processarFila(env, r.config, 3, contado?.total).catch((e) => console.error('fila', e)),
+        );
     }
     return res;
   },
 
   /** Cron: processa tarefas pendentes em lote limitado (condicionantes 2 e 5). */
-  async scheduled(_evento: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(_evento: ScheduledController, bruto: Env, ctx: ExecutionContext): Promise<void> {
+    const contado = bruto.DB ? contarD1(bruto.DB) : null;
+    const env: Env = contado ? { ...bruto, DB: contado.db } : bruto;
     const r = validarConfiguracao(env);
     if (!r.ok) {
       console.error('Cron recusado: configuração inválida', r.erros);
@@ -64,11 +81,15 @@ export default {
             db: env.DB,
             dono: `cron-${crypto.randomUUID()}`,
             agora: Date.now,
+            ...(contado && r.config.limiteConsultasD1 !== null
+              ? { deveParar: () => contado.total() >= r.config.limiteConsultasD1! - 20 }
+              : {}),
             manipuladores: criarManipuladores(env.DB, r.config, {
               dependencias: resolverAgentes(env, r.config),
               interno: (usuario, metodo, caminho, corpo) =>
                 app.interno(env, usuario, metodo, caminho, corpo),
               segredos: () => [...app.segredosConhecidos(), env.CODIGO_ACESSO_TESTE ?? ''],
+              ...(contado ? { consultasD1: contado.total } : {}),
             }),
             limiteTarefas: 10,
             orcamentoMs: 20_000,

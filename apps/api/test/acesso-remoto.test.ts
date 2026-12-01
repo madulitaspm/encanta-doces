@@ -516,3 +516,141 @@ describe('seed do ambiente remoto de testes (fictício, idempotente, sem e-mails
     }
   });
 });
+
+describe('plano gratuito: 50 consultas ao D1 por invocação (contador e fechamento do turno)', () => {
+  it('contarD1 conta first/all/run/raw, cada instrução de um lote e exec; o banco funciona normalmente', async () => {
+    const { contarD1 } = await import('../src/db/contador');
+    banco = await criarBancoSemeado();
+    const c = contarD1(banco.db);
+    expect(c.total()).toBe(0);
+    await c.db.prepare('SELECT 1 AS x').first();
+    await c.db.prepare('SELECT id FROM empresas').all();
+    await c.db.prepare('SELECT ?').bind(1).raw();
+    expect(c.total()).toBe(3);
+    const r = await c.db.batch([c.db.prepare('SELECT 1'), c.db.prepare('SELECT 2')]);
+    expect(r).toHaveLength(2);
+    expect(c.total()).toBe(5);
+    await c.db.exec('SELECT 1');
+    expect(c.total()).toBe(6);
+  });
+
+  it('LIMITE_CONSULTAS_D1: aceita 10–50 e recusa o resto', () => {
+    const base = { DB: {} as D1Database, ...ENV_BASE };
+    for (const v of ['10', '45', '50']) {
+      const r = validarConfiguracao({ ...base, LIMITE_CONSULTAS_D1: v });
+      expect(r.ok && r.config.limiteConsultasD1).toBe(Number(v));
+    }
+    for (const v of ['9', '51', 'abc', '-1', '1000'])
+      expect(validarConfiguracao({ ...base, LIMITE_CONSULTAS_D1: v }).ok).toBe(false);
+    const sem = validarConfiguracao(base);
+    expect(sem.ok && sem.config.limiteConsultasD1).toBeNull();
+  });
+
+  async function turno(respostas: unknown[], limite: string) {
+    chaveA ??= await par();
+    banco = await criarBancoSemeado();
+    const prompts: string[] = [];
+    let i = 0;
+    const env = {
+      DB: banco.db,
+      ...ENV_BASE,
+      AI_PROVIDER: 'workers-ai',
+      IA_MODELO: '@cf/openai/gpt-oss-120b',
+      IA_CONFIRMA_PLANO_GRATUITO: '1',
+      IA_LIMITE_NEURONS_DIA: '8000',
+      IA_LIMITE_CHAMADAS_DIA: '60',
+      IA_NEURONS_ENTRADA_POR_MILHAO: '31818',
+      IA_NEURONS_SAIDA_POR_MILHAO: '68182',
+      PROCESSAR_NA_REQUISICAO: '1',
+      LIMITE_CONSULTAS_D1: limite,
+      AI: {
+        async run(_m: string, entrada: { messages: { content: string }[] }) {
+          prompts.push(entrada.messages.map((x) => x.content).join('\n'));
+          const t = respostas[Math.min(i++, respostas.length - 1)];
+          return {
+            choices: [{ message: { content: JSON.stringify(t) } }],
+            usage: { prompt_tokens: 500, completion_tokens: 50 },
+          };
+        },
+      },
+    } as unknown as Env;
+    const pendentes: Promise<unknown>[] = [];
+    const ctx = {
+      waitUntil: (p: Promise<unknown>) => void pendentes.push(p),
+      passThroughOnException() {},
+    } as unknown as ExecutionContext;
+    const agora = Math.floor(Date.now() / 1000);
+    const jwt = await assinar(
+      chaveA.privada,
+      corpoOk({ iat: agora - 10, nbf: agora - 10, exp: agora + 3600 }),
+    );
+    const antes = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify(chaves()), { status: 200 })) as typeof fetch;
+    try {
+      const chamar = (metodo: string, caminho: string, corpo?: unknown) =>
+        worker.fetch(
+          new Request(`https://teste.exemplo${caminho}`, {
+            method: metodo,
+            headers: { 'content-type': 'application/json', 'cf-access-jwt-assertion': jwt },
+            ...(corpo !== undefined ? { body: JSON.stringify(corpo) } : {}),
+          }),
+          env,
+          ctx,
+        );
+      const c = (await (await chamar('POST', '/api/conversas', { sala: 'producao' })).json()) as {
+        id: string;
+      };
+      await chamar('POST', `/api/conversas/${c.id}/mensagens`, {
+        texto: 'Como está o estoque?',
+        chave_idempotencia: `d1-${limite}-${respostas.length}`.padEnd(12, 'x'),
+      });
+      await Promise.all(pendentes);
+      const d = (await (await chamar('GET', `/api/conversas/${c.id}`)).json()) as {
+        mensagens: {
+          resposta: { estado: string; erro: string | null; texto: string | null } | null;
+        }[];
+      };
+      return { resposta: d.mensagens.at(-1)!.resposta!, prompts };
+    } finally {
+      globalThis.fetch = antes;
+    }
+  }
+
+  it('perto do orçamento de consultas ao banco: o Guardião é avisado, fecha a resposta e nada estoura', async () => {
+    const { resposta, prompts } = await turno(
+      [{ acao: 'responder', texto: 'Resposta curta com o que já sei.', fontes: [], numeros: [] }],
+      '34',
+    );
+    expect(resposta).toMatchObject({
+      estado: 'respondida',
+      texto: 'Resposta curta com o que já sei.',
+    });
+    expect(prompts[0]).toContain('Orçamento de consultas ao banco quase esgotado');
+  });
+
+  it('se mesmo avisado ele pede ferramenta: a ferramenta NÃO é executada e o turno termina de forma explícita', async () => {
+    const { resposta } = await turno(
+      [{ acao: 'usar_ferramenta', ferramenta: 'ver_estoque', argumentos: {} }],
+      '36',
+    );
+    expect(resposta.estado).toBe('falhou');
+    expect(resposta.erro).toBe('LIMITE_DE_CHAMADAS');
+  });
+
+  it('com orçamento folgado (45) o mesmo turno com ferramenta funciona normalmente', async () => {
+    const { resposta } = await turno(
+      [
+        { acao: 'usar_ferramenta', ferramenta: 'ver_estoque', argumentos: {} },
+        {
+          acao: 'responder',
+          texto: 'Estoque conferido.',
+          fontes: [{ tipo: 'banco', detalhe: 'ver_estoque' }],
+          numeros: [],
+        },
+      ],
+      '45',
+    );
+    expect(resposta).toMatchObject({ estado: 'respondida', texto: 'Estoque conferido.' });
+  });
+});

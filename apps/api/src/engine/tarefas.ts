@@ -200,6 +200,8 @@ export interface OpcoesProcessamento {
   orcamentoMs?: number;
   leaseMs?: number;
   backoffBaseMs?: number;
+  /** Consultado antes de cada tarefa: `true` interrompe o lote (ex.: orçamento de consultas ao D1 da invocação). */
+  deveParar?: () => boolean;
 }
 
 export interface ResumoProcessamento {
@@ -231,7 +233,7 @@ export async function processarPendentes(op: OpcoesProcessamento): Promise<Resum
     .all<{ id: string }>();
 
   for (const { id } of candidatas.results) {
-    if (op.agora() - inicio > orcamentoMs) break;
+    if (op.agora() - inicio > orcamentoMs || op.deveParar?.()) break;
     const tarefa = await reivindicar(op.db, id, op.dono, op.agora(), leaseMs);
     if (!tarefa) {
       resumo.ignoradas.push(id);

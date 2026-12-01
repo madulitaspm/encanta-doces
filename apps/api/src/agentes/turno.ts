@@ -170,6 +170,9 @@ export interface DependenciasTurno {
   lembrar: (guardiao: IdGuardiao, nota: string) => Promise<void>;
   /** Valores secretos conhecidos do servidor (jamais podem aparecer numa resposta). */
   segredos?: () => readonly string[];
+  /** Plano gratuito: consultas ao D1 desta invocação e o orçamento; ao chegar perto, o turno fecha a resposta. */
+  consultasD1?: () => number;
+  limiteConsultasD1?: number;
 }
 
 export interface EstadoDoTurno {
@@ -213,6 +216,10 @@ const MAX_CONSULTAS_A_GUARDIOES = 2;
 const MAX_CHAMADAS_AO_MODELO_NO_TURNO = 10;
 /** Orçamento de uma CONSULTA a outro guardião (cada chamada reenvia o prompt inteiro do consultado). */
 const MAX_CHAMADAS_DE_UMA_CONSULTA = 3;
+/** Consultas ao D1 que um passo (chamada + ferramentas + registro) pode gastar: margem antes do limite. */
+const MARGEM_D1_POR_PASSO = 14;
+/** Margem para executar mais uma ferramenta (rota interna + registro). */
+const MARGEM_D1_POR_FERRAMENTA = 10;
 /** Teto de caracteres do prompt inteiro (contexto limitado; o histórico mais antigo sai primeiro). */
 const TETO_DO_PROMPT = 24_000;
 
@@ -311,8 +318,23 @@ export async function executarTurno(
   const feitas = new Set<string>();
   let reparou = false;
   let chamadasLocais = 0;
+  let fechamentoForcado = false;
 
   for (let passo = 1; passo <= d.config.maxPassos; passo++) {
+    // Plano gratuito (50 consultas ao D1 por invocação): perto do limite, fecha a resposta com o que já sabe.
+    if (
+      d.consultasD1 &&
+      d.limiteConsultasD1 !== undefined &&
+      d.consultasD1() >= d.limiteConsultasD1 - MARGEM_D1_POR_PASSO
+    ) {
+      if (fechamentoForcado) return { estado: 'falhou', codigo: 'LIMITE_DE_CHAMADAS' };
+      fechamentoForcado = true;
+      mensagens.push({
+        papel: 'user',
+        conteudo:
+          'Orçamento de consultas ao banco quase esgotado: responda agora à pessoa (ação "responder" ou "esclarecer") com o que você já sabe.',
+      });
+    }
     if (
       est.chamadasAoModelo >= MAX_CHAMADAS_AO_MODELO_NO_TURNO ||
       (profundidade >= 1 && chamadasLocais >= MAX_CHAMADAS_DE_UMA_CONSULTA)
@@ -509,6 +531,16 @@ export async function executarTurno(
     };
     const partes: string[] = [];
     for (const ch of chamadas) {
+      if (
+        d.consultasD1 &&
+        d.limiteConsultasD1 !== undefined &&
+        d.consultasD1() >= d.limiteConsultasD1 - MARGEM_D1_POR_FERRAMENTA
+      ) {
+        partes.push(
+          `[RESULTADO_DA_FERRAMENTA ${ch.ferramenta} · estado limite] Orçamento de consultas ao banco esgotado nesta invocação: não foi executada; responda com o que já tem.`,
+        );
+        continue;
+      }
       const chave = `${ch.ferramenta}:${JSON.stringify(ch.argumentos)}`;
       if (feitas.has(chave)) {
         partes.push(
