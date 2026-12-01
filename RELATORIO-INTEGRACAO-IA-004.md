@@ -74,3 +74,14 @@ Novos: `ver-produtos.test.ts` (14: autorização positiva e negativa, matriz RBA
 7. Q7 pendente; sem dados reais; auditoria independente com o ChatGPT.
 
 ## 10. Verificação final
+`pnpm verificar` completo (lint, formatação, tipos, testes com cobertura, build) no código final desta etapa: **75 arquivos, 1.284 testes passaram, 1 ignorado (a bateria real, que só roda sob confirmação), 0 falhas; `exit=0`.** Cobertura: **linhas 97,34 %**, ramos 87,63 %, funções 97,45 % (base da IA 003: 1.265 testes; +19). Uma primeira execução acusou 1 falha esperada — o teste que enumera todas as rotas da API não conhecia `GET /api/memoria/produtos`; foi atualizado (a rota está no inventário de proteção). Log: `verificar-ia004.log`.
+
+## 11. Entrega
+Branch **`claude/integracao-ia-004`**. Pacote desta entrega (parcial): este relatório, `docs/AMBIENTE_REMOTO_TESTES.md` (roteiro definitivo), `docs/PESQUISA_EXTERNA.md`, evidências anteriores, log de verificação, código-fonte e bundle. Os resultados reais dos cenários serão acrescentados na janela de 02/12 (§5) em nova versão deste relatório. Nenhum merge, deploy, migração remota, serviço pago, dado real, ampliação de permissões ou integração de pesquisa foi feito.
+
+## 12. Próximas autorizações necessárias
+1. (Já agendado, dentro da sua autorização) **validação real** em 02/12 00:20 UTC — não exige novo comando seu.
+2. **Ambiente remoto:** decisões D1–D5 e autorizações A–E (`docs/AMBIENTE_REMOTO_TESTES.md`); nada começa sem o seu "pode fazer" por fase.
+3. **Pesquisa externa:** conferência das condições oficiais do Tavily e decisão separada sobre conta, credencial e rede.
+4. Opcional: permissão *Account Analytics → Ler* para confirmar a franquia de IA da conta (hoje só dá para sondar a disponibilidade).
+5. Auditoria independente (ChatGPT).
