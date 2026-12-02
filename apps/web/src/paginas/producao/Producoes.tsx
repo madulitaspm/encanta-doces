@@ -1,5 +1,7 @@
+import { useState } from 'react';
+import { useAgora } from '../../app/relogio';
 import { useConsulta } from '../../api/useConsulta';
-import { validarProducaoDetalhe, validarProducoes } from '../../api/validadores03c';
+import { validarProducaoDetalhe, validarProducoes, type Producao } from '../../api/validadores03c';
 import { Link } from '../../app/roteador';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
@@ -12,9 +14,60 @@ import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { idCurto, rotuloEstadoProducao } from '../comum/rotulos03c';
 import { useNomes } from '../comum/useNomes';
 import { Voltar } from '../comum/Voltar';
-import { formatarData, formatarInstante } from '../minha-empresa/periodo';
+import { dataNoFuso, formatarData, formatarInstante } from '../minha-empresa/periodo';
+import { rotuloDoDia, somarDias } from '../minha-empresa/painel/datas';
 
 const unid = (v: number | null) => (v === null ? <SemInformacao /> : `${v} un`);
+
+/** Agenda dos próximos 7 dias: só produções PLANEJADAS e ainda não realizadas, por data planejada. */
+function AgendaDaSemana({
+  lista,
+  nomeProduto,
+}: {
+  lista: readonly Producao[];
+  nomeProduto: (id: string) => string;
+}) {
+  const { sessao } = useSessaoAtiva();
+  const agora = useAgora();
+  const [hoje] = useState(() => dataNoFuso(agora(), sessao.fuso));
+  const dias = Array.from({ length: 7 }, (_, i) => somarDias(hoje, i));
+  const planejadas = lista.filter((p) => p.estado === 'planejada' && p.dataPlanejada !== null);
+  const atrasadas = planejadas.filter((p) => (p.dataPlanejada ?? hoje) < hoje);
+  return (
+    <Secao titulo="Agenda da semana">
+      {atrasadas.length > 0 ? (
+        <p role="status">
+          <Etiqueta tom="critico">Atrasada</Etiqueta> {atrasadas.length} produção(ões) planejada(s)
+          com data anterior a hoje e ainda não realizada(s).
+        </p>
+      ) : null}
+      <ol className="agenda" aria-label="Produções planejadas nos próximos 7 dias">
+        {dias.map((d) => {
+          const doDia = planejadas.filter((p) => p.dataPlanejada === d);
+          return (
+            <li key={d}>
+              <strong>{rotuloDoDia(d)}</strong>
+              {doDia.length === 0 ? (
+                <span className="nota"> — nada planejado</span>
+              ) : (
+                <ul className="lista-simples">
+                  {doDia.map((p) => (
+                    <li key={p.id}>
+                      <Link className="link-alvo" para={`/producao/${p.id}`}>
+                        {nomeProduto(p.produtoId)}
+                      </Link>{' '}
+                      · {unid(p.unidadesPlanejadas)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </Secao>
+  );
+}
 
 export function Producoes() {
   const fuso = useFuso();
@@ -32,56 +85,59 @@ export function Producoes() {
           lista.length === 0 ? (
             <EstadoVazio>Nenhuma produção registrada.</EstadoVazio>
           ) : (
-            <Tabela
-              legenda="Produções"
-              linhas={lista}
-              limiteDoServidor={200}
-              chave={(p) => p.id}
-              colunas={[
-                {
-                  id: 'p',
-                  titulo: 'Produção',
-                  celula: (p) => (
-                    <Link className="link-alvo" para={`/producao/${p.id}`}>
-                      #{idCurto(p.id)} · {nomes.nomeProduto(p.produtoId)}
-                    </Link>
-                  ),
-                },
-                {
-                  id: 'e',
-                  titulo: 'Estado',
-                  celula: (p) => (
-                    <Etiqueta tom={p.estado === 'realizada' ? 'sucesso' : 'neutro'}>
-                      {rotuloEstadoProducao(p.estado)}
-                    </Etiqueta>
-                  ),
-                },
-                {
-                  id: 'pl',
-                  titulo: 'Planejadas',
-                  numerica: true,
-                  celula: (p) => unid(p.unidadesPlanejadas),
-                },
-                {
-                  id: 'pd',
-                  titulo: 'Produzidas',
-                  numerica: true,
-                  celula: (p) => unid(p.unidadesProduzidas),
-                },
-                {
-                  id: 'd',
-                  titulo: 'Data',
-                  celula: (p) =>
-                    p.realizadaEm ? (
-                      formatarInstante(p.realizadaEm, fuso)
-                    ) : p.dataPlanejada ? (
-                      formatarData(p.dataPlanejada)
-                    ) : (
-                      <SemInformacao />
+            <>
+              <AgendaDaSemana lista={lista} nomeProduto={nomes.nomeProduto} />
+              <Tabela
+                legenda="Produções"
+                linhas={lista}
+                limiteDoServidor={200}
+                chave={(p) => p.id}
+                colunas={[
+                  {
+                    id: 'p',
+                    titulo: 'Produção',
+                    celula: (p) => (
+                      <Link className="link-alvo" para={`/producao/${p.id}`}>
+                        #{idCurto(p.id)} · {nomes.nomeProduto(p.produtoId)}
+                      </Link>
                     ),
-                },
-              ]}
-            />
+                  },
+                  {
+                    id: 'e',
+                    titulo: 'Estado',
+                    celula: (p) => (
+                      <Etiqueta tom={p.estado === 'realizada' ? 'sucesso' : 'neutro'}>
+                        {rotuloEstadoProducao(p.estado)}
+                      </Etiqueta>
+                    ),
+                  },
+                  {
+                    id: 'pl',
+                    titulo: 'Planejadas',
+                    numerica: true,
+                    celula: (p) => unid(p.unidadesPlanejadas),
+                  },
+                  {
+                    id: 'pd',
+                    titulo: 'Produzidas',
+                    numerica: true,
+                    celula: (p) => unid(p.unidadesProduzidas),
+                  },
+                  {
+                    id: 'd',
+                    titulo: 'Data',
+                    celula: (p) =>
+                      p.realizadaEm ? (
+                        formatarInstante(p.realizadaEm, fuso)
+                      ) : p.dataPlanejada ? (
+                        formatarData(p.dataPlanejada)
+                      ) : (
+                        <SemInformacao />
+                      ),
+                  },
+                ]}
+              />
+            </>
           )
         }
       </Carga>

@@ -28,7 +28,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 |---|---|---|---|---|
 | 3.1 | Planner completo (agenda, tarefas, calendário, lembretes; integração com Central) | 2.1 | tela + API + testes | 🔄 ✅ tela `/planner` (atrasados, 14 dias, depois, sem data; registrar por Informar; Sábio) com testes; ⬜ conclusão/cancelamento pela tela, lembretes |
 | 3.2 | Compras (lista, detalhe, cotação, FL-02) e Fornecedores (cadastro, histórico, `propor_fornecedor`) | 1.3 | telas + testes | 🔄 ✅ tela `/compras` (compras + fornecedores, leitura; contato só para perfis com texto livre) com testes; ⬜ detalhe da compra e cotação |
-| 3.3 | Produção: planejamento/agenda semanal; Estoque: inventário e alertas de validade | 1.3 | testes | ⬜ |
+| 3.3 | Produção: planejamento/agenda semanal; Estoque: inventário e alertas de validade | 1.3 | testes | 🔄 ✅ agenda dos próximos 7 dias + aviso de planejadas atrasadas em `/producao`; ⬜ inventário (contagem) e alertas de validade na tela de Estoque (validade/estado já vêm do servidor nos lotes) |
 | 3.4 | Pedidos/Receitas: lacunas encontradas na matriz (1.4) | 1.4 | testes | ⬜ |
 
 ## Fase 4 — Gestão empresarial
