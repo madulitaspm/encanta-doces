@@ -19,14 +19,14 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 ## Fase 2 — Identidade visual e painel principal
 | ID | Tarefa | Dep. | Aceite | Estado |
 |---|---|---|---|---|
-| 2.1 | Concluir painel (resumo, operação, financeiro, agenda, demonstrativos; busca; notificações; menu verde; saudação; checklist local) | 1.3 | testes do painel verdes | 🔄 (WIP) |
+| 2.1 | Concluir painel (resumo, operação, financeiro, agenda, demonstrativos; busca; notificações; menu verde; saudação; checklist local) | 1.3 | testes do painel verdes | ✅ código, testes (28) e lint verdes; validação visual só na entrega final |
 | 2.2 | Evitar dupla busca de compromissos; Conselho expansível com nomes curtos; botão Tábula | 2.1 | testes | ⬜ |
 | 2.3 | Mascotes/animações: usar apenas arquivos originais do repositório; onde faltar arquivo, moldura reservada e item em "pendências da proprietária" (não inventar arte) | 2.1 | `ativos.json` atualizado; `prefers-reduced-motion` | ⬜ |
 
 ## Fase 3 — Gestão operacional
 | ID | Tarefa | Dep. | Aceite | Estado |
 |---|---|---|---|---|
-| 3.1 | Planner completo (agenda, tarefas, calendário, lembretes; integração com Central) | 2.1 | tela + API + testes | ⬜ |
+| 3.1 | Planner completo (agenda, tarefas, calendário, lembretes; integração com Central) | 2.1 | tela + API + testes | 🔄 ✅ tela `/planner` (atrasados, 14 dias, depois, sem data; registrar por Informar; Sábio) com testes; ⬜ conclusão/cancelamento pela tela, lembretes |
 | 3.2 | Compras (lista, detalhe, cotação, FL-02) e Fornecedores (cadastro, histórico, `propor_fornecedor`) | 1.3 | telas + testes | ⬜ |
 | 3.3 | Produção: planejamento/agenda semanal; Estoque: inventário e alertas de validade | 1.3 | testes | ⬜ |
 | 3.4 | Pedidos/Receitas: lacunas encontradas na matriz (1.4) | 1.4 | testes | ⬜ |
@@ -92,4 +92,4 @@ Após Q7 (`f6ac6c5` + correções de lint): api+pacotes 776 passando/1 pulado; w
 - A ficha atual (`apps/api/src/fichas/calculo.ts`) usa o preço mais recente (= reposição provisória); trocar a referência para o custo médio ponderado e preservar o custo histórico nas vendas.
 
 ## Próxima tarefa
-2.2 (Conselho expansível/Tábula), 3.1 Planner (tela), 3.2 Compras/Fornecedores, 3.3 Produção/Estoque; depois Fase 4 (Vendas, Atendimento, Conteúdo, Metas).
+3.2 Compras e Fornecedores (telas de lista/detalhe sobre `/api/compras`, `/api/compras/:id`, `/api/fornecedores`; cotação), 2.2 (Conselho expansível/Tábula), 3.1 Planner (tela), 3.2 Compras/Fornecedores, 3.3 Produção/Estoque; depois Fase 4 (Vendas, Atendimento, Conteúdo, Metas).
