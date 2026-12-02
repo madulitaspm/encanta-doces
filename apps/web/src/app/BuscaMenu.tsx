@@ -34,7 +34,7 @@ export function BuscaMenu() {
       lista.current?.querySelector<HTMLElement>('a')?.focus();
     }
   };
-  const naLista = (e: KeyboardEvent<HTMLUListElement>) => {
+  const naLista = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key === 'Escape') {
       limpar();
       return;
@@ -87,14 +87,14 @@ export function BuscaMenu() {
           : ''}
       </div>
       {buscando ? (
-        <div className="busca-resultados">
+        <div className="busca-resultados" role="presentation" onKeyDown={naLista}>
           {resultados.length === 0 ? (
             <p className="nota">
               Nenhuma tela ou área do menu encontrada. A busca procura só telas e áreas, não dados
               da empresa.
             </p>
           ) : (
-            <ul id={idLista} ref={lista} aria-label="Telas e áreas encontradas" onKeyDown={naLista}>
+            <ul id={idLista} ref={lista} aria-label="Telas e áreas encontradas">
               {resultados.map((r) => (
                 <li key={r.id}>
                   {r.caminho !== null ? (

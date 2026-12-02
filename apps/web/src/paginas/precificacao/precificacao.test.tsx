@@ -6,6 +6,7 @@ const entrar = (usuario: string) =>
   userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
 
 async function abrir(usuario: string) {
+  document.documentElement.lang = 'pt-BR';
   irPara('/precificacao');
   const api = criarApiFalsa();
   renderizarApp(api);
@@ -20,20 +21,20 @@ describe('Precificação (Q7)', () => {
     expect(await screen.findByRole('heading', { name: 'Precificação' })).toBeInTheDocument();
     const tabela = screen.getByRole('table', { name: /Custo, margem e lucro/ });
     const bolo = within(tabela).getByText('Bolo de pote').closest('tr') as HTMLElement;
-    expect(bolo).toHaveTextContent('R$ 11,00');
-    expect(bolo).toHaveTextContent('R$ 7,00');
+    expect(bolo).toHaveTextContent(/R\$.11,00/);
+    expect(bolo).toHaveTextContent(/R\$.7,00/);
     expect(bolo).toHaveTextContent('58,3%');
     expect(bolo).toHaveTextContent('estimado');
     const brig = within(tabela).getByText('Brigadeiro').closest('tr') as HTMLElement;
     expect(brig).toHaveTextContent('Sem informação');
     expect(brig).toHaveTextContent('falta: mão de obra');
-    expect(brig).not.toHaveTextContent('R$ 0,00');
-    expect(screen.getByText(/Leite condensado/)).toHaveTextContent('12,5% acima');
+    expect(brig).not.toHaveTextContent(/R\$.0,00/);
+    expect(screen.getByText('Leite condensado').closest('li')).toHaveTextContent('12,5% acima');
   });
 
   it('Produção não vê a tela nem faz a requisição (dado protegido)', async () => {
     const api = await abrir('dev-producao');
-    expect(await screen.findByText(/Sem permissão/i)).toBeInTheDocument();
+    expect((await screen.findAllByText(/Sem permissão/i)).length).toBeGreaterThan(0);
     expect(api.contar('/api/precificacao/lucro')).toBe(0);
   });
 

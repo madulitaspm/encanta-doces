@@ -35,6 +35,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'financeiro',
       'receitas',
       'producao',
+      'precificacao',
       'estoque',
       'conselho',
       'informar',

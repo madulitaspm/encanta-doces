@@ -5,9 +5,7 @@ import { Etiqueta } from '../../componentes/Etiqueta';
 import { Secao } from '../../componentes/Secao';
 import { EstadoVazio, SemInformacao } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
-import { formatarCentavos } from '../../formato/centavos';
-
-const pct = (pb: number) => `${(pb / 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
+import { formatarCentavos, formatarPontosBase as pct } from '../../formato/centavos';
 
 /** Medida do servidor: indisponível mostra o que falta; nunca zero. */
 function Valor({ m, formatar }: { m: MedidaLucro; formatar: (n: number) => string }) {

@@ -31,3 +31,14 @@ export function centavosDeReais(texto: string | undefined): number | null {
 
 /** Texto de um campo inteiro → número (a validação de forma é feita antes, na tela). */
 export const inteiroDe = (texto: string | undefined): number => Number((texto ?? '').trim());
+
+/**
+ * Pontos-base (1% = 100) → "58,3%". Só muda a FORMA do percentual que o servidor calculou;
+ * valor ausente ou não inteiro vira "Sem informação".
+ */
+export function formatarPontosBase(pb: number | null | undefined): string {
+  if (typeof pb !== 'number' || !Number.isSafeInteger(pb)) return SEM_INFORMACAO;
+  const negativo = pb < 0;
+  const decimos = Math.round(Math.abs(pb) / 10);
+  return `${negativo ? '−' : ''}${REAIS.format((decimos - (decimos % 10)) / 10)},${decimos % 10}%`;
+}

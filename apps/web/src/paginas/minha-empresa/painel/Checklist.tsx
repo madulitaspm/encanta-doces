@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Botao } from '../../../componentes/Botao';
 import { chaveChecklist, gravarChecklist, lerChecklistGravado } from '../../../preferencias';
 import { useSessaoAtiva } from '../../../sessao/SessaoProvider';
@@ -38,10 +38,7 @@ export function lerChecklist(bruto: string | null): ItemChecklist[] {
   }
 }
 
-const novoId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+const novoId = () => crypto.randomUUID();
 
 export function Checklist() {
   const { sessao } = useSessaoAtiva();
@@ -53,21 +50,17 @@ export function Checklist() {
   const [texto, setTexto] = useState('');
   const campo = useRef<HTMLInputElement>(null);
   const idCampo = useId();
-  const primeira = useRef(true);
-
-  useEffect(() => {
-    if (primeira.current) {
-      primeira.current = false;
-      return;
-    }
-    setSalva(gravarChecklist(chave, JSON.stringify(itens)));
-  }, [itens, chave]);
+  // Grava ao mudar (no evento), não em efeito: evita renderização em cascata.
+  const mudar = (novos: ItemChecklist[]) => {
+    setItens(novos);
+    setSalva(gravarChecklist(chave, JSON.stringify(novos)));
+  };
 
   const adicionar = (e: FormEvent) => {
     e.preventDefault();
     const t = texto.trim().slice(0, MAX_TEXTO);
     if (t === '' || itens.length >= MAX_ITENS) return;
-    setItens([...itens, { id: novoId(), texto: t, feito: false }]);
+    mudar([...itens, { id: novoId(), texto: t, feito: false }]);
     setTexto('');
     campo.current?.focus();
   };
@@ -103,7 +96,7 @@ export function Checklist() {
                     type="checkbox"
                     checked={i.feito}
                     onChange={() =>
-                      setItens(itens.map((x) => (x.id === i.id ? { ...x, feito: !x.feito } : x)))
+                      mudar(itens.map((x) => (x.id === i.id ? { ...x, feito: !x.feito } : x)))
                     }
                   />
                   <span>{i.texto}</span>
@@ -112,7 +105,7 @@ export function Checklist() {
                   type="button"
                   className="checklist-remover"
                   aria-label={`Remover: ${i.texto}`}
-                  onClick={() => setItens(itens.filter((x) => x.id !== i.id))}
+                  onClick={() => mudar(itens.filter((x) => x.id !== i.id))}
                 >
                   ×
                 </button>
@@ -142,7 +135,7 @@ export function Checklist() {
           Adicionar
         </Botao>
         {feitas > 0 ? (
-          <Botao variante="secundario" onClick={() => setItens(itens.filter((i) => !i.feito))}>
+          <Botao variante="secundario" onClick={() => mudar(itens.filter((i) => !i.feito))}>
             Limpar concluídos
           </Botao>
         ) : null}

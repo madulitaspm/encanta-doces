@@ -13,7 +13,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 | 1.1 | Criar `claude/conclusao-integral` a partir de `painel-principal-001`; commit de preservação do WIP (38 arquivos) **antes de qualquer edição** | autorização | `git status` limpo; hash registrado | ✅ `c48feb9` |
 | 1.2 | Confirmar que a branch contém toda a cadeia (03A…autenticação remota, IA-004, assets de identidade); listar o que `962c446` tem de diferente e portar se faltar | 1.1 | diff vazio ou portado | ⬜ |
 | 1.3 | Corrigir os 3 testes falhando do painel (ordem do menu, "Pedido #…" × idCurto, links "Informar" duplicados) | 1.1 | suíte web 100% | ✅ (painel.test: 28/28) |
-| 1.4 | Matriz de requisitos (Documento Mestre ↔ módulo ↔ teste) em `docs/MATRIZ_CONCLUSAO.md`, criada a partir de `RASTREABILIDADE.md` e do JSON; sem nova auditoria | 1.1 | cada capítulo com estado | ⬜ |
+| 1.4 | Matriz de requisitos (Documento Mestre ↔ módulo ↔ teste) em `docs/MATRIZ_CONCLUSAO.md`, criada a partir de `RASTREABILIDADE.md` e do JSON; sem nova auditoria | 1.1 | cada capítulo com estado | ✅ `docs/MATRIZ_CONCLUSAO.md` (atualizar a cada fase) |
 | 1.5 | `typecheck` + suíte completa uma vez como linha de base | 1.3 | verde registrado | ✅ typecheck OK; suíte: 81 arquivos, 1.422 passaram, 1 pulado, 0 falhas (commit `3931be7`) |
 
 ## Fase 2 — Identidade visual e painel principal
@@ -79,7 +79,12 @@ F1 como entregar a credencial · F2 fonte gratuita de pesquisa externa · F3 jan
 Credencial Cloudflare 6111 (adiada à Fase 7) · aprovação independente · arquivos finais de mascotes/logos (pendência da proprietária, não bloqueia código).
 
 ## Linha de base atual
-`3931be7`: 81 arquivos · 1.422 testes passando · 1 pulado (harness de IA real) · typecheck verde.
+`3f6de37`: 81 arquivos · 1.422 testes passando · 1 pulado (harness de IA real) · typecheck verde.
+Após Q7 (`f6ac6c5` + correções de lint): api+pacotes 776 passando/1 pulado; web 640 passando; typecheck, eslint e prettier verdes.
+
+## Observações de segurança (Q7)
+- A exceção C1 de `ficha_tecnica` ganhou UMA leitura interna (`custoMedioDoEstoque`, mesmo escopo `custos`, mesma operação). Nenhum perfil/guardião novo recebeu acesso; precisa de confirmação na auditoria independente.
+- `/api/precificacao/lucro` exige `financeiro:ler` (só proprietária) e está no inventário N4.
 
 ## Notas para quem retomar
 - Worktree: `/home/user/encanta-doces-auth`, branch `claude/conclusao-integral`. Testes: rodar `npx vitest run <caminho>` **a partir da raiz** (a pasta do app não carrega jsdom). Suíte completa ≈ 10 min.
@@ -87,4 +92,4 @@ Credencial Cloudflare 6111 (adiada à Fase 7) · aprovação independente · arq
 - A ficha atual (`apps/api/src/fichas/calculo.ts`) usa o preço mais recente (= reposição provisória); trocar a referência para o custo médio ponderado e preservar o custo histórico nas vendas.
 
 ## Próxima tarefa
-4.1/4.2 integração do módulo `packages/domain/src/lucro.ts` (✅ núcleo Q7 com testes) às rotas/ferramentas de Precificação e Financeiro; depois 1.4 matriz, 2.2, 3.x.
+2.2 (Conselho expansível/Tábula), 3.1 Planner (tela), 3.2 Compras/Fornecedores, 3.3 Produção/Estoque; depois Fase 4 (Vendas, Atendimento, Conteúdo, Metas).
