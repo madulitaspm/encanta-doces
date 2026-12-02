@@ -14,6 +14,7 @@ import {
 import { dividirBarra, MAX_BARRA, Navegacao, type ItemMenu } from './Navegacao';
 import { decidirAcesso, itensDoMenu, ROTAS } from './rotas';
 import { podeTodas } from '../sessao/permissoes';
+import { montarMenuLateral } from './menuLateral';
 
 const entrar = async (usuario: string) =>
   userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
@@ -297,4 +298,47 @@ describe('acessibilidade da aplicação completa (axe, por perfil e tela)', () =
       expect(await violacoesAxe(container)).toEqual([]);
     },
   );
+});
+
+describe('Conselho expansível no menu lateral', () => {
+  it('Proprietária vê os sete Guardiões com nome curto; Produção só o dela; os demais, nenhum', () => {
+    const filhos = (p: keyof typeof FIXTURE_PERFIS) =>
+      montarMenuLateral(sessaoDe(p))
+        .find((i) => i.id === 'conselho')
+        ?.filhos?.map((f) => f.titulo);
+    expect(filhos('proprietaria')).toEqual([
+      'Alquimista',
+      'Confeiteiro',
+      'Guardião do Tesouro',
+      'Mensageiro',
+      'Criativo',
+      'Estrategista',
+      'Sábio',
+    ]);
+    expect(filhos('producao')).toEqual(['Confeiteiro']);
+  });
+
+  it('o botão abre e fecha a lista e os subitens levam à sala do Guardião', async () => {
+    const itens: ItemMenu[] = [
+      {
+        id: 'conselho',
+        caminho: '/conselho',
+        titulo: 'Conselho',
+        filhos: [{ id: 'c-p', caminho: '/conselho/planner', titulo: 'Sábio' }],
+      },
+    ];
+    const { container } = render(<Navegacao itens={itens} atual="/x" compacto={false} />);
+    const botao = screen.getByRole('button', { name: 'Expandir Conselho' });
+    expect(botao).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(botao);
+    expect(screen.getByRole('button', { name: 'Recolher Conselho' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: 'Sábio' })).toHaveAttribute(
+      'href',
+      '/conselho/planner',
+    );
+    expect(await violacoesAxe(container)).toEqual([]);
+  });
 });

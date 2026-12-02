@@ -2,6 +2,7 @@ import type { NomeIcone } from '../componentes/Icone';
 import { pode, podeTodas, type Permissao, type Sessao } from '../sessao/permissoes';
 import type { ItemMenu } from './Navegacao';
 import { ROTAS } from './rotas';
+import { GUARDIOES_DO_PAINEL } from '../paginas/minha-empresa/painel/guardioes';
 
 /**
  * Estrutura do menu lateral do painel principal (Etapa 2). Dois tipos de item:
@@ -36,6 +37,7 @@ export const MENU_LATERAL: readonly (ItemDeRota | ItemEmBreve)[] = [
   { id: 'vendas', titulo: 'Vendas', icone: 'grafico', exige: 'pedidos:ler' },
   { id: 'atendimento', titulo: 'Atendimento', icone: 'balao', exige: 'clientes:ler' },
   { id: 'conteudo', titulo: 'Conteúdo', icone: 'pincel', exige: 'conteudo:ler' },
+  { id: 'conselho', titulo: 'Conselho', icone: 'estrela', rota: 'conselho' },
   { id: 'central', titulo: 'Aprovações', icone: 'selo', rota: 'central' },
   { id: 'informar', titulo: 'Informar', icone: 'lapis', rota: 'informar' },
   { id: 'configuracoes', titulo: 'Configurações', icone: 'engrenagem', rota: 'preferencias' },
@@ -46,10 +48,26 @@ export function montarMenuLateral(sessao: Sessao): ItemMenu[] {
     if ('rota' in def) {
       const rota = ROTAS.find((r) => r.id === def.rota && r.status === 'ativa');
       if (!rota || !podeTodas(sessao, rota.exige)) return [];
-      return [{ id: def.id, caminho: rota.caminho, titulo: def.titulo, icone: def.icone }];
+      const base = { id: def.id, caminho: rota.caminho, titulo: def.titulo, icone: def.icone };
+      return [def.id === 'conselho' ? { ...base, filhos: filhosDoConselho(sessao) } : base];
     }
     return pode(sessao, def.exige)
       ? [{ id: def.id, caminho: '', titulo: def.titulo, icone: def.icone, emBreve: true }]
       : [];
   });
+}
+
+/** Salas do Conselho por perfil (a mesma regra do servidor: Proprietária nas sete; Produção só na dela). */
+function filhosDoConselho(sessao: Sessao): ItemMenu[] {
+  const salas =
+    sessao.perfil === 'proprietaria'
+      ? GUARDIOES_DO_PAINEL
+      : sessao.perfil === 'producao'
+        ? GUARDIOES_DO_PAINEL.filter((g) => g.sala === 'producao')
+        : [];
+  return salas.map((g) => ({
+    id: `conselho-${g.sala}`,
+    caminho: `/conselho/${g.sala}`,
+    titulo: g.nome,
+  }));
 }

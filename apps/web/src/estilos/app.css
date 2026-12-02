@@ -518,3 +518,26 @@
   font-size: 0.85rem;
   word-break: break-all;
 }
+
+.menu-grupo-topo {
+  display: flex;
+}
+.menu-grupo-topo .menu-item:first-child {
+  flex: 1 1 auto;
+}
+.menu-alternar {
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+}
+.menu-sub {
+  display: flex;
+  flex-direction: column;
+}
+.menu-sub[hidden] {
+  display: none;
+}
+.menu-subitem {
+  min-height: 40px;
+  padding-inline-start: var(--e6);
+  font-weight: 500;
+}

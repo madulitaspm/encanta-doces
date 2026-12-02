@@ -14,6 +14,8 @@ export interface ItemMenu {
   icone?: NomeIcone | undefined;
   /** Área prevista, ainda sem tela: aparece desabilitada, nunca como link. */
   emBreve?: boolean | undefined;
+  /** Subitens (ex.: Guardiões dentro do Conselho): lista expansível, só na barra lateral. */
+  filhos?: readonly ItemMenu[] | undefined;
 }
 
 /** Quantos itens cabem na barra inferior (o último espaço vira "Mais" se houver excedente). */
@@ -25,6 +27,47 @@ export function dividirBarra(itens: readonly ItemMenu[], compacto: boolean) {
   // Na barra inferior, as telas que existem vêm antes das "em breve" (ordem preservada).
   const ordenados = [...itens.filter((i) => !i.emBreve), ...itens.filter((i) => i.emBreve)];
   return { visiveis: ordenados.slice(0, MAX_BARRA - 1), extras: ordenados.slice(MAX_BARRA - 1) };
+}
+
+/** Item com subitens: o link leva à tela do grupo; o botão ao lado abre/fecha a lista. */
+function ItemExpansivel({ i, atual, fechar }: { i: ItemMenu; atual: string; fechar: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const id = useId();
+  const visivel = aberto || atual === i.caminho;
+  return (
+    <li className="menu-grupo">
+      <div className="menu-grupo-topo">
+        <Link
+          para={i.caminho}
+          className="menu-item"
+          {...(atual === i.caminho ? { 'aria-current': 'page' as const } : {})}
+          onClick={fechar}
+        >
+          {i.icone ? <Icone nome={i.icone} /> : null}
+          <span>{i.titulo}</span>
+        </Link>
+        <button
+          type="button"
+          className="menu-item menu-alternar"
+          aria-expanded={visivel}
+          aria-controls={id}
+          aria-label={`${visivel ? 'Recolher' : 'Expandir'} ${i.titulo}`}
+          onClick={() => setAberto(!visivel)}
+        >
+          <span aria-hidden="true">{visivel ? '▾' : '▸'}</span>
+        </button>
+      </div>
+      <ul id={id} className="menu-sub" hidden={!visivel}>
+        {(i.filhos ?? []).map((f) => (
+          <li key={f.id}>
+            <Link para={f.caminho} className="menu-item menu-subitem" onClick={fechar}>
+              <span>{f.titulo}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
 }
 
 /**
@@ -61,7 +104,9 @@ export function Navegacao({
   }, [aberto]);
 
   const item = (i: ItemMenu) =>
-    i.emBreve ? (
+    !compacto && i.filhos && i.filhos.length > 0 ? (
+      <ItemExpansivel key={i.id} i={i} atual={atual} fechar={() => setAberto(false)} />
+    ) : i.emBreve ? (
       <li key={i.id}>
         <span className="menu-item menu-item-breve">
           {i.icone ? <Icone nome={i.icone} /> : null}

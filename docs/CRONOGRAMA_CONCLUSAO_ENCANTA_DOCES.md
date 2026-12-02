@@ -20,7 +20,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 | ID | Tarefa | Dep. | Aceite | Estado |
 |---|---|---|---|---|
 | 2.1 | Concluir painel (resumo, operação, financeiro, agenda, demonstrativos; busca; notificações; menu verde; saudação; checklist local) | 1.3 | testes do painel verdes | ✅ código, testes (28) e lint verdes; validação visual só na entrega final |
-| 2.2 | Evitar dupla busca de compromissos; Conselho expansível com nomes curtos; botão Tábula | 2.1 | testes | ⬜ |
+| 2.2 | Evitar dupla busca de compromissos; Conselho expansível com nomes curtos; botão Tábula | 2.1 | testes | 🔄 ✅ Conselho no menu lateral, expansível, com os Guardiões por nome curto conforme o perfil; ⬜ entrada da Tábula (depende de 5.1, para não criar link morto) |
 | 2.3 | Mascotes/animações: usar apenas arquivos originais do repositório; onde faltar arquivo, moldura reservada e item em "pendências da proprietária" (não inventar arte) | 2.1 | `ativos.json` atualizado; `prefers-reduced-motion` | ⬜ |
 
 ## Fase 3 — Gestão operacional
@@ -92,4 +92,4 @@ Após Q7 (`f6ac6c5` + correções de lint): api+pacotes 776 passando/1 pulado; w
 - A ficha atual (`apps/api/src/fichas/calculo.ts`) usa o preço mais recente (= reposição provisória); trocar a referência para o custo médio ponderado e preservar o custo histórico nas vendas.
 
 ## Próxima tarefa
-2.2 (Conselho expansível/Tábula), 3.1 Planner (tela), 3.2 Compras/Fornecedores, 3.3 Produção/Estoque; depois Fase 4 (Vendas, Atendimento, Conteúdo, Metas).
+3.3 Produção (planejamento semanal) e Estoque (inventário/alertas de validade); depois 4.2–4.5, 5.1 (Tábula) etc. Antes: 2.2 (Conselho expansível/Tábula), 3.1 Planner (tela), 3.2 Compras/Fornecedores, 3.3 Produção/Estoque; depois Fase 4 (Vendas, Atendimento, Conteúdo, Metas).

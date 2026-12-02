@@ -31,13 +31,14 @@ beforeEach(() => {
 describe('painel principal — estrutura de software com menu lateral', () => {
   it('menu da proprietária: os itens combinados, na ordem, com "em breve" desabilitado (nunca link)', async () => {
     await abrir('dev-proprietaria');
-    const itens = [...menu().getAllByRole('listitem')].map((li) =>
-      (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
-    );
+    const itens = [...menu().getAllByRole('listitem')]
+      .filter((li) => !li.closest('.menu-sub'))
+      .map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim());
     const nomes = itens.map((t) =>
       t
         .replace(/em breve$/, '')
         .replace(/\d+, .*$/, '')
+        .replace(/[▸▾].*$/, '')
         .trim(),
     );
     expect(nomes).toEqual([
@@ -47,11 +48,13 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Produção',
       'Receitas',
       'Estoque',
+      'Compras',
       'Financeiro',
       'Precificação',
       'Vendas',
       'Atendimento',
       'Conteúdo',
+      'Conselho',
       'Aprovações',
       'Informar',
       'Configurações',
