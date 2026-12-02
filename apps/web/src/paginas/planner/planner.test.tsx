@@ -1,0 +1,82 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  COMPROMISSOS_PADRAO,
+  criarApiFalsa,
+  irPara,
+  renderizarApp,
+  SENTINELA,
+  violacoesAxe,
+} from '../../testes/apoio';
+
+const entrar = (usuario: string) =>
+  userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
+
+async function abrir(usuario: string, compromissos: unknown = COMPROMISSOS_PADRAO) {
+  document.documentElement.lang = 'pt-BR';
+  irPara('/planner');
+  const api = criarApiFalsa();
+  api.definir('/api/compromissos', compromissos);
+  renderizarApp(api, { agora: () => new Date('2026-12-02T18:00:00Z') });
+  await entrar(usuario);
+  return api;
+}
+beforeEach(() => window.localStorage.clear());
+
+describe('Planner', () => {
+  it('separa atrasados, próximos dias e sem data; só pendentes; sem inventar prazo', async () => {
+    await abrir('dev-proprietaria', {
+      compromissos: [
+        ...COMPROMISSOS_PADRAO.compromissos,
+        {
+          id: 'cm9',
+          tipo: 'tarefa',
+          origem_tipo: 'x',
+          origem_id: 'y',
+          responsavel: 'planner',
+          descricao: 'Sem data definida',
+          prazo: null,
+          estado: 'pendente',
+          evidencia_conclusao: null,
+          motivo_cancelamento: null,
+        },
+        {
+          id: 'cm8',
+          tipo: 'fornecedor',
+          origem_tipo: 'x',
+          origem_id: 'y',
+          responsavel: 'producao',
+          descricao: 'Ligar para o atacado',
+          prazo: '2026-12-04',
+          estado: 'pendente',
+          evidencia_conclusao: null,
+          motivo_cancelamento: null,
+        },
+      ],
+    });
+    expect(await screen.findByRole('heading', { name: 'Planner' })).toBeInTheDocument();
+    const atrasados = screen.getByRole('region', { name: /Atrasados \(1\)/ });
+    expect(atrasados).toHaveTextContent('entrega');
+    const proximos = screen.getByRole('region', { name: /Próximos 14 dias/ });
+    expect(within(proximos).getByText(/Ligar para o atacado/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /Sem data \(1\)/ })).toHaveTextContent(
+      'Nada foi presumido',
+    );
+    // concluído e cancelado nunca aparecem; textos livres de encerramento nunca são lidos
+    expect(document.body.textContent).not.toContain(SENTINELA.evidencia);
+    expect(document.body.textContent).not.toContain(SENTINELA.motivo);
+  });
+
+  it('acessibilidade: sem violações do axe', async () => {
+    await abrir('dev-proprietaria');
+    await screen.findByRole('heading', { name: 'Planner' });
+    expect(await violacoesAxe()).toEqual([]);
+  });
+
+  it('Marketing não abre o Planner (sem alertas:ler) e não faz a requisição', async () => {
+    const api = await abrir('dev-marketing');
+    expect((await screen.findAllByText(/Sem permissão/i)).length).toBeGreaterThan(0);
+    expect(api.contar('/api/compromissos')).toBe(0);
+  });
+});
