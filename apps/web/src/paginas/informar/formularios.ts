@@ -873,6 +873,100 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       ...(opc(v.pedido_id) ? { pedido_id: opc(v.pedido_id) } : {}),
     }),
   },
+  {
+    id: 'parametros',
+    titulo: 'Parâmetros de custo e lucro',
+    resumo:
+      'Define valor da hora, taxas, imposto, despesas fixas e o limite do alerta de aumento de custo. Preencha só o que você sabe: o que ficar em branco continua "sem informação" (nunca vira zero). Vale só depois da sua aprovação.',
+    exige: ['financeiro:ler'],
+    campos: [
+      {
+        id: 'valor_hora',
+        rotulo: 'Valor da sua hora de trabalho (R$)',
+        tipo: 'dinheiro',
+        obrigatorio: false,
+      },
+      {
+        id: 'taxa_pb',
+        rotulo: 'Taxa de pagamento (pontos-base)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        ajuda: '100 pontos-base = 1%. Exemplo: 399 = 3,99%.',
+      },
+      { id: 'tarifa', rotulo: 'Tarifa fixa por venda (R$)', tipo: 'dinheiro', obrigatorio: false },
+      {
+        id: 'imposto_pb',
+        rotulo: 'Imposto sobre a venda (pontos-base)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        ajuda: '100 pontos-base = 1%. Em branco = desconhecido.',
+      },
+      {
+        id: 'criterio_rateio',
+        rotulo: 'Como dividir as despesas fixas',
+        tipo: 'selecao',
+        obrigatorio: false,
+        opcoes: [
+          { valor: 'por_unidade', rotulo: 'Por unidade produzida no mês' },
+          { valor: 'por_hora', rotulo: 'Por hora de trabalho no mês' },
+          { valor: 'percentual_receita', rotulo: 'Em percentual da receita' },
+        ],
+      },
+      {
+        id: 'unidades_mes',
+        rotulo: 'Unidades produzidas por mês',
+        tipo: 'inteiro',
+        obrigatorio: false,
+      },
+      { id: 'horas_mes', rotulo: 'Horas trabalhadas por mês', tipo: 'inteiro', obrigatorio: false },
+      {
+        id: 'limite_alerta_pb',
+        rotulo: 'Alertar quando o custo de reposição subir (pontos-base)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        ajuda: 'Padrão inicial: 500 (= 5%).',
+      },
+      {
+        id: 'despesas',
+        rotulo: 'Despesas fixas mensais',
+        tipo: 'itens',
+        obrigatorio: false,
+        maximoLinhas: 50,
+        colunas: [
+          { id: 'nome', rotulo: 'Despesa', tipo: 'texto', obrigatorio: true, maximo: 120 },
+          { id: 'valor', rotulo: 'Valor por mês (R$)', tipo: 'dinheiro', obrigatorio: true },
+          {
+            id: 'ja_contada',
+            rotulo: 'Já está no custo do produto?',
+            tipo: 'selecao',
+            obrigatorio: false,
+            opcoes: SIM_NAO,
+            ajuda: 'Se sim, não será somada de novo (evita contar duas vezes).',
+          },
+        ],
+      },
+    ],
+    montar: (v) => {
+      const despesas = linhasDe(v.despesas).map((l, i) => ({
+        id: `despesa-${i + 1}`,
+        nome: l.nome?.trim(),
+        valor_mensal_centavos: centavosDeReais(l.valor),
+        ...(l.ja_contada === 'sim' ? { ja_contada_no_custo: true } : {}),
+      }));
+      return {
+        tipo: 'parametros',
+        ...(opc(v.valor_hora) ? { valor_hora_centavos: centavosDeReais(v.valor_hora) } : {}),
+        ...(opc(v.taxa_pb) ? { taxa_percentual_pb: inteiroDe(v.taxa_pb) } : {}),
+        ...(opc(v.tarifa) ? { tarifa_fixa_centavos: centavosDeReais(v.tarifa) } : {}),
+        ...(opc(v.imposto_pb) ? { imposto_pb: inteiroDe(v.imposto_pb) } : {}),
+        ...(opc(v.criterio_rateio) ? { criterio_rateio: opc(v.criterio_rateio) } : {}),
+        ...(opc(v.unidades_mes) ? { unidades_mes: inteiroDe(v.unidades_mes) } : {}),
+        ...(opc(v.horas_mes) ? { horas_mes: inteiroDe(v.horas_mes) } : {}),
+        ...(opc(v.limite_alerta_pb) ? { limite_alerta_pb: inteiroDe(v.limite_alerta_pb) } : {}),
+        ...(despesas.length > 0 ? { despesas_fixas: despesas } : {}),
+      };
+    },
+  },
 ];
 
 export const formularioPorId = (id: string): FormularioDef | undefined =>
@@ -892,7 +986,7 @@ export function formulariosDisponiveis(s: Sessao): FormularioDef[] {
 export const TIPOS_BLOQUEADOS: readonly { tipo: string; motivo: string }[] = [
   { tipo: 'texto livre / voz / foto', motivo: 'Depende de IA real, que segue bloqueada.' },
   {
-    tipo: 'preço de insumo, preço de produto, parâmetros de custo',
+    tipo: 'preço de insumo, preço de produto',
     motivo:
       'Envolvem valores que o servidor recalcula (ficha técnica, margem); o formulário exige desenho próprio. O preço de venda de um produto novo entra pela receita.',
   },

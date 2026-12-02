@@ -181,6 +181,7 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Novo pedido de cliente',
       'Entrega ou retirada de pedido',
       'Recebimento (dinheiro que entrou)',
+      'Parâmetros de custo e lucro',
     ]);
   });
 
@@ -219,6 +220,22 @@ describe('Informar: quem vê o quê (Política A)', () => {
     expect(await screen.findByText(/O que ainda não há formulário/)).toBeInTheDocument();
     expect(screen.getByText(/Depende de IA real, que segue bloqueada/)).toBeInTheDocument();
     expect(screen.getByText(/Anexos \(D7\) negados a todos/)).toBeInTheDocument();
+  });
+});
+
+describe('Informar: parâmetros de custo (Q7)', () => {
+  it('envia só o que foi preenchido; o que fica em branco não vira zero', async () => {
+    const s = await abrir('/informar', 'dev-proprietaria');
+    await escolher('Parâmetros de custo e lucro');
+    await userEvent.type(screen.getByLabelText(/Valor da sua hora de trabalho/), '18,00');
+    await userEvent.type(screen.getByLabelText(/Alertar quando o custo de reposição subir/), '500');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar para a Central' }));
+    await screen.findByText(/Entrada recebida/);
+    expect(s.posts[0]!.corpo.conteudo).toEqual({
+      tipo: 'parametros',
+      valor_hora_centavos: 1800,
+      limite_alerta_pb: 500,
+    });
   });
 });
 

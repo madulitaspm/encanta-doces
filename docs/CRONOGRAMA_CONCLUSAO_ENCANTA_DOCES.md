@@ -53,7 +53,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 | ID | Tarefa | Dep. | Aceite | Estado |
 |---|---|---|---|---|
 | 6.1 | Gestão de usuários (convites, perfis, revogação por tela) sem ampliar RBAC | 1.3 | testes de permissão | ⬜ |
-| 6.2 | Configurações (empresa, limites, parâmetros, preferências) | 6.1 | testes | ⬜ |
+| 6.2 | Configurações (empresa, limites, parâmetros, preferências) | 6.1 | testes | 🔄 ✅ parâmetros Q7 (valor da hora, taxas, imposto, despesas fixas, rateio, limite do alerta 5% padrão) editáveis pelo formulário Informar → Central; ⬜ tela Configurações da empresa/limites |
 | 6.3 | Proteção N4, C6/C7, C10: implementar/ensaiar nos ambientes de teste; **abertura dos portões só com decisão** | decisões S1–S3 | testes sentinela | ⛔ parcial |
 | 6.4 | Revisão de segurança interna + preparar pacote para auditoria independente | 6.1–6.3 | pacote C8 | ⬜ |
 
