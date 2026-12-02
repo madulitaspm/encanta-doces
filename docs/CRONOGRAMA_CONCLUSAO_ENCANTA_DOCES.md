@@ -92,4 +92,4 @@ Após Q7 (`f6ac6c5` + correções de lint): api+pacotes 776 passando/1 pulado; w
 - A ficha atual (`apps/api/src/fichas/calculo.ts`) usa o preço mais recente (= reposição provisória); trocar a referência para o custo médio ponderado e preservar o custo histórico nas vendas.
 
 ## Próxima tarefa
-3.3 Produção (planejamento semanal) e Estoque (inventário/alertas de validade); depois 4.2–4.5, 5.1 (Tábula) etc. Antes: 2.2 (Conselho expansível/Tábula), 3.1 Planner (tela), 3.2 Compras/Fornecedores, 3.3 Produção/Estoque; depois Fase 4 (Vendas, Atendimento, Conteúdo, Metas).
+3.3 Produção (planejamento semanal) e Estoque (inventário/alertas de validade); depois Fase 4 (4.2 Financeiro, 4.3 Vendas/Atendimento, 4.4 Conteúdo, 4.5 Metas), 5.1 Tábula (e então o item Tábula no menu), Fase 6.
