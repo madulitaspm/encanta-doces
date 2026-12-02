@@ -285,6 +285,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/conselho/salas': 'entradas:ler',
   '/api/precificacao/lucro': 'financeiro:ler',
   '/api/compras': 'compras:ler',
+  '/api/memoria/produtos': 'cardapio:ler',
   '/api/ocorrencias-entrega': 'pedidos:ler',
   '/api/fornecedores': 'compras:ler',
 };
@@ -395,6 +396,9 @@ export function criarApiFalsa(): ApiFalsa {
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
   respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
   respostas.set('/api/ocorrencias-entrega', { ocorrencias: [] });
+  respostas.set('/api/memoria/produtos', {
+    produtos: [{ id: 'prod-1', nome: 'Bolo de pote', versao: 1, preco_venda_centavos: null }],
+  });
   respostas.set('/api/compras', {
     compras: [
       {

@@ -37,7 +37,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 | 4.1 | Precificação (tela, simulação, preço→Central, parâmetros configuráveis de custo) | 3.2, **Q7 (decidida)** | testes | 🔄 núcleo de cálculo ✅ (módulo não espera Q7: parâmetros configuráveis) |
 | 4.2 | Financeiro: lacunas (conciliação, relatórios, margem conforme Q7) | Q7 | testes | ⬜ |
 | 4.3 | Vendas e Atendimento (telas; rascunhos de mensagem sempre via Central; sem canal externo pago) | 2.1 | testes | ✅ `/vendas` (pedidos por situação e canal) e `/atendimento` (pedidos em andamento + ocorrências pendentes; protegido por perfil). Cadastro/histórico de clientes e canais externos: sem modelo de dados aprovado → pendência |
-| 4.4 | Conteúdo (calendário editorial, ideias, campanhas FL-06) | 2.1 | testes | ⬜ |
+| 4.4 | Conteúdo (calendário editorial, ideias, campanhas FL-06) | 2.1 | testes | 🔄 ✅ `/conteudo` (cardápio real + Criativo; nada publicado sem aprovação); ⛔ calendário editorial/campanhas/publicação: sem modelo de dados nem integração aprovados |
 | 4.5 | Metas e conquistas | 4.3 | testes | ⬜ |
 
 ## Fase 5 — IA e Conselho dos Guardiões
@@ -92,4 +92,4 @@ Após Q7 (`f6ac6c5` + correções de lint): api+pacotes 776 passando/1 pulado; w
 - A ficha atual (`apps/api/src/fichas/calculo.ts`) usa o preço mais recente (= reposição provisória); trocar a referência para o custo médio ponderado e preservar o custo histórico nas vendas.
 
 ## Próxima tarefa
-4.4 Conteúdo, 4.5 Metas; 3.3 Produção (planejamento semanal) e Estoque (inventário/alertas de validade); depois Fase 4 (4.2 Financeiro, 4.3 Vendas/Atendimento, 4.4 Conteúdo, 4.5 Metas), 5.1 Tábula (e então o item Tábula no menu), Fase 6.
+4.5 Metas, 3.3, 5.1 Tábula, Fase 6 (usuários/configurações incl. parâmetros Q7). (4.4 parcial) Conteúdo, 4.5 Metas; 3.3 Produção (planejamento semanal) e Estoque (inventário/alertas de validade); depois Fase 4 (4.2 Financeiro, 4.3 Vendas/Atendimento, 4.4 Conteúdo, 4.5 Metas), 5.1 Tábula (e então o item Tábula no menu), Fase 6.

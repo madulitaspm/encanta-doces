@@ -56,3 +56,14 @@ export const criarValidadorOcorrencias =
         motivo: livre ? textoOuNulo(x.motivo ?? null) : null,
       };
     });
+
+export interface ProdutoCardapio {
+  id: string;
+  nome: string;
+}
+/** Cardápio para divulgação: só identificador e nome (o preço de venda não entra nesta tela). */
+export const validarCardapio = (bruto: unknown): ProdutoCardapio[] =>
+  lista(obj(bruto).produtos).map((p) => {
+    const x = obj(p);
+    return { id: texto(x.id), nome: texto(x.nome) };
+  });

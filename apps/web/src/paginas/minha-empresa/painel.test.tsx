@@ -59,11 +59,8 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Informar',
       'Configurações',
     ]);
-    for (const breve of ['Conteúdo']) {
-      const item = menu().getByText(breve).closest('li') as HTMLElement;
-      expect(within(item).queryByRole('link'), breve).toBeNull();
-      expect(item).toHaveTextContent('em breve');
-    }
+    // Todas as áreas do menu já têm tela: nenhuma fica "em breve".
+    expect(menu().queryByText('em breve')).toBeNull();
   });
 
   it('o menu de cada perfil só lista o que o perfil pode abrir (áreas "em breve" só com a permissão relacionada)', async () => {
