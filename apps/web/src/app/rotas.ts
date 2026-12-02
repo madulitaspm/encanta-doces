@@ -61,6 +61,7 @@ export const ROTAS: readonly DefRota[] = [
   }),
   ativa('planner', '/planner', 'Planner', ['alertas:ler'], { noMenu: true }),
   ativa('precificacao', '/precificacao', 'Precificação', ['financeiro:ler'], { noMenu: true }),
+  ativa('vendas', '/vendas', 'Vendas', ['pedidos:ler'], { noMenu: true }),
   ativa('compras', '/compras', 'Compras', ['compras:ler'], { noMenu: true }),
   ativa('estoque', '/estoque', 'Estoque', ['estoque:ler'], { noMenu: true }),
   ativa('lote', '/estoque/lote', 'Lote', ['estoque:ler'], {

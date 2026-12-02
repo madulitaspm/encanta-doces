@@ -38,6 +38,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'producao',
       'planner',
       'precificacao',
+      'vendas',
       'compras',
       'estoque',
       'conselho',
@@ -51,6 +52,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'receitas',
       'producao',
       'planner',
+      'vendas',
       'compras',
       'estoque',
       'conselho',
@@ -58,7 +60,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'sessao',
       'preferencias',
     ],
-    atendimento: ['minha-empresa', 'pedidos', 'sessao', 'preferencias'],
+    atendimento: ['minha-empresa', 'pedidos', 'vendas', 'sessao', 'preferencias'],
     marketing: ['minha-empresa', 'sessao', 'preferencias'],
   } as const;
 
