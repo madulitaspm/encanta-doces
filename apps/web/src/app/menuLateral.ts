@@ -30,6 +30,7 @@ export const MENU_LATERAL: readonly (ItemDeRota | ItemEmBreve)[] = [
   { id: 'producao', titulo: 'Produção', icone: 'panela', rota: 'producao' },
   { id: 'receitas', titulo: 'Receitas', icone: 'livro', rota: 'receitas' },
   { id: 'estoque', titulo: 'Estoque', icone: 'caixa', rota: 'estoque' },
+  { id: 'compras', titulo: 'Compras', icone: 'sacola', rota: 'compras' },
   { id: 'financeiro', titulo: 'Financeiro', icone: 'moeda', rota: 'financeiro' },
   { id: 'precificacao', titulo: 'Precificação', icone: 'etiqueta', rota: 'precificacao' },
   { id: 'vendas', titulo: 'Vendas', icone: 'grafico', exige: 'pedidos:ler' },

@@ -284,6 +284,8 @@ const EXIGE: Record<string, Permissao> = {
   '/api/producoes': 'producao:ler',
   '/api/conselho/salas': 'entradas:ler',
   '/api/precificacao/lucro': 'financeiro:ler',
+  '/api/compras': 'compras:ler',
+  '/api/fornecedores': 'compras:ler',
 };
 
 /** Pedido e produção de HOJE (27/11/2026) para o painel. Os campos protegidos existem de propósito: a tela não pode mostrá-los. */
@@ -391,6 +393,27 @@ export function criarApiFalsa(): ApiFalsa {
   });
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
   respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
+  respostas.set('/api/compras', {
+    compras: [
+      {
+        id: 'cmp-1',
+        fornecedor_id: 'for-1',
+        numero_normalizado: '1234',
+        data_compra: '2026-11-20',
+        total_centavos: 25050,
+      },
+    ],
+  });
+  respostas.set('/api/fornecedores', {
+    fornecedores: [
+      {
+        id: 'for-1',
+        nome: 'Atacado Doce',
+        contato_oficial: 'vendas@exemplo.test',
+        condicoes: '30 dias',
+      },
+    ],
+  });
   respostas.set(
     '/api/conselho/salas',
     (c: { perfil: Perfil }) =>

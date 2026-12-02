@@ -1,0 +1,38 @@
+import { inteiro, lista, obj, texto, textoOuNulo } from './validadores';
+
+export interface CompraResumo {
+  id: string;
+  fornecedorId: string;
+  numero: string | null;
+  dataCompra: string;
+  totalCentavos: number;
+}
+export const validarCompras = (bruto: unknown): CompraResumo[] =>
+  lista(obj(bruto).compras).map((c) => {
+    const x = obj(c);
+    return {
+      id: texto(x.id),
+      fornecedorId: texto(x.fornecedor_id),
+      numero: textoOuNulo(x.numero_normalizado ?? null),
+      dataCompra: texto(x.data_compra),
+      totalCentavos: inteiro(x.total_centavos),
+    };
+  });
+
+export interface FornecedorFicha {
+  id: string;
+  nome: string;
+  contato: string | null;
+  condicoes: string | null;
+}
+/** Contato e condições são do FORNECEDOR (não de cliente), mas só aparecem a perfis com texto livre. */
+export const validarFornecedoresFicha = (bruto: unknown): FornecedorFicha[] =>
+  lista(obj(bruto).fornecedores).map((f) => {
+    const x = obj(f);
+    return {
+      id: texto(x.id),
+      nome: texto(x.nome),
+      contato: textoOuNulo(x.contato_oficial ?? null),
+      condicoes: textoOuNulo(x.condicoes ?? null),
+    };
+  });
