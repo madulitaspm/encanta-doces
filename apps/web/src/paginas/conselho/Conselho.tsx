@@ -27,7 +27,7 @@ import { formatarInstante } from '../minha-empresa/periodo';
 
 const LIMITE_TEXTO = 4000;
 
-function novaChave(): string {
+export function novaChave(): string {
   if (typeof crypto.randomUUID === 'function') return `msg-${crypto.randomUUID()}`;
   const b = crypto.getRandomValues(new Uint8Array(16));
   return `msg-${[...b].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
@@ -91,7 +91,7 @@ const MOTIVO: Readonly<Record<string, string>> = {
  * Resposta de um guardião (agente real) com o RESUMO VERIFICÁVEL do que ele fez: fontes e ações
  * registradas pelo servidor. Nunca mostra raciocínio interno do modelo.
  */
-function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sala: Sala }) {
+export function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sala: Sala }) {
   const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
   const falhou = r.estado === 'indisponivel' || r.estado === 'falhou';
   return (

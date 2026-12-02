@@ -316,20 +316,11 @@ describe('Conselho dos Guardiões (cartão do painel e página)', () => {
     expect(within(lista).getAllByText('sem acesso neste perfil')).toHaveLength(6);
   });
 
-  it('"Acessar a Tábula" abre o Conselho com os Guardiões e o botão Informar (sem sala coletiva)', async () => {
+  it('"Acessar a Tábula" abre a mesa coletiva (/tabula)', async () => {
     await abrir('dev-proprietaria');
     await userEvent.click(await screen.findByRole('link', { name: /Acessar a Tábula/ }));
-    expect(window.location.pathname).toBe('/conselho');
-    expect(
-      await screen.findByRole('heading', { name: 'Conselho dos Guardiões' }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Informar' }).length).toBeGreaterThanOrEqual(2);
-    expect(
-      screen
-        .getAllByRole('link', { name: 'Informar' })
-        .every((l) => l.getAttribute('href') === '/informar'),
-    ).toBe(true);
-    expect(screen.queryByText(/sala coletiva|sala geral/i)).toBeNull();
+    expect(window.location.pathname).toBe('/tabula');
+    expect(await screen.findByRole('heading', { name: 'Tábula' })).toBeInTheDocument();
   });
 
   it('o link de um Guardião abre a conversa dele em /conselho/<sala>', async () => {

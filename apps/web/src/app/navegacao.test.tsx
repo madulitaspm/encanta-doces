@@ -311,6 +311,7 @@ describe('Conselho expansível no menu lateral', () => {
         .find((i) => i.id === 'conselho')
         ?.filhos?.map((f) => f.titulo);
     expect(filhos('proprietaria')).toEqual([
+      'Tábula',
       'Alquimista',
       'Confeiteiro',
       'Guardião do Tesouro',

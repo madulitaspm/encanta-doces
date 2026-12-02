@@ -87,7 +87,7 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 
 | Item | Estado | Fase |
 |---|---|---|
-| Tábula coletiva | NÃO IMPLEMENTADO | 5.1 |
+| Tábula coletiva | IMPLEMENTADO (testes roteirizados); prova com IA real pendente (5.5) | 5.1 |
 | Metas e conquistas | NÃO IMPLEMENTADO | 4.5 |
 | Gestão de usuários (tela) | NÃO IMPLEMENTADO | 6.1 |
 | Configurações (tela de parâmetros Q7, limites) | NÃO IMPLEMENTADO | 6.2 |

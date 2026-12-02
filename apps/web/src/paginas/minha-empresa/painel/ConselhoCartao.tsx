@@ -10,7 +10,7 @@ import { GUARDIOES_DO_PAINEL } from './guardioes';
 /**
  * Conselho dos Guardiões (resumo). Os sete nomes são sempre os mesmos; o acesso à conversa
  * individual segue as salas que o servidor libera para o perfil (`/api/conselho/salas`).
- * "Acessar a Tábula" abre o Conselho; não existe sala coletiva.
+ * "Acessar a Tábula" abre a mesa coletiva (/tabula).
  */
 export function ConselhoCartao() {
   const compacto = useCompacto();
@@ -67,7 +67,7 @@ export function ConselhoCartao() {
           );
         })}
       </ul>
-      <Link className="botao botao-primario tabula" para="/conselho">
+      <Link className="botao botao-primario tabula" para="/tabula">
         Acessar a Tábula<span aria-hidden="true"> ♡</span>
       </Link>
       <p className="cartao-fonte">Fonte: salas do Conselho (/api/conselho/salas)</p>

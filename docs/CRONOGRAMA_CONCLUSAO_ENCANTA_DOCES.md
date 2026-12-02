@@ -20,7 +20,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 | ID | Tarefa | Dep. | Aceite | Estado |
 |---|---|---|---|---|
 | 2.1 | Concluir painel (resumo, operação, financeiro, agenda, demonstrativos; busca; notificações; menu verde; saudação; checklist local) | 1.3 | testes do painel verdes | ✅ código, testes (28) e lint verdes; validação visual só na entrega final |
-| 2.2 | Evitar dupla busca de compromissos; Conselho expansível com nomes curtos; botão Tábula | 2.1 | testes | 🔄 ✅ Conselho no menu lateral, expansível, com os Guardiões por nome curto conforme o perfil; ⬜ entrada da Tábula (depende de 5.1, para não criar link morto) |
+| 2.2 | Evitar dupla busca de compromissos; Conselho expansível com nomes curtos; botão Tábula | 2.1 | testes | ✅ menu Conselho expansível (Tábula + Guardiões por nome curto); cartão do painel abre `/tabula` |
 | 2.3 | Mascotes/animações: usar apenas arquivos originais do repositório; onde faltar arquivo, moldura reservada e item em "pendências da proprietária" (não inventar arte) | 2.1 | `ativos.json` atualizado; `prefers-reduced-motion` | ⬜ |
 
 ## Fase 3 — Gestão operacional
@@ -43,7 +43,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 ## Fase 5 — IA e Conselho dos Guardiões
 | ID | Tarefa | Dep. | Aceite | Estado |
 |---|---|---|---|---|
-| 5.1 | Tábula coletiva (sala conjunta, ordem de fala, síntese, propostas à Central) | 2.2 | testes com modelo roteirizado (só regressão) | ⬜ |
+| 5.1 | Tábula coletiva (sala conjunta, ordem de fala, síntese, propostas à Central) | 2.2 | testes com modelo roteirizado (só regressão) | ✅ `/tabula`: pergunta única, ordem escolhida, cada guardião vê as falas anteriores, síntese opcional do Sábio; usa as salas/rotas existentes (mesmas permissões, memória e cota); testes roteirizados. ⬜ prova com IA real (5.5, exige autorização) |
 | 5.2 | Calibrar Estrategista e demais após novas ferramentas; rever instruções dos 7 | 4.x | roteiro de cenários por Guardião | ⬜ |
 | 5.3 | Comunicação entre Guardiões e memória/ensino da proprietária (recuperação) — completar e testar | 5.1 | testes roteirizados | ⬜ |
 | 5.4 | Pesquisa externa: arquitetura pronta e **desligada**; ativar só com fonte gratuita aprovada | decisão | testes | ⬜ |

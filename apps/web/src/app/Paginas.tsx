@@ -11,6 +11,7 @@ import { ReceitaDetalhe, Receitas } from '../paginas/receitas/Receitas';
 import { Estoque, LoteDetalhe } from '../paginas/estoque/Estoque';
 import { Atendimento } from '../paginas/atendimento/Atendimento';
 import { Conteudo } from '../paginas/conteudo/Conteudo';
+import { Tabula } from '../paginas/tabula/Tabula';
 import { Vendas } from '../paginas/vendas/Vendas';
 import { Compras } from '../paginas/compras/Compras';
 import { Planner } from '../paginas/planner/Planner';
@@ -71,6 +72,8 @@ export function Paginas() {
       return <Atendimento />;
     case 'conteudo':
       return <Conteudo />;
+    case 'tabula':
+      return <Tabula />;
     case 'vendas':
       return <Vendas />;
     case 'compras':

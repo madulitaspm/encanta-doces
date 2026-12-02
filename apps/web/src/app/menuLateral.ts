@@ -65,9 +65,14 @@ function filhosDoConselho(sessao: Sessao): ItemMenu[] {
       : sessao.perfil === 'producao'
         ? GUARDIOES_DO_PAINEL.filter((g) => g.sala === 'producao')
         : [];
-  return salas.map((g) => ({
-    id: `conselho-${g.sala}`,
-    caminho: `/conselho/${g.sala}`,
-    titulo: g.nome,
-  }));
+  const tabula: ItemMenu[] =
+    salas.length >= 2 ? [{ id: 'conselho-tabula', caminho: '/tabula', titulo: 'Tábula' }] : [];
+  return [
+    ...tabula,
+    ...salas.map((g) => ({
+      id: `conselho-${g.sala}`,
+      caminho: `/conselho/${g.sala}`,
+      titulo: g.nome,
+    })),
+  ];
 }

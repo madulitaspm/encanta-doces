@@ -72,6 +72,7 @@ export const ROTAS: readonly DefRota[] = [
     comParametro: true,
     menuPai: '/estoque',
   }),
+  ativa('tabula', '/tabula', 'Tábula', ['entradas:ler', 'entradas:criar'], { noMenu: false }),
   ativa('conselho', '/conselho', 'Conselho dos Guardiões', ['entradas:ler'], { noMenu: true }),
   ativa('conselho-sala', '/conselho', 'Sala do Conselho', ['entradas:ler'], {
     comParametro: true,
