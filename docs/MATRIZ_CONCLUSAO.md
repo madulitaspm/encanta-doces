@@ -10,26 +10,26 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | CAP-002 (p.2) | Hierarquia documental | Documentação | CONCLUÍDO (local) | CLAUDE.md, DECISIONS.md |
 | CAP-003 (p.3) | Propósito | Todos | PARCIAL | Depende das Fases 3–6 |
 | CAP-004 (p.4) | Identidade | Identidade visual | PARCIAL | Tokens ✅; mascotes/logos finais pendentes (arquivos da proprietária) |
-| CAP-005 (p.5) | Ambientes Planner × Conselho | Navegação/Conselho | PARCIAL | Conselho existe; Tábula e Planner pendentes (Fases 2/3/5) |
-| CAP-006 (p.6) | Navegação | Navegação | PARCIAL | Menu lateral no painel WIP; verde/Conselho expansível pendentes |
+| CAP-005 (p.5) | Ambientes Planner × Conselho | Navegação/Conselho | CONCLUÍDO (local) | `/planner`, Conselho, Tábula `/tabula` (testes roteirizados) |
+| CAP-006 (p.6) | Navegação | Navegação | CONCLUÍDO (local) | Menu lateral por permissão, Conselho expansível (Tábula + nomes curtos), nenhum item “em breve” |
 | CAP-007 (p.7) | Dashboard | Minha Empresa | PARCIAL | Indicadores ✅; painel completo em andamento |
 | CAP-008 (p.8) | Aprovações | Central de Aprovações | CONCLUÍDO (local) | fluxos-02a/02b/02c, central.test (web) |
 | CAP-009 (p.9) | Onboarding | Configurações | NÃO IMPLEMENTADO | RF-06 sem implementação (Fase 6) |
-| CAP-010 (p.10) | Precificação | Precificação | PARCIAL | Q7 backend ✅ (lucro-q7.test); tela e ajuste fino pendentes (Fase 4) |
+| CAP-010 (p.10) | Precificação | Precificação | CONCLUÍDO (local) | Q7 backend + tela `/precificacao` + parâmetros via Informar→Central |
 | CAP-011 (p.11) | Financeiro | Financeiro | PARCIAL | fluxos-02c2/02c3; relatórios/conciliação por tela pendentes |
-| CAP-012 (p.12) | Produção | Produção/Estoque | PARCIAL | fluxos-02b; planejamento semanal pendente (Fase 3) |
-| CAP-013 (p.13) | Atendimento | Atendimento | PARCIAL | Guardião e rascunhos; tela pendente (Fase 4) |
-| CAP-014 (p.14) | Conteúdo | Conteúdo | PARCIAL | Guardião; tela e calendário pendentes (Fase 4) |
-| CAP-015 (p.15) | Vendas | Vendas | PARCIAL | simulação ✅; tela, metas e conquistas pendentes (Fase 4) |
-| CAP-016 (p.16) | Planner | Planner | PARCIAL | Guardião; tela/agenda pendente (Fase 3) |
+| CAP-012 (p.12) | Produção | Produção/Estoque | PARCIAL | fluxos-02b; agenda da semana ✅; inventário/alertas de validade por tela pendentes |
+| CAP-013 (p.13) | Atendimento | Atendimento | PARCIAL | Tela `/atendimento` ✅ (pedidos em andamento, ocorrências); cadastro de clientes/canais externos sem modelo aprovado |
+| CAP-014 (p.14) | Conteúdo | Conteúdo | PARCIAL | Tela `/conteudo` ✅ (cardápio + Criativo); calendário editorial/campanhas/publicação sem modelo nem integração aprovados |
+| CAP-015 (p.15) | Vendas | Vendas | PARCIAL | simulação ✅; tela `/vendas` ✅; metas e conquistas pendentes (4.5) |
+| CAP-016 (p.16) | Planner | Planner | PARCIAL | Tela `/planner` ✅; concluir/cancelar por tela e lembretes pendentes |
 | CAP-017 (p.17) | Reforços e prazos | Alertas | PARCIAL | fluxos-02c3 (alertas/compromissos); tela dedicada pendente |
 | CAP-018 (p.18) | Fluxo receita FL-01 | Receitas | CONCLUÍDO (local) | fluxos-02a; formulário de receita (conclusao-fluxos) |
-| CAP-019 (p.19) | Fluxo compra FL-02 | Compras/Fornecedores | PARCIAL | compra ✅ por formulário; cotação/fornecedores por tela pendentes |
+| CAP-019 (p.19) | Fluxo compra FL-02 | Compras/Fornecedores | PARCIAL | compra ✅ por formulário; tela `/compras` (compras e fornecedores) ✅; cotação pendente |
 | CAP-020 (p.20) | Fluxo produção FL-03 | Produção | CONCLUÍDO (local) | fluxos-02b |
 | CAP-021 (p.21) | Fluxo venda FL-04 | Pedidos/Vendas | CONCLUÍDO (local) | fluxos-02c1 |
 | CAP-022 (p.22) | Fluxo financeiro FL-05 | Financeiro | PARCIAL | fluxos-02c2; falta tela de conciliação |
 | CAP-023 (p.23) | Fluxo campanha FL-06 | Conteúdo/Vendas | PARCIAL | sem tela de campanhas |
-| CAP-024 (p.24) | Indicadores | Indicadores/Q7 | PARCIAL | indicadores ✅; lucro Q7 ✅ backend, sem tela |
+| CAP-024 (p.24) | Indicadores | Indicadores/Q7 | CONCLUÍDO (local) | indicadores ✅; lucro Q7 com tela |
 | CAP-025 (p.25) | Dados de operação | D1 | CONCLUÍDO (local) | 18 migrações locais; remoto não comprovado |
 | CAP-026 (p.26) | Dados de gestão | D1 | CONCLUÍDO (local) | idem |
 | CAP-027 (p.27) | Arquitetura original | Arquitetura | CONCLUÍDO (local) | substituída por decisões Cloudflare D1 (DECISIONS.md) |
@@ -88,10 +88,10 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | Item | Estado | Fase |
 |---|---|---|
 | Tábula coletiva | IMPLEMENTADO (testes roteirizados); prova com IA real pendente (5.5) | 5.1 |
-| Metas e conquistas | NÃO IMPLEMENTADO | 4.5 |
+| Metas e conquistas | NÃO IMPLEMENTADO (sem modelo de dados aprovado) | 4.5 |
 | Gestão de usuários (tela) | NÃO IMPLEMENTADO | 6.1 |
-| Configurações (tela de parâmetros Q7, limites) | NÃO IMPLEMENTADO | 6.2 |
+| Configurações (parâmetros Q7, limites) | PARCIAL (parâmetros Q7 por Informar→Central ✅; tela de configurações pendente) | 6.2 |
 | Pesquisa externa | NÃO IMPLEMENTADO (desligada por orçamento) | 5.4 |
 | Mascotes e animações finais | BLOQUEADO (arquivos da proprietária) | 2.3 |
-| Q7 custo médio ponderado, reposição, custo histórico, lucro estimado, alerta 5% | PARCIAL (backend ✅, tela pendente) | 4.1 |
+| Q7 custo médio ponderado, reposição, custo histórico, lucro estimado, alerta 5% | CONCLUÍDO (local) — C1 estendida por 1 leitura interna: sujeita a auditoria independente | 4.1 |
 | Ambiente privado de testes (remoto) | BLOQUEADO (credencial) | 7 |
