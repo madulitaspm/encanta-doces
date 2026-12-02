@@ -84,14 +84,55 @@ export const ParametrosEntradaBase = z
     valor_hora_centavos: inteiroNaoNegativo.optional(),
     taxa_percentual_pb: z.number().int().min(0).max(9_999).optional(),
     tarifa_fixa_centavos: inteiroNaoNegativo.optional(),
+    /** Q7: imposto sobre a venda (pontos-base); ausente = desconhecido (nunca zero). */
+    imposto_pb: z.number().int().min(0).max(9_999).optional(),
+    criterio_rateio: z.enum(['por_unidade', 'por_hora', 'percentual_receita']).optional(),
+    unidades_mes: z.number().int().positive().max(10_000_000).optional(),
+    horas_mes: z.number().int().positive().max(744).optional(),
+    /** Limite do alerta de aumento de custo (pontos-base); padrão inicial 500 = 5%. */
+    limite_alerta_pb: z.number().int().min(1).max(10_000).optional(),
+    despesas_fixas: z
+      .array(
+        z
+          .object({
+            id: z.string().trim().min(1).max(64),
+            nome: z.string().trim().min(1).max(120),
+            valor_mensal_centavos: inteiroNaoNegativo,
+            ja_contada_no_custo: z.boolean().optional(),
+          })
+          .strict(),
+      )
+      .max(50)
+      .refine((l) => new Set(l.map((d) => d.id)).size === l.length, 'IDs de despesa repetidos')
+      .optional(),
   })
   .strict();
 
+const ALGUM_PARAMETRO = (p: {
+  valor_hora_centavos?: unknown;
+  taxa_percentual_pb?: unknown;
+  tarifa_fixa_centavos?: unknown;
+  imposto_pb?: unknown;
+  criterio_rateio?: unknown;
+  unidades_mes?: unknown;
+  horas_mes?: unknown;
+  limite_alerta_pb?: unknown;
+  despesas_fixas?: unknown;
+}) =>
+  [
+    p.valor_hora_centavos,
+    p.taxa_percentual_pb,
+    p.tarifa_fixa_centavos,
+    p.imposto_pb,
+    p.criterio_rateio,
+    p.unidades_mes,
+    p.horas_mes,
+    p.limite_alerta_pb,
+    p.despesas_fixas,
+  ].some((v) => v !== undefined);
+
 export const ParametrosEntrada = ParametrosEntradaBase.refine(
-  (p) =>
-    p.valor_hora_centavos !== undefined ||
-    p.taxa_percentual_pb !== undefined ||
-    p.tarifa_fixa_centavos !== undefined,
+  ALGUM_PARAMETRO,
   'Informe ao menos um parâmetro',
 );
 
@@ -609,13 +650,7 @@ export const ConteudoEntrada = z
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
-    if (
-      c.tipo === 'parametros' &&
-      c.valor_hora_centavos === undefined &&
-      c.taxa_percentual_pb === undefined &&
-      c.tarifa_fixa_centavos === undefined
-    )
-      erro('Informe ao menos um parâmetro');
+    if (c.tipo === 'parametros' && !ALGUM_PARAMETRO(c)) erro('Informe ao menos um parâmetro');
     if (c.tipo === 'confirmacao_lote' && c.validade && c.validade_nao_aplicavel)
       erro('Validade e "não aplicável" são excludentes');
     if (

@@ -1,0 +1,97 @@
+# Matriz de requisitos — Documento Mestre × estado
+
+Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítulos, 7 Guardiões/81 regras, 6 processos, 15 testes) e `docs/RASTREABILIDADE.md` (RF/RNF detalhados). **Granularidade:** capítulo, processo e teste de aceite individualmente; as 81 regras dos Guardiões herdam o estado do módulo (as regras estão codificadas e testadas em `packages/guardians`; o que falta é tela e prova com IA real). Estados: CONCLUÍDO (local) · PARCIAL · NÃO IMPLEMENTADO · BLOQUEADO · NÃO COMPROVADO. “Concluído (local)” = funciona e há teste automatizado em ambiente local com dados fictícios; **não** significa validado em produção nem por auditoria independente.
+
+## 1. Capítulos
+
+| ID | Tema | Módulo | Estado | Evidência / o que falta |
+|---|---|---|---|---|
+| CAP-001 (p.1) | Visão | Identidade/Minha Empresa | PARCIAL | Painel em andamento (Fase 2) |
+| CAP-002 (p.2) | Hierarquia documental | Documentação | CONCLUÍDO (local) | CLAUDE.md, DECISIONS.md |
+| CAP-003 (p.3) | Propósito | Todos | PARCIAL | Depende das Fases 3–6 |
+| CAP-004 (p.4) | Identidade | Identidade visual | PARCIAL | Tokens ✅; mascotes/logos finais pendentes (arquivos da proprietária) |
+| CAP-005 (p.5) | Ambientes Planner × Conselho | Navegação/Conselho | PARCIAL | Conselho existe; Tábula e Planner pendentes (Fases 2/3/5) |
+| CAP-006 (p.6) | Navegação | Navegação | PARCIAL | Menu lateral no painel WIP; verde/Conselho expansível pendentes |
+| CAP-007 (p.7) | Dashboard | Minha Empresa | PARCIAL | Indicadores ✅; painel completo em andamento |
+| CAP-008 (p.8) | Aprovações | Central de Aprovações | CONCLUÍDO (local) | fluxos-02a/02b/02c, central.test (web) |
+| CAP-009 (p.9) | Onboarding | Configurações | NÃO IMPLEMENTADO | RF-06 sem implementação (Fase 6) |
+| CAP-010 (p.10) | Precificação | Precificação | PARCIAL | Q7 backend ✅ (lucro-q7.test); tela e ajuste fino pendentes (Fase 4) |
+| CAP-011 (p.11) | Financeiro | Financeiro | PARCIAL | fluxos-02c2/02c3; relatórios/conciliação por tela pendentes |
+| CAP-012 (p.12) | Produção | Produção/Estoque | PARCIAL | fluxos-02b; planejamento semanal pendente (Fase 3) |
+| CAP-013 (p.13) | Atendimento | Atendimento | PARCIAL | Guardião e rascunhos; tela pendente (Fase 4) |
+| CAP-014 (p.14) | Conteúdo | Conteúdo | PARCIAL | Guardião; tela e calendário pendentes (Fase 4) |
+| CAP-015 (p.15) | Vendas | Vendas | PARCIAL | simulação ✅; tela, metas e conquistas pendentes (Fase 4) |
+| CAP-016 (p.16) | Planner | Planner | PARCIAL | Guardião; tela/agenda pendente (Fase 3) |
+| CAP-017 (p.17) | Reforços e prazos | Alertas | PARCIAL | fluxos-02c3 (alertas/compromissos); tela dedicada pendente |
+| CAP-018 (p.18) | Fluxo receita FL-01 | Receitas | CONCLUÍDO (local) | fluxos-02a; formulário de receita (conclusao-fluxos) |
+| CAP-019 (p.19) | Fluxo compra FL-02 | Compras/Fornecedores | PARCIAL | compra ✅ por formulário; cotação/fornecedores por tela pendentes |
+| CAP-020 (p.20) | Fluxo produção FL-03 | Produção | CONCLUÍDO (local) | fluxos-02b |
+| CAP-021 (p.21) | Fluxo venda FL-04 | Pedidos/Vendas | CONCLUÍDO (local) | fluxos-02c1 |
+| CAP-022 (p.22) | Fluxo financeiro FL-05 | Financeiro | PARCIAL | fluxos-02c2; falta tela de conciliação |
+| CAP-023 (p.23) | Fluxo campanha FL-06 | Conteúdo/Vendas | PARCIAL | sem tela de campanhas |
+| CAP-024 (p.24) | Indicadores | Indicadores/Q7 | PARCIAL | indicadores ✅; lucro Q7 ✅ backend, sem tela |
+| CAP-025 (p.25) | Dados de operação | D1 | CONCLUÍDO (local) | 18 migrações locais; remoto não comprovado |
+| CAP-026 (p.26) | Dados de gestão | D1 | CONCLUÍDO (local) | idem |
+| CAP-027 (p.27) | Arquitetura original | Arquitetura | CONCLUÍDO (local) | substituída por decisões Cloudflare D1 (DECISIONS.md) |
+| CAP-028 (p.28) | Eventos | Eventos/outbox | CONCLUÍDO (local) | fluxos + estabilizacao (outbox) |
+| CAP-029 (p.29) | Segurança | Segurança | PARCIAL | RBAC/passkey ✅; N4/C6/C7/C10 fechados; auditoria independente pendente |
+| CAP-030 (p.30) | Roadmap | Documentação | CONCLUÍDO (local) | ROADMAP.md |
+| CAP-031 (p.31) | Testes | Qualidade | PARCIAL | T-15 só ensaiado localmente; bateria final (Fase 8) |
+| CAP-032 (p.32) | Prompt mestre | Guardiões/IA | NÃO COMPROVADO | personas existem; real não comprovado |
+| CAP-033 (p.33) | Avaliação | Qualidade/IA real | NÃO COMPROVADO | validação real completa pendente (Fase 5.5/8) |
+
+## 2. Guardiões e regras (G-xx-yy)
+
+| Guardião | Regras | Módulo | Estado | Observação |
+|---|---|---|---|---|
+| G-01 Alquimista do Lucro | G-01-01…G-01-11 (11) | Precificação | PARCIAL | Q7 aprovada; IA real parcialmente provada |
+| G-02 Protetor do Tesouro | G-02-01…G-02-11 (11) | Financeiro | PARCIAL | Q7 afeta lucro; IA real parcial |
+| G-03 Mestre das Receitas | G-03-01…G-03-12 (12) | Produção/Estoque | PARCIAL | IA real 2/3 cenários |
+| G-04 Mensageiro dos Encantos | G-04-01…G-04-12 (12) | Atendimento | PARCIAL | IA real não repetida após calibração |
+| G-05 Feiticeiro da Criatividade | G-05-01…G-05-12 (12) | Conteúdo | PARCIAL | idem; pesquisa externa pendente |
+| G-06 Estrategista das Conquistas | G-06-01…G-06-12 (12) | Vendas | PARCIAL | IA real fraca (pede dados) |
+| G-07 Sábio do Tempo e da Memória | G-07-01…G-07-11 (11) | Planner | PARCIAL | IA real não repetida |
+
+## 3. Processos
+
+| ID | Processo | Etapas | Estado |
+|---|---|---|---|
+| FL-01 | receita | 6 | CONCLUÍDO (local) |
+| FL-02 | compra | 11 | PARCIAL |
+| FL-03 | producao | 7 | CONCLUÍDO (local) |
+| FL-04 | venda | 7 | CONCLUÍDO (local) |
+| FL-05 | financeiro | 6 | PARCIAL |
+| FL-06 | campanha | 6 | PARCIAL |
+
+## 4. Testes de aceite
+
+| ID | Teste | Estado | Evidência |
+|---|---|---|---|
+| T-01 | Receita repetida | CONCLUÍDO (local) | fluxos-02a |
+| T-02 | Custo faltante | CONCLUÍDO (local) | fluxos-02a |
+| T-03 | Mudança de rendimento | CONCLUÍDO (local) | fluxos-02a |
+| T-04 | Nota repetida / fatura | CONCLUÍDO (local) | fluxos-02b/02c2 |
+| T-05 | Venda e Pix | CONCLUÍDO (local) | fluxos-02c2 |
+| T-06 | Pedido não entregue | CONCLUÍDO (local) | fluxos-02c1 |
+| T-07 | Produção planejada | CONCLUÍDO (local) | fluxos-02b |
+| T-08 | Estoque negativo | CONCLUÍDO (local) | fluxos-02b |
+| T-09 | Lote vencido | CONCLUÍDO (local) | fluxos-02b |
+| T-10 | Promoção abaixo do custo | CONCLUÍDO (local) | fluxos-02c3 |
+| T-11 | Aprovação antiga | CONCLUÍDO (local) | fluxos-02a/02b |
+| T-12 | Falha de execução | CONCLUÍDO (local) | fluxos-02a/estabilizacao |
+| T-13 | Usuário sem permissão | CONCLUÍDO (local) | auditoria-003, protecao-n4n6, estabilizacao-c1 |
+| T-14 | IA indisponível | CONCLUÍDO (local) | agentes-ia (falha do modelo) |
+| T-15 | Backup / restauração | NÃO COMPROVADO | ensaio local (`ambiente.mjs backup/restaurar`); D1 remoto não testado → Fase 7.3 |
+
+## 5. Itens fora dos capítulos (requisitos do pedido de conclusão)
+
+| Item | Estado | Fase |
+|---|---|---|
+| Tábula coletiva | NÃO IMPLEMENTADO | 5.1 |
+| Metas e conquistas | NÃO IMPLEMENTADO | 4.5 |
+| Gestão de usuários (tela) | NÃO IMPLEMENTADO | 6.1 |
+| Configurações (tela de parâmetros Q7, limites) | NÃO IMPLEMENTADO | 6.2 |
+| Pesquisa externa | NÃO IMPLEMENTADO (desligada por orçamento) | 5.4 |
+| Mascotes e animações finais | BLOQUEADO (arquivos da proprietária) | 2.3 |
+| Q7 custo médio ponderado, reposição, custo histórico, lucro estimado, alerta 5% | PARCIAL (backend ✅, tela pendente) | 4.1 |
+| Ambiente privado de testes (remoto) | BLOQUEADO (credencial) | 7 |

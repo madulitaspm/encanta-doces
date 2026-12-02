@@ -9,6 +9,7 @@ import { Pedidos } from '../paginas/pedidos/Pedidos';
 import { ProducaoDetalhe, Producoes } from '../paginas/producao/Producoes';
 import { ReceitaDetalhe, Receitas } from '../paginas/receitas/Receitas';
 import { Estoque, LoteDetalhe } from '../paginas/estoque/Estoque';
+import { Precificacao } from '../paginas/precificacao/Precificacao';
 import { FaseFutura, NaoEncontrada } from '../paginas/FaseFutura';
 import { MinhaEmpresa } from '../paginas/minha-empresa/MinhaEmpresa';
 import { Preferencias } from '../paginas/Preferencias';
@@ -61,6 +62,8 @@ export function Paginas() {
       return <Producoes />;
     case 'producao-detalhe':
       return <ProducaoDetalhe key={id} id={id ?? ''} />;
+    case 'precificacao':
+      return <Precificacao />;
     case 'estoque':
       return <Estoque />;
     case 'lote':

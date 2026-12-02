@@ -387,8 +387,8 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
         db
           .prepare(
             `INSERT INTO parametros_custo (id, empresa_id, numero, valor_hora_centavos, taxa_percentual_pb, tarifa_fixa_centavos,
-               provisorio, vigente, proposta_id, criado_em)
-             VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?, ?)`,
+               provisorio, vigente, proposta_id, criado_em, imposto_pb, criterio_rateio, unidades_mes, horas_mes, limite_alerta_pb, despesas_fixas)
+             VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             d.id,
@@ -399,6 +399,12 @@ export function instrucoesEfeito(ctx: ContextoEfeito, efeito: EfeitoBanco): D1Pr
             s(d.tarifaFixaCentavos),
             p.id,
             agora,
+            s(d.impostoPb),
+            s(d.criterioRateio),
+            s(d.unidadesMes),
+            s(d.horasMes),
+            (d.limiteAlertaPb as number | undefined) ?? 500,
+            typeof d.despesasFixas === 'string' ? d.despesasFixas : '[]',
           ),
         audit('parametros.definidos', 'parametros_custo', d.id as string, d),
         ev('custo.atualizado', 'parametros', d.id as string, d.numero as number, {

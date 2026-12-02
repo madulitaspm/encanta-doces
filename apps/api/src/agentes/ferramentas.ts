@@ -234,6 +234,14 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     () => '/api/financeiro/movimentos',
   ),
   rota(
+    'ver_lucro_produtos',
+    'Q7: por produto, custo (médio e reposição), margem de contribuição, lucro estimado e margem de lucro; insumos com aumento de custo acima do limite. "indisponivel" lista o que falta (nunca zero). Leitura.',
+    ['custos'],
+    z.object({}).strict(),
+    '{}',
+    () => '/api/precificacao/lucro',
+  ),
+  rota(
     'ver_indicadores',
     'Indicadores gerenciais de um período (faturamento, caixa, margem quando houver).',
     ['financeiro', 'vendas'],

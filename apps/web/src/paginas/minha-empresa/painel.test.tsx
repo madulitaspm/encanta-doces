@@ -56,7 +56,7 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Informar',
       'Configurações',
     ]);
-    for (const breve of ['Planner', 'Precificação', 'Vendas', 'Atendimento', 'Conteúdo']) {
+    for (const breve of ['Planner', 'Vendas', 'Atendimento', 'Conteúdo']) {
       const item = menu().getByText(breve).closest('li') as HTMLElement;
       expect(within(item).queryByRole('link'), breve).toBeNull();
       expect(item).toHaveTextContent('em breve');

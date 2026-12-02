@@ -19,6 +19,7 @@ const base = (): EntradaLucro => ({
   ingredientes: c(440),
   embalagens: c(60),
   maoDeObra: c(600),
+  outrosDiretos: c(0),
   taxaPercentualPb: conhecido(0),
   tarifaFixaCentavos: conhecido(0),
   impostoPercentualPb: conhecido(0),

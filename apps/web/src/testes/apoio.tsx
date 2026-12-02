@@ -283,6 +283,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/pedidos': 'pedidos:ler',
   '/api/producoes': 'producao:ler',
   '/api/conselho/salas': 'entradas:ler',
+  '/api/precificacao/lucro': 'financeiro:ler',
 };
 
 /** Pedido e produção de HOJE (27/11/2026) para o painel. Os campos protegidos existem de propósito: a tela não pode mostrá-los. */
@@ -316,6 +317,58 @@ export const PRODUCAO_DE_HOJE = {
  * API simulada. Autentica pelo cabeçalho de desenvolvimento (como o servidor real) e aplica o RBAC
  * das fixtures: 401 sem identidade, 403 sem permissão. Registra toda chamada.
  */
+/** Resposta de GET /api/precificacao/lucro (fictícia): um produto completo e um com dados faltando. */
+export const LUCRO_PADRAO = {
+  calculado_sem_ia: true,
+  limite_alerta_pb: 500,
+  parametros_numero: 2,
+  alertas_aumento_de_custo: [{ insumo_id: 'i1', nome: 'Leite condensado', variacao_pb: 1250 }],
+  produtos: [
+    {
+      produto_id: 'p1',
+      nome: 'Bolo de pote',
+      preco_venda_centavos: 1200,
+      custo_producao_medio: { disponibilidade: 'completo', centavos: 1100, faltantes: [] },
+      custo_producao_reposicao_centavos: 1200,
+      margem_contribuicao: { disponibilidade: 'completo', centavos: 700, faltantes: [] },
+      margem_contribuicao_pb: { disponibilidade: 'completo', pb: 5833, faltantes: [] },
+      lucro_estimado: { disponibilidade: 'estimado', centavos: -100, faltantes: [] },
+      margem_lucro_estimada_pb: { disponibilidade: 'estimado', pb: -833, faltantes: [] },
+      markup_pb: { disponibilidade: 'completo', pb: 909, faltantes: [] },
+      pendencias: [],
+    },
+    {
+      produto_id: 'p2',
+      nome: 'Brigadeiro',
+      preco_venda_centavos: 300,
+      custo_producao_medio: {
+        disponibilidade: 'indisponivel',
+        centavos: null,
+        faltantes: ['mão de obra'],
+      },
+      custo_producao_reposicao_centavos: null,
+      margem_contribuicao: {
+        disponibilidade: 'indisponivel',
+        centavos: null,
+        faltantes: ['imposto'],
+      },
+      margem_contribuicao_pb: { disponibilidade: 'indisponivel', pb: null, faltantes: ['imposto'] },
+      lucro_estimado: {
+        disponibilidade: 'indisponivel',
+        centavos: null,
+        faltantes: ['imposto', 'mão de obra'],
+      },
+      margem_lucro_estimada_pb: {
+        disponibilidade: 'indisponivel',
+        pb: null,
+        faltantes: ['imposto'],
+      },
+      markup_pb: { disponibilidade: 'indisponivel', pb: null, faltantes: ['mão de obra'] },
+      pendencias: [],
+    },
+  ],
+};
+
 export function criarApiFalsa(): ApiFalsa {
   const chamadas: Chamada[] = [];
   const respostas = new Map<string, Manipulador | unknown>();
@@ -337,6 +390,7 @@ export function criarApiFalsa(): ApiFalsa {
     return { pedidos, total: pedidos.length, limite: 200, proximo_cursor: null };
   });
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
+  respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
   respostas.set(
     '/api/conselho/salas',
     (c: { perfil: Perfil }) =>

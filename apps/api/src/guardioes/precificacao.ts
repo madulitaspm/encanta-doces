@@ -301,6 +301,21 @@ export async function proporParametros(
     k: K,
     novo: number | undefined,
   ) => (novo !== undefined ? novo : (atuais?.[k] ?? null));
+  const herdaQ7 = <K extends 'imposto_pb' | 'criterio_rateio' | 'unidades_mes' | 'horas_mes'>(
+    k: K,
+    novo: ParametrosEntrada[K],
+  ) => (novo !== undefined ? novo : (atuais?.[k] ?? null));
+  const despesasFixas =
+    e.despesas_fixas !== undefined
+      ? JSON.stringify(
+          e.despesas_fixas.map((d) => ({
+            id: d.id,
+            nome: d.nome,
+            valorMensalCentavos: d.valor_mensal_centavos,
+            jaContadaNoCusto: d.ja_contada_no_custo === true,
+          })),
+        )
+      : (atuais?.despesas_fixas ?? '[]');
   const dados = {
     id,
     numero,
@@ -308,6 +323,12 @@ export async function proporParametros(
     valorHoraCentavos: herda('valor_hora_centavos', e.valor_hora_centavos),
     taxaPercentualPb: herda('taxa_percentual_pb', e.taxa_percentual_pb),
     tarifaFixaCentavos: herda('tarifa_fixa_centavos', e.tarifa_fixa_centavos),
+    impostoPb: herdaQ7('imposto_pb', e.imposto_pb),
+    criterioRateio: herdaQ7('criterio_rateio', e.criterio_rateio),
+    unidadesMes: herdaQ7('unidades_mes', e.unidades_mes),
+    horasMes: herdaQ7('horas_mes', e.horas_mes),
+    limiteAlertaPb: e.limite_alerta_pb ?? atuais?.limite_alerta_pb ?? 500,
+    despesasFixas,
   };
   return {
     chave: 'parametros',
@@ -323,7 +344,9 @@ export async function proporParametros(
       objetoId: 'parametros',
       expectedVersion: atuais?.numero ?? 0,
       mudancas: [{ campo: 'parametros_custo', antes: atuais, depois: dados }],
-      premissas: ['Parâmetros PROVISÓRIOS enquanto a política de custo (Q7) não for decidida.'],
+      premissas: [
+        'Q7 aprovada: custo médio ponderado como referência; parâmetro não informado permanece desconhecido (nunca zero).',
+      ],
     }),
     antes: atuais,
     depois: dados,

@@ -136,6 +136,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'GET /api/ocorrencias-entrega',
         'GET /api/pedidos',
         'GET /api/pedidos/:id',
+        'GET /api/precificacao/lucro',
         'GET /api/producoes',
         'GET /api/producoes/:id',
         'GET /api/saude',

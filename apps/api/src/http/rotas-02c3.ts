@@ -7,6 +7,7 @@ import { ErroCentral } from '../central/tipos';
 import { ContextoGuardiao } from '../guardioes/contexto';
 import { apurarPeriodo } from '../indicadores/consultas';
 import { MemoriaEmpresa } from '../memoria/memoria';
+import { apurarLucro } from '../lucro/servico';
 
 /**
  * Rotas de LEITURA da Fase 02C-3: indicadores (sem IA), fechamentos, compromissos, alertas por
@@ -36,6 +37,26 @@ export function registrarRotas02C3(
     return c.json({
       calculado_sem_ia: true,
       ...(await apurarPeriodo(db(c), u(c).empresaId, inicio, fim)),
+    });
+  });
+
+  // Q7: custo, margem de contribuição, lucro estimado e alertas de aumento de custo (N4: só
+  // `financeiro:ler`). Cálculo determinístico no servidor; nada é gravado.
+  app.get('/api/precificacao/lucro', autenticado, permissao('financeiro:ler'), async (c) => {
+    const hoje = c.req.query('data') ?? new Date().toISOString().slice(0, 10);
+    if (!DATA.test(hoje)) throw new ErroCentral(400, 'DATA_INVALIDA');
+    const memoria = new MemoriaEmpresa(db(c), u(c).empresaId);
+    const ctx = new ContextoGuardiao('precificacao', memoria, {
+      entradaId: 'lucro',
+      correlacaoId: 'lucro',
+      hash: '',
+      simulacao: false,
+    });
+    ctx.usar('ler_custos_insumos');
+    const param = await memoria.parametrosVigentes();
+    return c.json({
+      calculado_sem_ia: true,
+      ...(await apurarLucro(db(c), u(c).empresaId, hoje, param)),
     });
   });
 

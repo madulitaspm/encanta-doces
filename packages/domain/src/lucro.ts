@@ -17,8 +17,8 @@ import { conhecido, desconhecido, type Valor } from './valor';
  * principal, custo de reposição como complemento, custos históricos preservados nas vendas.
  * Ingredientes, embalagens, mão de obra, taxas, impostos e despesas fixas ficam SEPARADOS.
  *
- *   custo de produção     = ingredientes + embalagens + mão de obra
- *   margem de contribuição = preço − ingredientes − embalagens − taxas − impostos
+ *   custo de produção     = ingredientes + embalagens + mão de obra + gás/energia/outros diretos
+ *   margem de contribuição = preço − ingredientes − embalagens − gás/energia − taxas − impostos
  *   lucro estimado        = margem de contribuição − mão de obra − despesas fixas rateadas
  *   margem de lucro est.  = lucro estimado / preço        (sobre a venda)
  *   markup                = (preço − custo de produção) / custo de produção (sobre o custo)
@@ -133,7 +133,7 @@ export function ratearDespesasFixas(
       return {
         ...base,
         porUnidade: conhecido(
-          multiplicar(porMinuto, fracao(criterio.minutosDoProduto)),
+          multiplicar(porMinuto, fracao(Math.round(criterio.minutosDoProduto * 1000), 1000)),
           h.qualidade,
         ),
       };
@@ -162,6 +162,8 @@ export interface EntradaLucro {
   ingredientes: Valor<Fracao>;
   embalagens: Valor<Fracao>;
   maoDeObra: Valor<Fracao>;
+  /** Gás, energia da receita e outros custos diretos de produção (por unidade). */
+  outrosDiretos: Valor<Fracao>;
   /** Taxa percentual de recebimento/plataforma (pontos-base) e tarifa fixa por venda (centavos). */
   taxaPercentualPb: Valor<number>;
   tarifaFixaCentavos: Valor<number>;
@@ -237,26 +239,22 @@ export function calcularLucroUnitario(
   const ing: Parte = { nome: 'ingredientes', v: e.ingredientes };
   const emb: Parte = { nome: 'embalagens', v: e.embalagens };
   const mao: Parte = { nome: 'mão de obra', v: e.maoDeObra };
+  const out: Parte = { nome: 'gás, energia e outros custos diretos', v: e.outrosDiretos };
   const taxa: Parte = { nome: 'taxa percentual', v: pbParaFracao(e.taxaPercentualPb) };
   const tarifa: Parte = { nome: 'tarifa fixa', v: numParaFracao(e.tarifaFixaCentavos) };
   const imp: Parte = { nome: 'imposto', v: pbParaFracao(e.impostoPercentualPb) };
   const fixas: Parte = { nome: 'despesas fixas', v: e.despesasFixasPorUnidade };
 
-  const custoProd = combinar([ing, emb, mao], (v) => somarTodas(v));
-  const contrib = combinar([ing, emb, taxa, tarifa, imp], ([i, m, t, tf, im]) =>
-    subtrair(
-      subtrair(subtrair(subtrair(preco, i!), m!), somar(multiplicar(preco, t!), tf!)),
-      multiplicar(preco, im!),
-    ),
+  const custoProd = combinar([ing, emb, mao, out], (v) => somarTodas(v));
+  const receitaLiquida = (t: Fracao, tf: Fracao, im: Fracao) =>
+    subtrair(subtrair(preco, somar(multiplicar(preco, t), tf)), multiplicar(preco, im));
+  const contrib = combinar([ing, emb, out, taxa, tarifa, imp], ([i, m, o, t, tf, im]) =>
+    subtrair(receitaLiquida(t!, tf!, im!), somarTodas([i!, m!, o!])),
   );
-  const lucro = combinar([ing, emb, taxa, tarifa, imp, mao, fixas], ([i, m, t, tf, im, mo, fx]) =>
-    subtrair(
-      subtrair(
-        subtrair(subtrair(subtrair(preco, i!), m!), somar(multiplicar(preco, t!), tf!)),
-        multiplicar(preco, im!),
-      ),
-      somar(mo!, fx!),
-    ),
+  const lucro = combinar(
+    [ing, emb, out, taxa, tarifa, imp, mao, fixas],
+    ([i, m, o, t, tf, im, mo, fx]) =>
+      subtrair(subtrair(receitaLiquida(t!, tf!, im!), somarTodas([i!, m!, o!])), somar(mo!, fx!)),
   );
   const sobrePreco = (r: ReturnType<typeof combinar>) =>
     r.f ? { ...r, f: dividir(r.f, preco) } : r;

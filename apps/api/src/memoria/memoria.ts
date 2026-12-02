@@ -90,6 +90,13 @@ export interface ParametrosMemoria {
   taxa_percentual_pb: number | null;
   tarifa_fixa_centavos: number | null;
   provisorio: number;
+  imposto_pb: number | null;
+  criterio_rateio: 'por_unidade' | 'por_hora' | 'percentual_receita' | null;
+  unidades_mes: number | null;
+  horas_mes: number | null;
+  limite_alerta_pb: number;
+  /** JSON validado na entrada: [{id, nome, valorMensalCentavos, jaContadaNoCusto}]. */
+  despesas_fixas: string;
 }
 
 export class MemoriaEmpresa {
@@ -281,6 +288,39 @@ export class MemoriaEmpresa {
   }
 
   /**
+   * Q7: custo médio ponderado do estoque (lotes com saldo e custo de compra conhecido) e custo
+   * de reposição (preço mais recente). Exceção de C1 por OPERAÇÃO (`ficha_tecnica`).
+   * `semCusto` conta lotes com saldo cujo custo não é conhecido (não entram na média; nunca zero).
+   */
+  async custoMedioDoEstoque(insumoId: string): Promise<{
+    lotes: { saldo: bigint; precoTotalCentavos: bigint; quantidadeCompra: bigint }[];
+    semCusto: number;
+  }> {
+    this.exigir('custos', 'ficha_tecnica');
+    const r = await this.db
+      .prepare(
+        `SELECT l.saldo_milesimos AS saldo, ci.preco_total_centavos AS preco, ci.quantidade_milesimos AS qtd
+           FROM lotes l LEFT JOIN compra_itens ci ON ci.id = l.compra_item_id AND ci.empresa_id = l.empresa_id
+          WHERE l.empresa_id = ? AND l.insumo_id = ? AND l.item_tipo = 'insumo' AND l.saldo_milesimos > 0
+            AND l.estado IN ('disponivel', 'bloqueado') ORDER BY l.id LIMIT 500`,
+      )
+      .bind(this.empresaId, insumoId)
+      .all<{ saldo: number; preco: number | null; qtd: number | null }>();
+    const lotes: { saldo: bigint; precoTotalCentavos: bigint; quantidadeCompra: bigint }[] = [];
+    let semCusto = 0;
+    for (const x of r.results) {
+      if (x.preco === null || x.qtd === null) semCusto += 1;
+      else
+        lotes.push({
+          saldo: BigInt(x.saldo),
+          precoTotalCentavos: BigInt(x.preco),
+          quantidadeCompra: BigInt(x.qtd),
+        });
+    }
+    return { lotes, semCusto };
+  }
+
+  /**
    * Parâmetros usados SÓ pela ficha técnica (valor da hora). Não devolve taxa nem tarifa de venda.
    * Exceção de C1 por OPERAÇÃO (`ficha_tecnica`).
    */
@@ -301,7 +341,8 @@ export class MemoriaEmpresa {
     this.exigir('custos');
     return this.db
       .prepare(
-        `SELECT id, numero, valor_hora_centavos, taxa_percentual_pb, tarifa_fixa_centavos, provisorio
+        `SELECT id, numero, valor_hora_centavos, taxa_percentual_pb, tarifa_fixa_centavos, provisorio,
+                imposto_pb, criterio_rateio, unidades_mes, horas_mes, limite_alerta_pb, despesas_fixas
            FROM parametros_custo WHERE empresa_id = ? AND vigente = 1`,
       )
       .bind(this.empresaId)

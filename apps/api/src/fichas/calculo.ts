@@ -1,5 +1,8 @@
 import {
   calcularCustoReceita,
+  custoMedioPonderado,
+  fracao,
+  arredondar,
   conhecido,
   desconhecido,
   POLITICA_PROVISORIA,
@@ -53,7 +56,7 @@ export interface FichaCalculada {
 }
 
 const PREMISSA_Q7 =
-  'Política de custo (Q7) pendente: usado o preço de data de referência mais recente de cada insumo (PROVISÓRIO).';
+  'Q7: custo médio ponderado do estoque como referência; sem estoque com custo conhecido, usado o custo de reposição (preço mais recente) do insumo.';
 const PREMISSA_ARREDONDAMENTO = 'Arredondamento monetário pela política PROVISÓRIA da Fase 01.';
 
 const qual = (valor: number | null, qualidade: string): Valor<number> =>
@@ -88,6 +91,9 @@ export async function calcularFicha(
   const precosUsados: string[] = [];
   const precosPorInsumo: Record<string, string | null> = {};
   const nomes = new Map(v.itens.map((i) => [i.insumoId, i.nome]));
+  const medias: string[] = [];
+  const reposicao: string[] = [];
+  const premissasExtras = new Set<string>();
   for (const item of v.itens) {
     if (precos.has(item.insumoId)) continue;
     const p = item.novo ? null : await memoria.precoMaisRecente(item.insumoId);
@@ -97,21 +103,40 @@ export async function calcularFicha(
       continue;
     }
     precosUsados.push(p.id);
-    precos.set(
-      item.insumoId,
-      conhecido(
-        {
-          insumoId: item.insumoId,
-          precoCentavos: p.preco_centavos,
-          conteudoMilesimos: BigInt(p.conteudo_milesimos),
-          dimensao: p.dimensao,
-          qualidade: p.qualidade,
-          data: p.data_referencia,
-          ...(p.fornecedor_texto ? { fornecedorId: p.fornecedor_texto } : {}),
-        },
-        p.qualidade,
-      ),
+    let preco: PrecoInsumo = {
+      insumoId: item.insumoId,
+      precoCentavos: p.preco_centavos,
+      conteudoMilesimos: BigInt(p.conteudo_milesimos),
+      dimensao: p.dimensao,
+      qualidade: p.qualidade,
+      data: p.data_referencia,
+      ...(p.fornecedor_texto ? { fornecedorId: p.fornecedor_texto } : {}),
+    };
+    // Q7: referência = custo médio ponderado do estoque (lotes com custo de compra conhecido).
+    const est = await memoria.custoMedioDoEstoque(item.insumoId);
+    const medio = custoMedioPonderado(
+      est.lotes.map((l) => ({
+        quantidade: l.saldo,
+        custoUnitario: fracao(l.precoTotalCentavos, l.quantidadeCompra),
+      })),
     );
+    if (medio.conhecido) {
+      const saldoTotal = est.lotes.reduce((a, l) => a + l.saldo, 0n);
+      // Custo do estoque restante, arredondado ao centavo (erro ≤ 0,5 centavo no conjunto).
+      const totalCentavos = arredondar(
+        fracao(medio.valor.n * saldoTotal, medio.valor.d),
+        POLITICA_PROVISORIA.monetario,
+      );
+      preco = { ...preco, precoCentavos: Number(totalCentavos), conteudoMilesimos: saldoTotal };
+      medias.push(`${item.nome}: ${medio.valor.n}/${medio.valor.d} por milésimo`);
+      if (est.semCusto > 0)
+        premissasExtras.add(
+          'Há lote(s) em estoque sem custo conhecido; ficaram fora da média (nunca tratados como zero).',
+        );
+    } else if (est.lotes.length === 0) {
+      reposicao.push(item.nome);
+    }
+    precos.set(item.insumoId, conhecido(preco, p.qualidade));
   }
   const parametros = await memoria.parametrosDaFicha();
   const valorHora =
@@ -155,9 +180,13 @@ export async function calcularFicha(
   // Mensagens legíveis: troca o ID do insumo pelo nome.
   const legivel = (t: string) =>
     t.replace(/insumo (\S+)/, (_m, id: string) => `insumo ${nomes.get(id) ?? id}`);
-  const premissas = [PREMISSA_Q7, PREMISSA_ARREDONDAMENTO];
+  const premissas = [PREMISSA_Q7, PREMISSA_ARREDONDAMENTO, ...premissasExtras];
+  if (reposicao.length > 0)
+    premissas.push(`Sem estoque com custo: custo de reposição usado em ${reposicao.join(', ')}.`);
   if (parametros?.provisorio)
-    premissas.push(`Parâmetros de custo v${parametros.numero} PROVISÓRIOS.`);
+    premissas.push(
+      `Parâmetros de custo v${parametros.numero} PROVISÓRIOS (valor da hora a confirmar).`,
+    );
   if (embalagens.length > 0)
     premissas.push('Embalagem calculada pelos itens de embalagem da receita.');
   if (v.embalagemDispensada && embalagens.length === 0)
@@ -165,6 +194,7 @@ export async function calcularFicha(
   const impressao = JSON.stringify({
     itens: v.itens.map((i) => [i.insumoId, String(i.quantidadeMilesimos), i.tipo]),
     precos: [...precosUsados].sort(),
+    medias: [...medias].sort(),
     parametros: parametros?.id ?? null,
     valores: [v.rendimento, v.tempoMinutos, v.perdaPb, v.energiaCentavos, v.embalagemDispensada],
   });

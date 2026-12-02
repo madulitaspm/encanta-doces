@@ -585,6 +585,21 @@ export function instrucoesPedidos(
                  VALUES (?, ?, 'reconhecimento', 1, ?, ?, ?, ?, ?, ?)`,
               )
               .bind(i.fatoId, emp, d.pedidoId, i.id, d.dataEfetiva, i.q * i.preco, p.id, agora),
+            // Q7: custo unitário vigente NA ENTREGA, preservado (NULL = desconhecido; nunca zero).
+            db
+              .prepare(
+                `INSERT INTO custo_venda_historico (id, empresa_id, entrega_item_id, produto_id, custo_unitario_exato, ficha_id, ficha_status, registrado_em)
+                 SELECT ?, ?, ?, pi.produto_id, f.unitario_exato, f.id, f.status, ?
+                   FROM pedido_itens pi
+                   LEFT JOIN fichas_tecnicas f ON f.id = (
+                     SELECT f2.id FROM fichas_tecnicas f2
+                       JOIN receita_versoes v ON v.id = f2.receita_versao_id AND v.empresa_id = f2.empresa_id
+                       JOIN receitas r ON r.id = v.receita_id AND r.empresa_id = v.empresa_id
+                      WHERE f2.empresa_id = pi.empresa_id AND r.produto_id = pi.produto_id AND v.status = 'vigente'
+                      ORDER BY f2.calculada_em DESC, f2.id DESC LIMIT 1)
+                  WHERE pi.id = ? AND pi.empresa_id = ?`,
+              )
+              .bind(`cvh-${i.id}`, emp, i.id, agora, i.pedidoItemId, emp),
           ]),
           db
             .prepare(
