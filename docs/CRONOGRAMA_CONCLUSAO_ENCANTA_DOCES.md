@@ -14,7 +14,7 @@ Verificação durante o desenvolvimento = só testes automatizados do que foi to
 | 1.2 | Confirmar que a branch contém toda a cadeia (03A…autenticação remota, IA-004, assets de identidade); listar o que `962c446` tem de diferente e portar se faltar | 1.1 | diff vazio ou portado | ⬜ |
 | 1.3 | Corrigir os 3 testes falhando do painel (ordem do menu, "Pedido #…" × idCurto, links "Informar" duplicados) | 1.1 | suíte web 100% | ✅ (painel.test: 28/28) |
 | 1.4 | Matriz de requisitos (Documento Mestre ↔ módulo ↔ teste) em `docs/MATRIZ_CONCLUSAO.md`, criada a partir de `RASTREABILIDADE.md` e do JSON; sem nova auditoria | 1.1 | cada capítulo com estado | ⬜ |
-| 1.5 | `typecheck` + suíte completa uma vez como linha de base | 1.3 | verde registrado | ⬜ |
+| 1.5 | `typecheck` + suíte completa uma vez como linha de base | 1.3 | verde registrado | ✅ typecheck OK; suíte: 81 arquivos, 1.422 passaram, 1 pulado, 0 falhas (commit `3931be7`) |
 
 ## Fase 2 — Identidade visual e painel principal
 | ID | Tarefa | Dep. | Aceite | Estado |
@@ -77,6 +77,14 @@ F1 como entregar a credencial · F2 fonte gratuita de pesquisa externa · F3 jan
 
 ## Bloqueios
 Credencial Cloudflare 6111 (adiada à Fase 7) · aprovação independente · arquivos finais de mascotes/logos (pendência da proprietária, não bloqueia código).
+
+## Linha de base atual
+`3931be7`: 81 arquivos · 1.422 testes passando · 1 pulado (harness de IA real) · typecheck verde.
+
+## Notas para quem retomar
+- Worktree: `/home/user/encanta-doces-auth`, branch `claude/conclusao-integral`. Testes: rodar `npx vitest run <caminho>` **a partir da raiz** (a pasta do app não carrega jsdom). Suíte completa ≈ 10 min.
+- Q7: `packages/domain/src/lucro.ts` (+ teste) está pronto. Falta: migração aditiva 0018 (`despesas_fixas`, `parametros_lucro`: imposto, critério de rateio, unidades/horas do mês), serviço que calcule custo médio ponderado por insumo (lotes × `compra_itens`) e reposição (`precos_insumo`), endpoint de leitura `financeiro:ler` (N4: só proprietária) e ferramentas do Alquimista; alteração de parâmetros só por proposta na Central.
+- A ficha atual (`apps/api/src/fichas/calculo.ts`) usa o preço mais recente (= reposição provisória); trocar a referência para o custo médio ponderado e preservar o custo histórico nas vendas.
 
 ## Próxima tarefa
 4.1/4.2 integração do módulo `packages/domain/src/lucro.ts` (✅ núcleo Q7 com testes) às rotas/ferramentas de Precificação e Financeiro; depois 1.4 matriz, 2.2, 3.x.
