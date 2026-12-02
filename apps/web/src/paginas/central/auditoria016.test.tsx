@@ -268,7 +268,8 @@ describe('A016-05 — nada de dado antigo ao alternar rápido filtros e período
     await clicar('Atualizar período'); // volta a A
     expect(screen.queryByText(/1\.111,00/)).toBeNull(); // o dado velho de A não é reapresentado
     segura();
-    expect(await screen.findByText(/2\.222,00/)).toBeInTheDocument();
+    // O valor aparece no painel ("Faturamento do mês") e no cartão do período: a mesma consulta alimenta os dois.
+    expect((await screen.findAllByText(/2\.222,00/)).length).toBeGreaterThanOrEqual(1);
   });
 });
 

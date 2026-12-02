@@ -63,25 +63,21 @@ describe('Central de aprovações — lista (03B)', () => {
     expect(
       within(grupos[0] as HTMLElement).getAllByText(/Execução: Não iniciada/).length,
     ).toBeGreaterThan(0);
-    expect(
-      screen.getByRole('link', { name: /Central de aprovações/, current: 'page' }),
-    ).toHaveAccessibleName(new RegExp(`${pendentesDe(central)} aprovações pendentes`));
+    expect(screen.getByRole('link', { name: /^Aprovações/, current: 'page' })).toHaveAccessibleName(
+      new RegExp(`${pendentesDe(central)} aprovações pendentes`),
+    );
   });
 
   it('contador do menu, cartão de Minha empresa e cabeçalho da Central mostram o MESMO número', async () => {
     const { central } = await abrir('/');
     const n = pendentesDe(central);
     expect(await screen.findByText(`${n} propostas pendentes`)).toBeInTheDocument();
-    expect(within(menu()).getByRole('link', { name: /Central de aprovações/ })).toHaveTextContent(
-      String(n),
-    );
+    expect(within(menu()).getByRole('link', { name: /^Aprovações/ })).toHaveTextContent(String(n));
     await userEvent.click(screen.getByRole('link', { name: 'Abrir a Central de aprovações' }));
     expect(await screen.findByText(/Aguardando decisão:/, { selector: 'p' })).toHaveTextContent(
       String(n),
     );
-    expect(within(menu()).getByRole('link', { name: /Central de aprovações/ })).toHaveTextContent(
-      String(n),
-    );
+    expect(within(menu()).getByRole('link', { name: /^Aprovações/ })).toHaveTextContent(String(n));
   });
 
   it('depois de aprovar uma proposta, o contador do menu e da Central diminuem juntos', async () => {
@@ -91,7 +87,7 @@ describe('Central de aprovações — lista (03B)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     await screen.findByText(/Decisão registrada: Aprovada\./);
     await waitFor(() =>
-      expect(within(menu()).getByRole('link', { name: /Central de aprovações/ })).toHaveTextContent(
+      expect(within(menu()).getByRole('link', { name: /^Aprovações/ })).toHaveTextContent(
         String(antes - 1),
       ),
     );

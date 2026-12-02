@@ -7,6 +7,7 @@ import './estilos/tokens.gerado.css';
 import './estilos/base.css';
 import './estilos/componentes.css';
 import './estilos/app.css';
+import './estilos/painel.css';
 import './estilos/central.css';
 
 document.documentElement.dataset.movimento = lerMovimento();

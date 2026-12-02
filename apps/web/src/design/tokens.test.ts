@@ -98,7 +98,14 @@ describe('fontes auto-hospedadas (03A-2)', () => {
   });
 
   it('cada família tem o texto da licença OFL ao lado', () => {
-    for (const familia of ['caprasimo', 'figtree', 'dm-mono', 'caveat', 'cinzel']) {
+    for (const familia of [
+      'bagel-fat-one',
+      'caprasimo',
+      'figtree',
+      'dm-mono',
+      'caveat',
+      'cinzel',
+    ]) {
       const licenca = readFileSync(
         join(RAIZ_WEB, `public/fontes/licencas/${familia}-OFL-1.1.txt`),
         'utf8',

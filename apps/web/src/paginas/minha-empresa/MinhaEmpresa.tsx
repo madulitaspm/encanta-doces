@@ -12,6 +12,10 @@ import { CartaoCompromissos } from './CartaoCompromissos';
 import { veTextoLivre } from '../../seguranca';
 import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { CartoesIndicadores } from './CartoesIndicadores';
+import { Painel } from './painel/Painel';
+import type { Carga } from './painel/dados';
+import type { IndicadoresPeriodo } from '../../api/validadores';
+import { useState } from 'react';
 
 /**
  * Minha empresa (03A-7), SOMENTE LEITURA, só com rotas reais da API. Cada seção só é montada (e
@@ -24,8 +28,13 @@ export function MinhaEmpresa() {
   const aprovacoes = pode(sessao, 'aprovacoes:ler');
   const alertas = pode(sessao, 'alertas:ler');
   const financeiro = alertas && pode(sessao, 'financeiro:ler');
+  const [indicadoresDoMes, setIndicadoresDoMes] = useState<Carga<IndicadoresPeriodo>>(
+    indicadores ? { tipo: 'carregando' } : { tipo: 'desativada' },
+  );
+  const painel =
+    pode(sessao, 'pedidos:ler') || pode(sessao, 'producao:ler') || pode(sessao, 'entradas:ler');
 
-  if (!indicadores && !aprovacoes && !alertas) {
+  if (!indicadores && !aprovacoes && !alertas && !painel) {
     return (
       <>
         <h1>Minha empresa</h1>
@@ -51,54 +60,58 @@ export function MinhaEmpresa() {
       {ocultas.length > 0 ? (
         <p className="nota">Não aparecem para o seu perfil: {ocultas.join(', ')}.</p>
       ) : null}
-      {indicadores ? <CartoesIndicadores /> : null}
-      {aprovacoes ? (
-        <section className="grupo" aria-labelledby="g-aprovacoes">
-          <h2 id="g-aprovacoes">Aprovações</h2>
-          <div className="grade-cartoes">
-            <CartaoAprovacoes />
-          </div>
-        </section>
-      ) : null}
-      {alertas ? (
-        <>
-          <section className="grupo" aria-labelledby="g-alertas">
-            <h2 id="g-alertas">Alertas (um cartão por domínio)</h2>
+      <Painel indicadores={indicadoresDoMes} />
+      <div className="painel-detalhes">
+        <p className="nota-mao">Indicadores do período, aprovações, alertas e compromissos</p>
+        {indicadores ? <CartoesIndicadores aoLerMes={setIndicadoresDoMes} /> : null}
+        {aprovacoes ? (
+          <section className="grupo" aria-labelledby="g-aprovacoes">
+            <h2 id="g-aprovacoes">Aprovações</h2>
             <div className="grade-cartoes">
-              <CartaoAlertas
-                titulo="Estoque e validade"
-                caminho="/api/alertas?estado=aberto"
-                validar={validarAlertasOperacionais}
-                fonte="Alertas operacionais (/api/alertas)"
-              />
-              {financeiro ? (
-                <CartaoAlertas
-                  titulo="Vencimentos financeiros"
-                  caminho="/api/alertas/prazos?dominio=vencimento_financeiro&estado=aberto"
-                  validar={validarAlertasFinanceiros}
-                  fonte="Alertas financeiros (/api/alertas/prazos)"
-                />
-              ) : null}
+              <CartaoAprovacoes />
             </div>
           </section>
-          <section className="grupo" aria-labelledby="g-compromissos">
-            <h2 id="g-compromissos">Compromissos</h2>
-            {/* Compromissos carregam textos livres (N6): para perfis restritos o servidor ainda os envia,
-                então a tela só abre em ambiente de dados fictícios (fail-closed). */}
-            <PortaoProtecao restrito={!veTextoLivre(sessao.perfil)}>
+        ) : null}
+        {alertas ? (
+          <>
+            <section className="grupo" aria-labelledby="g-alertas">
+              <h2 id="g-alertas">Alertas (um cartão por domínio)</h2>
               <div className="grade-cartoes">
                 <CartaoAlertas
-                  titulo="Prazos de compromissos"
-                  caminho="/api/alertas/prazos?dominio=compromisso&estado=aberto"
-                  validar={validarAlertasCompromissos}
-                  fonte="Alertas de compromissos (/api/alertas/prazos)"
+                  titulo="Estoque e validade"
+                  caminho="/api/alertas?estado=aberto"
+                  validar={validarAlertasOperacionais}
+                  fonte="Alertas operacionais (/api/alertas)"
                 />
-                <CartaoCompromissos />
+                {financeiro ? (
+                  <CartaoAlertas
+                    titulo="Vencimentos financeiros"
+                    caminho="/api/alertas/prazos?dominio=vencimento_financeiro&estado=aberto"
+                    validar={validarAlertasFinanceiros}
+                    fonte="Alertas financeiros (/api/alertas/prazos)"
+                  />
+                ) : null}
               </div>
-            </PortaoProtecao>
-          </section>
-        </>
-      ) : null}
+            </section>
+            <section className="grupo" aria-labelledby="g-compromissos">
+              <h2 id="g-compromissos">Compromissos</h2>
+              {/* Compromissos carregam textos livres (N6): para perfis restritos o servidor ainda os envia,
+                então a tela só abre em ambiente de dados fictícios (fail-closed). */}
+              <PortaoProtecao restrito={!veTextoLivre(sessao.perfil)}>
+                <div className="grade-cartoes">
+                  <CartaoAlertas
+                    titulo="Prazos de compromissos"
+                    caminho="/api/alertas/prazos?dominio=compromisso&estado=aberto"
+                    validar={validarAlertasCompromissos}
+                    fonte="Alertas de compromissos (/api/alertas/prazos)"
+                  />
+                  <CartaoCompromissos />
+                </div>
+              </PortaoProtecao>
+            </section>
+          </>
+        ) : null}
+      </div>
     </>
   );
 }

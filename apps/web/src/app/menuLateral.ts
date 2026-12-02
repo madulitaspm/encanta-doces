@@ -1,0 +1,54 @@
+import type { NomeIcone } from '../componentes/Icone';
+import { pode, podeTodas, type Permissao, type Sessao } from '../sessao/permissoes';
+import type { ItemMenu } from './Navegacao';
+import { ROTAS } from './rotas';
+
+/**
+ * Estrutura do menu lateral do painel principal (Etapa 2). Dois tipos de item:
+ *  - `rota`: tela que EXISTE (tabela de rotas). Só aparece se a sessão tem a permissão da rota
+ *    (a mesma regra de `itensDoMenu`); o servidor continua sendo a autoridade.
+ *  - `breve`: área prevista, sem tela nem dado ainda. Aparece desabilitada, marcada "em breve", só
+ *    para quem tem a permissão de leitura relacionada — nunca é um link e nunca promete dados.
+ */
+interface ItemDeRota {
+  id: string;
+  titulo: string;
+  icone: NomeIcone;
+  rota: string;
+}
+interface ItemEmBreve {
+  id: string;
+  titulo: string;
+  icone: NomeIcone;
+  exige: Permissao;
+}
+
+export const MENU_LATERAL: readonly (ItemDeRota | ItemEmBreve)[] = [
+  { id: 'minha-empresa', titulo: 'Minha empresa', icone: 'casa', rota: 'minha-empresa' },
+  { id: 'planner', titulo: 'Planner', icone: 'caderno', exige: 'sessao:ler' },
+  { id: 'pedidos', titulo: 'Pedidos', icone: 'sacola', rota: 'pedidos' },
+  { id: 'producao', titulo: 'Produção', icone: 'panela', rota: 'producao' },
+  { id: 'receitas', titulo: 'Receitas', icone: 'livro', rota: 'receitas' },
+  { id: 'estoque', titulo: 'Estoque', icone: 'caixa', rota: 'estoque' },
+  { id: 'financeiro', titulo: 'Financeiro', icone: 'moeda', rota: 'financeiro' },
+  { id: 'precificacao', titulo: 'Precificação', icone: 'etiqueta', exige: 'receitas:ler' },
+  { id: 'vendas', titulo: 'Vendas', icone: 'grafico', exige: 'pedidos:ler' },
+  { id: 'atendimento', titulo: 'Atendimento', icone: 'balao', exige: 'clientes:ler' },
+  { id: 'conteudo', titulo: 'Conteúdo', icone: 'pincel', exige: 'conteudo:ler' },
+  { id: 'central', titulo: 'Aprovações', icone: 'selo', rota: 'central' },
+  { id: 'informar', titulo: 'Informar', icone: 'lapis', rota: 'informar' },
+  { id: 'configuracoes', titulo: 'Configurações', icone: 'engrenagem', rota: 'preferencias' },
+];
+
+export function montarMenuLateral(sessao: Sessao): ItemMenu[] {
+  return MENU_LATERAL.flatMap((def): ItemMenu[] => {
+    if ('rota' in def) {
+      const rota = ROTAS.find((r) => r.id === def.rota && r.status === 'ativa');
+      if (!rota || !podeTodas(sessao, rota.exige)) return [];
+      return [{ id: def.id, caminho: rota.caminho, titulo: def.titulo, icone: def.icone }];
+    }
+    return pode(sessao, def.exige)
+      ? [{ id: def.id, caminho: '', titulo: def.titulo, icone: def.icone, emBreve: true }]
+      : [];
+  });
+}

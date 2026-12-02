@@ -1,9 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
-import { CHAVES_PERMITIDAS } from '../preferencias';
+import { CHAVES_PERMITIDAS, PREFIXO_CHECKLIST } from '../preferencias';
 import {
   criarApiFalsa,
+  linkDaConta,
   renderizarApp,
   SENTINELA,
   violacoesAxe,
@@ -176,7 +177,7 @@ describe('isolamento na troca de perfil (C9, fundação)', () => {
     renderizarApp(api);
     await entrarComo('dev-proprietaria');
     await screen.findByRole('heading', { name: 'Minha empresa' });
-    await userEvent.click(screen.getByRole('link', { name: /Minha sessão/ }));
+    await userEvent.click(await linkDaConta(/Minha sessão/));
     await screen.findByRole('heading', { name: 'Minha sessão' });
     expect(api.contar('/api/sessao')).toBe(1);
   });
@@ -188,11 +189,16 @@ describe('nenhum dado da API em armazenamento do navegador (03A-5)', () => {
     renderizarApp(api);
     await entrarComo('dev-proprietaria');
     await screen.findByText('Reajuste do brigadeiro');
-    await userEvent.click(screen.getByRole('link', { name: /Preferências/ }));
+    await userEvent.click(screen.getByRole('link', { name: /Configurações/ }));
     await userEvent.click(await screen.findByRole('checkbox', { name: /Reduzir movimento/ }));
 
     const chaves = Object.keys(window.localStorage);
-    expect(chaves.every((c) => (CHAVES_PERMITIDAS as readonly string[]).includes(c))).toBe(true);
+    expect(
+      chaves.every(
+        (c) =>
+          (CHAVES_PERMITIDAS as readonly string[]).includes(c) || c.startsWith(PREFIXO_CHECKLIST),
+      ),
+    ).toBe(true);
     expect(window.sessionStorage.length).toBe(0);
     const tudo = JSON.stringify({ ...window.localStorage });
     for (const trecho of [
@@ -209,7 +215,7 @@ describe('nenhum dado da API em armazenamento do navegador (03A-5)', () => {
     const api = criarApiFalsa();
     renderizarApp(api);
     await entrarComo('dev-proprietaria');
-    await userEvent.click(await screen.findByRole('link', { name: /Preferências/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /Configurações/ }));
     const caixa = await screen.findByRole('checkbox', { name: /Reduzir movimento/ });
     await userEvent.click(caixa);
     expect(window.localStorage.getItem('encanta:movimento')).toBe('reduzido');
@@ -230,7 +236,7 @@ describe('sessão e acessibilidade', () => {
     const api = criarApiFalsa();
     renderizarApp(api);
     await entrarComo('dev-producao');
-    await userEvent.click(await screen.findByRole('link', { name: /Minha sessão/ }));
+    await userEvent.click(await linkDaConta(/Minha sessão/));
     expect(await screen.findByText('receitas:ler')).toBeInTheDocument();
     expect(screen.queryByText('financeiro:ler')).toBeNull();
     expect(screen.queryByText('indicadores:ler')).toBeNull();

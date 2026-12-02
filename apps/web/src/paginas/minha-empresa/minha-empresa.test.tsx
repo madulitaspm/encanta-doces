@@ -32,7 +32,7 @@ async function comoProducao(api = criarApiFalsa()) {
 const cartao = (nome: string | RegExp) => screen.getByRole('region', { name: nome });
 const aguardarCartao = (nome: string | RegExp) => screen.findByRole('region', { name: nome });
 const contadorDoMenu = () =>
-  within(screen.getByRole('navigation')).getByRole('link', { name: /Central de aprovações/ });
+  within(screen.getByRole('navigation')).getByRole('link', { name: /^Aprovações/ });
 
 describe('Minha empresa — leitura da proprietária (03A-7)', () => {
   it('mostra os cartões com os valores EXATOS do servidor, formatados por um único formatador', async () => {
@@ -189,7 +189,7 @@ describe('Minha empresa — consistência dos indicadores (03A-7)', () => {
       if (rota === '/api/aprovacoes')
         expect(
           within(screen.getByRole('navigation')).getByRole('link', {
-            name: /Central de aprovações/,
+            name: /^Aprovações/,
           }),
         ).not.toHaveTextContent(/\d/);
 

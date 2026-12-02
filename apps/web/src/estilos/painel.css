@@ -1,0 +1,349 @@
+/*
+  Painel principal (Minha empresa). Estrutura de software; o "scrapbook" aparece só em detalhes
+  internos (cabeçalhos de seção, notas à mão, fita decorativa) e NUNCA em tabelas, formulários
+  ou valores financeiros, que ficam limpos. Cores só por token.
+*/
+.nota-mao {
+  font: 500 1.15rem/1.2 var(--font-mao);
+  color: var(--tinta-suave);
+  margin: 0;
+}
+
+.painel {
+  display: grid;
+  gap: var(--e6);
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: var(--e4);
+}
+.painel-principal,
+.painel-lateral {
+  display: grid;
+  gap: var(--e6);
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1280px) {
+  .painel {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+  }
+}
+@media (min-width: 700px) and (max-width: 1279px) {
+  .painel-lateral {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .painel-lateral > .painel-conselho {
+    grid-column: 1 / -1;
+  }
+}
+
+.painel-resumo-linha {
+  display: grid;
+  gap: var(--e6);
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1000px) {
+  .painel-resumo-linha {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.painel-secao {
+  background: var(--superficie);
+  border: 2px solid var(--contorno-sutil);
+  border-radius: var(--rg);
+  box-shadow: var(--sombra-papel);
+  padding: var(--e4);
+  min-width: 0;
+}
+.painel-secao-topo {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  margin-bottom: var(--e3);
+  padding-bottom: var(--e2);
+  border-bottom: 2px dashed var(--contorno-sutil);
+}
+/* Fita (washi) decorativa: só enfeite, no canto do cabeçalho. */
+.painel-secao-topo::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--e4) * -1);
+  top: calc(var(--e2) * -1);
+  width: 3.2rem;
+  height: 0.9rem;
+  background: var(--detalhe-amarelo);
+  opacity: 0.85;
+  transform: rotate(-8deg);
+}
+.painel-secao h2 {
+  margin: 0;
+  font: 400 1.35rem/1.2 var(--font-destaque);
+  color: var(--marca);
+  padding-left: var(--e4);
+}
+.painel-secao-topo > :not(h2) {
+  flex: none;
+}
+
+.grade-resumo {
+  display: grid;
+  gap: var(--e3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+}
+.grade-resumo .cartao {
+  box-shadow: none;
+}
+.grade-financeiro {
+  display: grid;
+  gap: var(--e3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.grade-financeiro .cartao {
+  box-shadow: none;
+}
+
+.checklist {
+  list-style: none;
+  margin: 0 0 var(--e3);
+  padding: 0;
+  display: grid;
+  gap: var(--e1);
+}
+.checklist li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+  border-bottom: 1px dotted var(--contorno-sutil);
+}
+.checklist li.feito span {
+  text-decoration: line-through;
+  color: var(--tinta-suave);
+}
+.checklist .campo-caixa {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--alvo-minimo);
+}
+.checklist-remover {
+  min-width: var(--alvo-minimo);
+  min-height: var(--alvo-minimo);
+  border: 0;
+  background: transparent;
+  color: var(--tinta-suave);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.checklist-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--e3);
+}
+.checklist-form .campo {
+  flex: 1 1 10rem;
+}
+
+.lista-painel {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e1);
+}
+.lista-painel li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2) var(--e3);
+  min-height: var(--alvo-minimo);
+  border-bottom: 1px dotted var(--contorno-sutil);
+}
+
+.agenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e1);
+}
+.agenda > li {
+  display: grid;
+  gap: var(--e1) var(--e3);
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  padding: var(--e2) 0;
+  border-bottom: 1px dotted var(--contorno-sutil);
+}
+.agenda > li.hoje {
+  background: var(--atencao-fundo);
+  color: var(--atencao-tinta);
+  border-radius: var(--rp);
+  padding-inline: var(--e2);
+}
+.agenda ul {
+  margin: 0;
+  padding-left: 1rem;
+}
+.agenda-dia {
+  font: 500 0.9rem var(--font-numero);
+}
+
+.meta-barra {
+  height: 0.9rem;
+  border: 2px dashed var(--contorno);
+  border-radius: var(--pilula);
+  background: var(--fundo);
+  margin-bottom: var(--e2);
+}
+.meta-barra span {
+  display: block;
+  width: 0;
+  height: 100%;
+}
+.conquistas {
+  list-style: none;
+  margin: 0 0 var(--e2);
+  padding: 0;
+  display: flex;
+  gap: var(--e3);
+}
+.conquistas li {
+  width: 3.4rem;
+  height: 3.4rem;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--contorno);
+  border-radius: 50%;
+  background: var(--fundo);
+  color: var(--tinta-suave);
+  font: 400 1.4rem var(--font-destaque);
+}
+.conquistas-mascote {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Conselho dos Guardiões: cartão com a cor do universo Conselho (escuro e bronze), sem misturar com os mascotes. */
+.painel-conselho {
+  background: var(--marca-marrom, var(--tinta));
+  color: var(--fundo);
+  border: 2px solid var(--contorno);
+  border-radius: var(--rg);
+  box-shadow: var(--sombra-papel);
+  padding: var(--e4);
+  display: grid;
+  gap: var(--e3);
+  min-width: 0;
+}
+.painel-conselho a {
+  color: var(--detalhe-amarelo);
+}
+.painel-conselho .nota {
+  color: var(--contorno-sutil);
+}
+.painel-conselho :focus-visible {
+  outline-color: var(--detalhe-amarelo);
+}
+.painel-conselho-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e2);
+}
+.painel-conselho h2 {
+  margin: 0;
+  font: 400 1.3rem/1.2 var(--font-destaque);
+  color: var(--detalhe-amarelo);
+}
+.painel-conselho-seta {
+  min-width: var(--alvo-minimo);
+  min-height: var(--alvo-minimo);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--detalhe-amarelo);
+  border-radius: var(--pilula);
+  background: transparent;
+  color: var(--detalhe-amarelo);
+  cursor: pointer;
+}
+.painel-conselho-seta svg {
+  transition: transform var(--dur-curta) var(--curva-suave);
+}
+.painel-conselho-seta[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.guardioes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--e1);
+}
+.guardioes[hidden] {
+  display: none;
+}
+.guardioes li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--e3);
+  min-height: var(--alvo-minimo);
+  padding: var(--e1) 0;
+  border-bottom: 1px dotted var(--contorno);
+}
+.guardiao-medalhao {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--cor-guardiao);
+  color: var(--tinta);
+  border: 2px solid var(--fundo);
+}
+.guardiao-texto {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.guardiao-acesso {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo-minimo);
+  font-weight: 700;
+}
+.botao.tabula,
+a.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.painel-conselho .botao.tabula {
+  background: var(--detalhe-amarelo);
+  color: var(--tinta);
+  border-color: var(--detalhe-amarelo);
+  font-family: var(--font-destaque);
+  font-weight: 400;
+  font-size: 1.1rem;
+}
+
+.painel-detalhes {
+  margin-top: var(--e8);
+  padding-top: var(--e4);
+  border-top: 2px dashed var(--contorno-sutil);
+}
+
+.estado-erro-leve {
+  background: var(--critico-fundo);
+  color: var(--critico-tinta);
+  border-radius: var(--rm);
+  padding: var(--e3);
+}
+.painel-conselho .cartao-fonte {
+  color: var(--contorno-sutil);
+  border-top-color: var(--contorno);
+}

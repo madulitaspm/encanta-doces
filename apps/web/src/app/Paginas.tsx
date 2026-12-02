@@ -67,6 +67,8 @@ export function Paginas() {
       return <LoteDetalhe key={id} id={id ?? ''} />;
     case 'conselho':
       return <Conselho />;
+    case 'conselho-sala':
+      return <Conselho salaDaUrl={id ?? ''} />;
     case 'informar':
       return <Informar />;
     case 'sessao':

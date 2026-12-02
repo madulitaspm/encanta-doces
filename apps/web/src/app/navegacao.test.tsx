@@ -6,7 +6,9 @@ import {
   FIXTURE_PERFIS,
   irPara,
   renderizarApp,
+  SENTINELA,
   USUARIOS_DEV,
+  linkDaConta,
   violacoesAxe,
 } from '../testes/apoio';
 import { dividirBarra, MAX_BARRA, Navegacao, type ItemMenu } from './Navegacao';
@@ -148,7 +150,7 @@ describe('rota restrita digitada na barra de endereço (03A-6)', () => {
 });
 
 describe('Minha empresa por perfil sem permissão alguma de leitura', () => {
-  it.each(['dev-atendimento', 'dev-marketing'])(
+  it.each(['dev-marketing'])(
     '%s: página inteira "Sem permissão" e nenhuma consulta',
     async (usuario) => {
       const api = criarApiFalsa();
@@ -159,6 +161,19 @@ describe('Minha empresa por perfil sem permissão alguma de leitura', () => {
       expect(USUARIOS_DEV[usuario]).toBeDefined();
     },
   );
+
+  it('dev-atendimento: só o painel de pedidos (permissão pedidos:ler); sem indicadores, produção, aprovações nem nome de cliente', async () => {
+    const api = criarApiFalsa();
+    renderizarApp(api);
+    await entrar('dev-atendimento');
+    expect(await screen.findByRole('heading', { name: 'Pedidos do dia' })).toBeInTheDocument();
+    await screen.findByText(/Nenhum pedido|Pedido #/);
+    const caminhos = api.chamadas.map((c) => c.caminho.split('?')[0]);
+    expect(new Set(caminhos)).toEqual(new Set(['/api/sessao', '/api/pedidos']));
+    expect(screen.queryByRole('heading', { name: 'Financeiro do mês' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Produção' })).toBeNull();
+    expect(document.body.textContent).not.toContain(SENTINELA.cliente);
+  });
 });
 
 describe('navegação e foco', () => {
@@ -167,7 +182,7 @@ describe('navegação e foco', () => {
     await entrar('dev-proprietaria');
     await screen.findByRole('heading', { name: 'Minha empresa' });
     expect(document.title).toBe('Minha empresa — Encanta Doces');
-    await userEvent.click(screen.getByRole('link', { name: /Preferências/ }));
+    await userEvent.click(screen.getByRole('link', { name: /Configurações/ }));
     expect(window.location.pathname).toBe('/preferencias');
     expect(document.title).toBe('Preferências — Encanta Doces');
     expect(document.getElementById('conteudo')).toHaveFocus();
@@ -181,7 +196,7 @@ describe('navegação e foco', () => {
       'aria-current',
       'page',
     );
-    expect(screen.getByRole('link', { name: /Minha sessão/ })).not.toHaveAttribute('aria-current');
+    expect(await linkDaConta(/Minha sessão/)).not.toHaveAttribute('aria-current');
   });
 
   it('teclado: o primeiro Tab leva ao "Pular para o conteúdo"; Enter em um link navega', async () => {
@@ -191,7 +206,7 @@ describe('navegação e foco', () => {
     (document.activeElement as HTMLElement | null)?.blur();
     await userEvent.tab();
     expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveFocus();
-    screen.getByRole('link', { name: /Minha sessão/ }).focus();
+    (await linkDaConta(/Minha sessão/)).focus();
     await userEvent.keyboard('{Enter}');
     expect(await screen.findByRole('heading', { name: 'Minha sessão' })).toBeInTheDocument();
   });
@@ -202,7 +217,7 @@ describe('navegação e foco', () => {
     await screen.findByRole('heading', { name: 'Minha empresa' });
     const usuario = userEvent.setup();
     await usuario.keyboard('{Control>}');
-    await usuario.click(screen.getByRole('link', { name: /Preferências/ }));
+    await usuario.click(screen.getByRole('link', { name: /Configurações/ }));
     await usuario.keyboard('{/Control}');
     expect(window.location.pathname).toBe('/');
   });
@@ -267,7 +282,7 @@ describe('acessibilidade da aplicação completa (axe, por perfil e tela)', () =
       await new Promise((r) => setTimeout(r, 30));
       expect(await violacoesAxe(container)).toEqual([]);
       for (const nome of [/Minha sessão/, /Preferências/]) {
-        await userEvent.click(screen.getByRole('link', { name: nome }));
+        await userEvent.click(await linkDaConta(nome));
         await screen.findByRole('heading', { level: 1 });
         expect(await violacoesAxe(container)).toEqual([]);
       }

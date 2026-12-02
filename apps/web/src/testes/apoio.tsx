@@ -1,7 +1,9 @@
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { App, type PropsApp } from '../app/App';
 import type { Perfil, Permissao } from '../sessao/permissoes';
+import { contrato } from './contratos';
 
 /**
  * Fixtures de sessão por perfil. DEVEM coincidir com apps/api/src/auth/rbac.ts: o teste
@@ -278,6 +280,36 @@ const EXIGE: Record<string, Permissao> = {
   '/api/alertas': 'alertas:ler',
   '/api/alertas/prazos': 'alertas:ler',
   '/api/compromissos': 'alertas:ler',
+  '/api/pedidos': 'pedidos:ler',
+  '/api/producoes': 'producao:ler',
+  '/api/conselho/salas': 'entradas:ler',
+};
+
+/** Pedido e produção de HOJE (27/11/2026) para o painel. Os campos protegidos existem de propósito: a tela não pode mostrá-los. */
+export const PEDIDO_DE_HOJE = {
+  id: 'ped-aaaa1111',
+  origem: 'pedido',
+  estado: 'confirmado',
+  modalidade: 'retirada',
+  data_pedido: '2026-11-25',
+  data_entrega_prevista: '2026-11-27',
+  canal: null,
+  cliente_nome: SENTINELA.cliente,
+  cliente_contato: null,
+  observacoes: SENTINELA.observacoes,
+};
+export const PRODUCAO_DE_HOJE = {
+  id: 'prod-bbbb2222',
+  receita_versao_id: 'rv-1',
+  produto_id: 'pr-1',
+  estado: 'planejada',
+  unidades_planejadas: 12,
+  data_planejada: '2026-11-27',
+  unidades_produzidas: null,
+  perdas_unidades: null,
+  evidencia: SENTINELA.evidencia,
+  lote_produto_id: null,
+  realizada_em: null,
 };
 
 /**
@@ -300,6 +332,16 @@ export function criarApiFalsa(): ApiFalsa {
   respostas.set('/api/aprovacoes', PROPOSTAS_PADRAO);
   respostas.set('/api/alertas', ALERTAS_OPERACIONAIS_PADRAO);
   respostas.set('/api/compromissos', COMPROMISSOS_PADRAO);
+  respostas.set('/api/pedidos', (c: { url: URL }) => {
+    const pedidos = c.url.searchParams.get('estado') === 'confirmado' ? [PEDIDO_DE_HOJE] : [];
+    return { pedidos, total: pedidos.length, limite: 200, proximo_cursor: null };
+  });
+  respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
+  respostas.set(
+    '/api/conselho/salas',
+    (c: { perfil: Perfil }) =>
+      contrato(`03e/salas-${c.perfil === 'proprietaria' ? 'proprietaria' : 'producao'}`).corpo,
+  );
   respostas.set('/api/alertas/prazos', (c: { url: URL }) =>
     c.url.searchParams.get('dominio') === 'vencimento_financeiro'
       ? ALERTAS_FINANCEIROS_PADRAO
@@ -376,4 +418,11 @@ export async function violacoesAxe(raiz: Element | Document = document): Promise
 
 export function irPara(caminho: string) {
   window.history.pushState(null, '', caminho);
+}
+
+/** Abre o menu "Minha conta" (se estiver fechado) e devolve o link pedido (Minha sessão, Preferências). */
+export async function linkDaConta(nome: RegExp): Promise<HTMLElement> {
+  const botao = screen.getByRole('button', { name: /Minha conta/ });
+  if (botao.getAttribute('aria-expanded') !== 'true') await userEvent.click(botao);
+  return screen.getByRole('link', { name: nome });
 }

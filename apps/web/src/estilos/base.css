@@ -26,6 +26,7 @@ h3 {
   text-wrap: balance;
 }
 h1 {
+  font-family: var(--font-destaque);
   font-size: clamp(1.6rem, 4vw, 2.2rem);
   color: var(--marca);
   margin-bottom: var(--e3);

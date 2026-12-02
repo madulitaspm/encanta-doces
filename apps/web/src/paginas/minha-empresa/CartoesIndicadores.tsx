@@ -1,7 +1,8 @@
 import { useFuso } from '../../sessao/SessaoProvider';
-import { useMemo, useState } from 'react';
-import { criarValidadorIndicadores } from '../../api/validadores';
+import { useEffect, useMemo, useState } from 'react';
+import { criarValidadorIndicadores, type IndicadoresPeriodo } from '../../api/validadores';
 import { useConsulta } from '../../api/useConsulta';
+import type { Carga } from './painel/dados';
 import { useAgora } from '../../app/relogio';
 import { Botao } from '../../componentes/Botao';
 import { CartaoIndicador } from '../../componentes/CartaoIndicador';
@@ -26,7 +27,16 @@ const Linha = ({ rotulo, valor }: { rotulo: string; valor: number | null }) => (
   </div>
 );
 
-export function CartoesIndicadores() {
+/**
+ * `aoLerMes` repassa ao painel o resultado do PERÍODO INICIAL (mês corrente até hoje), para que o
+ * painel e estes cartões compartilhem UMA só consulta. Enquanto outro período estiver aplicado, o
+ * painel mantém o estado do mês; o seletor de período continua só aqui.
+ */
+export function CartoesIndicadores({
+  aoLerMes,
+}: {
+  aoLerMes?: (c: Carga<IndicadoresPeriodo>) => void;
+}) {
   const agora = useAgora();
   const fuso = useFuso();
   const [inicial] = useState(() => {
@@ -45,6 +55,17 @@ export function CartoesIndicadores() {
     [aplicado.inicio, aplicado.fim],
   );
   const { estado, recarregar } = useConsulta(caminho, validar);
+
+  const noMes = aplicado.inicio === inicial.inicio && aplicado.fim === inicial.fim;
+  // `estado` pode ser um objeto novo a cada renderização (carregando): só o conteúdo importa.
+  const dadosDoMes = estado.tipo === 'ok' ? estado.dados : null;
+  const erroDoMes = estado.tipo === 'erro' ? estado.erro : null;
+  useEffect(() => {
+    if (!aoLerMes || !noMes) return;
+    if (dadosDoMes) aoLerMes({ tipo: 'ok', dados: dadosDoMes });
+    else if (erroDoMes) aoLerMes({ tipo: 'erro', erro: erroDoMes, recarregar });
+    else aoLerMes({ tipo: 'carregando' });
+  }, [aoLerMes, noMes, dadosDoMes, erroDoMes, recarregar]);
 
   const aplicar = () => {
     const erro = validarPeriodo(inicio, fim);

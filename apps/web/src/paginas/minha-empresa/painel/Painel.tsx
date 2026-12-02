@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { useAgora } from '../../../app/relogio';
+import { pode } from '../../../sessao/permissoes';
+import { useSessaoAtiva } from '../../../sessao/SessaoProvider';
+import { veTextoLivre } from '../../../seguranca';
+import { PortaoProtecao } from '../../comum/PortaoProtecao';
+import { dataNoFuso, inicioDoMes, formatarData } from '../periodo';
+import { AgendaSemana } from './Agenda';
+import { Checklist } from './Checklist';
+import { ConselhoCartao } from './ConselhoCartao';
+import type { IndicadoresPeriodo } from '../../../api/validadores';
+import { usePedidosAbertos, useProducoes, type Carga } from './dados';
+import { Conquistas, MetasDoMes } from './Demonstrativos';
+import { FinanceiroDoMes } from './Financeiro';
+import { PedidosDoDia, ProducaoDoDia } from './Operacao';
+import {
+  CartaoFaturamentoMes,
+  CartaoPedidosHoje,
+  CartaoProducaoAndamento,
+  ResumoDia,
+} from './Resumo';
+
+/**
+ * Painel principal de Minha empresa. Cada bloco só é montado — e só faz requisição — se a sessão
+ * tem a permissão correspondente. Tudo é leitura; nada aqui calcula regra de negócio, grava no
+ * servidor ou cria dado fictício (Metas e Conquistas são demonstrativos vazios, identificados).
+ */
+export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo> }) {
+  const { sessao } = useSessaoAtiva();
+  const agora = useAgora();
+  const [{ hoje, inicio }] = useState(() => {
+    const h = dataNoFuso(agora(), sessao.fuso);
+    return { hoje: h, inicio: inicioDoMes(h) };
+  });
+  const verPedidos = pode(sessao, 'pedidos:ler');
+  const verProducao = pode(sessao, 'producao:ler');
+  const verIndicadores = pode(sessao, 'indicadores:ler');
+  const verFinanceiro = verIndicadores && pode(sessao, 'financeiro:ler');
+  const verAgenda = pode(sessao, 'alertas:ler');
+  const verConselho = pode(sessao, 'entradas:ler');
+
+  const pedidos = usePedidosAbertos(verPedidos);
+  const producoes = useProducoes(verProducao);
+
+  return (
+    <div className="painel">
+      <div className="painel-principal">
+        <div className="painel-resumo-linha">
+          <Checklist />
+          {verPedidos || verProducao || verIndicadores ? (
+            <ResumoDia>
+              {verPedidos ? <CartaoPedidosHoje carga={pedidos} hoje={hoje} /> : null}
+              {verProducao ? <CartaoProducaoAndamento carga={producoes} /> : null}
+              {verIndicadores ? (
+                <CartaoFaturamentoMes
+                  carga={indicadores}
+                  periodo={`${formatarData(inicio)} a ${formatarData(hoje)}`}
+                />
+              ) : null}
+            </ResumoDia>
+          ) : null}
+        </div>
+        {verPedidos ? <PedidosDoDia carga={pedidos} hoje={hoje} /> : null}
+        {verProducao ? <ProducaoDoDia carga={producoes} hoje={hoje} /> : null}
+        {verFinanceiro ? <FinanceiroDoMes carga={indicadores} /> : null}
+        {verAgenda ? (
+          <PortaoProtecao restrito={!veTextoLivre(sessao.perfil)}>
+            <AgendaSemana hoje={hoje} />
+          </PortaoProtecao>
+        ) : null}
+      </div>
+      <aside className="painel-lateral" aria-label="Conselho, metas e conquistas">
+        {verConselho ? <ConselhoCartao /> : null}
+        <MetasDoMes />
+        <Conquistas />
+      </aside>
+    </div>
+  );
+}

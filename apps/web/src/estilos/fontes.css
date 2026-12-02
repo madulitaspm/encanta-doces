@@ -6,6 +6,12 @@
   src: url('/fontes/caprasimo-latin-400.woff2') format('woff2');
 }
 @font-face {
+  font-family: 'Bagel Fat One';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fontes/bagel-fat-one-latin-400.woff2') format('woff2');
+}
+@font-face {
   font-family: Figtree;
   font-weight: 400;
   font-display: swap;

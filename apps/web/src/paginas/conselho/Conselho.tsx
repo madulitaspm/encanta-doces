@@ -615,9 +615,16 @@ function FaixaDeIA() {
   );
 }
 
-export function Conselho() {
+/**
+ * `salaDaUrl`: sala escolhida pelo endereço `/conselho/<sala>` (links do painel). A escolha é só de
+ * navegação: quem decide se o perfil pode usar a sala continua sendo a lista do servidor (a
+ * mesma de antes) — sala que não está nela não abre.
+ */
+export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
   const salas = useConsulta('/api/conselho/salas', validarSalas);
-  const [escolhida, setEscolhida] = useState<string | null>(null);
+  const [escolhidaLocal, setEscolhida] = useState<string | null>(null);
+  const escolhida = escolhidaLocal ?? salaDaUrl;
+  const { sessao } = useSessaoAtiva();
   const semSalas = useMemo(
     () => salas.estado.tipo === 'ok' && salas.estado.dados.length === 0,
     [salas.estado],
@@ -626,6 +633,13 @@ export function Conselho() {
     <>
       <h1>Conselho dos Guardiões</h1>
       <FaixaDeIA />
+      {pode(sessao, 'entradas:criar') ? (
+        <p>
+          <Link className="botao botao-secundario" para="/informar">
+            Informar
+          </Link>
+        </p>
+      ) : null}
       <Carga estado={salas.estado} recarregar={salas.recarregar} rotulo="Carregando as salas">
         {(lista) =>
           semSalas ? (
@@ -649,7 +663,9 @@ export function Conselho() {
                   </li>
                 ))}
               </ul>
-              {escolhida ? (
+              {escolhida && salaDaUrl === escolhida && !lista.some((s) => s.id === escolhida) ? (
+                <EstadoVazio>Esta sala não está disponível para o seu perfil.</EstadoVazio>
+              ) : escolhida ? (
                 <SalaConversas
                   key={escolhida}
                   sala={lista.find((s) => s.id === escolhida) ?? { id: escolhida, nome: escolhida }}

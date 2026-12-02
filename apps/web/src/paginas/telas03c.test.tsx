@@ -465,7 +465,8 @@ describe('Minha empresa — compromissos (N6) seguem o mesmo portão', () => {
     portao.aberto = false;
     const { api } = await abrir('/', 'dev-producao');
     await screen.findByRole('heading', { name: 'Minha empresa' });
-    expect(await screen.findByText(/bloqueada para o seu perfil/)).toBeInTheDocument();
+    // Dois portões: a Agenda da semana (painel) e os Compromissos (detalhes).
+    expect((await screen.findAllByText(/bloqueada para o seu perfil/)).length).toBe(2);
     expect(chamadasDe(api, '/api/compromissos')).toHaveLength(0);
     expect(chamadasDe(api, 'dominio=compromisso')).toHaveLength(0);
   });

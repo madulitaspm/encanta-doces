@@ -37,11 +37,12 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     expect(rel(ofensores)).toEqual([]);
   });
 
-  it('preferencias.ts só usa a chave visual declarada', () => {
+  it('preferencias.ts só usa as chaves declaradas (visual e checklist pessoal)', () => {
     const chaves = [...leitura(join(SRC, 'preferencias.ts')).matchAll(/'(encanta:[^']+)'/g)].map(
       (m) => m[1],
     );
-    expect(new Set(chaves)).toEqual(new Set(['encanta:movimento']));
+    // Chaves fixas: movimento reduzido e o prefixo do checklist pessoal do painel (só neste aparelho).
+    expect(new Set(chaves)).toEqual(new Set(['encanta:movimento', 'encanta:checklist:']));
   });
 
   it('escrita no servidor SÓ em api/cliente.ts, e só nas rotas fechadas (decisão/lote/retomada/correção da Central e entradas)', () => {

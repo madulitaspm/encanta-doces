@@ -1,24 +1,27 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Ativo } from '../componentes/EspacoReservado';
-import { SeletorPerfilDev } from '../dev/SeletorPerfilDev';
-import { useControleSessao, useSessaoAtiva } from '../sessao/SessaoProvider';
-import { encontrarRota, itensDoMenu } from './rotas';
+import { useSessaoAtiva } from '../sessao/SessaoProvider';
+import { Cabecalho } from './Cabecalho';
+import { montarMenuLateral } from './menuLateral';
+import { encontrarRota } from './rotas';
 import { Navegacao, type ItemMenu } from './Navegacao';
 import { rotuloContagem } from '../formato/contagem';
 import { contagemDe, usePendencias } from './Pendencias';
 import { useCaminho } from './roteador';
 import { useCompacto } from './useCompacto';
 
-const ROTULO_PERFIL = {
-  proprietaria: 'Proprietária',
-  producao: 'Produção',
-  atendimento: 'Atendimento',
-  marketing: 'Marketing',
-} as const;
+/** Marca da casca. O logotipo oficial ainda não foi entregue: fica o espaço reservado (nada é redesenhado). */
+function Marca() {
+  return (
+    <div className="topo-marca">
+      <Ativo id="logo-horizontal" tamanho={40} />
+      <span className="topo-nome">Encanta Doces</span>
+    </div>
+  );
+}
 
 export function Casca({ children }: { children: ReactNode }) {
   const { sessao } = useSessaoAtiva();
-  const { desenvolvimento } = useControleSessao();
   const caminho = useCaminho();
   const compacto = useCompacto();
   const { permitido, estado } = usePendencias();
@@ -39,8 +42,8 @@ export function Casca({ children }: { children: ReactNode }) {
 
   const itens = useMemo<ItemMenu[]>(() => {
     const pendentes = permitido ? contagemDe(estado) : null;
-    return itensDoMenu(sessao).map((r) => {
-      const base = { id: r.id, caminho: r.caminho, titulo: r.titulo };
+    return montarMenuLateral(sessao).map((r) => {
+      const base = { ...r };
       if (r.id !== 'central' || !pendentes) return base;
       const rotulo = rotuloContagem(pendentes.contagem);
       if (rotulo === null)
@@ -59,25 +62,12 @@ export function Casca({ children }: { children: ReactNode }) {
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <header className="topo">
-        <div className="topo-marca">
-          <Ativo id="logo-horizontal" tamanho={40} />
-          <span className="topo-nome">Encanta Doces</span>
-        </div>
-        <div className="topo-sessao">
-          <span>Perfil: {ROTULO_PERFIL[sessao.perfil]}</span>
-          {import.meta.env.DEV && desenvolvimento ? <SeletorPerfilDev /> : null}
-        </div>
-        {import.meta.env.DEV && desenvolvimento ? (
-          <p className="faixa-dev" role="note">
-            Ambiente de desenvolvimento · dados fictícios · identidade DEV, não é autenticação
-          </p>
-        ) : null}
-      </header>
+      <Cabecalho {...(compacto ? { marca: <Marca /> } : {})} />
       <Navegacao
         itens={itens}
         atual={rota?.menuPai ?? rota?.caminho ?? caminho}
         compacto={compacto}
+        marca={<Marca />}
       />
       <main id="conteudo" ref={principal} tabIndex={-1} className="conteudo">
         {children}

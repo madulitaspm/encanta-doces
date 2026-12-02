@@ -7,6 +7,7 @@ terceiros em tempo de execução**. Não são dependências do projeto.
 | Arquivo(s) | Família | Uso |
 |---|---|---|
 | `caprasimo-latin-400` | Caprasimo | títulos (confirmada pela proprietária; substitui Cooper Black) |
+| `bagel-fat-one-latin-400` | Bagel Fat One | destaques do painel principal (saudação, títulos de seção, h1); uso pontual, não em todo texto |
 | `figtree-latin-400/600/700/800` | Figtree | texto de interface |
 | `dm-mono-latin-400/500` | DM Mono | números |
 | `caveat-latin-500` | Caveat | anotações manuscritas |
