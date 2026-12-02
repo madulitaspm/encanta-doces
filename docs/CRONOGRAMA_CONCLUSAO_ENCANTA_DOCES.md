@@ -1,0 +1,82 @@
+# CRONOGRAMA DE CONCLUSÃO — ENCANTA DOCES
+
+**Versão:** 1 (rascunho, 02/12/2026) · **Estado:** autorizado em 02/12/2026 (Fases 1–6, local); Q7 e S1–S4 decididas · **Commit de referência:** `0184017` (`claude/painel-principal-001`) + 38 arquivos não commitados (painel). Base da conclusão: esta branch (contém `4cd2c07`; `main` não será alterada).
+**Regra:** este documento é o registro de progresso. Ao fim de cada tarefa: marcar, anotar commit. Quem retomar (Claude ou Codex) começa em "Próxima tarefa" e **não repete** o que está marcado ✅.
+
+Legenda: ✅ concluído · 🔄 em andamento · ⬜ pendente · ⛔ bloqueado (decisão/autorização) · Dep. = dependências.
+Verificação durante o desenvolvimento = só testes automatizados do que foi tocado + `typecheck`; bateria completa só na Fase 8.
+
+---
+## Fase 1 — Consolidação técnica e preservação
+| ID | Tarefa | Dep. | Aceite | Estado |
+|---|---|---|---|---|
+| 1.1 | Criar `claude/conclusao-integral` a partir de `painel-principal-001`; commit de preservação do WIP (38 arquivos) **antes de qualquer edição** | autorização | `git status` limpo; hash registrado | ✅ `c48feb9` |
+| 1.2 | Confirmar que a branch contém toda a cadeia (03A…autenticação remota, IA-004, assets de identidade); listar o que `962c446` tem de diferente e portar se faltar | 1.1 | diff vazio ou portado | ⬜ |
+| 1.3 | Corrigir os 3 testes falhando do painel (ordem do menu, "Pedido #…" × idCurto, links "Informar" duplicados) | 1.1 | suíte web 100% | ✅ (painel.test: 28/28) |
+| 1.4 | Matriz de requisitos (Documento Mestre ↔ módulo ↔ teste) em `docs/MATRIZ_CONCLUSAO.md`, criada a partir de `RASTREABILIDADE.md` e do JSON; sem nova auditoria | 1.1 | cada capítulo com estado | ⬜ |
+| 1.5 | `typecheck` + suíte completa uma vez como linha de base | 1.3 | verde registrado | ⬜ |
+
+## Fase 2 — Identidade visual e painel principal
+| ID | Tarefa | Dep. | Aceite | Estado |
+|---|---|---|---|---|
+| 2.1 | Concluir painel (resumo, operação, financeiro, agenda, demonstrativos; busca; notificações; menu verde; saudação; checklist local) | 1.3 | testes do painel verdes | 🔄 (WIP) |
+| 2.2 | Evitar dupla busca de compromissos; Conselho expansível com nomes curtos; botão Tábula | 2.1 | testes | ⬜ |
+| 2.3 | Mascotes/animações: usar apenas arquivos originais do repositório; onde faltar arquivo, moldura reservada e item em "pendências da proprietária" (não inventar arte) | 2.1 | `ativos.json` atualizado; `prefers-reduced-motion` | ⬜ |
+
+## Fase 3 — Gestão operacional
+| ID | Tarefa | Dep. | Aceite | Estado |
+|---|---|---|---|---|
+| 3.1 | Planner completo (agenda, tarefas, calendário, lembretes; integração com Central) | 2.1 | tela + API + testes | ⬜ |
+| 3.2 | Compras (lista, detalhe, cotação, FL-02) e Fornecedores (cadastro, histórico, `propor_fornecedor`) | 1.3 | telas + testes | ⬜ |
+| 3.3 | Produção: planejamento/agenda semanal; Estoque: inventário e alertas de validade | 1.3 | testes | ⬜ |
+| 3.4 | Pedidos/Receitas: lacunas encontradas na matriz (1.4) | 1.4 | testes | ⬜ |
+
+## Fase 4 — Gestão empresarial
+| ID | Tarefa | Dep. | Aceite | Estado |
+|---|---|---|---|---|
+| 4.1 | Precificação (tela, simulação, preço→Central, parâmetros configuráveis de custo) | 3.2, **Q7 (decidida)** | testes | 🔄 núcleo de cálculo ✅ (módulo não espera Q7: parâmetros configuráveis) |
+| 4.2 | Financeiro: lacunas (conciliação, relatórios, margem conforme Q7) | Q7 | testes | ⬜ |
+| 4.3 | Vendas e Atendimento (telas; rascunhos de mensagem sempre via Central; sem canal externo pago) | 2.1 | testes | ⬜ |
+| 4.4 | Conteúdo (calendário editorial, ideias, campanhas FL-06) | 2.1 | testes | ⬜ |
+| 4.5 | Metas e conquistas | 4.3 | testes | ⬜ |
+
+## Fase 5 — IA e Conselho dos Guardiões
+| ID | Tarefa | Dep. | Aceite | Estado |
+|---|---|---|---|---|
+| 5.1 | Tábula coletiva (sala conjunta, ordem de fala, síntese, propostas à Central) | 2.2 | testes com modelo roteirizado (só regressão) | ⬜ |
+| 5.2 | Calibrar Estrategista e demais após novas ferramentas; rever instruções dos 7 | 4.x | roteiro de cenários por Guardião | ⬜ |
+| 5.3 | Comunicação entre Guardiões e memória/ensino da proprietária (recuperação) — completar e testar | 5.1 | testes roteirizados | ⬜ |
+| 5.4 | Pesquisa externa: arquitetura pronta e **desligada**; ativar só com fonte gratuita aprovada | decisão | testes | ⬜ |
+| 5.5 | **Prova com IA real** (7 Guardiões, memória, comunicação, segurança, permissões, falhas, consumo) em janelas diárias ≤ 8.000 neurons | autorização da janela de IA; 4.x e 5.1–5.3 | relatório com respostas reais lidas | ⛔ |
+
+## Fase 6 — Administração, configurações e segurança
+| ID | Tarefa | Dep. | Aceite | Estado |
+|---|---|---|---|---|
+| 6.1 | Gestão de usuários (convites, perfis, revogação por tela) sem ampliar RBAC | 1.3 | testes de permissão | ⬜ |
+| 6.2 | Configurações (empresa, limites, parâmetros, preferências) | 6.1 | testes | ⬜ |
+| 6.3 | Proteção N4, C6/C7, C10: implementar/ensaiar nos ambientes de teste; **abertura dos portões só com decisão** | decisões S1–S3 | testes sentinela | ⛔ parcial |
+| 6.4 | Revisão de segurança interna + preparar pacote para auditoria independente | 6.1–6.3 | pacote C8 | ⬜ |
+
+## Fase 7 — Infraestrutura e ambiente privado de testes
+| ID | Tarefa | Dep. | Aceite | Estado |
+|---|---|---|---|---|
+| 7.1 | Via de credencial (decisão), fase `verificar` | decisão | verde | ⛔ |
+| 7.2 | Fases B/C/D (Worker, D1 de teste, migrações, seed fictício) — **cada uma com autorização específica** | 7.1 | ambiente no ar | ⛔ |
+| 7.3 | T-15 backup/restauração no D1 de teste | 7.2 | restauração conferida | ⛔ |
+| 7.4 | Fase E (IA real remota) somente a partir de 03/12/2026 00:00 UTC, com sonda | 7.2 | consumo registrado | ⛔ |
+
+## Fase 8 — Bateria final e auditoria independente
+Unitário · integração · E2E · funcional · UI · responsividade (390/820/1280 e aparelho real) · acessibilidade · segurança · permissões/isolamento · integrações · IA real · memória · comunicação · consumo · recuperação de erros · T-01..T-15. Depois: pacote para o auditor independente, correção de impeditivos, relatório final e **só então** envio à proprietária.
+
+---
+## Decisões tomadas (02/12/2026)
+Q7: custo médio ponderado como referência + reposição + custo histórico nas vendas; componentes separados; desconhecido ≠ zero · S1 N4 fechado · S2 C6/C7 só em teste · S3 C10 bloqueado · S4 sem `resolver_produto`.
+
+## Decisões pendentes (não interrompem módulos independentes)
+F1 como entregar a credencial · F2 fonte gratuita de pesquisa externa · F3 janelas de IA real.
+
+## Bloqueios
+Credencial Cloudflare 6111 (adiada à Fase 7) · aprovação independente · arquivos finais de mascotes/logos (pendência da proprietária, não bloqueia código).
+
+## Próxima tarefa
+4.1/4.2 integração do módulo `packages/domain/src/lucro.ts` (✅ núcleo Q7 com testes) às rotas/ferramentas de Precificação e Financeiro; depois 1.4 matriz, 2.2, 3.x.

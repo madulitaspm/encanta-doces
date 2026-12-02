@@ -16,3 +16,4 @@ export * from './aprovacao';
 export * from './alergenicos';
 export * from './pedidos';
 export * from './financeiro';
+export * from './lucro';

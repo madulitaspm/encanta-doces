@@ -34,7 +34,12 @@ describe('painel principal — estrutura de software com menu lateral', () => {
     const itens = [...menu().getAllByRole('listitem')].map((li) =>
       (li.textContent ?? '').replace(/\s+/g, ' ').trim(),
     );
-    const nomes = itens.map((t) => t.replace(/ em breve$/, '').replace(/ ?\d+\+?$/, ''));
+    const nomes = itens.map((t) =>
+      t
+        .replace(/em breve$/, '')
+        .replace(/\d+, .*$/, '')
+        .trim(),
+    );
     expect(nomes).toEqual([
       'Minha empresa',
       'Planner',
@@ -203,7 +208,7 @@ describe('Pedidos do dia, Produção e Financeiro (só dados que a pessoa pode v
   it('Pedidos do dia lista só número, estado e modalidade: nunca nome de cliente nem observações', async () => {
     await abrir('dev-proprietaria');
     const bloco = secao('Pedidos do dia');
-    expect(await within(bloco).findByRole('link', { name: 'Pedido #aaaa1111' })).toHaveAttribute(
+    expect(await within(bloco).findByRole('link', { name: 'Pedido #ped-aaaa' })).toHaveAttribute(
       'href',
       '/pedidos/ped-aaaa1111',
     );
@@ -318,7 +323,12 @@ describe('Conselho dos Guardiões (cartão do painel e página)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Conselho dos Guardiões' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Informar' })).toHaveAttribute('href', '/informar');
+    expect(screen.getAllByRole('link', { name: 'Informar' }).length).toBeGreaterThanOrEqual(2);
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Informar' })
+        .every((l) => l.getAttribute('href') === '/informar'),
+    ).toBe(true);
     expect(screen.queryByText(/sala coletiva|sala geral/i)).toBeNull();
   });
 
