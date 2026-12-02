@@ -36,3 +36,23 @@ export const validarFornecedoresFicha = (bruto: unknown): FornecedorFicha[] =>
       condicoes: textoOuNulo(x.condicoes ?? null),
     };
   });
+
+export interface OcorrenciaPendente {
+  id: string;
+  pedidoId: string;
+  dataEfetiva: string;
+  motivo: string | null;
+}
+/** Ocorrências de entrega pendentes. O motivo é texto livre: só para quem pode ver texto livre. */
+export const criarValidadorOcorrencias =
+  (livre: boolean) =>
+  (bruto: unknown): OcorrenciaPendente[] =>
+    lista(obj(bruto).ocorrencias).map((o) => {
+      const x = obj(o);
+      return {
+        id: texto(x.id),
+        pedidoId: texto(x.pedido_id),
+        dataEfetiva: texto(x.data_efetiva),
+        motivo: livre ? textoOuNulo(x.motivo ?? null) : null,
+      };
+    });

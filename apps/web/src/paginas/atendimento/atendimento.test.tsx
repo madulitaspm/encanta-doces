@@ -1,0 +1,71 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { criarApiFalsa, irPara, renderizarApp, SENTINELA, violacoesAxe } from '../../testes/apoio';
+const entrar = (usuario: string) =>
+  userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
+
+const pedido = (id: string, estado: string) => ({
+  id,
+  origem: 'pedido',
+  estado,
+  modalidade: 'retirada',
+  data_pedido: '2026-11-25',
+  data_entrega_prevista: '2026-11-27',
+  canal: null,
+  cliente_nome: SENTINELA.cliente,
+  cliente_contato: 'contato-ficticio',
+  observacoes: null,
+});
+
+async function abrir(usuario: string) {
+  document.documentElement.lang = 'pt-BR';
+  irPara('/atendimento');
+  const api = criarApiFalsa();
+  api.definir('/api/pedidos', {
+    pedidos: [pedido('ped-aaaa1111', 'pronto'), pedido('ped-bbbb2222', 'encerrado')],
+    total: 2,
+    limite: 200,
+    proximo_cursor: null,
+  });
+  api.definir('/api/ocorrencias-entrega', {
+    ocorrencias: [
+      {
+        id: 'oc-1',
+        pedido_id: 'ped-aaaa1111',
+        data_efetiva: '2026-11-26',
+        motivo: SENTINELA.motivo,
+      },
+    ],
+  });
+  renderizarApp(api);
+  await entrar(usuario);
+  return api;
+}
+beforeEach(() => window.localStorage.clear());
+
+describe('Atendimento', () => {
+  it('mostra só pedidos em andamento, com cliente, e as ocorrências pendentes', async () => {
+    await abrir('dev-proprietaria');
+    const tabela = await screen.findByRole('table', { name: 'Pedidos em andamento' });
+    expect(within(tabela).getAllByRole('row')).toHaveLength(2); // cabeçalho + 1 pedido
+    expect(tabela).toHaveTextContent(SENTINELA.cliente);
+    expect(tabela).toHaveTextContent('Pronto');
+    const oc = await screen.findByRole('table', { name: 'Ocorrências de entrega pendentes' });
+    expect(oc).toHaveTextContent(SENTINELA.motivo);
+    expect(await violacoesAxe(document.body)).toEqual([]);
+  });
+
+  it('Atendimento: tela só abre com a exposição reduzida e nunca mostra o motivo (texto livre)', async () => {
+    await abrir('dev-atendimento');
+    await screen.findByRole('heading', { name: 'Atendimento' });
+    await screen.findByRole('table', { name: 'Ocorrências de entrega pendentes' });
+    expect(document.body).not.toHaveTextContent(SENTINELA.motivo);
+  });
+
+  it('Produção (sem clientes:ler) não vê a tela nem consulta', async () => {
+    const api = await abrir('dev-producao');
+    expect((await screen.findAllByText(/Sem permissão/i)).length).toBeGreaterThan(0);
+    expect(api.contar('/api/ocorrencias-entrega')).toBe(0);
+  });
+});

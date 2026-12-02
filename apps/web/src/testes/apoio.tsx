@@ -285,6 +285,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/conselho/salas': 'entradas:ler',
   '/api/precificacao/lucro': 'financeiro:ler',
   '/api/compras': 'compras:ler',
+  '/api/ocorrencias-entrega': 'pedidos:ler',
   '/api/fornecedores': 'compras:ler',
 };
 
@@ -393,6 +394,7 @@ export function criarApiFalsa(): ApiFalsa {
   });
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
   respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
+  respostas.set('/api/ocorrencias-entrega', { ocorrencias: [] });
   respostas.set('/api/compras', {
     compras: [
       {
