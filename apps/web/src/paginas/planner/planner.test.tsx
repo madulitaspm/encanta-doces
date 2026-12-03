@@ -13,11 +13,16 @@ import {
 const entrar = (usuario: string) =>
   userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
 
-async function abrir(usuario: string, compromissos: unknown = COMPROMISSOS_PADRAO) {
+async function abrir(
+  usuario: string,
+  compromissos: unknown = COMPROMISSOS_PADRAO,
+  conteudos?: unknown,
+) {
   document.documentElement.lang = 'pt-BR';
   irPara('/planner');
   const api = criarApiFalsa();
   api.definir('/api/compromissos', compromissos);
+  if (conteudos) api.definir('/api/conteudos', conteudos);
   renderizarApp(api, { agora: () => new Date('2026-12-02T18:00:00Z') });
   await entrar(usuario);
   return api;
@@ -88,5 +93,46 @@ describe('Planner', () => {
       /^\/informar\?form=compromisso_conclusao&alvo=[A-Za-z0-9-]+$/,
     );
     expect(screen.getAllByRole('link', { name: 'Cancelar' }).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Planner × calendário editorial', () => {
+  const calendario = (status: string, data: string) => ({
+    conteudos: [
+      {
+        id: 'cont-9',
+        categoria: 'publicacao',
+        titulo: 'Post fictício de dezembro',
+        plataforma: 'instagram',
+        formato: 'foto',
+        data_prevista: data,
+        legenda: null,
+        objetivo: null,
+        status,
+        campanha_id: null,
+        versao: 1,
+      },
+    ],
+  });
+
+  it('mostra publicações previstas (e as que passaram sem publicar), só leitura; publicadas não aparecem', async () => {
+    const api = await abrir(
+      'dev-proprietaria',
+      COMPROMISSOS_PADRAO,
+      calendario('aprovado', '2026-12-01'),
+    );
+    const lista = await screen.findByRole('list', { name: 'Publicações previstas' });
+    expect(lista).toHaveTextContent('Post fictício de dezembro');
+    expect(lista).toHaveTextContent('data já passou');
+    expect(api.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+  });
+
+  it('publicação já registrada como publicada não entra', async () => {
+    await abrir(
+      'dev-proprietaria',
+      COMPROMISSOS_PADRAO,
+      calendario('publicado_manualmente', '2026-12-03'),
+    );
+    expect(await screen.findByText(/Nenhuma publicação prevista/)).toBeInTheDocument();
   });
 });

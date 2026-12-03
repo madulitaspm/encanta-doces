@@ -16,6 +16,9 @@ import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { dataNoFuso, formatarData } from '../minha-empresa/periodo';
 import { rotuloDoDia, somarDias } from '../minha-empresa/painel/datas';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
+import { STATUS as ROTULO_CONTEUDO } from '../conteudo/Conteudo';
+import { validarConteudos } from '../../api/validadoresConclusao';
+import { pode } from '../../sessao/permissoes';
 
 const DIAS = 14;
 
@@ -38,6 +41,7 @@ export function Planner() {
         prioridades, fale com o <Link para="/conselho/planner">Sábio do Tempo e da Memória</Link>.
       </p>
       <Lembretes />
+      {pode(sessao, 'conteudo:ler') ? <PublicacoesPrevistas hoje={hoje} /> : null}
       <Agenda hoje={hoje} />
     </PortaoProtecao>
   );
@@ -88,6 +92,51 @@ function Lembretes() {
           )
         }
       </Carga>
+    </Secao>
+  );
+}
+
+/**
+ * Publicações do calendário editorial com data prevista (próximos dias e as que passaram sem estar
+ * publicadas nem canceladas). Só leitura; o sistema não publica em rede social: a publicação é
+ * sempre feita e registrada por você.
+ */
+function PublicacoesPrevistas({ hoje }: { hoje: string }) {
+  const { estado, recarregar } = useConsulta('/api/conteudos', validarConteudos);
+  const limite = somarDias(hoje, DIAS - 1);
+  return (
+    <Secao titulo="Publicações previstas (calendário editorial)">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando publicações">
+        {(todos) => {
+          const abertos = todos.filter(
+            (c) =>
+              c.dataPrevista !== null &&
+              c.status !== 'publicado_manualmente' &&
+              c.status !== 'cancelado' &&
+              c.dataPrevista <= limite,
+          );
+          return abertos.length === 0 ? (
+            <EstadoVazio>
+              Nenhuma publicação prevista para os próximos {DIAS} dias. Veja o{' '}
+              <Link para="/conteudo">calendário completo</Link>.
+            </EstadoVazio>
+          ) : (
+            <ul className="lista-simples" aria-label="Publicações previstas">
+              {abertos.map((c) => (
+                <li key={c.id}>
+                  <strong>{formatarData(c.dataPrevista ?? hoje)}</strong> · {c.titulo} (
+                  {c.plataforma}) · {ROTULO_CONTEUDO[c.status] ?? c.status}
+                  {c.dataPrevista !== null && c.dataPrevista < hoje ? ' · data já passou' : ''}
+                </li>
+              ))}
+            </ul>
+          );
+        }}
+      </Carga>
+      <p className="nota">
+        Você publica à mão; o sistema só mostra o que foi planejado.{' '}
+        <Link para="/conteudo">Abrir Conteúdo</Link>
+      </p>
     </Secao>
   );
 }

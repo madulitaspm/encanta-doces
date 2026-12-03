@@ -195,3 +195,14 @@ Detalhes e lista de funcionalidades ainda não integradas: `docs/FECHAMENTO_MENS
 | Validação com IA real após as calibrações | ⏳ etapa final (IA real bloqueada) |
 
 Próxima frente sugerida: Conteúdo e Atendimento (campanhas, calendário editorial, clientes e canais), dependente de decisões de modelo da proprietária; sem elas, a frente seguinte sem pendência é a preparação do pacote final de validação (roteiro da proprietária e checklist de ponta a ponta).
+
+## Frente: Conteúdo e Atendimento (03/12/2026)
+
+| Item | Estado |
+|---|---|
+| Levantamento do implementado × faltante, com 9 decisões explicadas com exemplos (`docs/DECISOES_CONTEUDO_ATENDIMENTO.md`) | ✅ |
+| Integração Conteúdo × Planner (publicações previstas/atrasadas) | ✅ |
+| Conferência de integração com Pedidos, Financeiro, Central, Guardiões e Memória | ✅ (sem lacunas além das decisões) |
+| D1–D9 | ⏳ decisões da proprietária |
+
+Próxima frente sem pendência: pacote final de validação (roteiro da proprietária e checklist de ponta a ponta).

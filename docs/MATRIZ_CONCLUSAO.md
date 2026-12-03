@@ -164,3 +164,12 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 | Ferramenta de leitura de clientes para o Atendimento (escopo `clientes` existe, sem ferramenta) | PENDENTE DE DECISÃO | ampliar catálogo exige autorização |
 | `ver_fechamentos`, metas no fechamento, Q7 | PENDENTE DE DECISÃO | ver `FECHAMENTO_MENSAL.md` |
 | IA real dos sete Guardiões após calibração | NÃO COMPROVADO | bloqueada nesta etapa; na validação final |
+
+## Conteúdo e Atendimento (03/12/2026)
+
+| Item | Estado | Evidência |
+|---|---|---|
+| Calendário editorial, campanhas, histórico versionado, Central, Feiticeiro (leitura e proposta) | CONCLUÍDO (local), já existia | `/conteudo`, `conteudos` + histórico |
+| Publicações previstas no Planner | CONCLUÍDO (local) | `planner.test.tsx` |
+| Clientes, atendimentos, ocorrências, acompanhamento de pedidos, Mensageiro (`propor_cliente`) | CONCLUÍDO (local), já existia | `/atendimento` |
+| Cruzamento com estoque/capacidade/margem; situações do Mestre; biblioteca/briefing; métricas; histórico por cliente; troca/desconto/reembolso; respostas prontas; leitura de clientes pelo Guardião; campanha × meta | PENDENTE DE DECISÃO (D1–D9) | `docs/DECISOES_CONTEUDO_ATENDIMENTO.md` |

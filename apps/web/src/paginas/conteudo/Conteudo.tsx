@@ -18,7 +18,7 @@ import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
-const STATUS: Readonly<Record<string, string>> = {
+export const STATUS: Readonly<Record<string, string>> = {
   ideia: 'Ideia',
   planejado: 'Planejado',
   em_producao: 'Em produção',
