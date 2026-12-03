@@ -19,7 +19,7 @@ Método: leitura do código e das rotas existentes, sem bateria completa. Situa�
 | Identidade visual (D16) | Parcial | tokens das duas identidades, contraste, movimento reduzido, toque 44px, estados vazios; **arte oficial não aplicada** (aprovação e arquivos individuais pendentes) |
 
 ## Funcionalidades ainda isoladas ou incompletas
-1. Tela para **alterar/desativar** respostas rápidas (hoje só por conversa com o Mensageiro).
+1. ~~Alterar/desativar respostas rápidas~~ — resolvido: formulário "Criar, alterar ou desativar resposta rápida" no Informar.
 2. **Ponto de equilíbrio**, lucro líquido e parâmetros Q7 (valores da hora, taxas, impostos, despesas fixas, rateio).
 3. **Metas dentro do fechamento aprovado** (D14).
 4. **Arte oficial** (logos, mascotes parados, emblemas): sem arquivos individuais aprovados; nenhuma imagem foi inventada.
