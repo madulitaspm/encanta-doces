@@ -254,7 +254,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotas02C(app, autenticado, permissao);
   registrarRotas02C2(app, autenticado, permissao);
   registrarRotas02C3(app, autenticado, permissao);
-  registrarRotasConclusao(app, autenticado, permissao);
+  registrarRotasConclusao(app, autenticado, permissao, relogio);
   registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
   registrarRotasAcesso(app, autenticado, permissao, relogio);
 

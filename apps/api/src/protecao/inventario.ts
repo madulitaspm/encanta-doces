@@ -156,6 +156,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     protegidos: [],
     nota: 'Pública; assinatura da passkey + desafio de uso único.',
   },
+  G(
+    '/api/acesso/usuarios',
+    'configuracoes:alterar',
+    [],
+    'Só a proprietária; contagens e datas, sem segredos.',
+  ),
   G('/api/acesso/aparelhos', 'sessao:ler', [], 'Só os aparelhos e sessões da PRÓPRIA pessoa.'),
   P('/api/acesso/sair', 'sessao:ler'),
   P('/api/acesso/sair-todos', 'sessao:ler'),

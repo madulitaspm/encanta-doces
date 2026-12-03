@@ -121,3 +121,27 @@ describe('ferramentas de leitura dos Guardiões (sem ampliar permissões)', () =
     expect(nomes('conteudo', 'producao')).not.toContain('ver_conteudos');
   });
 });
+
+describe('gestão de usuários (configuracoes:alterar, só a proprietária, só a própria empresa)', () => {
+  it('a proprietária vê usuários e perfis da PRÓPRIA empresa, sem segredos', async () => {
+    const r = await m.json<{ usuarios: { identificador: string; perfil: string }[] }>(
+      'GET',
+      '/api/acesso/usuarios',
+      'dona',
+    );
+    expect(r.status).toBe(200);
+    const ids = r.corpo.usuarios.map((x) => x.identificador);
+    expect(ids).toContain('dev-producao');
+    expect(ids).not.toContain('dona-b'); // outra empresa
+    expect(JSON.stringify(r.corpo)).not.toMatch(/token|hash|chave/i);
+  });
+  it('os demais perfis recebem 403, também com cabeçalho de perfil forjado', async () => {
+    for (const u of ['dev-producao', 'dev-atendimento', 'dev-marketing'])
+      expect((await m.req('GET', '/api/acesso/usuarios', u)).status).toBe(403);
+    // perfil forjado por cabeçalho nunca concede acesso (a identidade vem do banco)
+    const forjada = await m.req('GET', '/api/acesso/usuarios', 'dev-marketing', undefined, {
+      'x-dev-perfil': 'proprietaria',
+    });
+    expect([401, 403]).toContain(forjada.status);
+  });
+});

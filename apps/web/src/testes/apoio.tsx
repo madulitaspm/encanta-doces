@@ -290,6 +290,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
+  '/api/acesso/usuarios': 'configuracoes:alterar',
   '/api/conteudos/cont-1/historico': 'conteudo:ler',
 };
 
@@ -422,6 +423,30 @@ export function criarApiFalsa(): ApiFalsa {
         versao: 1,
         dados: { titulo: 'Post fictício de Páscoa', status: 'planejado' },
         criado_em: 1,
+      },
+    ],
+  });
+  respostas.set('/api/acesso/usuarios', {
+    usuarios: [
+      {
+        identificador: 'dev-proprietaria',
+        perfil: 'proprietaria',
+        ativo: true,
+        aparelhos: 2,
+        sessoes_abertas: 1,
+        ultimo_acesso_em: 1,
+        convite_pendente_ate: null,
+        voce: true,
+      },
+      {
+        identificador: 'dev-producao',
+        perfil: 'producao',
+        ativo: true,
+        aparelhos: 1,
+        sessoes_abertas: 0,
+        ultimo_acesso_em: null,
+        convite_pendente_ate: null,
+        voce: false,
       },
     ],
   });

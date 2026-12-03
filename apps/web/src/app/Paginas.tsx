@@ -11,6 +11,7 @@ import { ReceitaDetalhe, Receitas } from '../paginas/receitas/Receitas';
 import { Estoque, LoteDetalhe } from '../paginas/estoque/Estoque';
 import { Atendimento } from '../paginas/atendimento/Atendimento';
 import { Conteudo } from '../paginas/conteudo/Conteudo';
+import { Usuarios } from '../paginas/usuarios/Usuarios';
 import { Metas } from '../paginas/metas/Metas';
 import { Tabula } from '../paginas/tabula/Tabula';
 import { Vendas } from '../paginas/vendas/Vendas';
@@ -71,6 +72,8 @@ export function Paginas() {
       return <ProducaoDetalhe key={id} id={id ?? ''} />;
     case 'atendimento':
       return <Atendimento />;
+    case 'usuarios':
+      return <Usuarios />;
     case 'metas':
       return <Metas />;
     case 'conteudo':

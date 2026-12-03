@@ -58,6 +58,7 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Conselho',
       'Aprovações',
       'Informar',
+      'Usuários',
       'Configurações',
     ]);
     // Todas as áreas do menu já têm tela: nenhuma fica "em breve".
