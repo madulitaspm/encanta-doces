@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
+import { validarAlertasDeEstoque } from '../../api/validadores';
 import {
   validarLoteDetalhe,
   validarLotes,
@@ -25,7 +26,8 @@ import {
 import { useNomes } from '../comum/useNomes';
 import { Voltar } from '../comum/Voltar';
 import { formatarData, formatarInstante } from '../minha-empresa/periodo';
-import { useFuso } from '../../sessao/SessaoProvider';
+import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { pode } from '../../sessao/permissoes';
 
 function Saldos() {
   const { estado, recarregar } = useConsulta('/api/estoque', validarSaldos);
@@ -229,11 +231,56 @@ function Movimentos() {
   );
 }
 
-type Aba = 'saldos' | 'lotes' | 'movimentos';
+type Aba = 'saldos' | 'lotes' | 'alertas' | 'movimentos';
 
 /** Estoque (03C): saldos, lotes e movimentos. Somente leitura; escritas pela Central. */
+const ROTULO_JANELA: Readonly<Record<string, string>> = {
+  '7d': 'vence em até 7 dias',
+  '2d': 'vence em até 2 dias',
+  '1d': 'vence amanhã',
+  hoje: 'vence hoje',
+  vencido: 'já venceu',
+};
+
+/** Alertas de validade abertos (calculados pelo servidor). Só leitura; cada um leva ao lote. */
+function Alertas() {
+  const { estado, recarregar } = useConsulta('/api/alertas', validarAlertasDeEstoque);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando alertas de validade">
+      {(lista) =>
+        lista.length === 0 ? (
+          <EstadoVazio>Nenhum alerta de validade aberto.</EstadoVazio>
+        ) : (
+          <>
+            <p className="nota">
+              Avisos de validade calculados pelo servidor pelo dia local da empresa. Para agir,
+              registre pelo Informar (movimento de lote); a decisão passa pela Central.
+            </p>
+            <ul className="lista-simples" aria-label="Alertas de validade">
+              {lista.map((a) => (
+                <li key={a.id}>
+                  {a.itemTipo === 'lote' ? (
+                    <Link className="link-alvo" para={`/estoque/lote/${a.itemId}`}>
+                      Lote #{idCurto(a.itemId)}
+                    </Link>
+                  ) : (
+                    `${a.itemTipo} #${idCurto(a.itemId)}`
+                  )}{' '}
+                  · <span className="nota">{ROTULO_JANELA[a.janela] ?? `janela ${a.janela}`}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
+    </Carga>
+  );
+}
+
 export function Estoque() {
   const [aba, setAba] = useState<Aba>('saldos');
+  const { sessao } = useSessaoAtiva();
+  const verAlertas = pode(sessao, 'alertas:ler');
   return (
     <>
       <h1>Estoque</h1>
@@ -252,10 +299,19 @@ export function Estoque() {
         abas={[
           { id: 'saldos', titulo: 'Saldos' },
           { id: 'lotes', titulo: 'Lotes' },
+          ...(verAlertas ? [{ id: 'alertas' as const, titulo: 'Alertas de validade' }] : []),
           { id: 'movimentos', titulo: 'Movimentos' },
         ]}
       />
-      {aba === 'saldos' ? <Saldos /> : aba === 'lotes' ? <Lotes /> : <Movimentos />}
+      {aba === 'saldos' ? (
+        <Saldos />
+      ) : aba === 'lotes' ? (
+        <Lotes />
+      ) : aba === 'alertas' && verAlertas ? (
+        <Alertas />
+      ) : (
+        <Movimentos />
+      )}
     </>
   );
 }

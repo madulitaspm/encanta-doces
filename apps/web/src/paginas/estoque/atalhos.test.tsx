@@ -29,3 +29,14 @@ describe('Atalhos de registro em Estoque e Produção', () => {
     expect(screen.queryByRole('link', { name: 'Inventário inicial de estoque' })).toBeNull();
   });
 });
+
+describe('Alertas de validade no Estoque', () => {
+  it('a proprietária vê os alertas do servidor, com link ao lote, sem o texto livre `detalhes`', async () => {
+    await abrir('/estoque', 'dev-proprietaria');
+    await userEvent.click(await screen.findByRole('button', { name: 'Alertas de validade' }));
+    const lista = await screen.findByRole('list', { name: 'Alertas de validade' });
+    expect(lista.querySelector('a')).toHaveAttribute('href', '/estoque/lote/lote-1');
+    expect(lista).toHaveTextContent('vence em até 7 dias');
+    expect(document.body).not.toHaveTextContent('detalhes');
+  });
+});

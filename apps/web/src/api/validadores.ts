@@ -151,6 +151,29 @@ export function validarAlertasOperacionais(bruto: unknown): AlertaItem[] {
   });
 }
 
+/** Alertas de estoque/validade com os campos estruturados (para a tela de Estoque); `detalhes` descartado. */
+export interface AlertaEstoque {
+  id: string;
+  itemTipo: string;
+  itemId: string;
+  janela: string;
+}
+export function validarAlertasDeEstoque(bruto: unknown): AlertaEstoque[] {
+  return lista(obj(bruto).alertas).flatMap((a) => {
+    const o = obj(a);
+    return texto(o.dominio) === 'validade_alimentar'
+      ? [
+          {
+            id: texto(o.id),
+            itemTipo: texto(o.item_tipo),
+            itemId: texto(o.item_id),
+            janela: texto(o.janela),
+          },
+        ]
+      : [];
+  });
+}
+
 export function validarAlertasCompromissos(bruto: unknown): AlertaItem[] {
   return lista(obj(bruto).alertas).map((a) => {
     const o = obj(a);
