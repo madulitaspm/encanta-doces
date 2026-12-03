@@ -38,7 +38,8 @@ export function permissaoDoTipo(tipo: string): Permissao | null {
     tipo === 'cliente' ||
     tipo === 'atendimento' ||
     tipo === 'pedido_cliente' ||
-    tipo === 'canal_config'
+    tipo === 'canal_config' ||
+    tipo === 'resposta_rapida'
   )
     return 'clientes:ler';
   if (tipo === 'meta' || tipo === 'meta_registro') return 'financeiro:ler';
@@ -114,6 +115,7 @@ import {
   proporPedidoCliente,
   proporCanalConfig,
   proporEmpresaConfig,
+  proporRespostaRapida,
   proporCliente,
   proporConteudo,
   proporMeta,
@@ -871,6 +873,10 @@ async function montarRascunhos(
     case 'empresa_config':
       titulo = `Configuração da empresa: ${c.dominio}`;
       rascunhos.push(await proporEmpresaConfig(plannerCtx, c));
+      break;
+    case 'resposta_rapida':
+      titulo = `Resposta rápida: ${c.titulo ?? c.resposta_id ?? ''}`;
+      rascunhos.push(await proporRespostaRapida(atendimento, c));
       break;
     case 'canal_config':
       titulo = `Configuração do canal ${c.canal}`;

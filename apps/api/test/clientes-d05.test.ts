@@ -260,3 +260,40 @@ describe('D06 — configuração dos canais', () => {
       expect(nomes(g, 'proprietaria')).not.toContain('ver_canais');
   });
 });
+
+describe('D06 — respostas rápidas e variáveis autorizadas', () => {
+  it('cria por proposta, prepara com dados reais autorizados e nunca envia; variável fora da lista é recusada', async () => {
+    const m = await criarMundo();
+    try {
+      const rec = await m.json('POST', '/api/entradas', 'dona', {
+        conteudo: { tipo: 'resposta_rapida', titulo: 'Confirmação', texto: 'Oi {{cpf}}' },
+      });
+      expect(rec.status).toBe(400);
+      await aprovarGrupo(
+        m,
+        await enviarEProcessar(m, {
+          tipo: 'resposta_rapida',
+          titulo: 'Confirmação',
+          texto: 'Oi {{nome_cliente}}! Seu pedido ({{produto}}) está confirmado para {{data_entrega}}.',
+          canal: 'whatsapp',
+        }),
+      );
+      const lista = await m.json<{ respostas: { id: string; titulo: string }[] }>('GET', '/api/respostas-rapidas');
+      expect(lista.corpo.respostas).toHaveLength(1);
+      const id = lista.corpo.respostas[0]!.id;
+      const sem = await m.json<{ texto: string; faltando: string[]; preparado_sem_envio: boolean }>(
+        'GET',
+        `/api/respostas-rapidas/${id}/preparar`,
+      );
+      expect(sem.corpo.preparado_sem_envio).toBe(true);
+      expect(sem.corpo.faltando.sort()).toEqual(['data_entrega', 'nome_cliente', 'produto']);
+      expect(sem.corpo.texto).toContain('{{nome_cliente}}');
+      // título repetido é bloqueado; alteração exige a versão
+      const dup = await enviarEProcessar(m, { tipo: 'resposta_rapida', titulo: 'Confirmação', texto: 'Outro texto fictício' });
+      expect(JSON.stringify(dup)).toMatch(/Já existe uma resposta rápida/);
+      expect(await m.contar('respostas_rapidas_historico')).toBe(1);
+    } finally {
+      await m.fechar();
+    }
+  });
+});

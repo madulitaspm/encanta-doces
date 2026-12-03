@@ -1553,6 +1553,34 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     montar: () => ({ tipo: 'inventario_encerramento' }),
   },
   {
+    id: 'resposta_rapida',
+    titulo: 'Criar resposta rápida (modelo de mensagem)',
+    resumo:
+      'Um texto pronto para o Mensageiro usar como base. Pode usar {{nome_cliente}}, {{nome_empresa}}, {{produto}}, {{data_entrega}} e {{horario_atendimento}}; qualquer outra variável é recusada. Nada é enviado. Vale só depois da sua aprovação.',
+    exige: ['clientes:ler'],
+    campos: [
+      { id: 'titulo', rotulo: 'Título do modelo', tipo: 'texto', obrigatorio: true, minimo: 1, maximo: 100 },
+      { id: 'texto', rotulo: 'Texto da mensagem', tipo: 'textoLongo', obrigatorio: true, minimo: 1, maximo: 2000 },
+      {
+        id: 'canal',
+        rotulo: 'Canal (opcional)',
+        tipo: 'selecao',
+        obrigatorio: false,
+        opcoes: [
+          { valor: 'whatsapp', rotulo: 'WhatsApp' },
+          { valor: 'instagram', rotulo: 'Instagram' },
+          { valor: 'email', rotulo: 'E-mail' },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'resposta_rapida',
+      titulo: v.titulo?.trim(),
+      texto: v.texto?.trim(),
+      ...(opc(v.canal) ? { canal: opc(v.canal) } : {}),
+    }),
+  },
+  {
     id: 'cliente',
     titulo: 'Cadastrar ou alterar cliente',
     resumo:

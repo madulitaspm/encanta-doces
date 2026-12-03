@@ -366,8 +366,19 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
         : '/api/estoque/inventarios',
   ),
   rota(
+    'ver_respostas_rapidas',
+    'Modelos de resposta. Sem id lista; com resposta_id (+cliente_id/pedido_id) devolve o rascunho preenchido. Nada é enviado.',
+    ['clientes'],
+    z.object({ resposta_id: id.optional(), cliente_id: id.optional(), pedido_id: id.optional() }).strict(),
+    '{"resposta_id"?: id, "cliente_id"?: id, "pedido_id"?: id}',
+    (a: { resposta_id?: string; cliente_id?: string; pedido_id?: string }) =>
+      a.resposta_id
+        ? `/api/respostas-rapidas/${encodeURIComponent(a.resposta_id)}/preparar${qs({ cliente_id: a.cliente_id, pedido_id: a.pedido_id })}`
+        : '/api/respostas-rapidas',
+  ),
+  rota(
     'ver_canais',
-    'Configuração dos canais (WhatsApp, Instagram, E-mail): tom, horário, mensagens padrão e orientações da dona. Use ao escrever rascunhos; nada é enviado. Canal sem configuração = diga que falta.',
+    'Configuração dos canais (tom, horário, mensagens padrão, orientações). Use ao escrever rascunhos; nada é enviado. Sem configuração = diga que falta.',
     ['clientes'],
     vazio,
     '{}',

@@ -323,6 +323,28 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'resposta_rapida.salvar':
+      return {
+        guardas: [
+          criar
+            ? g('resposta_inedita', `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM respostas_rapidas WHERE empresa_id = ? AND (id = ? OR titulo = ?))`, emp, d.id, d.titulo)
+            : g('resposta_versao', `SELECT 1 FROM respostas_rapidas WHERE empresa_id = ? AND id = ? AND versao = ?`, emp, d.id, esperada),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(`INSERT INTO respostas_rapidas (id, empresa_id, canal, titulo, texto, ativa, versao, proposta_id, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`)
+                .bind(d.id, emp, n(d.canal), d.titulo, d.texto, d.ativa ? 1 : 0, p.id, agora, agora)
+            : db
+                .prepare(`UPDATE respostas_rapidas SET canal = ?, titulo = ?, texto = ?, ativa = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ? WHERE empresa_id = ? AND id = ?`)
+                .bind(n(d.canal), d.titulo, d.texto, d.ativa ? 1 : 0, p.id, agora, emp, d.id),
+          db
+            .prepare(`INSERT INTO respostas_rapidas_historico (id, empresa_id, resposta_id, versao, dados, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`)
+            .bind(`resp-${d.id}-${esperada + 1}`, emp, d.id, esperada + 1, JSON.stringify(d), p.id, agora),
+          audit(criar ? 'resposta_rapida.criada' : 'resposta_rapida.alterada', 'respostas_rapidas', d.id as string, { titulo: d.titulo }),
+        ],
+      };
+
     case 'empresa_config.salvar':
       return {
         guardas: [

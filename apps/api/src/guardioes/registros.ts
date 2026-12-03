@@ -10,6 +10,7 @@ import type {
   PedidoClienteEntrada,
   CanalConfigEntrada,
   EmpresaConfigEntrada,
+  RespostaRapidaEntrada,
 } from '@encanta/schemas';
 import { CAMPOS_EMPRESA } from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
@@ -494,5 +495,46 @@ export async function proporEmpresaConfig(
     premissas: [
       'Configuração descritiva: não altera preços, custos, estoque nem regras financeiras aprovadas.',
     ],
+  });
+}
+
+/**
+ * D06: modelo de resposta rápida (Mensageiro, `propor_cliente`). Só PROPÕE; nada é enviado. Variáveis
+ * limitadas às autorizadas (validadas no esquema). Criar: título + texto; alterar: `resposta_id`.
+ */
+export async function proporRespostaRapida(
+  ctx: ContextoGuardiao,
+  e: RespostaRapidaEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_cliente');
+  const atual = e.resposta_id ? await ctx.memoria.respostaRapida(e.resposta_id) : null;
+  const bloqueios = await alteracao(atual, e.resposta_id ? 'x' : undefined, e.versao_esperada, 'Resposta rápida');
+  if (e.resposta_id && !atual) bloqueios.push('Resposta rápida inexistente nesta empresa.');
+  const titulo = e.titulo ?? atual?.titulo ?? '';
+  if (!e.resposta_id) {
+    const igual = await ctx.memoria.respostaRapidaPorTitulo(titulo);
+    if (igual) bloqueios.push('Já existe uma resposta rápida com este título.');
+  }
+  const dados = {
+    id: atual?.id ?? crypto.randomUUID(),
+    versaoEsperada: atual?.versao ?? 0,
+    titulo,
+    texto: e.texto ?? atual?.texto ?? '',
+    canal: e.canal ?? (atual?.canal as string | null | undefined) ?? null,
+    ativa: e.ativa === undefined ? (atual ? atual.ativa === 1 : true) : e.ativa,
+  };
+  return montarRascunho(ctx, {
+    chave: 'resposta_rapida',
+    actionType: atual ? 'resposta_rapida.alterar' : 'resposta_rapida.criar',
+    objetoTipo: 'resposta_rapida',
+    objetoId: dados.id,
+    expectedVersion: atual?.versao ?? 0,
+    antes: atual ?? null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length ? [] : [{ etapa: 1, tipo: 'resposta_rapida.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Modelo de texto: nada é enviado a ninguém. Variáveis só as autorizadas.'],
   });
 }

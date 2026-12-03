@@ -1040,6 +1040,22 @@ export class MemoriaEmpresa {
       .first<{ dominio: string; dados: string; versao: number }>();
   }
 
+  respostaRapida(id: string) {
+    this.exigir('clientes');
+    return this.db
+      .prepare(`SELECT id, titulo, texto, canal, ativa, versao FROM respostas_rapidas WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<{ id: string; titulo: string; texto: string; canal: string | null; ativa: number; versao: number }>();
+  }
+
+  respostaRapidaPorTitulo(titulo: string) {
+    this.exigir('clientes');
+    return this.db
+      .prepare(`SELECT id FROM respostas_rapidas WHERE empresa_id = ? AND titulo = ?`)
+      .bind(this.empresaId, titulo)
+      .first<{ id: string }>();
+  }
+
   canalConfigPorCanal(canal: string) {
     this.exigir('clientes');
     return this.db

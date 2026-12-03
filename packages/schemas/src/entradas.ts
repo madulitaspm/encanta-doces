@@ -855,6 +855,30 @@ export const EmpresaConfigEntrada = z
   })
   .strict();
 
+/** Variáveis AUTORIZADAS em modelos de mensagem (D06). Qualquer outra é recusada. */
+export const VARIAVEIS_MENSAGEM = [
+  'nome_cliente',
+  'nome_empresa',
+  'produto',
+  'data_entrega',
+  'horario_atendimento',
+] as const;
+export const variaveisDoTexto = (texto: string): string[] =>
+  [...texto.matchAll(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g)].map((m) => m[1]!);
+
+/** D06: modelo de resposta rápida. Sem `resposta_id` cria; com ele altera (versão esperada). Nada é enviado. */
+export const RespostaRapidaEntrada = z
+  .object({
+    tipo: z.literal('resposta_rapida'),
+    resposta_id: idE.optional(),
+    versao_esperada: z.number().int().positive().optional(),
+    titulo: z.string().trim().min(1).max(100).optional(),
+    texto: z.string().trim().min(1).max(2000).optional(),
+    canal: z.enum(CANAIS_CONFIGURAVEIS).optional(),
+    ativa: z.boolean().optional(),
+  })
+  .strict();
+
 export const CANAIS_ATENDIMENTO = [
   'whatsapp',
   'instagram',
@@ -943,6 +967,7 @@ export const ConteudoEntrada = z
     PedidoClienteEntrada,
     CanalConfigEntrada,
     EmpresaConfigEntrada,
+    RespostaRapidaEntrada,
     InventarioAberturaEntrada,
     InventarioContagemEntrada,
     InventarioEncerramentoEntrada,
@@ -952,6 +977,14 @@ export const ConteudoEntrada = z
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
     if (c.tipo === 'parametros' && !ALGUM_PARAMETRO(c)) erro('Informe ao menos um parâmetro');
+    if (c.tipo === 'resposta_rapida') {
+      if (!c.resposta_id && (!c.titulo || !c.texto)) erro('Para criar, informe título e texto');
+      if (c.resposta_id && [c.titulo, c.texto, c.canal, c.ativa].every((v) => v === undefined))
+        erro('Informe o que mudar');
+      for (const v of variaveisDoTexto(c.texto ?? ''))
+        if (!(VARIAVEIS_MENSAGEM as readonly string[]).includes(v))
+          erro(`Variável não autorizada: {{${v}}}. Use: ${VARIAVEIS_MENSAGEM.join(', ')}`);
+    }
     if (c.tipo === 'empresa_config') {
       const permitidos = CAMPOS_EMPRESA[c.dominio];
       const enviados = Object.keys(c).filter(
@@ -1066,6 +1099,7 @@ export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
 export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
 export type PedidoClienteEntrada = z.infer<typeof PedidoClienteEntrada>;
 export type CanalConfigEntrada = z.infer<typeof CanalConfigEntrada>;
+export type RespostaRapidaEntrada = z.infer<typeof RespostaRapidaEntrada>;
 export type EmpresaConfigEntrada = z.infer<typeof EmpresaConfigEntrada>;
 export type InventarioAberturaEntrada = z.infer<typeof InventarioAberturaEntrada>;
 export type InventarioContagemEntrada = z.infer<typeof InventarioContagemEntrada>;

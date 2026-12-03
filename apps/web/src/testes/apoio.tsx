@@ -302,6 +302,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/clientes': 'clientes:ler',
   '/api/clientes/analise': 'clientes:ler',
   '/api/canais': 'clientes:ler',
+  '/api/respostas-rapidas': 'clientes:ler',
   '/api/estoque/inventarios': 'estoque:ler',
   '/api/estoque/inventarios/inv-1': 'estoque:ler',
   '/api/empresa/configuracao': 'sessao:ler',
@@ -571,6 +572,11 @@ export function criarApiFalsa(): ApiFalsa {
     ],
     apuracao: { divergencias: [{}], semDivergencia: [], naoContados: ['lote-bbbb2222'], movimentadosAposAbertura: [] },
     divergencias_registradas: [],
+  });
+  respostas.set('/api/respostas-rapidas', {
+    respostas: [
+      { id: 'rr-1', titulo: 'Confirmação', texto: 'Oi {{nome_cliente}}! Seu pedido está confirmado.', canal: 'whatsapp', ativa: 1, versao: 1 },
+    ],
   });
   respostas.set('/api/canais', {
     canais: [

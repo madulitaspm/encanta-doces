@@ -104,4 +104,12 @@ describe('Atendimento — D06 canais', () => {
     expect(document.body).toHaveTextContent(/Ainda não configurados: Instagram, E-mail/);
     expect(document.body).toHaveTextContent(/Nada é enviado automaticamente/);
   });
+
+  it('respostas rápidas: lista os modelos com a regra das variáveis e sem envio', async () => {
+    await abrir('dev-proprietaria');
+    expect(await screen.findByRole('table', { name: 'Respostas rápidas' })).toBeTruthy();
+    expect(screen.getByText('Confirmação')).toBeTruthy();
+    expect(screen.getByText(/nada é enviado automaticamente/)).toBeTruthy();
+    expect(await violacoesAxe(document.body)).toEqual([]);
+  });
 });

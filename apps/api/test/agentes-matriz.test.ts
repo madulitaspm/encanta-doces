@@ -19,9 +19,9 @@ const PERFIS: Perfil[] = ['proprietaria', 'producao', 'atendimento', 'marketing'
 const nomes = (g: IdGuardiao, p: Perfil) => ferramentasDisponiveis(g, p).map((f) => f.nome);
 
 describe('matriz de ferramentas dos agentes', () => {
-  it('as 35 ferramentas existem, sem repetição', () => {
-    expect(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).toHaveLength(35);
-    expect(new Set(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).size).toBe(35);
+  it('as 36 ferramentas existem, sem repetição', () => {
+    expect(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).toHaveLength(36);
+    expect(new Set(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).size).toBe(36);
   });
 
   it('Produção (perfil) no guardião de Produção: só escopos do núcleo D2; nada de financeiro, custos, pedidos de valor, clientes', () => {
@@ -51,6 +51,7 @@ describe('matriz de ferramentas dos agentes', () => {
       'listar_atendimentos',
       'ver_historico_cliente',
       'ver_canais',
+      'ver_respostas_rapidas',
       'calcular_ficha_tecnica',
       'simular_promocao',
       'consultar_guardiao',

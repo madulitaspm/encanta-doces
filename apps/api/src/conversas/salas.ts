@@ -59,6 +59,7 @@ const ATENDIMENTO = [
   'atendimento',
   'pedido_cliente',
   'canal_config',
+  'resposta_rapida',
 ] as const;
 
 export const TIPOS_POR_SALA: Readonly<Record<IdGuardiao, readonly string[] | 'todos'>> = {

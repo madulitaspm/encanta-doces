@@ -70,7 +70,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_cardapio, ler_estoque_lotes, ler_vendas_pedidos, ler_clientes, ler_prazos, avaliar_lote, avaliar_duplicidade_venda, propor_pedido_venda, propor_prazo, propor_cliente, redigir_resposta_cliente.
 - **Proibições:** Não prometer prazo, desconto, troca ou reembolso sem autorização (G-04-06; G-04-07; p.29); Não inventar Pix, endereço, disponibilidade, dados de clientes ou depoimentos (G-04-07); Nunca solicitar senha, cartão ou documento desnecessário; dados pessoais mínimos (G-04-07; p.61); Mensagens externas só com permissão e canal autorizado (G-04-12; p.29).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: ver_produtos, ver_estoque, listar_lotes, listar_pedidos, ver_pedido, ver_indicadores, listar_clientes, listar_atendimentos, ver_canais, ver_historico_cliente, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: ver_produtos, ver_estoque, listar_lotes, listar_pedidos, ver_pedido, ver_indicadores, listar_clientes, listar_atendimentos, ver_respostas_rapidas, ver_canais, ver_historico_cliente, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
   - producao: nenhuma (sem acesso à sala)
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)

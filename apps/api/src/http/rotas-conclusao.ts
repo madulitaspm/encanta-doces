@@ -7,10 +7,13 @@ import { ErroCentral } from '../central/tipos';
 import { CATEGORIAS_MATERIAL } from '@encanta/schemas';
 import {
   analisarRecompra,
+  calcularRfm,
+  valoresDePedidosPorCliente,
   datasDePedidosPorCliente,
   possiveisDuplicidades,
 } from '../clientes/analise';
 import { dataLocal } from '@encanta/domain';
+import { prepararMensagem } from '../clientes/modelos';
 import { apurarDivergencias } from '../inventario/calculo';
 import { montarConfiguracao, type ParametrosLeitura } from '../empresa/configuracao';
 import { apurarMetas } from '../metas/servico';
@@ -293,15 +296,31 @@ export function registrarRotasConclusao(
         .all<{ id: string; cliente_nome: string; cliente_contato: string | null; ativo: number }>(),
       datasDePedidosPorCliente(db(c), e),
     ]);
-    const clientes = cl.results
+    // Valores só para quem pode ver valores de pedidos (N4); sem permissão, RFM sem o "M".
+    const verValores = pode(u(c), 'pedidos:valores');
+    const valores = verValores ? await valoresDePedidosPorCliente(db(c), e) : null;
+    const base = cl.results
       .filter((x) => x.ativo === 1)
       .map((x) => {
         const r = analisarRecompra(datas.get(x.id) ?? [], hoje);
         return { id: x.id, nome: x.cliente_nome, ...r, recorrente: r.pedidos >= minimo };
       });
+    const rfm = new Map(
+      calcularRfm(
+        base.map((b) => ({
+          id: b.id,
+          pedidos: b.pedidos,
+          dias_desde_ultimo: b.dias_desde_ultimo,
+          valor_centavos: valores ? (valores.get(b.id) ?? 0) : null,
+        })),
+      ).map((r) => [r.id, r]),
+    );
+    const clientes = base.map((b) => ({ ...b, rfm: rfm.get(b.id) }));
     return c.json({
       calculado_sem_ia: true,
       criterio_recorrente: `${minimo} ou mais pedidos vinculados (ajustável por ?min=)`,
+      criterio_segmentos:
+        'Notas 1–3 por tercil da própria base (recência, frequência e valor); sem limites fixos. Valor = soma combinada dos pedidos, não faturamento.',
       hoje,
       clientes,
       sem_vinculo: clientes.filter((x) => x.pedidos === 0).length,
@@ -612,6 +631,84 @@ export function registrarRotasConclusao(
       })),
       apuracao: ap,
       divergencias_registradas: gravadas.results,
+    });
+  });
+
+  // D06: respostas rápidas (modelos). Preparar = preencher variáveis autorizadas; NUNCA envia.
+  app.get('/api/respostas-rapidas', autenticado, permissao('clientes:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(`SELECT id, canal, titulo, texto, ativa, versao FROM respostas_rapidas WHERE empresa_id = ? ORDER BY titulo LIMIT 200`)
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({ respostas: r.results });
+  });
+
+  app.get('/api/respostas-rapidas/:id/preparar', autenticado, permissao('clientes:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const modelo = await db(c)
+      .prepare(`SELECT id, titulo, texto, canal, ativa FROM respostas_rapidas WHERE empresa_id = ? AND id = ?`)
+      .bind(e, c.req.param('id'))
+      .first<{ id: string; titulo: string; texto: string; canal: string | null; ativa: number }>();
+    if (!modelo) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const pedidoId = c.req.query('pedido_id') ?? null;
+    let clienteId = c.req.query('cliente_id') ?? null;
+    const ped = pedidoId
+      ? await db(c)
+          .prepare(`SELECT id, data_entrega_prevista FROM pedidos WHERE empresa_id = ? AND id = ?`)
+          .bind(e, pedidoId)
+          .first<{ id: string; data_entrega_prevista: string | null }>()
+      : null;
+    if (pedidoId && !ped) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    if (ped && !clienteId)
+      clienteId =
+        (
+          await db(c)
+            .prepare(`SELECT cliente_id FROM pedido_clientes WHERE empresa_id = ? AND pedido_id = ?`)
+            .bind(e, ped.id)
+            .first<{ cliente_id: string }>()
+        )?.cliente_id ?? null;
+    const cliente = clienteId
+      ? await db(c)
+          .prepare(`SELECT cliente_nome FROM clientes WHERE empresa_id = ? AND id = ?`)
+          .bind(e, clienteId)
+          .first<{ cliente_nome: string }>()
+      : null;
+    if (clienteId && !cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const produtos = ped
+      ? await db(c)
+          .prepare(
+            `SELECT DISTINCT pr.nome FROM pedido_itens i JOIN produtos pr ON pr.empresa_id = i.empresa_id AND pr.id = i.produto_id
+              WHERE i.empresa_id = ? AND i.pedido_id = ? ORDER BY pr.nome LIMIT 10`,
+          )
+          .bind(e, ped.id)
+          .all<{ nome: string }>()
+      : null;
+    const cfg = async (dominio: string) => {
+      const l = await db(c)
+        .prepare(`SELECT dados FROM empresa_config WHERE empresa_id = ? AND dominio = ?`)
+        .bind(e, dominio)
+        .first<{ dados: string }>();
+      return l ? (JSON.parse(l.dados) as Record<string, unknown>) : {};
+    };
+    const canal = modelo.canal
+      ? await db(c)
+          .prepare(`SELECT horario_atendimento FROM canais_config WHERE empresa_id = ? AND canal = ?`)
+          .bind(e, modelo.canal)
+          .first<{ horario_atendimento: string | null }>()
+      : null;
+    const ident = await cfg('identificacao');
+    const br = (d: string | null | undefined) => (d ? d.split('-').reverse().join('/') : null);
+    return c.json({
+      preparado_sem_envio: true,
+      aviso: 'Rascunho para revisão. Nada foi enviado.',
+      modelo: { id: modelo.id, titulo: modelo.titulo, canal: modelo.canal, ativa: modelo.ativa === 1 },
+      ...prepararMensagem(modelo.texto, {
+        nome_cliente: cliente?.cliente_nome ?? null,
+        nome_empresa: typeof ident.nome_fantasia === 'string' ? ident.nome_fantasia : null,
+        produto: produtos && produtos.results.length ? produtos.results.map((p) => p.nome).join(', ') : null,
+        data_entrega: br(ped?.data_entrega_prevista ?? null),
+        horario_atendimento: canal?.horario_atendimento ?? null,
+      }),
     });
   });
 }

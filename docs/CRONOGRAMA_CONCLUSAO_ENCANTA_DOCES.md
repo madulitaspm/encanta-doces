@@ -224,3 +224,6 @@ Configuração centralizada e roteiro inicial implementados; D15 conferido (já 
 
 ### D11 (03/12/2026)
 Inventário guiado implementado (migração 0030). Próxima: D05+D06 conferência final (RFM/ticket médio, respostas rápidas, variáveis autorizadas, histórico de comunicação), depois D08, D12, D13+D14, D09, D16.
+
+### D05 + D06 complementos (03/12/2026)
+RFM/ticket/segmentos e respostas rápidas com variáveis autorizadas implementados. Próxima: D08 (governança do atendimento: mascaramento e prompt injection), D12, D13+D14, D09, D16.

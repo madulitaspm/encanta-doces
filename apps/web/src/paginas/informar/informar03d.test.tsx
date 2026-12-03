@@ -193,6 +193,7 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Abrir inventário (contagem física)',
       'Registrar contagem do inventário',
       'Encerrar inventário e propor ajustes',
+      'Criar resposta rápida (modelo de mensagem)',
       'Cadastrar ou alterar cliente',
       'Registrar atendimento',
       'Planejar produção',

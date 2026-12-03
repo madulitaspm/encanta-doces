@@ -424,10 +424,15 @@ export interface ClienteAnalise {
   recompraEsperadaEm: string | null;
   recompraEmAtraso: boolean | null;
   recorrente: boolean;
+  segmento: string;
+  valorCentavos: number | null;
+  ticketMedioCentavos: number | null;
+  notas: string | null;
 }
 export interface PainelClientes {
   criterio: string;
   clientes: ClienteAnalise[];
+  criterioSegmentos: string | null;
   semVinculo: number;
   duplicidades: { motivo: string; clientes: { id: string; nome: string }[] }[];
   aviso: string;
@@ -440,6 +445,7 @@ export const validarAnaliseClientes = (bruto: unknown): PainelClientes => {
     criterio: texto(o.criterio_recorrente),
     clientes: lista(o.clientes).map((c) => {
       const x = obj(c);
+      const rfm = x.rfm === undefined || x.rfm === null ? {} : obj(x.rfm);
       return {
         id: texto(x.id),
         nome: texto(x.nome),
@@ -453,8 +459,16 @@ export const validarAnaliseClientes = (bruto: unknown): PainelClientes => {
         recompraEsperadaEm: textoOuNulo(x.recompra_esperada_em ?? null),
         recompraEmAtraso: typeof x.recompra_em_atraso === 'boolean' ? x.recompra_em_atraso : null,
         recorrente: x.recorrente === true,
+        segmento: texto(rfm.segmento ?? 'regulares'),
+        valorCentavos: numOuNulo(rfm.valor_centavos),
+        ticketMedioCentavos: numOuNulo(rfm.ticket_medio_centavos),
+        notas:
+          rfm.nota_r == null
+            ? null
+            : `R${String(rfm.nota_r)} F${String(rfm.nota_f)} V${rfm.nota_m == null ? '?' : String(rfm.nota_m)}`,
       };
     }),
+    criterioSegmentos: textoOuNulo(o.criterio_segmentos ?? null),
     semVinculo: inteiro(o.sem_vinculo),
     duplicidades: lista(o.duplicidades).map((d) => ({
       motivo: texto(obj(d).motivo),
@@ -656,3 +670,34 @@ export const validarInventario = (bruto: unknown): DetalheInventario => {
     ajustesAplicados: registradas.filter((d) => Number(d.ajuste_aplicado) === 1).length,
   };
 };
+
+export const ROTULO_SEGMENTO: Readonly<Record<string, string>> = {
+  melhores: 'Melhores clientes',
+  novos: 'Novos',
+  em_risco: 'Em risco de sumir',
+  dormentes: 'Dormentes',
+  regulares: 'Regulares',
+  sem_pedidos: 'Sem pedidos vinculados',
+};
+
+// ---------- D06: respostas rápidas ----------
+export interface RespostaRapida {
+  id: string;
+  titulo: string;
+  texto: string;
+  canal: string | null;
+  ativa: boolean;
+  versao: number;
+}
+export const validarRespostasRapidas = (bruto: unknown): RespostaRapida[] =>
+  lista(obj(bruto).respostas).map((r) => {
+    const x = obj(r);
+    return {
+      id: texto(x.id),
+      titulo: texto(x.titulo),
+      texto: texto(x.texto),
+      canal: textoOuNulo(x.canal ?? null),
+      ativa: Number(x.ativa) === 1,
+      versao: inteiro(x.versao),
+    };
+  });

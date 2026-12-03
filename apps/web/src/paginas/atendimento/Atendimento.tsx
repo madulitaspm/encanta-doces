@@ -5,7 +5,9 @@ import {
   validarAtendimentos,
   validarCanais,
   validarClientes,
+  validarRespostasRapidas,
   ROTULO_CANAL,
+  ROTULO_SEGMENTO,
 } from '../../api/validadoresConclusao';
 import { criarValidadorOcorrencias } from '../../api/validadoresCompras';
 import { criarValidadorPaginaPedidos } from '../../api/validadores03c';
@@ -20,6 +22,7 @@ import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { idCurto, rotuloEstadoPedido, rotuloModalidade } from '../comum/rotulos03c';
+import { formatarCentavos } from '../../formato/centavos';
 import { formatarData } from '../minha-empresa/periodo';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
@@ -217,6 +220,21 @@ function AnaliseDeClientes() {
                   celula: (c) => formatarData(c.ultimoPedido),
                 },
                 {
+                  id: 'sg',
+                  titulo: 'Segmento',
+                  celula: (c) => ROTULO_SEGMENTO[c.segmento] ?? c.segmento,
+                },
+                {
+                  id: 'v',
+                  titulo: 'Valor combinado',
+                  celula: (c) => (c.valorCentavos === null ? 'Sem informação' : formatarCentavos(c.valorCentavos)),
+                },
+                {
+                  id: 'tk',
+                  titulo: 'Ticket médio',
+                  celula: (c) => (c.ticketMedioCentavos === null ? 'Sem informação' : formatarCentavos(c.ticketMedioCentavos)),
+                },
+                {
                   id: 'i',
                   titulo: 'Intervalo médio',
                   celula: (c) =>
@@ -235,6 +253,7 @@ function AnaliseDeClientes() {
               ]}
             />
           )}
+          {p.criterioSegmentos ? <p className="nota">{p.criterioSegmentos}</p> : null}
           <h3>Possíveis duplicidades</h3>
           {p.duplicidades.length === 0 ? (
             <p className="nota">Nenhum sinal de cadastro repetido.</p>
@@ -309,6 +328,34 @@ function Canais() {
   );
 }
 
+/** D06: modelos de resposta. Variáveis autorizadas; nada é enviado. */
+function RespostasRapidas() {
+  const { estado, recarregar } = useConsulta('/api/respostas-rapidas', validarRespostasRapidas);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando respostas rápidas">
+      {(lista) =>
+        lista.length === 0 ? (
+          <EstadoVazio>
+            Nenhuma resposta rápida cadastrada. Crie pelo <Link para="/informar">Informar</Link>.
+          </EstadoVazio>
+        ) : (
+          <Tabela
+            legenda="Respostas rápidas"
+            linhas={lista}
+            chave={(r) => r.id}
+            colunas={[
+              { id: 't', titulo: 'Título', celula: (r) => r.titulo },
+              { id: 'c', titulo: 'Canal', celula: (r) => (r.canal ? (ROTULO_CANAL[r.canal] ?? r.canal) : 'Qualquer canal') },
+              { id: 'x', titulo: 'Texto', celula: (r) => r.texto },
+              { id: 'a', titulo: 'Situação', celula: (r) => (r.ativa ? 'Ativa' : 'Desativada') },
+            ]}
+          />
+        )
+      }
+    </Carga>
+  );
+}
+
 function Atendimentos() {
   const { estado, recarregar } = useConsulta('/api/atendimentos', validarAtendimentos);
   return (
@@ -372,7 +419,7 @@ export function Atendimento() {
       <h1>Atendimento</h1>
       <AtalhosDeRegistro
         rotulo="Registrar no atendimento"
-        ids={['cliente', 'atendimento', 'pedido_cliente', 'canal_config']}
+        ids={['cliente', 'atendimento', 'pedido_cliente', 'canal_config', 'resposta_rapida']}
       />
       <p className="nota">
         Pedidos que ainda pedem contato e ocorrências de entrega por resolver.
@@ -397,6 +444,13 @@ export function Atendimento() {
         </Secao>
         <Secao titulo="Canais de atendimento">
           <Canais />
+        </Secao>
+        <Secao titulo="Respostas rápidas">
+          <p className="nota">
+            Variáveis autorizadas: nome_cliente, nome_empresa, produto, data_entrega, horario_atendimento. As
+            mensagens são só preparadas para você revisar: nada é enviado automaticamente.
+          </p>
+          <RespostasRapidas />
         </Secao>
         <Secao titulo="Histórico de atendimentos">
           <Atendimentos />
