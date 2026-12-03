@@ -98,6 +98,8 @@ export const ParametrosEntradaBase = z
             id: z.string().trim().min(1).max(64),
             nome: z.string().trim().min(1).max(120),
             valor_mensal_centavos: inteiroNaoNegativo,
+            /** Critério exclusivo desta despesa; ausente = parcela não rateada. */
+            criterio_rateio: z.enum(['por_unidade', 'por_hora', 'percentual_receita']).optional(),
             ja_contada_no_custo: z.boolean().optional(),
           })
           .strict(),
