@@ -1,0 +1,65 @@
+# Validação com a IA REAL (Workers AI, plano gratuito), SOMENTE com dados fictícios.
+# MANUAL: "Run workflow" no ambiente `ia-real` (exija revisor). Limite global 8.000 neurons/dia UTC;
+# sem confirmar o plano gratuito e a cota, os testes são PULADOS (nenhuma chamada). Para repetir só
+# o que foi corrigido, informe os cenários; a bateria integral fica para o aceite final.
+# Ver docs/INFRAESTRUTURA_AMBIENTE_PRIVADO.md e docs/IA_GUARDIOES.md.
+name: validacao-ia-real
+on:
+  workflow_dispatch:
+    inputs:
+      confirmo_plano_gratuito:
+        description: 'Confirmo: conta no plano GRATUITO e cota de neurons do dia conferida no painel'
+        type: boolean
+        default: false
+      cenarios:
+        description: 'Cenários (ids ou grupos separados por vírgula); vazio = bateria integral'
+        type: string
+        required: false
+      limite_neurons:
+        description: 'Teto desta execução (máx. 8000)'
+        type: string
+        default: '4000'
+permissions:
+  contents: read
+concurrency:
+  group: validacao-ia-real
+  cancel-in-progress: false
+jobs:
+  validar:
+    if: github.ref == 'refs/heads/claude/conclusao-integral'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: ia-real
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Limite seguro (nunca acima de 8000)
+        id: limite
+        env:
+          PEDIDO: ${{ inputs.limite_neurons }}
+        run: |
+          n="${PEDIDO:-4000}"
+          case "$n" in ''|*[!0-9]*) n=4000;; esac
+          if [ "$n" -gt 8000 ]; then n=8000; fi
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+      - name: Bateria com IA real
+        env:
+          IA_REAL_CONFIRMA: ${{ inputs.confirmo_plano_gratuito && '1' || '0' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          IA_LIMITE_NEURONS_DIA: ${{ steps.limite.outputs.n }}
+          IA_CENARIOS: ${{ inputs.cenarios }}
+          IA_TAXAS: '@cf/openai/gpt-oss-120b=31.818:68.182'
+          IA_RESULTADO: resultado-ia-real.json
+        run: pnpm exec vitest run --config apps/api/ia-real/vitest.config.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resultado-ia-real
+          path: resultado-ia-real.json
+          if-no-files-found: ignore

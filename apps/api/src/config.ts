@@ -67,6 +67,12 @@ export interface Env {
   PROCESSAR_NA_REQUISICAO?: string | undefined;
   /** Orçamento de consultas ao D1 por invocação (plano gratuito: 50); os agentes fecham a resposta ao chegar nele. */
   LIMITE_CONSULTAS_D1?: string | undefined;
+  /** Pesquisa externa (Tavily): DESLIGADA por padrão. Exige as três chaves abaixo. */
+  PESQUISA_EXTERNA?: string | undefined;
+  PESQUISA_CONFIRMA_PLANO_GRATUITO?: string | undefined;
+  PESQUISA_LIMITE_CREDITOS_MES?: string | undefined;
+  /** Segredo do Worker; nunca em arquivo versionado. */
+  TAVILY_API_KEY?: string | undefined;
 }
 
 export interface AcessoWebConfig {

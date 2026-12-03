@@ -73,6 +73,7 @@ export async function principal(argv, { buscar = fetch, saida = console.log } = 
   const args = lerArgumentos(argv);
   const fase = args._[0];
   const log = criarLog({
+    segredos: process.env.CLOUDFLARE_API_TOKEN ? [process.env.CLOUDFLARE_API_TOKEN] : [],
     saida: (l) => {
       saida(l);
       try {
@@ -123,7 +124,15 @@ export async function principal(argv, { buscar = fetch, saida = console.log } = 
     return { simulacao: true };
   }
 
-  const cliente = criarCliente({ buscar, log, fase });
+  // No GitHub Actions o token vem de um segredo do repositório (CLOUDFLARE_API_TOKEN); no ambiente
+  // com proxy de credencial ele não é definido e o proxy injeta o cabeçalho.
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  const cliente = criarCliente({
+    buscar,
+    log,
+    fase,
+    ...(token ? { token, segredos: [token] } : {}),
+  });
   let resumo;
   if (fase === 'verificar') resumo = await faseVerificar({ cliente, log });
   else if (fase === 'B')

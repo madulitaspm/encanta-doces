@@ -1,0 +1,88 @@
+# Inventário de rotas e permissões (gerado)
+
+Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
+
+Total: 80 rotas.
+
+| Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
+|---|---|---|---|---|
+| GET | `/api/saude` | pública | — | Pública; sem dado da empresa. |
+| GET | `/api/sessao` | `sessao:ler` | — |  |
+| GET | `/api/auditoria` | `auditoria:ler` | — | Só campos estruturais (sem texto livre). |
+| POST | `/api/tarefas` | `tarefas:enfileirar` | — |  |
+| POST | `/api/entradas` | `entradas:criar` | — | Resposta só com ids; o conteúdo enviado não é devolvido. |
+| GET | `/api/entradas/:id` | `entradas:ler` | cliente, texto_livre | Título e perguntas do grupo (texto de guardião); só entradas da própria autora/autor sem financeiro:ler. |
+| GET | `/api/conselho/salas` | `entradas:ler` | — | Salas permitidas ao perfil (D1); no-store. |
+| POST | `/api/conversas` | `entradas:criar` | — | Cria conversa própria; sala fora do perfil = 404 uniforme. |
+| GET | `/api/tabula/rodadas` | `entradas:ler` | texto_livre | Só as rodadas da própria pessoa; no-store. |
+| GET | `/api/tabula/rodadas/:id` | `entradas:ler` | texto_livre | Só da própria pessoa (404 uniforme); no-store. |
+| POST | `/api/tabula/rodadas` | `entradas:criar` | — |  |
+| POST | `/api/tabula/rodadas/:id/falas` | `entradas:criar` | — |  |
+| POST | `/api/tabula/rodadas/:id/concluir` | `entradas:criar` | — |  |
+| GET | `/api/conversas` | `entradas:ler` | — | Só as conversas da própria pessoa; no-store. |
+| GET | `/api/agentes` | `entradas:ler` | — | Estado dos agentes (modo, modelo); sem dado da empresa. |
+| GET | `/api/agentes/consumo` | `auditoria:ler` | — | Consumo do dia contra os limites; só a proprietária. |
+| GET | `/api/conversas/:id` | `entradas:ler` | texto_livre | Texto da PRÓPRIA autora/autor e situação da entrada; terceiros = 404 (C5/C7); no-store. |
+| POST | `/api/conversas/:id/mensagens` | `entradas:criar` | — | Só a autora/o autor; texto vira entrada simulada; no-store. |
+| GET | `/api/auditoria/leituras` | `auditoria:ler` | — | Trilha de leitura (C6): só ids; exclusiva da proprietária. |
+| GET | `/api/memoria/insumos` | `memoria:ler` | — |  |
+| GET | `/api/memoria/insumos/:id` | `memoria:ler` | — |  |
+| GET | `/api/memoria/produtos` | `cardapio:ler` | preco_venda | Só leitura; preço de venda só para quem o filtro permite. |
+| GET | `/api/memoria/receitas` | `receitas:ler` | preco_venda |  |
+| GET | `/api/memoria/receitas/:id` | `receitas:ler` | preco_venda |  |
+| POST | `/api/calculos/rendimento` | `receitas:ler` | — | Cálculo puro sobre o corpo enviado; sem leitura de dado da empresa. |
+| POST | `/api/calculos/ficha` | `receitas:ler` | — | Cálculo puro sobre o corpo enviado; sem leitura de dado da empresa. |
+| GET | `/api/aprovacoes` | `aprovacoes:ler` | cliente, preco_venda, texto_livre | Exclusiva da proprietária (RBAC). |
+| GET | `/api/aprovacoes/grupos/:id` | `aprovacoes:ler` | cliente, preco_venda, texto_livre | Exclusiva da proprietária (RBAC). |
+| GET | `/api/aprovacoes/propostas/:id` | `aprovacoes:ler` | cliente, preco_venda, texto_livre | Exclusiva da proprietária (RBAC). |
+| POST | `/api/aprovacoes/propostas/:id/decisao` | `aprovacoes:decidir` | texto_livre |  |
+| POST | `/api/aprovacoes/lote` | `aprovacoes:decidir` | texto_livre |  |
+| POST | `/api/aprovacoes/grupos/:id/correcao` | `aprovacoes:decidir` | cliente, texto_livre |  |
+| POST | `/api/aprovacoes/propostas/:id/execucao/retomar` | `aprovacoes:decidir` | texto_livre |  |
+| POST | `/api/acesso/passkey/registro/opcoes` | pública | — | Pública; convite de uso único; sem dado da empresa. |
+| POST | `/api/acesso/passkey/registro/verificar` | pública | — | Pública; convite + desafio de uso único. |
+| POST | `/api/acesso/passkey/entrada/opcoes` | pública | — | Pública; só opções WebAuthn. |
+| POST | `/api/acesso/passkey/entrada/verificar` | pública | — | Pública; assinatura da passkey + desafio de uso único. |
+| GET | `/api/acesso/usuarios` | `configuracoes:alterar` | — | Só a proprietária; contagens e datas, sem segredos. |
+| GET | `/api/acesso/aparelhos` | `sessao:ler` | — | Só os aparelhos e sessões da PRÓPRIA pessoa. |
+| POST | `/api/acesso/sair` | `sessao:ler` | — |  |
+| POST | `/api/acesso/sair-todos` | `sessao:ler` | — |  |
+| POST | `/api/acesso/sessoes/:id/revogar` | `sessao:ler` | — | Só sessão da própria pessoa. |
+| POST | `/api/acesso/credenciais/:id/revogar` | `sessao:ler` | — | Só da própria pessoa; exige passkey confirmada há ≤ 10 min. |
+| POST | `/api/acesso/convites` | `sessao:ler` | — | Para si; para outra pessoa só a proprietária, na própria empresa; exige passkey confirmada. |
+| POST | `/api/acesso/usuarios/:identificador/revogar-tudo` | `sessao:ler` | — | Só a proprietária, na própria empresa; exige passkey confirmada. |
+| GET | `/api/estoque` | `estoque:ler` | — |  |
+| GET | `/api/estoque/lotes` | `estoque:ler` | — |  |
+| GET | `/api/estoque/lotes/:id` | `estoque:ler` | texto_livre | Exceção operacional: motivo/evidência de movimentos e confirmações. |
+| GET | `/api/estoque/movimentos` | `estoque:ler` | texto_livre | Exceção operacional: motivo/evidência de movimentos de estoque. |
+| GET | `/api/compras` | `compras:ler` | — |  |
+| GET | `/api/compras/:id` | `compras:ler` | — |  |
+| GET | `/api/fornecedores` | `compras:ler` | — | Contato do FORNECEDOR (não é dado de cliente). |
+| GET | `/api/producoes` | `producao:ler` | texto_livre | Exceção operacional: evidência da produção. |
+| GET | `/api/producoes/:id` | `producao:ler` | texto_livre | Exceção operacional: evidência da produção. |
+| GET | `/api/alertas` | `alertas:ler` | cliente, texto_livre | Exceção operacional: `detalhes` de alertas de estoque; o filtro ainda remove cliente dentro dele. |
+| GET | `/api/pedidos` | `pedidos:ler` | cliente |  |
+| GET | `/api/pedidos/:id` | `pedidos:ler` | cliente, texto_livre |  |
+| GET | `/api/entregas/:id` | `pedidos:ler` | texto_livre |  |
+| GET | `/api/ocorrencias-entrega` | `pedidos:ler` | texto_livre |  |
+| GET | `/api/financeiro/contas` | `financeiro:ler` | — |  |
+| GET | `/api/financeiro/contas/:id` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/financeiro/titulos` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/financeiro/titulos/:id` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/financeiro/movimentos` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/minha-memoria` | `sessao:ler` | texto_livre | Só as notas da própria pessoa. |
+| POST | `/api/minha-memoria/:id/esquecer` | `sessao:ler` | — | Apaga só nota da própria pessoa; outra = 404. |
+| GET | `/api/financeiro/relatorio` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/indicadores` | `indicadores:ler` | — |  |
+| GET | `/api/precificacao/lucro` | `financeiro:ler` | — |  |
+| GET | `/api/conteudos` | `conteudo:ler` | texto_livre |  |
+| GET | `/api/conteudos/:id/historico` | `conteudo:ler` | texto_livre |  |
+| GET | `/api/clientes` | `clientes:ler` | cliente, texto_livre |  |
+| GET | `/api/atendimentos` | `clientes:ler` | cliente, texto_livre |  |
+| GET | `/api/metas` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/fechamentos` | `indicadores:ler` | — |  |
+| GET | `/api/fechamentos/:id` | `indicadores:ler` | — |  |
+| GET | `/api/compromissos` | `alertas:ler` | texto_livre |  |
+| GET | `/api/alertas/prazos` | `alertas:ler` | texto_livre |  |
+| POST | `/api/simulacoes/promocao` | `indicadores:ler` | — | Simulação sobre dados da empresa; sem texto livre. |

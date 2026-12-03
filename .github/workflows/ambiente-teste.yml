@@ -1,0 +1,58 @@
+# Publicação do AMBIENTE PRIVADO DE TESTES (Cloudflare, plano gratuito, dados fictícios).
+# MANUAL e protegido: só roda por "Run workflow", dentro do ambiente `ambiente-teste` do GitHub
+# (configure revisores obrigatórios nele). O token vem de um SEGREDO do repositório e é usado pelo
+# script com formato validado (resolve o erro 6111: cabeçalho Authorization inválido).
+# Sem `executar` é só simulação (nenhuma chamada de rede). Ver docs/INFRAESTRUTURA_AMBIENTE_PRIVADO.md.
+name: ambiente-teste
+on:
+  workflow_dispatch:
+    inputs:
+      fase:
+        description: 'Fase do script de publicação'
+        type: choice
+        required: true
+        default: verificar
+        options: [verificar, B, C, D, convite, E, desativar]
+      executar:
+        description: 'Executar de verdade (desmarcado = simulação, sem rede)'
+        type: boolean
+        default: false
+      autorizacao:
+        description: 'Código de autorização da fase (ex.: AUTORIZADO-B), só se executar'
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: ambiente-teste
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/claude/conclusao-integral' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ambiente-teste
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Testes do script (API Cloudflare simulada)
+        run: pnpm exec vitest run scripts/publicacao
+      - name: Fase ${{ inputs.fase }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          FASE: ${{ inputs.fase }}
+          EXECUTAR: ${{ inputs.executar }}
+          AUTORIZACAO: ${{ inputs.autorizacao }}
+        run: |
+          set -euo pipefail
+          args=(--conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa)
+          if [ "$EXECUTAR" = "true" ]; then
+            args+=(--executar "--autorizacao=$AUTORIZACAO")
+          fi
+          node scripts/publicacao/publicar.mjs "$FASE" "${args[@]}"

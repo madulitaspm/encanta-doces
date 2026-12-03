@@ -119,7 +119,24 @@ const SOMENTE_LEITURA = new Set(['GET']);
  * Cliente da API Cloudflare. NÃO aceita caminho livre: apenas o nome de uma operação da lista fechada.
  * `buscar` é injetável (testes). Respostas devolvem {status, json}; o corpo nunca é registrado no log.
  */
-export function criarCliente({ buscar = fetch, log, fase, segredos = [] }) {
+/**
+ * Formato do token de API da Cloudflare (o erro 6111 = cabeçalho Authorization em formato inválido,
+ * tipicamente por espaço/quebra de linha/aspas coladas no segredo). A checagem é LOCAL, nunca
+ * imprime o valor e roda antes de qualquer chamada.
+ */
+export function validarFormatoDoToken(bruto) {
+  const t = String(bruto ?? '');
+  if (t !== t.trim() || /[\s"'`]/.test(t))
+    throw new Divergencia(
+      'O segredo CLOUDFLARE_API_TOKEN tem espaço, quebra de linha ou aspas: cole só o texto do token.',
+    );
+  if (!/^[A-Za-z0-9_-]{30,100}$/.test(t))
+    throw new Divergencia('O segredo CLOUDFLARE_API_TOKEN não tem o formato de um token de API.');
+  return t;
+}
+
+export function criarCliente({ buscar = fetch, log, fase, segredos = [], token }) {
+  const autorizacao = token === undefined ? null : `Bearer ${validarFormatoDoToken(token)}`;
   return {
     async chamar(operacao, { json, corpo, tipoCorpo } = {}) {
       const def = OPERACOES[operacao];
@@ -129,6 +146,7 @@ export function criarCliente({ buscar = fetch, log, fase, segredos = [] }) {
       if (!url.startsWith(`${BASE_API}/accounts/${ALVO.conta}`))
         throw new Divergencia('URL fora da conta acordada');
       const init = { method: metodo, headers: { Accept: 'application/json' } };
+      if (autorizacao) init.headers.Authorization = autorizacao;
       if (json !== undefined) {
         init.body = JSON.stringify(json);
         init.headers['Content-Type'] = 'application/json';

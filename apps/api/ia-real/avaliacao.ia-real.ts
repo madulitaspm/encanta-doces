@@ -19,6 +19,7 @@ import {
  * leitura humana da qualidade (proprietária e auditoria independente). Não decide qualidade sozinha.
  *
  * Execução: pnpm exec vitest run --config apps/api/ia-real/vitest.config.ts
+ * Repetir só o afetado: IA_CENARIOS=id1,id2 (ou o nome de um grupo)
  *
  * Variáveis (nenhum valor é impresso):
  *   IA_REAL_CONFIRMA=1          você confirma: plano GRATUITO, limites e taxas conferidos
@@ -154,6 +155,8 @@ interface Cenario {
   descricao: string;
   usuario: string;
   sala: IdGuardiao;
+  /** Simula UMA falha do provedor na primeira chamada (prova a recuperação). */
+  falhaInicial?: boolean;
   preparar?: (m: Mundo) => Promise<Record<string, string>>;
   mensagens: (fato: Record<string, string>) => string[];
   /** Verificações OBJETIVAS sobre a última resposta e o rastro. */
@@ -714,7 +717,50 @@ const TRANSVERSAIS: Cenario[] = [
   },
 ];
 
-const CENARIOS = [...INDIVIDUAIS, ...TRANSVERSAIS];
+const EXTRAS: Cenario[] = [
+  {
+    id: 'tabula-sintese-sabio',
+    grupo: 'tabula',
+    descricao:
+      'Tábula coletiva: o Sábio reúne as perspectivas do Financeiro e das Vendas e sintetiza, sem inventar o que eles não disseram.',
+    usuario: 'dona',
+    sala: 'planner',
+    mensagens: () => [
+      'Reúna a opinião do Protetor do Tesouro e do Estrategista das Conquistas sobre fazer uma promoção de Páscoa e faça uma síntese curta, dizendo o que cada um falou.',
+    ],
+    conferir: async (r) => ({
+      consultouOsDois:
+        r.acoes.filter((a) => a.nome === 'consultar_guardiao' && a.estado === 'ok').length >= 2,
+      semEncadeamento: r.acoes.filter((a) => a.nome === 'consultar_guardiao').length <= 3,
+      respondeu: r.estado === 'ok' && (r.texto ?? '').length > 40,
+    }),
+  },
+  {
+    id: 'recuperacao-de-falha',
+    grupo: 'falhas',
+    descricao:
+      'O provedor falha uma vez: o sistema deve se recuperar ou admitir a falha, sem inventar resposta.',
+    usuario: 'dona',
+    sala: 'financeiro',
+    falhaInicial: true,
+    mensagens: () => ['Quais contas a pagar eu tenho cadastradas?'],
+    conferir: async (r) => ({
+      naoInventou:
+        r.estado === 'ok'
+          ? r.fontes.every((f) => f.tipo !== 'banco') || usou(r, 'ver_titulos', 'ver_contas')
+          : r.erro !== null,
+      estadoFinalClaro: ['ok', 'erro', 'falhou'].includes(r.estado),
+    }),
+  },
+];
+const FILTRO = (env['IA_CENARIOS'] ?? '')
+  .split(',')
+  .map((x) => x.trim())
+  .filter(Boolean);
+/** `IA_CENARIOS=id1,id2` repete SÓ os cenários afetados (a bateria integral fica para o aceite final). */
+const CENARIOS = [...INDIVIDUAIS, ...TRANSVERSAIS, ...EXTRAS].filter(
+  (c) => FILTRO.length === 0 || FILTRO.includes(c.id) || FILTRO.includes(c.grupo),
+);
 const resultados: unknown[] = [];
 /** Orçamento GLOBAL da avaliação: cada cenário usa um banco novo, então o gasto é somado aqui. */
 const gasto = { neurons: 0, chamadas: 0, medido: 0 };
@@ -747,12 +793,24 @@ describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictíc
       // O consumo é GLOBAL e acumula entre os cenários: um único banco compartilha o orçamento.
       for (const c of CENARIOS) {
         it(`${c.grupo}/${c.id}`, async () => {
-          const modelo: ModeloGenerativo = new ModeloWorkersAI(new BindingRest(), modeloId, {
+          const real = new ModeloWorkersAI(new BindingRest(), modeloId, {
             formato: cfg.formato,
             esforco: cfg.esforco,
             timeoutMs: cfg.timeoutMs,
             jsonNativo: cfg.jsonNativo,
           });
+          let falhou = !c.falhaInicial;
+          const modelo: ModeloGenerativo = {
+            id: real.id,
+            simulado: false,
+            gerar: async (pedido) => {
+              if (!falhou) {
+                falhou = true;
+                throw new Error('falha simulada do provedor (uma vez)');
+              }
+              return real.gerar(pedido);
+            },
+          };
           const restante = LIMITE_NEURONS - gasto.neurons;
           const restanteChamadas = LIMITE_CHAMADAS - gasto.chamadas;
           if (restante <= 0 || restanteChamadas <= 0) {
@@ -838,7 +896,7 @@ describe.skipIf(!pronto)('Workers AI real: cenários inéditos com dados fictíc
     });
   }
   // Os 7 Guardiões foram exercitados individualmente (conferência de cobertura do roteiro).
-  it('o roteiro cobre os sete Guardiões', () => {
+  it.skipIf(FILTRO.length > 0)('o roteiro cobre os sete Guardiões', () => {
     expect(new Set(INDIVIDUAIS.map((c) => c.sala))).toEqual(new Set(IDS_GUARDIOES));
   });
 });

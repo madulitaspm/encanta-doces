@@ -32,7 +32,7 @@ export function registrarRotasConclusao(
     const de = c.req.query('de') ?? null;
     const ate = c.req.query('ate') ?? null;
     if ((de !== null && !data.test(de)) || (ate !== null && !data.test(ate)))
-      throw new ErroCentral(422, 'periodo_invalido', 'Use datas no formato AAAA-MM-DD.');
+      throw new ErroCentral(422, 'periodo_invalido', { dica: 'Use datas no formato AAAA-MM-DD.' });
     const e = u(c).empresaId;
     const porTipo = await db(c)
       .prepare(

@@ -21,6 +21,9 @@ import {
   redigir,
   sqlDeConvite,
   validarAlvoDeclarado,
+  validarFormatoDoToken,
+  criarCliente as criarClienteDireto,
+  criarLog as criarLogDireto,
 } from './nucleo.mjs';
 import { principal, lerArgumentos } from './publicar.mjs';
 import { gerarManifesto, lerCabecalhos } from './construir.mjs';
@@ -540,5 +543,44 @@ describe('manifesto do front-end embutido', () => {
     expect(c['Content-Security-Policy']).toContain("default-src 'self'");
     expect(c['X-Frame-Options']).toBe('DENY');
     expect(() => gerarManifesto('/caminho/inexistente')).toThrow(/não compilado/);
+  });
+});
+
+describe('token por segredo do GitHub (alternativa ao erro 6111)', () => {
+  it('recusa formato inválido SEM imprimir o valor', () => {
+    for (const ruim of [
+      'cfat_ABCDEFGHIJKLMNOPQRSTUVWX0123456789\n',
+      ' ' + TOKEN,
+      `"${TOKEN}"`,
+      'curto',
+      `Bearer ${TOKEN}`,
+    ]) {
+      let msg = '';
+      try {
+        validarFormatoDoToken(ruim);
+      } catch (e) {
+        msg = String(e.message);
+      }
+      expect(msg).not.toBe('');
+      expect(msg).not.toContain('ABCDEFGHIJ');
+    }
+    expect(validarFormatoDoToken(TOKEN)).toBe(TOKEN);
+  });
+  it('envia Authorization: Bearer correto e o log nunca mostra o token', async () => {
+    const cab = [];
+    const log = criarLogDireto({ segredos: [TOKEN] });
+    const c = criarClienteDireto({
+      log,
+      fase: 'verificar',
+      token: TOKEN,
+      segredos: [TOKEN],
+      buscar: async (_u, init) => {
+        cab.push(init.headers.Authorization);
+        return ok({ id: 'x', status: 'active' });
+      },
+    });
+    await c.chamar('tokenVerify');
+    expect(cab).toEqual([`Bearer ${TOKEN}`]);
+    expect(log.linhas.join('\n')).not.toContain(TOKEN);
   });
 });

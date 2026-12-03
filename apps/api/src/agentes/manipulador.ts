@@ -7,6 +7,7 @@ import { diaUTC } from './consumo';
 import { dataLocal } from '@encanta/domain';
 import { fusoDaEmpresa } from '../central/consultas';
 import { ModeloWorkersAI, type MensagemModelo, type ModeloGenerativo } from './modelo';
+import { criarPesquisaSeAutorizada } from './pesquisa-tavily';
 import { PesquisaIndisponivel, type PesquisaExterna } from './pesquisa';
 import {
   executarTurno,
@@ -45,7 +46,7 @@ export function resolverAgentes(
       jsonNativo: config.agentes.jsonNativo,
       enviarEsforco: config.agentes.enviarEsforco,
     }),
-    pesquisa: PesquisaIndisponivel,
+    pesquisa: criarPesquisaSeAutorizada(env) ?? PesquisaIndisponivel,
   };
 }
 
