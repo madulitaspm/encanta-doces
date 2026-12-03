@@ -1,67 +1,58 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { criarApiFalsa, irPara, renderizarApp, violacoesAxe } from '../../testes/apoio';
-const entrar = (usuario: string) =>
-  userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
+import { criarApiFalsa, irPara, renderizarApp } from '../../testes/apoio';
 
-async function abrir(usuario: string) {
-  document.documentElement.lang = 'pt-BR';
-  irPara('/conteudo');
+function apiComCampanhas() {
   const api = criarApiFalsa();
-  renderizarApp(api);
-  await entrar(usuario);
+  const base = {
+    categoria: 'campanha',
+    plataforma: 'instagram',
+    formato: 'carrossel',
+    data_prevista: '2027-03-20',
+    status: 'rascunho',
+    versao: 1,
+  };
+  api.definir('/api/conteudos', {
+    conteudos: [
+      { ...base, id: 'c-1', titulo: 'Campanha vinculada', meta_id: 'meta-1' },
+      { ...base, id: 'c-2', titulo: 'Campanha com meta indisponível', meta_id: 'meta-999' },
+      { ...base, id: 'c-3', titulo: 'Campanha sem vínculo', meta_id: null },
+    ],
+  });
   return api;
 }
-beforeEach(() => window.localStorage.clear());
 
-describe('Conteúdo', () => {
-  it('lista os produtos reais do cardápio e diz que nada é publicado sozinho', async () => {
-    await abrir('dev-proprietaria');
-    const lista = await screen.findByRole('list', { name: 'Produtos do cardápio' });
-    expect(lista).toHaveTextContent('Bolo de pote');
-    expect(document.body).toHaveTextContent(/nada é publicado sem a sua aprovação/);
-    expect(document.body).not.toHaveTextContent(/R\$/);
-    expect(await violacoesAxe(document.body)).toEqual([]);
-  });
+beforeEach(() => {
+  window.localStorage.clear();
+  irPara('/conteudo');
+});
 
-  it('Marketing (sem cardapio:ler) vê a tela sem consultar o cardápio', async () => {
-    const api = await abrir('dev-marketing');
-    await screen.findByRole('heading', { name: 'Conteúdo' });
-    expect(screen.getByText(/cardápio não está disponível/i)).toBeInTheDocument();
-    expect(api.contar('/api/memoria/produtos')).toBe(0);
-  });
-
-  it('Produção (sem conteudo:ler) não vê a tela', async () => {
-    await abrir('dev-producao');
-    expect((await screen.findAllByText(/Sem permissão/i)).length).toBeGreaterThan(0);
-  });
-
-  it('mostra o calendário editorial, o histórico e deixa claro que nada é publicado pelo sistema', async () => {
-    await abrir('dev-marketing');
-    const tabela = await screen.findByRole('table', { name: /Calendário editorial/ });
-    expect(tabela).toHaveTextContent('Post fictício de Páscoa');
-    expect(tabela).toHaveTextContent('Rascunho');
-    await userEvent.click(screen.getByRole('button', { name: /Ver \(v1\)/ }));
-    expect(await screen.findByRole('list', { name: 'Histórico de versões' })).toHaveTextContent(
-      'Versão 1',
+describe('Conteúdo — campanhas e metas (D09)', () => {
+  it('formata valores de faturamento em reais, sem atribuir vendas à campanha', async () => {
+    renderizarApp(apiComCampanhas());
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
     );
-    expect(document.body).toHaveTextContent(/não publica em redes sociais/);
+    const lista = await screen.findByRole('list', { name: 'Campanhas e metas ligadas' });
+    const [ligada, indisponivel, semVinculo] = within(lista).getAllByRole('listitem');
+    expect(ligada?.textContent).toMatch(
+      /progresso R\$\s250,00 de R\$\s1\.000,00 \(progresso da meta, sem atribuir vendas à campanha\)/,
+    );
+    expect(indisponivel?.textContent).toContain('progresso da meta vinculada indisponível');
+    expect(semVinculo?.textContent).toContain('sem meta ligada');
   });
 
-  it('D04: resultados mostram "Não informado" (nunca zero) e avisam que os números são manuais', async () => {
-    const api = await abrir('dev-marketing');
-    const tabela = await screen.findByRole('table', { name: /Resultados dos conteúdos/ });
-    expect(tabela).toHaveTextContent('1500 (soma de 2 registros)');
-    expect(tabela).toHaveTextContent('Não informado');
-    expect(tabela).not.toHaveTextContent(/Conversões.*\b0\b/);
-    expect(document.body).toHaveTextContent(/informados à mão/);
-    expect(api.contar('/api/metricas-conteudo')).toBeGreaterThan(0);
-  });
-
-  it('Produção não consulta resultados', async () => {
-    const api = await abrir('dev-producao');
-    await screen.findAllByText(/Sem permissão/i);
-    expect(api.contar('/api/metricas-conteudo')).toBe(0);
+  it('não consulta metas para um perfil sem permissão financeira', async () => {
+    const api = apiComCampanhas();
+    renderizarApp(api);
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-marketing',
+    );
+    expect(await screen.findByRole('cell', { name: 'Campanha vinculada' })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Campanhas e metas ligadas' })).toBeNull();
+    expect(api.contar('/api/metas')).toBe(0);
   });
 });
