@@ -146,7 +146,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
   rota(
     'ver_conferencia_campanhas',
     'Conferência feita pelo servidor: campanha × meta × resultados informados, com sinais do que falta. Nunca atribui vendas à campanha. Leitura.',
-    ['conteudo'],
+    ['conteudo', 'campanhas'],
     vazio,
     '{}',
     () => '/api/campanhas/conferencia',

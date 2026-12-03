@@ -103,7 +103,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_cardapio, ler_custos_insumos, ler_estoque_lotes, ler_vendas_pedidos, ler_metas_campanhas, avaliar_preco, cenarios_margem, simular_promocao, avaliar_lote, propor_campanha.
 - **Proibições:** Não alterar preços autonomamente (GUARDIANS.md; p.29); Não sugerir preço abaixo do equilíbrio como rotina; queima de estoque exige perda exibida e aprovação (G-06-05; T-10); Sem custo confirmado, margem desconhecida (G-06-09); Receita potencial não é venda realizada (G-06-06).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: ver_produtos, ver_metas, ver_estoque, listar_lotes, ver_lucro_produtos, ver_indicadores, ver_fechamentos, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: ver_produtos, ver_conferencia_campanhas, ver_metas, ver_estoque, listar_lotes, ver_lucro_produtos, ver_indicadores, ver_fechamentos, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
   - producao: nenhuma (sem acesso à sala)
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)

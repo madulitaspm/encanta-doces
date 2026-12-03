@@ -250,3 +250,6 @@ Comparação determinística de fechamentos e ferramenta de leitura. Próxima: D
 
 ### Rodada 03/12/2026 (tarde)
 D09 (conferência de campanhas), tela de comparação de fechamentos, integração Conteúdo↔Estoque, estilo de filtros (D16) e revisão D01–D16 concluídos. Restam apenas itens que dependem de decisão/material (ver `REVISAO_INTEGRACOES_D01_D16.md`). Bateria completa e auditoria seguem reservadas para depois.
+
+### Rodada final de desenvolvimento (03/12/2026)
+Desenvolvimento independente concluído. Restam apenas itens que dependem da proprietária (`DECISOES_PENDENTES_PROPRIETARIA.md`). Próxima etapa, só com seu sinal: bateria final e auditoria independente.

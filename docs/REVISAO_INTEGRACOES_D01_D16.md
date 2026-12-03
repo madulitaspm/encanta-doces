@@ -24,3 +24,14 @@ Método: leitura do código e das rotas existentes, sem bateria completa. Situa�
 3. **Metas dentro do fechamento aprovado** (D14).
 4. **Arte oficial** (logos, mascotes parados, emblemas): sem arquivos individuais aprovados; nenhuma imagem foi inventada.
 5. **Envio real** de mensagens/publicações, IA real e Tavily: bloqueados por autorização.
+
+## Conferência da rodada final (03/12/2026)
+| Verificação | Resultado |
+|---|---|
+| Telas sem integração com o servidor | Nenhuma tela ativa sem rota; as rotas "fase futura" existem só para provar o bloqueio por URL. |
+| Ferramentas ausentes dos Guardiões | Corrigido: o Estrategista (Vendas) tinha o escopo `campanhas` sem ferramenta; agora lê a conferência de campanhas (`ver_conferencia_campanhas`, também do Feiticeiro). Único escopo sem ferramenta própria: `propostas` (lido pela Central, por desenho). Total: 37 ferramentas, nenhuma permissão ampliada. |
+| Dados não compartilhados corretamente | Conteúdo↔Estoque ligado nesta rodada (sinal "sem estoque" só com `estoque:ler`); Metas↔Fechamento segue separado por decisão pendente (D14). |
+| Fluxos que dependem de aprovação | Toda gravação operacional passa pela Central (pedidos, compras, produção, estoque/inventário, financeiro, conteúdo, metas, respostas rápidas, parâmetros, configuração da empresa, fechamentos). Leituras e cálculos não precisam. |
+| Dados demonstrativos | Só em ambiente de desenvolvimento/teste (faixa "dados fictícios"; tela Minha empresa de desenvolvimento fecha fora dele). Nenhum dado fictício no caminho de produção. |
+| Funcionalidades só visuais | Espaços reservados de arte ("Arte pendente"), por desenho, até a proprietária enviar os arquivos; envio de mensagens/publicações não existe (sem canal externo autorizado). |
+| Universo visual do Conselho | **Corrigido:** o tema medieval existia nos tokens, mas nenhuma tela o usava; agora Conselho e Tábula usam o universo do Conselho e o Planner mantém o seu. |

@@ -257,3 +257,8 @@ Em `/fechamentos` (perfis com `financeiro:ler`, com 2+ fechamentos): seção "Co
 
 ## D16 — situação nesta rodada
 Sem redesenhar nem instalar arte: estilo único para filtros/seletores (`.grupo-filtros`: tokens, alvo de toque 44px, foco do tema, largura total em tela estreita), componentes novos (conferência, comparação, respostas rápidas, inventário) usam apenas componentes e tokens existentes. Arte oficial segue pendente de aprovação/arquivos (ver `AUDITORIA_ATIVOS_VISUAIS.md`). Revisão das integrações: `docs/REVISAO_INTEGRACOES_D01_D16.md`.
+
+## Rodada final de desenvolvimento (03/12/2026)
+- **D16:** universo medieval do Conselho aplicado a Conselho e Tábula (`UniversoConselho`), emblema do Planner, lugares reservados para emblema/brasão/Tábula Redonda (`ativos.json`, pasta `assets/brand/emblemas/`); nenhuma arte inventada. Teste: `conselho/universo.test.tsx`.
+- **Guardiões:** `ver_conferencia_campanhas` (Conteúdo e Vendas); 37 ferramentas; sem ampliação de permissões.
+- **Decisões e materiais pendentes:** `docs/DECISOES_PENDENTES_PROPRIETARIA.md` (D14, D15/Q7, D12, IA real, arte).
