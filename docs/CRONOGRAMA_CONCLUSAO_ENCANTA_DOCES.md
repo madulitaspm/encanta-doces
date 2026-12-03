@@ -169,3 +169,16 @@ Próximas frentes (sem decisão pendente): inventário guiado de Estoque, detalh
 Pendências que dependem da proprietária (não inventadas): valores dos parâmetros e lucro líquido (Q7), uso do Tavily por Guardião, modelo de conteúdo/campanhas/canais de clientes, mascotes e logos finais, e as autorizações das Fases 7.x/8 (remoto, IA real, bateria final, auditoria).
 
 **Inventário guiado de Estoque:** não há modelo de contagem no servidor nem regra aprovada (tolerâncias, quem aprova diferenças). Hoje as diferenças entram por "Perda, descarte ou ajuste de lote" (com evidência e motivo, via Central). Fluxo de contagem guiada fica como **decisão pendente da proprietária**.
+
+
+## Frente: Fechamento mensal (03/12/2026)
+
+| Item | Estado |
+|---|---|
+| Preparo, aprovação e histórico por revisão (já existiam no servidor) | ✅ |
+| Telas de lista e detalhe dos fechamentos, com versões e pendências legíveis | ✅ |
+| Complemento de produção, estoque e compras por permissão (sem zero inventado) | ✅ |
+| Orientação para o Conselho e leitura pelos Guardiões via `ver_indicadores` | ✅ (ferramenta `ver_fechamentos` pendente de decisão) |
+| Produção/estoque no snapshot imutável; metas no fechamento; Q7 | ⏳ decisões da proprietária |
+
+Detalhes e lista de funcionalidades ainda não integradas: `docs/FECHAMENTO_MENSAL.md`. Próxima frente sugerida: revisão dos comportamentos e ferramentas dos sete Guardiões (e, se decidido, `ver_fechamentos`).

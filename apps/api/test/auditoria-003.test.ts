@@ -122,6 +122,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'GET /api/estoque/movimentos',
         'GET /api/fechamentos',
         'GET /api/fechamentos/:id',
+        'GET /api/fechamentos/:id/operacao',
         'GET /api/financeiro/contas',
         'GET /api/financeiro/contas/:id',
         'GET /api/financeiro/movimentos',

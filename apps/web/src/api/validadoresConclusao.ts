@@ -1,4 +1,12 @@
-import { inteiro, lista, obj, texto, textoOuNulo } from './validadores';
+import {
+  inteiro,
+  lista,
+  obj,
+  texto,
+  textoOuNulo,
+  validarIndicadores,
+  type IndicadoresPeriodo,
+} from './validadores';
 
 export interface ConteudoItem {
   id: string;
@@ -197,6 +205,9 @@ export interface FechamentoResumo {
   numero: number;
   completo: boolean;
   pendencias: number;
+  revisaId: string | null;
+  fuso: string;
+  criadoEm: number;
 }
 /** Resumo dos fechamentos de período; o conteúdo (snapshot) não é lido aqui. */
 export const validarFechamentos = (bruto: unknown): FechamentoResumo[] =>
@@ -210,5 +221,77 @@ export const validarFechamentos = (bruto: unknown): FechamentoResumo[] =>
       numero: inteiro(x.numero),
       completo: x.completo === 1 || x.completo === true,
       pendencias: Array.isArray(x.pendencias) ? x.pendencias.length : 0,
+      revisaId: textoOuNulo(x.revisa_id ?? null),
+      fuso: texto(x.fuso),
+      criadoEm: inteiro(x.criado_em),
     };
   });
+
+export interface FechamentoDetalhe extends FechamentoResumo {
+  codigosPendencia: string[];
+  snapshot: IndicadoresPeriodo;
+}
+/** Fechamento aprovado: o snapshot tem o mesmo formato dos indicadores do período. */
+export const validarFechamentoDetalhe = (bruto: unknown): FechamentoDetalhe => {
+  const f = obj(obj(bruto).fechamento);
+  const codigos = lista(f.pendencias).map(texto);
+  return {
+    id: texto(f.id),
+    periodicidade: texto(f.periodicidade),
+    inicio: texto(f.inicio),
+    fim: texto(f.fim),
+    numero: inteiro(f.numero),
+    completo: f.completo === 1 || f.completo === true,
+    pendencias: codigos.length,
+    revisaId: textoOuNulo(f.revisa_id ?? null),
+    fuso: texto(f.fuso),
+    criadoEm: inteiro(f.criado_em),
+    codigosPendencia: codigos,
+    snapshot: validarIndicadores(f.snapshot),
+  };
+};
+
+export interface ComplementoOperacional {
+  producao: {
+    realizadas: number;
+    unidadesProduzidas: number;
+    perdasUnidades: number;
+    semPerdasInformadas: number;
+    planejadasSemDesfecho: number;
+    canceladas: number;
+  } | null;
+  estoque: {
+    perdas: number;
+    descartes: number;
+    ajustes: number;
+    validadeAConfirmar: number;
+    vencidosComSaldo: number;
+  } | null;
+  compras: { quantidade: number; totalCentavos: number } | null;
+  pendencias: string[];
+}
+export const validarComplementoOperacional = (bruto: unknown): ComplementoOperacional => {
+  const o = obj(bruto);
+  const p = o.producao === null ? null : obj(o.producao);
+  const e = o.estoque === null ? null : obj(o.estoque);
+  const c = o.compras === null ? null : obj(o.compras);
+  return {
+    producao: p && {
+      realizadas: inteiro(p.realizadas),
+      unidadesProduzidas: inteiro(p.unidades_produzidas),
+      perdasUnidades: inteiro(p.perdas_unidades),
+      semPerdasInformadas: inteiro(p.realizadas_sem_perdas_informadas),
+      planejadasSemDesfecho: inteiro(p.planejadas_nao_concluidas),
+      canceladas: inteiro(p.canceladas),
+    },
+    estoque: e && {
+      perdas: inteiro(e.perdas),
+      descartes: inteiro(e.descartes),
+      ajustes: inteiro(e.ajustes),
+      validadeAConfirmar: inteiro(e.lotes_validade_a_confirmar),
+      vencidosComSaldo: inteiro(e.lotes_vencidos_com_saldo),
+    },
+    compras: c && { quantidade: inteiro(c.quantidade), totalCentavos: inteiro(c.total_centavos) },
+    pendencias: lista(o.pendencias).map(texto),
+  };
+};

@@ -27,7 +27,7 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | CAP-019 (p.19) | Fluxo compra FL-02 | Compras/Fornecedores | PARCIAL | compra ✅ por formulário; tela `/compras` (compras e fornecedores) ✅; cotação pendente |
 | CAP-020 (p.20) | Fluxo produção FL-03 | Produção | CONCLUÍDO (local) | fluxos-02b |
 | CAP-021 (p.21) | Fluxo venda FL-04 | Pedidos/Vendas | CONCLUÍDO (local) | fluxos-02c1 |
-| CAP-022 (p.22) | Fluxo financeiro FL-05 | Financeiro | PARCIAL | fluxos-02c2; falta tela de conciliação |
+| CAP-022 (p.22) | Fluxo financeiro FL-05 (fechar semana e mês) | Financeiro / Fechamentos | PARCIAL | Fechamento semanal e mensal: preparo automático, aprovação na Central, histórico por revisão, telas `/fechamentos` (lista e detalhe), complemento de produção/estoque/compras (`docs/FECHAMENTO_MENSAL.md`). Falta: lucro/margem (Q7), separação pessoal, conciliação por tela |
 | CAP-023 (p.23) | Fluxo campanha FL-06 | Conteúdo/Vendas | PARCIAL | sem tela de campanhas |
 | CAP-024 (p.24) | Indicadores | Indicadores/Q7 | CONCLUÍDO (local) | indicadores ✅; lucro Q7 com tela |
 | CAP-025 (p.25) | Dados de operação | D1 | CONCLUÍDO (local) | 18 migrações locais; remoto não comprovado |
@@ -139,3 +139,15 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 - ✅ **B06 (workflow):** só a branch `claude/conclusao-integral`; simulação sem segredo separada da execução.
 - ✅ **B07 (identidade visual):** arquivos inventariados com hash; **nenhum é ativo oficial aprovado**; CAP-004 continua PARCIAL.
 
+
+
+## Fechamento mensal (03/12/2026)
+
+| Item | Estado | Evidência |
+|---|---|---|
+| RF-44 Fechamento semanal/mensal gerencial com snapshot aprovado e histórico versionado (B4) | CONCLUÍDO (local) | `fechamentos/servico.ts`, `fluxos-02c3`, `auditoria-012`; telas `/fechamentos` e `/fechamentos/detalhe/<id>` |
+| Produção, estoque e compras no fechamento | CONCLUÍDO (local), como complemento calculado sob demanda; não altera o snapshot aprovado | `GET /api/fechamentos/:id/operacao`, `fechamentos/operacao.ts`, `fechamento-operacional.test.ts` |
+| Dado ausente ≠ zero | CONCLUÍDO (local) | pendências `PRODUCAO_SEM_PERDAS_INFORMADAS`, `ESTOQUE_VALIDADE_A_CONFIRMAR` etc.; saldo desconhecido segue "sem informação" |
+| Leitura pelos Guardiões | PARCIAL | Mesmos números via `ver_indicadores` (período livre). Ferramenta própria `ver_fechamentos`: **decisão pendente** |
+| Lucro e margem do período | PENDENTE | Q7 |
+| Separação de finanças pessoais no fechamento | PENDENTE (decisão B1: só razão empresarial) | — |

@@ -88,22 +88,35 @@ export function Fechamentos({ carga }: { carga: Carga<FechamentoResumo[]> }) {
             <p className="nota-mao">Nenhum fechamento gerado ainda.</p>
           ) : (
             <ul className="lista-simples" aria-label="Fechamentos">
-              {lista.slice(0, 8).map((f) => (
-                <li key={f.id}>
-                  <strong>
-                    {f.periodicidade === 'semanal' ? 'Semana' : 'Mês'} {formatarData(f.inicio)} a{' '}
-                    {formatarData(f.fim)}
-                  </strong>
-                  <span className="nota">
-                    {f.completo ? 'Completo' : 'Incompleto'}
-                    {f.pendencias > 0 ? ` · ${f.pendencias} pendência(s)` : ''}
-                  </span>
-                </li>
-              ))}
+              {lista
+                .filter(
+                  (f, i) =>
+                    lista.findIndex(
+                      (g) => g.periodicidade === f.periodicidade && g.inicio === f.inicio,
+                    ) === i,
+                )
+                .slice(0, 8)
+                .map((f) => (
+                  <li key={f.id}>
+                    <strong>
+                      <Link para={`/fechamentos/detalhe/${f.id}`}>
+                        {f.periodicidade === 'semanal' ? 'Semana' : 'Mês'} {formatarData(f.inicio)}{' '}
+                        a {formatarData(f.fim)}
+                      </Link>
+                    </strong>
+                    <span className="nota">
+                      {f.completo ? 'Completo' : 'Incompleto'}
+                      {f.pendencias > 0 ? ` · ${f.pendencias} pendência(s)` : ''}
+                    </span>
+                  </li>
+                ))}
             </ul>
           )
         }
       </ComCarga>
+      <p className="nota">
+        <Link para="/fechamentos">Ver todos os fechamentos</Link>
+      </p>
     </SecaoPainel>
   );
 }

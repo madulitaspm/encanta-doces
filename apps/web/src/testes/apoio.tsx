@@ -292,6 +292,8 @@ const EXIGE: Record<string, Permissao> = {
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
   '/api/fechamentos': 'indicadores:ler',
+  '/api/fechamentos/fech-1': 'indicadores:ler',
+  '/api/fechamentos/fech-1/operacao': 'indicadores:ler',
   '/api/minha-memoria': 'sessao:ler',
   '/api/financeiro/relatorio': 'financeiro:ler',
   '/api/clientes': 'clientes:ler',
@@ -526,9 +528,40 @@ export function criarApiFalsa(): ApiFalsa {
         fim: '2026-11-30',
         numero: 1,
         completo: 0,
+        fuso: 'America/Sao_Paulo',
+        revisa_id: null,
+        criado_em: 1796000000000,
         pendencias: ['sem_custo'],
       },
     ],
+  });
+  respostas.set('/api/fechamentos/fech-1', {
+    fechamento: {
+      id: 'fech-1',
+      periodicidade: 'mensal',
+      inicio: '2026-11-01',
+      fim: '2026-11-30',
+      fuso: 'America/Sao_Paulo',
+      numero: 1,
+      revisa_id: null,
+      completo: 0,
+      pendencias: ['MOVIMENTO_NAO_CONCILIADO:2'],
+      criado_em: 1796000000000,
+      snapshot: INDICADORES_PADRAO,
+    },
+  });
+  respostas.set('/api/fechamentos/fech-1/operacao', {
+    producao: {
+      realizadas: 3,
+      unidades_produzidas: 40,
+      perdas_unidades: 2,
+      realizadas_sem_perdas_informadas: 1,
+      planejadas_nao_concluidas: 0,
+      canceladas: 0,
+    },
+    estoque: null,
+    compras: { quantidade: 2, total_centavos: 25050 },
+    pendencias: ['PRODUCAO_SEM_PERDAS_INFORMADAS:1'],
   });
   respostas.set('/api/metas', {
     calculado_sem_ia: true,

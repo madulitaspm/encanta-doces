@@ -5,6 +5,7 @@ import type { Configuracao, Env } from '../config';
 import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
 import { ContextoGuardiao } from '../guardioes/contexto';
+import { complementoOperacional } from '../fechamentos/operacao';
 import { apurarPeriodo } from '../indicadores/consultas';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import { apurarLucro } from '../lucro/servico';
@@ -81,6 +82,22 @@ export function registrarRotas02C3(
     return c.json({
       fechamento: { ...f, snapshot: parse(f.snapshot), pendencias: parse(f.pendencias) },
     });
+  });
+
+  /** Complemento operacional (produção, estoque, compras) do período do fechamento; por módulo. */
+  app.get('/api/fechamentos/:id/operacao', autenticado, permissao('indicadores:ler'), async (c) => {
+    const f = await db(c)
+      .prepare(`SELECT inicio, fim, fuso FROM fechamentos WHERE empresa_id = ? AND id = ?`)
+      .bind(u(c).empresaId, c.req.param('id'))
+      .first<{ inicio: string; fim: string; fuso: string }>();
+    if (!f) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    return c.json(
+      await complementoOperacional(db(c), u(c).empresaId, f, {
+        producao: pode(u(c), 'producao:ler'),
+        estoque: pode(u(c), 'estoque:ler'),
+        compras: pode(u(c), 'compras:ler'),
+      }),
+    );
   });
 
   app.get('/api/compromissos', autenticado, permissao('alertas:ler'), async (c) => {

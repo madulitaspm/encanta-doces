@@ -16,6 +16,8 @@ import { Memoria } from '../paginas/memoria/Memoria';
 import { Metas } from '../paginas/metas/Metas';
 import { Tabula } from '../paginas/tabula/Tabula';
 import { Vendas } from '../paginas/vendas/Vendas';
+import { Fechamentos } from '../paginas/fechamentos/Fechamentos';
+import { FechamentoDetalhe } from '../paginas/fechamentos/FechamentoDetalhe';
 import { Compras } from '../paginas/compras/Compras';
 import { CompraDetalhe } from '../paginas/compras/CompraDetalhe';
 import { Planner } from '../paginas/planner/Planner';
@@ -90,6 +92,10 @@ export function Paginas() {
       return <Compras />;
     case 'compra':
       return <CompraDetalhe key={id} id={id ?? ''} />;
+    case 'fechamentos':
+      return <Fechamentos />;
+    case 'fechamento':
+      return <FechamentoDetalhe key={id} id={id ?? ''} />;
     case 'planner':
       return <Planner />;
     case 'precificacao':

@@ -37,6 +37,13 @@ export function validarPeriodo(inicio: string, fim: string): string | null {
 const PENDENCIAS: Record<string, string> = {
   OCORRENCIA_ENTREGA_PENDENTE: 'Ocorrências de entrega pendentes de decisão',
   MOVIMENTO_NAO_CONCILIADO: 'Movimentos financeiros não conciliados',
+  SALDO_DESCONHECIDO: 'Saldo desconhecido na conta',
+  SEM_CONTA_EMPRESARIAL_CADASTRADA: 'Nenhuma conta empresarial cadastrada',
+  PRODUCAO_SEM_PERDAS_INFORMADAS: 'Produções realizadas sem perdas informadas',
+  PRODUCAO_PLANEJADA_SEM_DESFECHO:
+    'Produções planejadas sem desfecho (nem realizadas nem canceladas)',
+  ESTOQUE_VALIDADE_A_CONFIRMAR: 'Lotes com validade a confirmar',
+  ESTOQUE_LOTES_VENCIDOS_COM_SALDO: 'Lotes vencidos ainda com saldo',
 };
 export function descreverPendencia(codigo: string): string {
   const [base, n] = codigo.split(':');

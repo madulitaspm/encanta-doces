@@ -83,6 +83,7 @@ Total: 80 rotas.
 | GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/fechamentos` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id` | `indicadores:ler` | — |  |
+| GET | `/api/fechamentos/:id/operacao` | `indicadores:ler` (seções por `producao:ler`, `estoque:ler`, `compras:ler`) | — | Complemento operacional calculado sob demanda; fora do snapshot |
 | GET | `/api/compromissos` | `alertas:ler` | texto_livre |  |
 | GET | `/api/alertas/prazos` | `alertas:ler` | texto_livre |  |
 | POST | `/api/simulacoes/promocao` | `indicadores:ler` | — | Simulação sobre dados da empresa; sem texto livre. |
