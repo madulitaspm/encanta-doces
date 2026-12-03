@@ -61,7 +61,7 @@ Nenhum controle está marcado como auditado ou concluído.
 3. **Portões fechados** (`PROTECAO_N4_NO_SERVIDOR`, leitura de terceiros, C6/C7 reais, C10) — abertura só com aprovação independente.
 4. **D1 remoto** não criado nem testado; **T-15** (backup/restauração) não testado no remoto; migrações só aplicadas localmente.
 5. **IA real bloqueada** (P1 da Auditoria 004: reconciliação após expiração e persistência de violações de limite).
-6. **Q7** pendente; parâmetros provisórios (arredondamento, antecedências, oferta no dia da validade).
+6. **Q7** decidida em 02/12/2026 (política de custo; ver DECISIONS.md) — seguem pendentes os valores dos parâmetros e a apuração do lucro líquido do período; parâmetros provisórios (arredondamento, antecedências, oferta no dia da validade).
 7. **Formulários ausentes** para pedido, compra, produção realizada, entrega, devolução, recebimento e pagamento: sem IA real, esses registros só entram hoje por entrada estruturada via API (no ambiente de teste, pelo roteiro de exemplo). **Decisão da proprietária necessária** para desenhar esses formulários antes do uso real.
 8. **Ativos visuais originais** (mascotes, logos, tipografia final) não estão no repositório; a interface usa molduras reservadas, nunca imagens genéricas.
 9. Dados reais: **não** foram feitas análise de privacidade (LGPD), política de retenção nem plano de resposta a incidentes.
