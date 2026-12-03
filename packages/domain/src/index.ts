@@ -17,3 +17,6 @@ export * from './alergenicos';
 export * from './pedidos';
 export * from './financeiro';
 export * from './lucro';
+export * from './subreceitas';
+export * from './equilibrio';
+export * from './rentabilidade';

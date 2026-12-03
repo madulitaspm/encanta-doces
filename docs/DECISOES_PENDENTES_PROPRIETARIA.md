@@ -78,3 +78,8 @@ Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entreg
 
 
 **Orientação da proprietária (03/12/2026):** os valores dos parâmetros financeiros não serão definidos agora. A proprietária pretende retomá-los com os Guardiões. Até lá, todos permanecem não configurados/indisponíveis, sem valores presumidos ou conversão de ausências em zero. Os Guardiões poderão preparar análises e propostas, mas qualquer alteração seguirá pelo Informar, com aprovação explícita da proprietária e versionamento.
+
+## D15 — repositórios Open-Source (03/12/2026)
+- Critério do ponto de equilíbrio: por produto ou pelo mix? (hoje só o cálculo hipotético "só este produto", bloqueado sem parâmetros).
+- Autorizar cadastro de sub-receitas na ficha técnica (motor pronto; falta a interface e a migração aditiva).
+- Parâmetros ainda por informar: valor da hora, taxas, impostos, despesas fixas e base de cada rateio.

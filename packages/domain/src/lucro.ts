@@ -80,7 +80,7 @@ export interface DespesaFixa {
   /** Valor mensal em centavos. */
   valorMensalCentavos: number;
   /** Critério exclusivo desta despesa; ausente = rateio indisponível. */
-  criterioRateio?: TipoCriterioRateio;
+  criterioRateio?: TipoCriterioRateio | undefined;
   /** Já incluída no custo de produção (ex.: mão de obra, gás): é excluída do rateio. */
   jaContadaNoCusto?: boolean;
 }

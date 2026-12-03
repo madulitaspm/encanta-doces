@@ -65,6 +65,11 @@ describe('Q7 — lucro estimado', () => {
     expect(p.margem_contribuicao.faltantes.join(' ')).toMatch(/taxa|tarifa|imposto/);
     expect(p.lucro_estimado.centavos ?? null).toBeNull();
     expect(r.limite_alerta_pb).toBe(500);
+    // D15: equilíbrio bloqueado sem parâmetros; ranking sem entregas não inventa lucro
+    expect(p.ponto_equilibrio.disponivel).toBe(false);
+    expect(p.ponto_equilibrio.motivo).toBeTruthy();
+    expect(r.ranking_rentabilidade.nao_e_lucro_liquido).toBe(true);
+    expect(r.ranking_rentabilidade.ranking).toEqual([]);
   });
 
   it('protegido: só quem tem financeiro:ler', async () => {

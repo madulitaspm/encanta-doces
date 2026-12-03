@@ -19,7 +19,9 @@ import {
   type DespesaFixa,
   type Fracao,
   type Valor,
+  pontoDeEquilibrio,
 } from '@encanta/domain';
+import { rankingRentabilidadeHistorica } from './rentabilidade';
 import type { ParametrosMemoria } from '../memoria/memoria';
 
 /**
@@ -302,6 +304,42 @@ export async function apurarLucro(
           )
         : null;
 
+    // ponto de equilíbrio HIPOTÉTICO (se só este produto fosse vendido). Critério produto × mix
+    // pendente da proprietária; bloqueado sem preço, custo, taxas ou despesas fixas.
+    const equilibrio = (() => {
+      const base = [ingredientes, porUn('embalagem'), maoDeObra, outros];
+      if (preco === null || preco <= 0)
+        return { disponivel: false, motivo: 'preço de venda indisponível' };
+      if (!base.every((v) => v.conhecido))
+        return { disponivel: false, motivo: 'custo do produto incompleto' };
+      if (!taxaPb.conhecido || !tarifa.conhecido || !imposto.conhecido)
+        return { disponivel: false, motivo: 'taxa, tarifa ou imposto não configurados' };
+      const fixas: Valor<number> = temDespesas
+        ? conhecido(
+            despesas
+              .filter((d) => !d.jaContadaNoCusto)
+              .reduce((a, d) => a + d.valorMensalCentavos, 0),
+          )
+        : desconhecido('despesas fixas não configuradas');
+      const eq = pontoDeEquilibrio({
+        precoCentavos: preco,
+        parametros: {
+          custoUnitario: somarTodas(base.map((v) => (v as { valor: Fracao }).valor)),
+          taxaPercentualPb: taxaPb.valor + imposto.valor,
+          tarifaFixaCentavos: tarifa.valor,
+        },
+        despesasFixasMensaisCentavos: fixas,
+      });
+      if (!eq.ok) return { disponivel: false, motivo: eq.detalhe ?? eq.erro };
+      if (!eq.valor.conhecido) return { disponivel: false, motivo: eq.valor.motivo };
+      return {
+        disponivel: true,
+        unidades: eq.valor.valor.unidades,
+        faturamento_centavos: eq.valor.valor.faturamentoCentavos,
+        hipotetico_so_este_produto: true,
+      };
+    })();
+
     // custo de produção a preço de REPOSIÇÃO (referência complementar)
     const itensV = itensPorVersao.get(p.versao_id) ?? [];
     let deltaTotal: Fracao | null = ZERO;
@@ -352,6 +390,7 @@ export async function apurarLucro(
         despesas_fixas_rateadas: porUnidadeFixas.conhecido ? centavos(porUnidadeFixas.valor) : null,
       },
       custo_producao_medio: resultado ? mostrar(resultado.custoProducao) : null,
+      ponto_equilibrio: equilibrio,
       custo_producao_reposicao_centavos: custoProdReposicao,
       variacao_reposicao_sobre_medio_pb:
         custoProdMedio && custoProdMedio > 0 && custoProdReposicao !== null
@@ -374,8 +413,7 @@ export async function apurarLucro(
             excluida_por_duplicidade: i.excluidaPorDuplicidade,
             por_unidade_centavos:
               i.porUnidade?.conhecido === true ? centavos(i.porUnidade.valor) : null,
-            motivo:
-              i.porUnidade && !i.porUnidade.conhecido ? i.porUnidade.motivo : null,
+            motivo: i.porUnidade && !i.porUnidade.conhecido ? i.porUnidade.motivo : null,
           }))
         : null,
     };
@@ -409,6 +447,7 @@ export async function apurarLucro(
       : null,
     produtos: produtosSaida,
     alertas_aumento_de_custo: alertas,
+    ranking_rentabilidade: await rankingRentabilidadeHistorica(db, empresaId),
   };
 }
 
