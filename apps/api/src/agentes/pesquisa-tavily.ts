@@ -114,6 +114,16 @@ export interface OpcoesTavily {
   fetchImpl?: typeof fetch;
 }
 
+/** Normaliza a pergunta (minúsculas, sem acento, sem pontuação) para o cache: perguntas iguais, mesma chave. */
+export const normalizarConsulta = (c: string): string => palavras(c).join(' ');
+
+export const VALIDADE_CACHE_MS = 7 * 24 * 3600 * 1000;
+
+async function chaveDoCache(normalizada: string): Promise<string> {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizada));
+  return [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export const mesUtc = (ms: number): string => new Date(ms).toISOString().slice(0, 7);
 
 export class PesquisaTavily implements PesquisaExterna {
@@ -137,6 +147,36 @@ export class PesquisaTavily implements PesquisaExterna {
     return (r.meta.changes ?? 0) > 0 && this.limite > 0;
   }
 
+  /** Guarda no cache e registra as fontes. Falhar aqui nunca derruba a resposta. */
+  private async guardar(
+    chave: string,
+    consulta: string,
+    resultados: ResultadoPesquisa[],
+  ): Promise<void> {
+    if (resultados.length === 0) return;
+    const agora = this.o.agora();
+    try {
+      const lista = resultados.map((r) => ({ title: r.titulo, url: r.url, content: r.trecho }));
+      await this.o.db.batch([
+        this.o.db
+          .prepare(
+            `INSERT OR REPLACE INTO pesquisa_cache (chave, consulta, resultados, criado_em, validade_ate, acertos)
+             VALUES (?, ?, ?, ?, ?, 0)`,
+          )
+          .bind(chave, consulta, JSON.stringify(lista), agora, agora + VALIDADE_CACHE_MS),
+        ...resultados.map((r) =>
+          this.o.db
+            .prepare(
+              'INSERT INTO pesquisa_fontes (consulta, url, dominio, titulo, obtida_em) VALUES (?, ?, ?, ?, ?)',
+            )
+            .bind(consulta, r.url, new URL(r.url).hostname, r.titulo, agora),
+        ),
+      ]);
+    } catch {
+      /* cache e registro são complementares */
+    }
+  }
+
   async buscar(consulta: string): Promise<RespostaPesquisa> {
     const f = filtrarConsulta(consulta);
     if (!f.ok) return { disponivel: false, motivo: f.motivo };
@@ -149,6 +189,27 @@ export class PesquisaTavily implements PesquisaExterna {
         };
     } catch {
       return { disponivel: false, motivo: 'Não foi possível conferir a privacidade da consulta.' };
+    }
+    // Cache: a mesma pergunta dentro da validade não gasta crédito nem sai para a internet.
+    const normalizada = normalizarConsulta(f.consulta);
+    const chave = await chaveDoCache(normalizada);
+    try {
+      const c = await this.o.db
+        .prepare('SELECT resultados FROM pesquisa_cache WHERE chave = ? AND validade_ate > ?')
+        .bind(chave, this.o.agora())
+        .first<{ resultados: string }>();
+      if (c) {
+        await this.o.db
+          .prepare('UPDATE pesquisa_cache SET acertos = acertos + 1 WHERE chave = ?')
+          .bind(chave)
+          .run();
+        return {
+          disponivel: true,
+          resultados: sanitizarResultados({ results: JSON.parse(c.resultados) }),
+        };
+      }
+    } catch {
+      /* cache indisponível: segue para a busca normal */
     }
     if (!(await this.reservar()))
       return {
@@ -174,6 +235,7 @@ export class PesquisaTavily implements PesquisaExterna {
       });
       if (!resp.ok) return { disponivel: false, motivo: 'A pesquisa externa falhou agora.' };
       const resultados = sanitizarResultados(await resp.json().catch(() => null));
+      await this.guardar(chave, normalizada, resultados);
       return { disponivel: true, resultados };
     } catch {
       return { disponivel: false, motivo: 'A pesquisa externa não respondeu a tempo.' };

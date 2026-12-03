@@ -224,3 +224,8 @@ Pendência: tolerâncias (não aprovadas; não inventadas) e lotes de produto se
 ## D08 — governança do atendimento (Mensageiro)
 - **Feito:** `agentes/privacidade.ts` — tudo que vai ao modelo passa por mascaramento (CPF, cartão com verificação Luhn, e-mail e telefone parciais; nome e valores continuam) e por detector de "ordens escondidas" em dados de terceiros (aviso ao modelo + registro no rastro). Na resposta ao usuário, CPF/cartão também são ocultados. Já existiam e foram conferidos: consulta de clientes só no escopo `clientes` (Mensageiro), histórico por cliente, propostas estruturadas por esquema, IA nunca aprova (Central), nenhum acesso direto ao banco pelo modelo (só ferramentas por rotas com permissão). Testes: `agentes/privacidade.test.ts` + suítes de agentes (118 ok).
 - **Limite honesto:** detector é por padrões (camada extra); a defesa real é "IA só propõe, proprietária aprova".
+
+## D12 — pesquisa externa segura
+- **Já existia:** Tavily DESLIGADO por padrão (3 chaves obrigatórias); filtro que recusa dado privado (e-mail, telefone, CPF/CNPJ, valores, identificadores, nomes de clientes/fornecedores, "meu faturamento"…); cota mensal atômica (800 de 1.000); sanitização (texto puro, https, 5 resultados); falha vira "indisponível".
+- **Novo (migração 0032, aditiva):** normalização da consulta + **cache de 7 dias** (pergunta repetida não gasta crédito nem sai para a internet); **registro de fontes** imutável (consulta, endereço, domínio, título, data); resultados também passam pelo mascaramento e pelo alerta de "ordens escondidas" (D08) antes de chegar ao modelo. Testes: `pesquisa-tavily.test.ts` (37).
+- **Pendente (decisão da proprietária):** ligar Tavily e quais Guardiões podem pesquisar — nada foi ligado nem autorizado.

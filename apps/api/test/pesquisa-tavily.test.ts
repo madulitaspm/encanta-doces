@@ -347,3 +347,40 @@ describe('B05 — auditoria guarda só referência, nunca a consulta', () => {
     expect(await argumentosParaRegistro('ver_produtos', { busca: 'x' })).toEqual({ busca: 'x' });
   });
 });
+
+describe('D12 — cache, normalização e registro de fontes', () => {
+  it('mesma pergunta (outra grafia) é atendida do cache: sem rede e sem crédito; fontes ficam registradas e imutáveis', async () => {
+    let chamadas = 0;
+    const f = (async () => {
+      chamadas++;
+      return { ok: true, json: async () => bom } as Response;
+    }) as unknown as typeof fetch;
+    let agora = 1_800_000_000_000;
+    const p = new PesquisaTavily({ chave: 'k', db: m.db, agora: () => agora, fetchImpl: f });
+    const a = await p.buscar('Tendência de doces para Páscoa');
+    const b = await p.buscar('  tendencia  de DOCES para pascoa! ');
+    expect(a.disponivel && b.disponivel).toBe(true);
+    expect(chamadas).toBe(1);
+    expect(await m.contar('pesquisa_consumo', 'creditos = 1')).toBe(1);
+    expect(await m.contar('pesquisa_fontes')).toBeGreaterThan(0);
+    await expect(m.db.prepare('DELETE FROM pesquisa_fontes').run()).rejects.toThrow();
+    await expect(m.db.prepare("UPDATE pesquisa_fontes SET titulo = 'x'").run()).rejects.toThrow();
+    // Vencida a validade (7 dias), busca de novo.
+    agora += 8 * 24 * 3600 * 1000;
+    await p.buscar('tendência de doces para páscoa');
+    expect(chamadas).toBe(2);
+  });
+  it('consulta privada continua barrada antes do cache; pergunta sem resultado não entra no cache', async () => {
+    const f = (async () =>
+      ({ ok: true, json: async () => ({ results: [] }) }) as Response) as unknown as typeof fetch;
+    const p = new PesquisaTavily({
+      chave: 'k',
+      db: m.db,
+      agora: () => 1_800_000_000_000,
+      fetchImpl: f,
+    });
+    expect((await p.buscar('meu faturamento do mês')).disponivel).toBe(false);
+    await p.buscar('tendência de embalagens');
+    expect(await m.contar('pesquisa_cache')).toBe(0);
+  });
+});

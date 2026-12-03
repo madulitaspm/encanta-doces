@@ -230,3 +230,6 @@ RFM/ticket/segmentos e respostas rápidas com variáveis autorizadas implementad
 
 ### D08 (03/12/2026)
 Mascaramento de dados pessoais e sinalização de instruções escondidas em dados implementados. Próxima: D12.
+
+### D12 (03/12/2026)
+Cache, normalização e registro de fontes (migração 0032). Tavily segue desligado. Próxima: D13+D14.
