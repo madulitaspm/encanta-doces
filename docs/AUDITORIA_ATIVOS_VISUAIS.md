@@ -47,3 +47,9 @@ A divergência vinha de duas coisas diferentes tratadas como uma só: **arquivo 
 - `MATERIAIS_VISUAIS_NECESSARIOS.md`: removida a afirmação de que o sistema usa os GIFs/pranchas;
 - criados `docs/ATIVOS_VISUAIS_MANIFESTO.json` e `apps/web/src/design/ativos-integridade.test.ts`.
 - Pendente (arquivo governado): `docs/VISUAL_IDENTITY.json` mantém o texto antigo em `assets.status`; atualizar junto com a aprovação da proprietária para não alterar o documento de identidade sem decisão.
+
+## Convivência com a biblioteca D03
+A validação de um prefixo local na biblioteca de materiais permite prévia de arquivos escolhidos
+pelo fluxo, não introduz imagem fixa na interface, não muda o manifesto e não aprova uma arte.
+O teste verifica os nomes de todos os arquivos do manifesto no código de produção, preserva o
+bloqueio de referência direta e não confunde fixtures de teste com o sistema entregue.
