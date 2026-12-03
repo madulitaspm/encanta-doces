@@ -82,6 +82,15 @@ Credencial Cloudflare 6111 (adiada à Fase 7) · aprovação independente · arq
 `3f6de37`: 81 arquivos · 1.422 testes passando · 1 pulado (harness de IA real) · typecheck verde.
 Após Q7 (`f6ac6c5` + correções de lint): api+pacotes 776 passando/1 pulado; web 640 passando; typecheck, eslint e prettier verdes.
 
+Em `9ee02b6` (03/12/2026): api+pacotes 50 arquivos · 776 passando/1 pulado; web 40 arquivos · 661 passando; typecheck/eslint/prettier verdes.
+
+## Itens que dependem de decisão ou autorização (não há mais trabalho local desbloqueado sem eles)
+- 4.4/4.5 Conteúdo (calendário, campanhas) e Metas/conquistas, e Atendimento (cadastro de clientes/canais): faltam modelo de dados e regras aprovados; criar seria inventar escopo. Decidir com a proprietária.
+- 6.1 Gestão de usuários por tela: falta rota de listagem de usuários (leitura nova, N-protegida); convites/aparelhos/revogação já existem em `/sessao`. Decidir qual permissão a protege.
+- 5.4 Pesquisa externa: precisa de fonte gratuita aprovada (F2).
+- 5.5 IA real, 7.x infraestrutura remota, 8 bateria final/auditoria independente: exigem autorização específica (e a credencial Cloudflare, erro 6111).
+- Nenhum push foi feito: a branch `claude/conclusao-integral` existe só localmente neste ambiente.
+
 ## Observações de segurança (Q7)
 - A exceção C1 de `ficha_tecnica` ganhou UMA leitura interna (`custoMedioDoEstoque`, mesmo escopo `custos`, mesma operação). Nenhum perfil/guardião novo recebeu acesso; precisa de confirmação na auditoria independente.
 - `/api/precificacao/lucro` exige `financeiro:ler` (só proprietária) e está no inventário N4.
