@@ -32,7 +32,7 @@ Branch `claude/estabilizacao-primeira-versao`, a partir de `8fbf6cd` (Fase 03E).
 | **C5** conversas por autoria, 404 uniforme, no-store | Sim, com vínculo/atomicidade/paginação (A018-02/03/04) | Sim | Anexos (D7) seguem negados |
 | **C6** trilha de leitura imutável gravada antes da entrega | Sim | **Só em ambiente de teste isolado** (`APP_ENV=test`) | **Portão de leitura de terceiros FECHADO**: a trilha nunca é exercida em uso real |
 | **C7** bloqueio de entradas de terceiros | Sim (inclusive para a proprietária) | Sim | Reabrir só após aprovação de C6 |
-| **C8** pacote de verificação V1–V5 | Pacote atualizado e reproduzível (`REPRODUZIR-C8.md`) | Sim | **V5 (reprodução) é do auditor** |
+| **C8** pacote de verificação V1–V5 | Pacote atualizado e reproduzível (o `REPRODUZIR-C8.md` citado antes nunca existiu; usar `docs/PACOTE_AUDITORIA_INDEPENDENTE.md` §2) | Sim | **V5 (reprodução) é do auditor** |
 | **C9** isolamento no front-end | Sim | Sim (storage vazio, 3 larguras) | Outros navegadores e leitor de tela |
 | **C10** exceção de nome/contato de cliente | **Não — bloqueado por decisão** | — | Permanece bloqueado |
 | **C11** Atendimento/Marketing negados nas salas | Sim (RBAC não ampliado) | Sim | Atendimento segue restrito temporariamente |

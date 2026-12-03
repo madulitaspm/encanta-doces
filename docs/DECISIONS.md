@@ -89,3 +89,9 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - **Continua PENDENTE (decisão da proprietária; nada foi inventado):** (a) os **valores** dos parâmetros (valor da hora, taxas, imposto, despesas fixas e critério de rateio); (b) a regra de apuração do **lucro líquido da empresa no período** (o sistema devolve "indisponível"/`Q7_PENDENTE`); (c) confirmação formal, na auditoria independente, de que as fórmulas implementadas em `packages/domain/src/lucro.ts` (contribuição, lucro estimado, margem sobre a venda, markup sobre o custo) correspondem ao que a proprietária aprovou.
 - **Instruções dos Guardiões (`persona.ts` e prompt do servidor em `turno.ts`)** passam a: citar `ver_lucro_produtos` como única fonte de margem/lucro **por produto**; tratar "indisponível" como falta de dado (nunca zero); informar a referência de custo usada (médio do estoque ou reposição, sem trocar uma pela outra); dizer com franqueza que o lucro líquido da empresa no período ainda não é apurado. As 81 regras do Documento Mestre (`regras.gerado.ts`, arquivo gerado) **não foram alteradas**.
 
+## Decisões PENDENTES da proprietária registradas na rodada B01–B07 (03/12/2026)
+- **Pesquisa externa (Tavily): quais Guardiões podem pesquisar na internet?** Sem decisão, a ferramenta fica indisponível para os sete; Tavily segue desligado.
+- **Q7:** valores dos parâmetros (valor da hora, taxas, imposto, despesas fixas, critério de rateio), apuração do lucro líquido da empresa no período e conferência das fórmulas de `packages/domain/src/lucro.ts`.
+- **Identidade visual:** aprovar (ou não) cada referência como ativo oficial, confirmar que correspondem aos originais, decidir sobre os GIFs de estudo e entregar os arquivos finais (`docs/AUDITORIA_ATIVOS_VISUAIS.md` §4).
+- **Publicação remota:** configurar revisores obrigatórios no ambiente `ambiente-teste` do GitHub e fornecer o token como segredo (ações da proprietária; nenhuma conta foi alterada).
+

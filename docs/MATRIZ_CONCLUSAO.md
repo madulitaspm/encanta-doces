@@ -9,7 +9,7 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | CAP-001 (p.1) | Visão | Identidade/Minha Empresa | PARCIAL | Painel em andamento (Fase 2) |
 | CAP-002 (p.2) | Hierarquia documental | Documentação | CONCLUÍDO (local) | CLAUDE.md, DECISIONS.md |
 | CAP-003 (p.3) | Propósito | Todos | PARCIAL | Depende das Fases 3–6 |
-| CAP-004 (p.4) | Identidade | Identidade visual | PARCIAL | Tokens ✅; mascotes/logos finais pendentes (arquivos da proprietária) |
+| CAP-004 (p.4) | Identidade | Identidade visual | PARCIAL | Tokens ✅; 7 referências + 2 GIFs de estudo no repositório, **nenhum aprovado como ativo oficial** (`AUDITORIA_ATIVOS_VISUAIS.md`); logos/mascotes finais pendentes (proprietária) |
 | CAP-005 (p.5) | Ambientes Planner × Conselho | Navegação/Conselho | CONCLUÍDO (local) | `/planner`, Conselho, Tábula `/tabula` (testes roteirizados) |
 | CAP-006 (p.6) | Navegação | Navegação | CONCLUÍDO (local) | Menu lateral por permissão, Conselho expansível (Tábula + nomes curtos), nenhum item “em breve” |
 | CAP-007 (p.7) | Dashboard | Minha Empresa | PARCIAL | Indicadores ✅; painel completo em andamento |
@@ -129,3 +129,13 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 - ✅ **Pacote de auditoria**: `PACOTE_AUDITORIA_INDEPENDENTE.md`, `INVENTARIO_ROTAS_E_PERMISSOES.md` (gerado e conferido por teste).
 - PUB-1: código pronto/testado, execução remota pendente de autorização. PAINEL-1: implementado nesta branch; validação visual final aguarda os materiais.
 - Migração local nova: `0022_pesquisa_consumo.sql` (aditiva).
+
+## Atualização 03/12/2026 — rodada de correções da auditoria independente (B01–B07)
+Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs/PACOTE_AUDITORIA_INDEPENDENTE.md` §0.
+- ✅ **B01/B02 (PUB-1):** estado das fases no D1 de teste, vinculado a branch/commit/ambiente (24 h, sem segredos); fumaça da fase D obrigatória e estrita. Código pronto e testado com a API simulada; **execução remota continua NÃO executada**.
+- ✅ **B03 (IA real):** avaliador por critérios obrigatórios, classes de falha e teto 8.000 neurons, testado só com modelos roteirizados; **bateria real não executada** (suspensa).
+- ✅ **B04 (Q7):** prompt e personas coerentes com a decisão Q7 de 02/12/2026; **pendentes** os valores dos parâmetros, o lucro líquido do período e a conferência das fórmulas.
+- ✅ **B05 (Tavily):** consulta nunca gravada, filtro ampliado, ferramenta indisponível aos sete Guardiões até decisão da proprietária; **segue desligado**.
+- ✅ **B06 (workflow):** só a branch `claude/conclusao-integral`; simulação sem segredo separada da execução.
+- ✅ **B07 (identidade visual):** arquivos inventariados com hash; **nenhum é ativo oficial aprovado**; CAP-004 continua PARCIAL.
+

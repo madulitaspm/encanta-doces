@@ -134,3 +134,16 @@ Em `9ee02b6` (03/12/2026): api+pacotes 50 arquivos · 776 passando/1 pulado; web
 - ✅ **Pacote de auditoria**: `PACOTE_AUDITORIA_INDEPENDENTE.md`, `INVENTARIO_ROTAS_E_PERMISSOES.md` (gerado e conferido por teste).
 - PUB-1: código pronto/testado, execução remota pendente de autorização. PAINEL-1: implementado nesta branch; validação visual final aguarda os materiais.
 - Migração local nova: `0022_pesquisa_consumo.sql` (aditiva).
+
+## Rodada de correções da auditoria independente (03/12/2026) — commit inicial `4e1b14a`
+| ID | Tarefa | Estado |
+|---|---|---|
+| B01 | Estado persistente das fases de publicação (D1 de teste, branch/commit/ambiente) | ✅ código e testes (execução remota não feita) |
+| B02 | Verificação pública obrigatória da fase D | ✅ |
+| B03 | Avaliador de IA por critérios obrigatórios (modelos simulados) | ✅ (bateria real não executada) |
+| B04 | Q7 × persona/prompt (decisão registrada em DECISIONS.md) | ✅ (valores de parâmetros pendentes) |
+| B05 | Tavily: sem consulta nos registros, filtro, acesso por Guardião | ✅ desligado; ⛔ decisão: quais Guardiões pesquisam |
+| B06 | Workflow só na branch, simulação × execução | ✅ |
+| B07 | Auditoria dos ativos visuais | ✅ nenhum aprovado ⛔ dependem da proprietária |
+Detalhes e evidências: `docs/PACOTE_AUDITORIA_INDEPENDENTE.md` §0. Sem deploy, merge, migração remota nem chamada real a IA/Tavily/Cloudflare.
+

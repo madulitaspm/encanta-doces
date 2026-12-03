@@ -26,6 +26,13 @@ Actions → **ambiente-teste → Run workflow**. Campos: `fase`, `executar` (des
 | 5 | `convite` | `AUTORIZADO-C-CONVITE` | Grava só o **hash** do convite no D1 e mostra o link (uso único, 15 min) |
 | 6 | `E` | `AUTORIZADO-E` | Sonda mínima de IA (1 chamada), respeitando o limite |
 | — | `desativar` | `AUTORIZADO-DESATIVAR` | Desliga `workers.dev` e o cron; **nada é apagado** |
+### 3.1 Estado das fases (decisão B01) e verificação pública (B02)
+- **Onde fica o estado:** não mais em arquivo local (o Actions começa limpo a cada execução e o Git ignorava o arquivo). Cada fase concluída grava **uma linha** na tabela `publicacao_estado` do **próprio D1 de teste**: fase, **branch**, **commit (40 hex)**, conta/Worker/D1, `run_id`, **hashes** das entradas e do resumo e data/hora. **Sem segredos** (nem token, nem corpo de resposta). Alternativas descartadas: arquivo/artefato do Actions (expira, pode vir de outra execução) e cache (não confiável).
+- **Regra de continuidade:** C exige B; D exige C; `convite` e E exigem D. A fase só avança se o registro anterior existir, for da **mesma branch autorizada, do mesmo commit e do mesmo ambiente**, tiver menos de **24 h** e hashes válidos. Ausente, inválido, vencido, de outro commit ou divergente ⇒ **interrompe** pedindo para refazer a fase anterior. Refazer B apaga C e D (nunca sobra estado velho). Em D/convite a configuração é **recomputada** (leitura) e comparada com o hash gravado em C.
+- **Contexto da execução:** no Actions, a branch e o commit vêm de `GITHUB_REF`/`GITHUB_SHA` (a branch deve ser `claude/conclusao-integral`); localmente exige árvore Git limpa.
+- **Fase D só termina bem se TUDO passar:** `workers.dev` habilitado e **pré-visualizações desligadas**; `/api/saude` = 200 com JSON `status:ok`; `/api/pedidos` **sem sessão = 401**; `/` = 200 em HTML. Falha de conexão (3 tentativas, só para 404/5xx de propagação), redirecionamento, corpo inválido ou tempo esgotado **reprovam**; nesse caso **nada é registrado como sucesso** e o convite continua bloqueado.
+- **Workflow (B06):** roda só na branch `claude/conclusao-integral` (a `main` nunca executa). Dois trabalhos: `simulacao` (sem ambiente, **sem segredo**, sem rede) e `executar` (ambiente `ambiente-teste` com revisores, **código de autorização obrigatório**, token só no passo do script e mascarado nos logs); uma execução por vez.
+
 Salvaguardas do script (inalteradas): alvo declarado idêntico ao acordado, lista fechada de operações da API, identidade confirmada antes de cada fase, abortar se o banco não for o de teste fictício.
 
 ## 4. Dados fictícios
