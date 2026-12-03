@@ -227,3 +227,6 @@ Inventário guiado implementado (migração 0030). Próxima: D05+D06 conferênci
 
 ### D05 + D06 complementos (03/12/2026)
 RFM/ticket/segmentos e respostas rápidas com variáveis autorizadas implementados. Próxima: D08 (governança do atendimento: mascaramento e prompt injection), D12, D13+D14, D09, D16.
+
+### D08 (03/12/2026)
+Mascaramento de dados pessoais e sinalização de instruções escondidas em dados implementados. Próxima: D12.
