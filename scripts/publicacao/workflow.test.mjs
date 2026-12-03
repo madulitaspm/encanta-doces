@@ -1,0 +1,43 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+const yml = readFileSync(
+  new URL('../../.github/workflows/ambiente-teste.yml', import.meta.url),
+  'utf8',
+);
+const sem = yml.replace(/^\s*#.*$/gm, '');
+const bloco = (nome) => {
+  const i = sem.indexOf(`\n  ${nome}:\n`);
+  expect(i).toBeGreaterThan(0);
+  const resto = sem.slice(i + 1);
+  const f = resto.slice(5).search(/\n {2}[a-z]+:\n/);
+  return f < 0 ? resto : resto.slice(0, f + 5);
+};
+
+describe('B06 — workflow do ambiente de teste', () => {
+  it('nunca menciona a main e só roda na branch autorizada', () => {
+    expect(sem).not.toMatch(/refs\/heads\/main/);
+    expect(sem).not.toMatch(/\bpull_request|\bpush:|\bschedule:/);
+    expect(sem).toMatch(/on:\s+workflow_dispatch:/);
+    for (const j of ['simulacao', 'executar'])
+      expect(bloco(j)).toMatch(/github\.ref == 'refs\/heads\/claude\/conclusao-integral'/);
+  });
+  it('simulação não usa ambiente nem segredo; execução usa ambiente aprovado e exige código', () => {
+    const s = bloco('simulacao');
+    expect(s).not.toMatch(/secrets\.|environment:|CLOUDFLARE_API_TOKEN/);
+    const e = bloco('executar');
+    expect(e).toMatch(/environment: ambiente-teste/);
+    expect(e).toMatch(/inputs\.executar/);
+    expect(e).toMatch(/autorização/);
+  });
+  it('o token só aparece no passo do script, mascarado, e nunca é impresso', () => {
+    expect((sem.match(/secrets\.CLOUDFLARE_API_TOKEN/g) ?? []).length).toBe(1);
+    expect(sem).toMatch(/::add-mask::/);
+    expect(sem).not.toMatch(/echo[^\n]*\$CLOUDFLARE_API_TOKEN(?!")/);
+    expect(sem).not.toMatch(/set -x|--debug/);
+  });
+  it('concorrência serializa sem cancelar e as permissões são só leitura', () => {
+    expect(sem).toMatch(/group: ambiente-teste\s+cancel-in-progress: false/);
+    expect(sem).toMatch(/permissions:\s+contents: read/);
+  });
+});
