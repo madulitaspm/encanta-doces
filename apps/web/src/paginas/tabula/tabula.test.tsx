@@ -128,3 +128,19 @@ describe('Tábula', () => {
     expect(s.envios).toHaveLength(0);
   });
 });
+
+describe('pauta de fechamento na Tábula', () => {
+  it('preenche a pergunta a partir do período (sem números) e ignora parâmetros inválidos', async () => {
+    const { perguntaDeFechamento } = await import('./Tabula');
+    const ok = perguntaDeFechamento(
+      new URLSearchParams('tipo=mensal&periodo=2026-11-01..2026-11-30'),
+    );
+    expect(ok).toContain('fechamento mensal de 01/11/2026 a 30/11/2026');
+    expect(ok).toContain('sem tratá-los como zero');
+    expect(ok).not.toMatch(/R\$/);
+    expect(perguntaDeFechamento(new URLSearchParams('tipo=mensal&periodo=lixo'))).toBe('');
+    expect(perguntaDeFechamento(new URLSearchParams('tipo=x&periodo=2026-11-01..2026-11-30'))).toBe(
+      '',
+    );
+  });
+});

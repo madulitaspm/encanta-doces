@@ -151,3 +151,16 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 | Leitura pelos Guardiões | PARCIAL | Mesmos números via `ver_indicadores` (período livre). Ferramenta própria `ver_fechamentos`: **decisão pendente** |
 | Lucro e margem do período | PENDENTE | Q7 |
 | Separação de finanças pessoais no fechamento | PENDENTE (decisão B1: só razão empresarial) | — |
+
+## Revisão e conclusão funcional dos sete Guardiões (03/12/2026)
+
+| Item | Estado | Evidência |
+|---|---|---|
+| Revisão individual (identidade, responsabilidades, ferramentas por perfil, leitura, propostas, restrições, memória, ausência de dados, interação) | CONCLUÍDO (local) | `docs/REVISAO_GUARDIOES.md`, gerado do código; teste `revisao-guardioes.test.ts` falha se ficar desatualizado |
+| Memória entre conversas (notas + resumo das 2 últimas conversas da mesma pessoa com o mesmo guardião; sem duplicar notas) | CONCLUÍDO (local) | `recuperarConversasAnteriores`, `memoria-entre-conversas.test.ts`; isolamento por pessoa e por guardião |
+| Tábula × fechamento mensal (pauta preenchida pelo período, sem números, confirmação antes de enviar) | CONCLUÍDO (local) | `/tabula?tipo=…&periodo=…`, `tabula.test.tsx`; botão no detalhe do fechamento |
+| Orientação aos Guardiões sobre mês fechado, pendências e reuniões | CONCLUÍDO (local) | `persona.ts` (Financeiro e Planner) |
+| Interação entre Guardiões sem perder isolamento | JÁ EXISTIA, revisado | `consultar_guardiao` executa como a mesma pessoa; só salas permitidas ao perfil |
+| Ferramenta de leitura de clientes para o Atendimento (escopo `clientes` existe, sem ferramenta) | PENDENTE DE DECISÃO | ampliar catálogo exige autorização |
+| `ver_fechamentos`, metas no fechamento, Q7 | PENDENTE DE DECISÃO | ver `FECHAMENTO_MENSAL.md` |
+| IA real dos sete Guardiões após calibração | NÃO COMPROVADO | bloqueada nesta etapa; na validação final |

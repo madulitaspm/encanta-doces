@@ -182,3 +182,16 @@ Pendências que dependem da proprietária (não inventadas): valores dos parâme
 | Produção/estoque no snapshot imutável; metas no fechamento; Q7 | ⏳ decisões da proprietária |
 
 Detalhes e lista de funcionalidades ainda não integradas: `docs/FECHAMENTO_MENSAL.md`. Próxima frente sugerida: revisão dos comportamentos e ferramentas dos sete Guardiões (e, se decidido, `ver_fechamentos`).
+
+## Frente: Revisão e conclusão funcional dos sete Guardiões (03/12/2026)
+
+| Item | Estado |
+|---|---|
+| Documento de revisão individual gerado do código e protegido por teste | ✅ |
+| Memória entre conversas (resumo das últimas conversas da mesma pessoa/guardião; sem notas duplicadas) | ✅ |
+| Tábula: pauta de fechamento (período) preenchida a partir do detalhe do fechamento | ✅ |
+| Orientação das personas para mês fechado, pendências e reuniões | ✅ |
+| Catálogo de ferramentas ampliado (`ver_fechamentos`, leitura de clientes para o Atendimento) | ⏳ decisão da proprietária |
+| Validação com IA real após as calibrações | ⏳ etapa final (IA real bloqueada) |
+
+Próxima frente sugerida: Conteúdo e Atendimento (campanhas, calendário editorial, clientes e canais), dependente de decisões de modelo da proprietária; sem elas, a frente seguinte sem pendência é a preparação do pacote final de validação (roteiro da proprietária e checklist de ponta a ponta).

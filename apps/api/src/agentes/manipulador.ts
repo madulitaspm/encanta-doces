@@ -95,6 +95,37 @@ export async function recuperarMemorias(
   return saida;
 }
 
+/**
+ * Recuperação ENTRE CONVERSAS: resumo das últimas conversas anteriores DESTA pessoa com ESTE
+ * guardião (autoria e isolamento: só `usuario_id` e `guardiao` iguais; nunca de outra pessoa nem
+ * de outro guardião). É contexto antigo e pode estar desatualizado: números devem ser
+ * reconsultados nas ferramentas.
+ */
+export async function recuperarConversasAnteriores(
+  db: D1Database,
+  empresaId: string,
+  usuarioId: string,
+  guardiao: IdGuardiao,
+  conversaAtualId: string,
+  limite = 2,
+): Promise<string[]> {
+  const r = await db
+    .prepare(
+      `SELECT m.conteudo AS pergunta, a.texto AS resposta, a.criado_em AS em
+         FROM agente_respostas a
+         JOIN mensagens m ON m.id = a.mensagem_id AND m.empresa_id = a.empresa_id
+        WHERE a.empresa_id = ? AND a.usuario_id = ? AND a.guardiao = ? AND a.conversa_id <> ?
+          AND a.estado = 'respondida' AND a.texto IS NOT NULL
+        ORDER BY a.criado_em DESC, a.id DESC LIMIT ?`,
+    )
+    .bind(empresaId, usuarioId, guardiao, conversaAtualId, limite)
+    .all<{ pergunta: string; resposta: string; em: number }>();
+  return r.results.map(
+    (x) =>
+      `Conversa anterior (${new Date(x.em).toISOString().slice(0, 10)}): a pessoa perguntou "${x.pergunta.slice(0, 160)}" e você respondeu "${x.resposta.slice(0, 220)}" (reconsulte os números nas ferramentas)`,
+  );
+}
+
 async function historicoDaConversa(
   db: D1Database,
   empresaId: string,
@@ -264,6 +295,14 @@ export function criarManipuladorAgente(
           .run();
       },
       lembrar: async (guardiao, nota) => {
+        // Sem duplicar a mesma nota (comparação sem diferença de maiúsculas e espaços).
+        const ja = await db
+          .prepare(
+            `SELECT 1 AS x FROM agente_memorias WHERE empresa_id = ? AND usuario_id = ? AND guardiao = ? AND lower(trim(conteudo)) = ? LIMIT 1`,
+          )
+          .bind(empresaId, usuario.id, guardiao, nota.trim().toLowerCase())
+          .first();
+        if (ja) return;
         await db
           .prepare(
             `INSERT INTO agente_memorias (id, empresa_id, usuario_id, guardiao, conteudo, resposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -274,10 +313,12 @@ export function criarManipuladorAgente(
     };
 
     const est = novoEstado(agentes.modelo.id);
-    const [historico, memorias] = await Promise.all([
+    const [historico, notas, anteriores] = await Promise.all([
       historicoDaConversa(db, empresaId, resp.conversa_id, resp.mensagem_id, msg.criado_em),
       recuperarMemorias(db, empresaId, usuario.id, resp.guardiao, msg.conteudo),
+      recuperarConversasAnteriores(db, empresaId, usuario.id, resp.guardiao, resp.conversa_id),
     ]);
+    const memorias = [...notas, ...anteriores];
     const r = await executarTurno(
       deps,
       {

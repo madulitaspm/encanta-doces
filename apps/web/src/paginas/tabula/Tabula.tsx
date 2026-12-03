@@ -126,6 +126,17 @@ function RodadasAnteriores() {
   );
 }
 
+const PERIODO = /^(\d{4})-(\d{2})-(\d{2})\.\.(\d{4})-(\d{2})-(\d{2})$/;
+/** Pergunta-pauta de um fechamento; vazia se os parâmetros não forem válidos. Não leva números. */
+export function perguntaDeFechamento(q: URLSearchParams): string {
+  const m = PERIODO.exec(q.get('periodo') ?? '');
+  const tipo = q.get('tipo') === 'semanal' ? 'semanal' : q.get('tipo') === 'mensal' ? 'mensal' : '';
+  if (!m || !tipo) return '';
+  const de = `${m[3]}/${m[2]}/${m[1]}`;
+  const ate = `${m[6]}/${m[5]}/${m[4]}`;
+  return `Analisem o fechamento ${tipo} de ${de} a ${ate}. Usem só os registros do sistema (indicadores do período e o que as suas ferramentas mostram). Apontem pendências e dados ausentes sem tratá-los como zero e recomendem os próximos passos, cada um com a sua fonte.`;
+}
+
 /**
  * Tábula: rodada coletiva do Conselho. A proprietária faz UMA pergunta e escolhe quem fala e em que
  * ordem; cada guardião responde na sua própria sala (mesmas regras, memória e limites do Conselho)
@@ -136,7 +147,11 @@ export function Tabula() {
   const { cliente } = useSessaoAtiva();
   const salas = useConsulta('/api/conselho/salas', validarSalas);
   const [ordem, setOrdem] = useState<string[]>([]);
-  const [pergunta, setPergunta] = useState('');
+  // Pauta vinda de um fechamento (/tabula?tipo=mensal&periodo=AAAA-MM-DD..AAAA-MM-DD): só PREENCHE
+  // a pergunta (sem números); nada é enviado até a proprietária confirmar.
+  const [pergunta, setPergunta] = useState(() =>
+    perguntaDeFechamento(new URLSearchParams(window.location.search)),
+  );
   const [comSintese, setComSintese] = useState(false);
   const [falas, setFalas] = useState<Fala[]>([]);
   const [rodando, setRodando] = useState(false);
