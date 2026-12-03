@@ -167,3 +167,5 @@ Nesta etapa a prioridade é implementar; testes completos e auditoria ficam para
 Próximas frentes (sem decisão pendente): inventário guiado de Estoque, detalhe do fechamento, revisão dos comportamentos e ferramentas dos sete Guardiões.
 
 Pendências que dependem da proprietária (não inventadas): valores dos parâmetros e lucro líquido (Q7), uso do Tavily por Guardião, modelo de conteúdo/campanhas/canais de clientes, mascotes e logos finais, e as autorizações das Fases 7.x/8 (remoto, IA real, bateria final, auditoria).
+
+**Inventário guiado de Estoque:** não há modelo de contagem no servidor nem regra aprovada (tolerâncias, quem aprova diferenças). Hoje as diferenças entram por "Perda, descarte ou ajuste de lote" (com evidência e motivo, via Central). Fluxo de contagem guiada fica como **decisão pendente da proprietária**.
