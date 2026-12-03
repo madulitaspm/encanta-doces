@@ -33,7 +33,9 @@ function gerar(): string {
     const p = personaDe(id);
     l.push(`## ${g.codigo} · ${g.titulo} — ${g.area}`, '');
     l.push(`- **Identidade e tom:** ${p.tom}`);
-    l.push(`- **Responsabilidades:** ${g.regras.length} regras literais do Documento Mestre (p.${g.pagina}).`);
+    l.push(
+      `- **Responsabilidades:** ${g.regras.length} regras literais do Documento Mestre (p.${g.pagina}).`,
+    );
     if (g.responsabilidadesAdicionais.length)
       l.push(
         `- **Reforços aprovados:** ${g.responsabilidadesAdicionais.map((r) => `${r.regra} (${r.fonte})`).join('; ')}.`,

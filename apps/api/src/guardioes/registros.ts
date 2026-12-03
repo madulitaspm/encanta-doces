@@ -7,6 +7,8 @@ import type {
   MetricaConteudoEntrada,
   MaterialEntrada,
   MaterialVinculoEntrada,
+  PedidoClienteEntrada,
+  CanalConfigEntrada,
 } from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
 import type { ContextoGuardiao } from './contexto';
@@ -287,6 +289,90 @@ export async function proporMetaRegistro(
       : [{ etapa: 1, tipo: 'meta_registro.registrar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: ['Progresso informado pela proprietária, com evidência.'],
+  });
+}
+
+const CAMPOS_CANAL = [
+  ['tom', 'tom'],
+  ['horario_atendimento', 'horarioAtendimento'],
+  ['mensagem_saudacao', 'mensagemSaudacao'],
+  ['mensagem_fora_horario', 'mensagemForaHorario'],
+  ['mensagem_encerramento', 'mensagemEncerramento'],
+  ['orientacoes', 'orientacoes'],
+] as const;
+
+/**
+ * D06: configuração de canal (Mensageiro, `propor_cliente`). Só PROPÕE. Campo omitido mantém o valor
+ * atual; texto vazio limpa. Nenhuma mensagem é enviada: são textos de apoio ao rascunho.
+ */
+export async function proporCanalConfig(
+  ctx: ContextoGuardiao,
+  e: CanalConfigEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_cliente');
+  const atual = await ctx.memoria.canalConfigPorCanal(e.canal);
+  const bloqueios = await alteracao(atual, atual ? 'x' : undefined, e.versao_esperada, 'Canal');
+  if (!atual && e.versao_esperada !== undefined)
+    bloqueios.push('Canal ainda não configurado: não informe versão esperada.');
+  const dados: Record<string, unknown> = {
+    id: atual ? String(atual.id) : crypto.randomUUID(),
+    canal: e.canal,
+    versaoEsperada: atual?.versao ?? 0,
+  };
+  for (const [entrada, coluna] of CAMPOS_CANAL) {
+    const novo = e[entrada];
+    const antigo = atual ? (atual[entrada] as string | null) : null;
+    dados[coluna] = novo === undefined ? antigo : novo === '' ? null : novo;
+  }
+  return montarRascunho(ctx, {
+    chave: 'canal_config',
+    actionType: atual ? 'canal.alterar_configuracao' : 'canal.configurar',
+    objetoTipo: 'canal_config',
+    objetoId: String(dados.id),
+    expectedVersion: atual?.versao ?? 0,
+    antes: atual ?? null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'canal_config.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Configuração de texto: nada é enviado a ninguém por este registro.'],
+  });
+}
+
+/**
+ * D05: vincula um pedido já existente a um cliente cadastrado, por IDENTIFICADOR. Só propõe (Mensageiro,
+ * `propor_cliente`); nunca por semelhança de nome. O vínculo é único e imutável por pedido.
+ */
+export async function proporPedidoCliente(
+  ctx: ContextoGuardiao,
+  e: PedidoClienteEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_cliente');
+  const cliente = await ctx.memoria.clientePorId(e.cliente_id);
+  const pedido = await ctx.memoria.pedido(e.pedido_id);
+  const bloqueios: string[] = [];
+  if (!cliente) bloqueios.push('Cliente inexistente nesta empresa.');
+  else if (!cliente.ativo) bloqueios.push('Cliente inativo.');
+  if (!pedido) bloqueios.push('Pedido inexistente nesta empresa.');
+  const dados = { pedidoId: e.pedido_id, clienteId: e.cliente_id };
+  return montarRascunho(ctx, {
+    chave: 'pedido_cliente',
+    actionType: 'pedido.vincular_cliente',
+    objetoTipo: 'pedido',
+    objetoId: e.pedido_id,
+    expectedVersion: pedido?.versao ?? 0,
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'pedido_cliente.vincular', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Vínculo por identificador; definitivo (não pode ser trocado depois).'],
   });
 }
 

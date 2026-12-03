@@ -79,3 +79,29 @@ describe('Atendimento', () => {
     expect(api.contar('/api/ocorrencias-entrega')).toBe(0);
   });
 });
+
+describe('Atendimento — D05 clientes recorrentes e duplicidades', () => {
+  it('mostra recorrência, recompra e duplicidades como sinais (sem unir nada)', async () => {
+    await abrir('dev-atendimento');
+    const t = await screen.findByRole('table', { name: 'Clientes recorrentes e recompra' });
+    expect(t).toHaveTextContent('Maria Fictícia');
+    expect(t).toHaveTextContent('7 dias');
+    expect(t).toHaveTextContent('Sem informação');
+    const dup = screen.getByRole('list', { name: 'Possíveis duplicidades' });
+    expect(dup).toHaveTextContent('Mesmo nome');
+    expect(document.body).toHaveTextContent(/Nada é unido automaticamente/);
+    expect(screen.queryByRole('button', { name: /unir|mesclar/i })).toBeNull();
+  });
+});
+
+describe('Atendimento — D06 canais', () => {
+  it('mostra a configuração existente e avisa o que falta, sem inventar horário', async () => {
+    await abrir('dev-atendimento');
+    const t = await screen.findByRole('table', { name: 'Configuração dos canais' });
+    expect(t).toHaveTextContent('WhatsApp');
+    expect(t).toHaveTextContent('Caloroso e curto');
+    expect(t).toHaveTextContent('Não informado');
+    expect(document.body).toHaveTextContent(/Ainda não configurados: Instagram, E-mail/);
+    expect(document.body).toHaveTextContent(/Nada é enviado automaticamente/);
+  });
+});

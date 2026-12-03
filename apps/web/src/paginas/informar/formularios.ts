@@ -665,6 +665,12 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     exige: ['pedidos:valores'],
     campos: [
       {
+        id: 'cliente_ref',
+        rotulo: 'Cliente já cadastrado (opcional; vincula por identificador, nunca pelo nome)',
+        tipo: 'cliente',
+        obrigatorio: false,
+      },
+      {
         id: 'cliente_nome',
         rotulo: 'Nome do cliente',
         tipo: 'texto',
@@ -754,6 +760,7 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       const contato = opc(v.cliente_contato);
       return {
         tipo: 'pedido',
+        ...(dividir(v.cliente_ref) ? { cliente_id: dividir(v.cliente_ref)!.id } : {}),
         ...(nome || contato
           ? { cliente: { ...(nome ? { nome } : {}), ...(contato ? { contato } : {}) } }
           : {}),
@@ -1287,6 +1294,102 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       conteudo_id: dividir(v.conteudo)?.id,
       material_id: dividir(v.material)?.id,
       acao: v.acao,
+    }),
+  },
+  {
+    id: 'pedido_cliente',
+    titulo: 'Vincular pedido a um cliente cadastrado',
+    resumo:
+      'Liga um pedido que já existe a um cliente do cadastro, pelo identificador (nunca pelo nome). O vínculo é definitivo e vale só depois da sua aprovação.',
+    exige: ['clientes:ler'],
+    campos: [
+      {
+        id: 'pedido_id',
+        rotulo: 'Pedido',
+        tipo: 'pedido',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhum pedido registrado.',
+      },
+      { id: 'cliente', rotulo: 'Cliente', tipo: 'cliente', obrigatorio: true },
+    ],
+    montar: (v) => ({
+      tipo: 'pedido_cliente',
+      pedido_id: v.pedido_id,
+      cliente_id: dividir(v.cliente)?.id,
+    }),
+  },
+  {
+    id: 'canal_config',
+    titulo: 'Configurar um canal de atendimento',
+    resumo:
+      'Tom de voz, horário e mensagens padrão de WhatsApp, Instagram ou E-mail, para o Mensageiro escrever no seu jeito. Só configuração: nada é enviado. O que ficar em branco continua como está. Vale só depois da sua aprovação.',
+    exige: ['clientes:ler'],
+    campos: [
+      {
+        id: 'canal',
+        rotulo: 'Canal',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'whatsapp', rotulo: 'WhatsApp' },
+          { valor: 'instagram', rotulo: 'Instagram' },
+          { valor: 'email', rotulo: 'E-mail' },
+        ],
+      },
+      {
+        id: 'versao',
+        rotulo: 'Versão atual da configuração (só se já existir; veja na tela de Atendimento)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        minimo: 1,
+      },
+      { id: 'tom', rotulo: 'Tom de voz', tipo: 'texto', obrigatorio: false, maximo: 500 },
+      {
+        id: 'horario',
+        rotulo: 'Horário de atendimento (como você quer que apareça)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 300,
+      },
+      {
+        id: 'saudacao',
+        rotulo: 'Mensagem de saudação padrão',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 1000,
+      },
+      {
+        id: 'fora_horario',
+        rotulo: 'Mensagem fora do horário',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 1000,
+      },
+      {
+        id: 'encerramento',
+        rotulo: 'Mensagem de encerramento',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 1000,
+      },
+      {
+        id: 'orientacoes',
+        rotulo: 'Orientações para o Mensageiro neste canal',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 2000,
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'canal_config',
+      canal: v.canal,
+      ...(opc(v.versao) ? { versao_esperada: inteiroDe(v.versao) } : {}),
+      ...(opc(v.tom) ? { tom: opc(v.tom) } : {}),
+      ...(opc(v.horario) ? { horario_atendimento: opc(v.horario) } : {}),
+      ...(opc(v.saudacao) ? { mensagem_saudacao: opc(v.saudacao) } : {}),
+      ...(opc(v.fora_horario) ? { mensagem_fora_horario: opc(v.fora_horario) } : {}),
+      ...(opc(v.encerramento) ? { mensagem_encerramento: opc(v.encerramento) } : {}),
+      ...(opc(v.orientacoes) ? { orientacoes: opc(v.orientacoes) } : {}),
     }),
   },
   {

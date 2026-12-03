@@ -95,6 +95,8 @@ export function proporPedido(
   p: {
     id: string;
     origem: 'pedido' | 'balcao';
+    /** D05: cliente cadastrado (identificador único); já validado por quem chama. */
+    clienteId?: string | undefined;
     clienteNome?: string | undefined;
     clienteContato?: string | undefined;
     canal?: string | undefined;
@@ -114,6 +116,7 @@ export function proporPedido(
   const dados = {
     id: p.id,
     origem: p.origem,
+    clienteId: p.clienteId ?? null,
     clienteNome: p.clienteNome ?? null,
     clienteContato: p.clienteContato ?? null,
     canal: p.canal ?? null,

@@ -243,6 +243,86 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'canal_config.salvar':
+      return {
+        guardas: [
+          criar
+            ? g(
+                'canal_inedito',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM canais_config WHERE empresa_id = ? AND canal = ?)`,
+                emp,
+                d.canal,
+              )
+            : g(
+                'canal_versao',
+                `SELECT 1 FROM canais_config WHERE empresa_id = ? AND canal = ? AND versao = ?`,
+                emp,
+                d.canal,
+                esperada,
+              ),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(
+                  `INSERT INTO canais_config (id, empresa_id, canal, tom, horario_atendimento, mensagem_saudacao, mensagem_fora_horario, mensagem_encerramento, orientacoes, versao, proposta_id, criado_em, atualizado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                )
+                .bind(
+                  d.id,
+                  emp,
+                  d.canal,
+                  n(d.tom),
+                  n(d.horarioAtendimento),
+                  n(d.mensagemSaudacao),
+                  n(d.mensagemForaHorario),
+                  n(d.mensagemEncerramento),
+                  n(d.orientacoes),
+                  p.id,
+                  agora,
+                  agora,
+                )
+            : db
+                .prepare(
+                  `UPDATE canais_config SET tom = ?, horario_atendimento = ?, mensagem_saudacao = ?, mensagem_fora_horario = ?, mensagem_encerramento = ?, orientacoes = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                   WHERE empresa_id = ? AND canal = ?`,
+                )
+                .bind(
+                  n(d.tom),
+                  n(d.horarioAtendimento),
+                  n(d.mensagemSaudacao),
+                  n(d.mensagemForaHorario),
+                  n(d.mensagemEncerramento),
+                  n(d.orientacoes),
+                  p.id,
+                  agora,
+                  emp,
+                  d.canal,
+                ),
+          db
+            .prepare(
+              `INSERT INTO canais_config_historico (id, empresa_id, canal, versao, dados, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              `canal-${d.canal}-${esperada + 1}`,
+              emp,
+              d.canal,
+              esperada + 1,
+              JSON.stringify(d),
+              p.id,
+              agora,
+            ),
+          audit(
+            criar ? 'canal.configurado' : 'canal.configuracao_alterada',
+            'canais_config',
+            d.id as string,
+            {
+              canal: d.canal,
+            },
+          ),
+        ],
+      };
+
     case 'material.salvar':
       return {
         guardas: [

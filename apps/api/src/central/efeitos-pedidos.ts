@@ -77,6 +77,35 @@ export function instrucoesPedidos(
         ],
       };
 
+    case 'pedido_cliente.vincular':
+      return {
+        guardas: [
+          g(
+            'pedido_sem_vinculo',
+            `SELECT 1 FROM pedidos p WHERE p.empresa_id = ? AND p.id = ?
+               AND NOT EXISTS (SELECT 1 FROM pedido_clientes v WHERE v.empresa_id = p.empresa_id AND v.pedido_id = p.id)`,
+            emp,
+            d.pedidoId,
+          ),
+          g(
+            'cliente_ativo_do_vinculo',
+            `SELECT 1 FROM clientes WHERE empresa_id = ? AND id = ? AND ativo = 1`,
+            emp,
+            d.clienteId,
+          ),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `INSERT INTO pedido_clientes (empresa_id, pedido_id, cliente_id, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?)`,
+            )
+            .bind(emp, d.pedidoId, d.clienteId, p.id, agora),
+          audit('pedido.cliente_vinculado', 'pedido_clientes', d.pedidoId as string, {
+            cliente: d.clienteId,
+          }),
+        ],
+      };
+
     case 'pedido.criar': {
       const itens = d.itens as {
         id: string;
@@ -89,24 +118,36 @@ export function instrucoesPedidos(
       }[];
       return {
         // Preço vigente não pode ter mudado desde a proposta (versão do produto); exceção aprovada.
-        guardas: itens.map((i) =>
-          i.produtoVersao !== null
-            ? g(
-                'preco_vigente_inalterado',
-                `SELECT 1 FROM produtos WHERE empresa_id = ? AND id = ? AND versao = ? AND ativo = 1`,
-                emp,
-                i.produtoId,
-                i.produtoVersao,
-              )
-            : g(
-                'preco_acordado_aprovado',
-                `SELECT 1 FROM precos_acordados WHERE empresa_id = ? AND id = ? AND produto_id = ? AND preco_centavos = ?`,
-                emp,
-                i.precoAcordadoId,
-                i.produtoId,
-                i.preco,
-              ),
-        ),
+        guardas: [
+          ...(d.clienteId
+            ? [
+                g(
+                  'cliente_do_pedido_ativo',
+                  `SELECT 1 FROM clientes WHERE empresa_id = ? AND id = ? AND ativo = 1`,
+                  emp,
+                  d.clienteId,
+                ),
+              ]
+            : []),
+          ...itens.map((i) =>
+            i.produtoVersao !== null
+              ? g(
+                  'preco_vigente_inalterado',
+                  `SELECT 1 FROM produtos WHERE empresa_id = ? AND id = ? AND versao = ? AND ativo = 1`,
+                  emp,
+                  i.produtoId,
+                  i.produtoVersao,
+                )
+              : g(
+                  'preco_acordado_aprovado',
+                  `SELECT 1 FROM precos_acordados WHERE empresa_id = ? AND id = ? AND produto_id = ? AND preco_centavos = ?`,
+                  emp,
+                  i.precoAcordadoId,
+                  i.produtoId,
+                  i.preco,
+                ),
+          ),
+        ],
         escritas: [
           db
             .prepare(
@@ -129,6 +170,15 @@ export function instrucoesPedidos(
               p.id,
               agora,
             ),
+          ...(d.clienteId
+            ? [
+                db
+                  .prepare(
+                    `INSERT INTO pedido_clientes (empresa_id, pedido_id, cliente_id, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?)`,
+                  )
+                  .bind(emp, d.id, d.clienteId, p.id, agora),
+              ]
+            : []),
           ...itens.map((i) =>
             db
               .prepare(

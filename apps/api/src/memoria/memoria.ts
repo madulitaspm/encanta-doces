@@ -974,6 +974,13 @@ export class MemoriaEmpresa {
   conteudoPorId(id: string) {
     return this.registro('conteudos', 'conteudo', id);
   }
+  canalConfigPorCanal(canal: string) {
+    this.exigir('clientes');
+    return this.db
+      .prepare(`SELECT * FROM canais_config WHERE empresa_id = ? AND canal = ?`)
+      .bind(this.empresaId, canal)
+      .first<Record<string, unknown> & { versao: number }>();
+  }
   materialPorId(id: string) {
     return this.registro('materiais', 'conteudo', id);
   }

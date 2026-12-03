@@ -38,9 +38,7 @@ describe('migração 0023 com registros antigos', () => {
         .results;
       await aplicarMigracao(db, 'migrations/0023_conteudo_calendario_vinculos.sql');
       const lista = (
-        await db
-          .prepare(`SELECT * FROM conteudos ORDER BY id`)
-          .all<Record<string, unknown>>()
+        await db.prepare(`SELECT * FROM conteudos ORDER BY id`).all<Record<string, unknown>>()
       ).results;
       expect(lista).toHaveLength(ANTIGOS.length);
       for (const [i, [antigo, novo]] of ANTIGOS.entries()) {

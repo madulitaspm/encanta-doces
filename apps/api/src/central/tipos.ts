@@ -51,6 +51,8 @@ export type TipoEfeito =
   | 'metrica_conteudo.registrar'
   | 'material.salvar'
   | 'material.vincular'
+  | 'pedido_cliente.vincular'
+  | 'canal_config.salvar'
   | 'cliente.salvar'
   | 'atendimento.salvar';
 
@@ -87,6 +89,7 @@ export interface PropostaRascunho {
     | 'entrega'
     | 'compromisso'
     | 'material'
+    | 'canal_config'
     | 'conta'
     | 'movimento_financeiro'
     | 'fechamento'

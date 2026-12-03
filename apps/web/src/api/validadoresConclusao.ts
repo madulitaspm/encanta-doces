@@ -413,3 +413,95 @@ export const validarDetalheMaterial = (bruto: unknown): DetalheMaterial => {
     }),
   };
 };
+
+export interface ClienteAnalise {
+  id: string;
+  nome: string;
+  pedidos: number;
+  ultimoPedido: string | null;
+  intervaloMedioDias: number | null;
+  diasDesdeUltimo: number | null;
+  recompraEsperadaEm: string | null;
+  recompraEmAtraso: boolean | null;
+  recorrente: boolean;
+}
+export interface PainelClientes {
+  criterio: string;
+  clientes: ClienteAnalise[];
+  semVinculo: number;
+  duplicidades: { motivo: string; clientes: { id: string; nome: string }[] }[];
+  aviso: string;
+}
+const numOuNulo = (v: unknown): number | null =>
+  v === null || v === undefined ? null : inteiro(v);
+export const validarAnaliseClientes = (bruto: unknown): PainelClientes => {
+  const o = obj(bruto);
+  return {
+    criterio: texto(o.criterio_recorrente),
+    clientes: lista(o.clientes).map((c) => {
+      const x = obj(c);
+      return {
+        id: texto(x.id),
+        nome: texto(x.nome),
+        pedidos: inteiro(x.pedidos),
+        ultimoPedido: textoOuNulo(x.ultimo_pedido ?? null),
+        intervaloMedioDias:
+          x.intervalo_medio_dias === null || x.intervalo_medio_dias === undefined
+            ? null
+            : Number(x.intervalo_medio_dias),
+        diasDesdeUltimo: numOuNulo(x.dias_desde_ultimo),
+        recompraEsperadaEm: textoOuNulo(x.recompra_esperada_em ?? null),
+        recompraEmAtraso: typeof x.recompra_em_atraso === 'boolean' ? x.recompra_em_atraso : null,
+        recorrente: x.recorrente === true,
+      };
+    }),
+    semVinculo: inteiro(o.sem_vinculo),
+    duplicidades: lista(o.duplicidades).map((d) => ({
+      motivo: texto(obj(d).motivo),
+      clientes: lista(obj(d).clientes).map((c) => ({
+        id: texto(obj(c).id),
+        nome: texto(obj(c).nome),
+      })),
+    })),
+    aviso: texto(o.aviso),
+  };
+};
+
+export const ROTULO_CANAL: Readonly<Record<string, string>> = {
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  email: 'E-mail',
+};
+export interface CanalConfig {
+  canal: string;
+  tom: string | null;
+  horario: string | null;
+  saudacao: string | null;
+  foraHorario: string | null;
+  encerramento: string | null;
+  orientacoes: string | null;
+  versao: number;
+}
+export interface PainelCanais {
+  canais: CanalConfig[];
+  naoConfigurados: string[];
+}
+export const validarCanais = (bruto: unknown): PainelCanais => {
+  const o = obj(bruto);
+  return {
+    canais: lista(o.canais).map((c) => {
+      const x = obj(c);
+      return {
+        canal: texto(x.canal),
+        tom: textoOuNulo(x.tom ?? null),
+        horario: textoOuNulo(x.horario_atendimento ?? null),
+        saudacao: textoOuNulo(x.mensagem_saudacao ?? null),
+        foraHorario: textoOuNulo(x.mensagem_fora_horario ?? null),
+        encerramento: textoOuNulo(x.mensagem_encerramento ?? null),
+        orientacoes: textoOuNulo(x.orientacoes ?? null),
+        versao: inteiro(x.versao),
+      };
+    }),
+    naoConfigurados: lista(o.nao_configurados).map(texto),
+  };
+};

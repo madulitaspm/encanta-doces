@@ -194,3 +194,13 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 - **Referência × ativo aprovado:** naturezas distintas; ativo aprovado exige localização + hash (validado no schema e no banco); promoção, troca de hash e rebaixamento são destacados na proposta; histórico imutável de versões.
 - Pesquisa por texto, categoria, tipo e conteúdo vinculado (`GET /api/materiais`, `conteudo:ler`); detalhe com vínculos e histórico.
 - Feiticeiro: `listar_materiais` (só catálogo: sem localização nem hash — sem acesso a arquivos). Biblioteca começa **vazia**: nenhum ativo oficial foi inventado; Potinho/Coxinha e demais artes serão cadastrados pela proprietária (as imagens definitivas continuam pendentes).
+
+## D05 e D06 — Clientes e Canais (implementados)
+- **D05:** vínculo pedido↔cliente por identificador único (migração 0026, tabela `pedido_clientes` imutável; nasce com o pedido via `cliente_id` ou por proposta “vincular pedido a cliente”, uma vez só). Nunca por semelhança de nome. Histórico do cliente (`/api/clientes/:id/historico`), análise de recorrência/recompra e **possíveis duplicidades como sinais** (mesmo contato ou mesmo nome normalizado; nenhuma união automática) em `/api/clientes/analise` e na tela Atendimento. Ferramenta `ver_historico_cliente` (só Mensageiro, `clientes:ler`). Critério de “recorrente” é aritmético (2+ pedidos, ajustável por `?min=`).
+- **D06:** configuração de WhatsApp, Instagram e E-mail (tom, horário, mensagens padrão, orientações) por proposta na Central (migração 0027, histórico imutável). Começa vazia; nada inventado. Ferramenta `ver_canais` (só Mensageiro). Nenhum envio automático.
+
+## Referências técnicas (docs/REFERENCIAS_TECNICAS.md)
+- **Implementado:** rastreio de lote ponta a ponta (insumo → produção → lote de produto → entrega), leitura.
+- **Necessário (próximo):** exibir o rastreio no detalhe do lote.
+- **Futuro:** limites de valor por ferramenta; classe de risco por proposta; alerta de variação de custo; validade de notas de memória.
+- **Não incorporar:** código/dependências dos repositórios, NeMo como biblioteca, AGPL.

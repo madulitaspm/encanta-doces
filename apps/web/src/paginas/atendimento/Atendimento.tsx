@@ -1,6 +1,12 @@
 import { useMemo } from 'react';
 import { useConsulta } from '../../api/useConsulta';
-import { validarAtendimentos, validarClientes } from '../../api/validadoresConclusao';
+import {
+  validarAnaliseClientes,
+  validarAtendimentos,
+  validarCanais,
+  validarClientes,
+  ROTULO_CANAL,
+} from '../../api/validadoresConclusao';
 import { criarValidadorOcorrencias } from '../../api/validadoresCompras';
 import { criarValidadorPaginaPedidos } from '../../api/validadores03c';
 import { Link } from '../../app/roteador';
@@ -172,6 +178,137 @@ function Clientes() {
   );
 }
 
+/**
+ * D05: clientes recorrentes, recompra e possíveis duplicidades, SÓ pelos pedidos vinculados por
+ * identificador. "Possível duplicidade" é um sinal para você decidir: nada é unido sozinho.
+ */
+function AnaliseDeClientes() {
+  const { estado, recarregar } = useConsulta('/api/clientes/analise', validarAnaliseClientes);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando análise de clientes">
+      {(p) => (
+        <>
+          <p className="nota">
+            Recorrente = {p.criterio}. {p.semVinculo} cliente(s) ainda sem pedido vinculado: ligue
+            os pedidos pelo <Link para="/informar">Informar</Link>.
+          </p>
+          {p.clientes.length === 0 ? (
+            <EstadoVazio>Nenhum cliente ativo para analisar.</EstadoVazio>
+          ) : (
+            <Tabela
+              legenda="Clientes recorrentes e recompra"
+              linhas={p.clientes}
+              chave={(c) => c.id}
+              colunas={[
+                { id: 'n', titulo: 'Cliente', celula: (c) => c.nome },
+                { id: 'p', titulo: 'Pedidos', celula: (c) => String(c.pedidos) },
+                {
+                  id: 'r',
+                  titulo: 'Recorrente',
+                  celula: (c) => (
+                    <Etiqueta tom={c.recorrente ? 'sucesso' : 'neutro'}>
+                      {c.recorrente ? 'Sim' : 'Não'}
+                    </Etiqueta>
+                  ),
+                },
+                {
+                  id: 'u',
+                  titulo: 'Último pedido',
+                  celula: (c) => formatarData(c.ultimoPedido),
+                },
+                {
+                  id: 'i',
+                  titulo: 'Intervalo médio',
+                  celula: (c) =>
+                    c.intervaloMedioDias === null
+                      ? 'Sem informação'
+                      : `${c.intervaloMedioDias} dias`,
+                },
+                {
+                  id: 'e',
+                  titulo: 'Recompra esperada',
+                  celula: (c) =>
+                    c.recompraEsperadaEm === null
+                      ? 'Sem informação'
+                      : `${formatarData(c.recompraEsperadaEm)}${c.recompraEmAtraso ? ' (passou)' : ''}`,
+                },
+              ]}
+            />
+          )}
+          <h3>Possíveis duplicidades</h3>
+          {p.duplicidades.length === 0 ? (
+            <p className="nota">Nenhum sinal de cadastro repetido.</p>
+          ) : (
+            <ul className="lista-simples" aria-label="Possíveis duplicidades">
+              {p.duplicidades.map((d) => (
+                <li key={`${d.motivo}-${d.clientes.map((c) => c.id).join('-')}`}>
+                  {d.motivo === 'mesmo_contato' ? 'Mesmo contato' : 'Mesmo nome'}:{' '}
+                  {d.clientes.map((c) => c.nome).join(' · ')}
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="nota">{p.aviso}</p>
+        </>
+      )}
+    </Carga>
+  );
+}
+
+/**
+ * D06: configuração dos canais (tom, horário, mensagens padrão). É texto de apoio ao Mensageiro:
+ * nada é enviado. Canal sem configuração aparece como "ainda não configurado" (nada é inventado).
+ */
+function Canais() {
+  const { estado, recarregar } = useConsulta('/api/canais', validarCanais);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando canais">
+      {(p) => (
+        <>
+          {p.canais.length === 0 ? (
+            <EstadoVazio>
+              Nenhum canal configurado ainda. Configure pelo <Link para="/informar">Informar</Link>.
+            </EstadoVazio>
+          ) : (
+            <Tabela
+              legenda="Configuração dos canais"
+              linhas={p.canais}
+              chave={(c) => c.canal}
+              colunas={[
+                { id: 'c', titulo: 'Canal', celula: (c) => ROTULO_CANAL[c.canal] ?? c.canal },
+                { id: 't', titulo: 'Tom', celula: (c) => c.tom ?? 'Não informado' },
+                { id: 'h', titulo: 'Horário', celula: (c) => c.horario ?? 'Não informado' },
+                {
+                  id: 's',
+                  titulo: 'Saudação padrão',
+                  celula: (c) => c.saudacao ?? 'Não informada',
+                },
+                {
+                  id: 'f',
+                  titulo: 'Fora do horário',
+                  celula: (c) => c.foraHorario ?? 'Não informada',
+                },
+                {
+                  id: 'o',
+                  titulo: 'Orientações',
+                  celula: (c) => c.orientacoes ?? 'Não informadas',
+                },
+              ]}
+            />
+          )}
+          {p.naoConfigurados.length > 0 ? (
+            <p className="nota">
+              Ainda não configurados:{' '}
+              {p.naoConfigurados.map((k) => ROTULO_CANAL[k] ?? k).join(', ')}. O Mensageiro usa um
+              tom neutro nesses canais. Nada é enviado automaticamente.
+            </p>
+          ) : null}
+        </>
+      )}
+    </Carga>
+  );
+}
+
 function Atendimentos() {
   const { estado, recarregar } = useConsulta('/api/atendimentos', validarAtendimentos);
   return (
@@ -233,7 +370,10 @@ export function Atendimento() {
   return (
     <>
       <h1>Atendimento</h1>
-      <AtalhosDeRegistro rotulo="Registrar no atendimento" ids={['cliente', 'atendimento']} />
+      <AtalhosDeRegistro
+        rotulo="Registrar no atendimento"
+        ids={['cliente', 'atendimento', 'pedido_cliente', 'canal_config']}
+      />
       <p className="nota">
         Pedidos que ainda pedem contato e ocorrências de entrega por resolver.
         {pode(sessao, 'entradas:ler') ? (
@@ -251,6 +391,12 @@ export function Atendimento() {
         </Secao>
         <Secao titulo="Clientes">
           <Clientes />
+        </Secao>
+        <Secao titulo="Clientes recorrentes e recompra">
+          <AnaliseDeClientes />
+        </Secao>
+        <Secao titulo="Canais de atendimento">
+          <Canais />
         </Secao>
         <Secao titulo="Histórico de atendimentos">
           <Atendimentos />

@@ -354,6 +354,22 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     '{"cliente_id"?: id do cliente}',
     (a: { cliente_id?: string }) => `/api/atendimentos${qs({ cliente_id: a.cliente_id })}`,
   ),
+  rota(
+    'ver_canais',
+    'Configuração dos canais (WhatsApp, Instagram, E-mail): tom, horário, mensagens padrão e orientações da dona. Use ao escrever rascunhos; nada é enviado. Canal sem configuração = diga que falta.',
+    ['clientes'],
+    vazio,
+    '{}',
+    () => '/api/canais',
+  ),
+  rota(
+    'ver_historico_cliente',
+    'Histórico de UM cliente: pedidos vinculados, atendimentos e recompra (intervalo médio entre pedidos). Leitura; não une nem altera cadastros.',
+    ['clientes'],
+    z.object({ cliente_id: id }).strict(),
+    '{"cliente_id": id do cliente}',
+    (a: { cliente_id: string }) => `/api/clientes/${encodeURIComponent(a.cliente_id)}/historico`,
+  ),
   {
     nome: 'ver_fechamentos',
     tipo: 'leitura',

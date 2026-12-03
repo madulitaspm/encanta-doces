@@ -34,7 +34,13 @@ const TIPOS_COMERCIAIS = new Set([
 export function permissaoDoTipo(tipo: string): Permissao | null {
   if (['conteudo', 'metrica_conteudo', 'material', 'material_vinculo'].includes(tipo))
     return 'conteudo:ler';
-  if (tipo === 'cliente' || tipo === 'atendimento') return 'clientes:ler';
+  if (
+    tipo === 'cliente' ||
+    tipo === 'atendimento' ||
+    tipo === 'pedido_cliente' ||
+    tipo === 'canal_config'
+  )
+    return 'clientes:ler';
   if (tipo === 'meta' || tipo === 'meta_registro') return 'financeiro:ler';
   if (TIPOS_FINANCEIROS.has(tipo)) return 'financeiro:ler';
   if (TIPOS_COMERCIAIS.has(tipo)) return 'pedidos:valores';
@@ -100,6 +106,8 @@ import { proporPrecoAcordado } from '../guardioes/precificacao';
 import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/compromissos';
 import {
   proporAtendimento,
+  proporPedidoCliente,
+  proporCanalConfig,
   proporCliente,
   proporConteudo,
   proporMeta,
@@ -495,13 +503,20 @@ async function montarRascunhos(
       const r = await resolverItensPedido(atendimento, c.itens);
       const pedidoId = crypto.randomUUID();
       excecoes(r.itens, rascunhos, precificacao);
+      // D05: cliente cadastrado, por identificador único (nunca por semelhança de nome).
+      const cadastro = c.cliente_id ? await atendimento.memoria.clientePorId(c.cliente_id) : null;
+      if (c.cliente_id && !cadastro) r.bloqueios.push('Cliente inexistente nesta empresa.');
+      else if (cadastro && !cadastro.ativo) r.bloqueios.push('Cliente inativo.');
       const pedido = proporPedido(
         atendimento,
         {
           id: pedidoId,
           origem: 'pedido',
-          clienteNome: c.cliente?.nome,
-          clienteContato: c.cliente?.contato,
+          clienteId: cadastro ? c.cliente_id : undefined,
+          clienteNome: c.cliente?.nome ?? (cadastro ? String(cadastro.cliente_nome) : undefined),
+          clienteContato:
+            c.cliente?.contato ??
+            (cadastro?.cliente_contato ? String(cadastro.cliente_contato) : undefined),
           canal: c.canal,
           dataPedido: c.data_pedido,
           dataEntregaPrevista: c.data_entrega_prevista,
@@ -521,7 +536,7 @@ async function montarRascunhos(
           c.data_pedido,
           c.parcelas,
           c.data_entrega_prevista,
-          c.cliente?.nome ?? null,
+          c.cliente?.nome ?? (cadastro ? String(cadastro.cliente_nome) : null),
         ),
       );
       if (c.reservar && !r.bloqueios.length) {
@@ -834,6 +849,14 @@ async function montarRascunhos(
     case 'material_vinculo':
       titulo = c.acao === 'vincular' ? 'Vincular material' : 'Desvincular material';
       rascunhos.push(await proporMaterialVinculo(conteudoCtx, c));
+      break;
+    case 'canal_config':
+      titulo = `Configuração do canal ${c.canal}`;
+      rascunhos.push(await proporCanalConfig(atendimento, c));
+      break;
+    case 'pedido_cliente':
+      titulo = 'Vincular pedido a cliente';
+      rascunhos.push(await proporPedidoCliente(atendimento, c));
       break;
     case 'cliente':
       titulo = 'Cadastro de cliente';

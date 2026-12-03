@@ -1,9 +1,16 @@
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { Configuracao, Env } from '../config';
 import type { Permissao, PrincipalUsuario } from '../auth/rbac';
+import { pode } from '../auth/rbac';
 import { fusoDaEmpresa } from '../central/consultas';
 import { ErroCentral } from '../central/tipos';
 import { CATEGORIAS_MATERIAL } from '@encanta/schemas';
+import {
+  analisarRecompra,
+  datasDePedidosPorCliente,
+  possiveisDuplicidades,
+} from '../clientes/analise';
+import { dataLocal } from '@encanta/domain';
 import { apurarMetas } from '../metas/servico';
 import { agrupar, registrosDeMetricas, somar, type Agrupamento } from '../conteudo/metricas';
 
@@ -188,6 +195,155 @@ export function registrarRotasConclusao(
       .all();
     return c.json({ clientes: r.results });
   });
+  /**
+   * D05: análise de clientes por identificador (`clientes:ler`). Histórico de compras (pedidos
+   * vinculados), recorrência e recompra, e possíveis duplicidades. Só leitura; nada é unido.
+   */
+  /**
+   * Rastreio de lote (inspirado em rastreio de recolhimento): do lote de INSUMO às produções que o
+   * consumiram, aos lotes de produto gerados e às entregas feitas com eles. Só leitura, sobre
+   * registros imutáveis. Pedidos (ids/datas) só aparecem para quem tem `pedidos:ler`; nunca há dados
+   * de cliente aqui. `estoque:ler`.
+   */
+  app.get('/api/estoque/lotes/:id/rastreio', autenticado, permissao('estoque:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const id = c.req.param('id');
+    const lote = await db(c)
+      .prepare(`SELECT id, item_tipo, estado FROM lotes WHERE empresa_id = ? AND id = ?`)
+      .bind(e, id)
+      .first<{ id: string; item_tipo: string; estado: string }>();
+    if (!lote) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const comPedidos = pode(u(c), 'pedidos:ler');
+    const producoes = await db(c)
+      .prepare(
+        `SELECT DISTINCT p.id, p.lote_produto_id
+           FROM producao_consumos pc JOIN producoes p ON p.empresa_id = pc.empresa_id AND p.id = pc.producao_id
+          WHERE pc.empresa_id = ? AND pc.lote_id = ? ORDER BY p.id LIMIT 200`,
+      )
+      .bind(e, id)
+      .all<{ id: string; lote_produto_id: string | null }>();
+    // Lotes de produto: os gerados pelas produções acima (se o lote consultado é de insumo) ou ele próprio.
+    const lotesProduto = [
+      ...new Set(
+        lote.item_tipo === 'produto'
+          ? [id]
+          : producoes.results.map((p) => p.lote_produto_id).filter((x): x is string => !!x),
+      ),
+    ];
+    const entregas: {
+      lote_produto_id: string;
+      entrega_id: string;
+      data_efetiva: string;
+      quantidade: number;
+      pedido_id: string | null;
+    }[] = [];
+    for (const lp of lotesProduto) {
+      const r = await db(c)
+        .prepare(
+          `SELECT ei.lote_id AS lote_produto_id, en.id AS entrega_id, en.data_efetiva, ei.quantidade, en.pedido_id
+             FROM entrega_itens ei JOIN entregas en ON en.empresa_id = ei.empresa_id AND en.id = ei.entrega_id
+            WHERE ei.empresa_id = ? AND ei.lote_id = ? ORDER BY en.data_efetiva, en.id LIMIT 200`,
+        )
+        .bind(e, lp)
+        .all<(typeof entregas)[number]>();
+      for (const x of r.results)
+        entregas.push({ ...x, pedido_id: comPedidos ? x.pedido_id : null });
+    }
+    return c.json({
+      calculado_sem_ia: true,
+      lote: { id: lote.id, tipo: lote.item_tipo, estado: lote.estado },
+      producoes: producoes.results,
+      lotes_de_produto: lotesProduto,
+      entregas,
+      pedidos_ocultos: !comPedidos && entregas.length > 0,
+      aviso:
+        'Rastreio sobre registros aprovados. Se o produto não foi entregue por entrega registrada, não aparece aqui.',
+    });
+  });
+
+  /** D06: configuração dos canais (texto de apoio ao Mensageiro). `clientes:ler`. Nada é enviado. */
+  app.get('/api/canais', autenticado, permissao('clientes:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT canal, tom, horario_atendimento, mensagem_saudacao, mensagem_fora_horario, mensagem_encerramento, orientacoes, versao, atualizado_em
+           FROM canais_config WHERE empresa_id = ? ORDER BY canal`,
+      )
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({
+      canais: r.results,
+      nao_configurados: ['whatsapp', 'instagram', 'email'].filter(
+        (k) => !(r.results as { canal: string }[]).some((x) => x.canal === k),
+      ),
+    });
+  });
+
+  app.get('/api/clientes/analise', autenticado, permissao('clientes:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const hoje = dataLocal(relogio(), await fusoDaEmpresa(db(c), e));
+    const minimo = Math.max(2, Math.min(50, Number(c.req.query('min') ?? 2) || 2));
+    const [cl, datas] = await Promise.all([
+      db(c)
+        .prepare(
+          `SELECT id, cliente_nome, cliente_contato, ativo FROM clientes WHERE empresa_id = ? ORDER BY cliente_nome LIMIT 1000`,
+        )
+        .bind(e)
+        .all<{ id: string; cliente_nome: string; cliente_contato: string | null; ativo: number }>(),
+      datasDePedidosPorCliente(db(c), e),
+    ]);
+    const clientes = cl.results
+      .filter((x) => x.ativo === 1)
+      .map((x) => {
+        const r = analisarRecompra(datas.get(x.id) ?? [], hoje);
+        return { id: x.id, nome: x.cliente_nome, ...r, recorrente: r.pedidos >= minimo };
+      });
+    return c.json({
+      calculado_sem_ia: true,
+      criterio_recorrente: `${minimo} ou mais pedidos vinculados (ajustável por ?min=)`,
+      hoje,
+      clientes,
+      sem_vinculo: clientes.filter((x) => x.pedidos === 0).length,
+      duplicidades: possiveisDuplicidades(cl.results),
+      aviso:
+        'Duplicidades são apenas sinais (mesmo contato ou mesmo nome). Nada é unido automaticamente.',
+    });
+  });
+
+  app.get('/api/clientes/:id/historico', autenticado, permissao('clientes:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const id = c.req.param('id');
+    const cliente = await db(c)
+      .prepare(`SELECT id, cliente_nome FROM clientes WHERE empresa_id = ? AND id = ?`)
+      .bind(e, id)
+      .first<{ id: string; cliente_nome: string }>();
+    if (!cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const hoje = dataLocal(relogio(), await fusoDaEmpresa(db(c), e));
+    const [pedidos, atend, datas] = await Promise.all([
+      db(c)
+        .prepare(
+          `SELECT p.id, p.data_pedido, p.data_entrega_prevista, p.estado, p.canal,
+                  (SELECT COUNT(*) FROM pedido_itens i WHERE i.empresa_id = p.empresa_id AND i.pedido_id = p.id) AS itens
+             FROM pedido_clientes v JOIN pedidos p ON p.empresa_id = v.empresa_id AND p.id = v.pedido_id
+            WHERE v.empresa_id = ? AND v.cliente_id = ? ORDER BY p.data_pedido DESC LIMIT 200`,
+        )
+        .bind(e, id)
+        .all(),
+      db(c)
+        .prepare(
+          `SELECT id, canal, data, status, pedido_id FROM atendimentos WHERE empresa_id = ? AND cliente_id = ? ORDER BY data DESC LIMIT 200`,
+        )
+        .bind(e, id)
+        .all(),
+      datasDePedidosPorCliente(db(c), e, id),
+    ]);
+    return c.json({
+      cliente: { id: cliente.id, nome: cliente.cliente_nome },
+      pedidos: pedidos.results,
+      atendimentos: atend.results,
+      recompra: analisarRecompra(datas.get(id) ?? [], hoje),
+    });
+  });
+
   app.get('/api/atendimentos', autenticado, permissao('clientes:ler'), async (c) => {
     const clienteId = c.req.query('cliente_id')?.slice(0, 64) || null;
     const r = await db(c)

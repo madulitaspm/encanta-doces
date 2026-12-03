@@ -212,3 +212,6 @@ Registro manual de métricas, consulta por conteúdo/campanha/plataforma/períod
 
 ### Frente D03 — Biblioteca de materiais (concluída em 03/12/2026)
 Catálogo com classificação, pesquisa, visualização, vínculo a conteúdos e conferência de integridade. Próxima frente: D05 e D06 — Clientes e Canais.
+
+### Frentes D05 e D06 — Clientes e Canais (concluídas em 03/12/2026) + Referências técnicas
+Vínculo pedido↔cliente, histórico, recompra, duplicidades; canais configuráveis. Referências externas analisadas (docs/REFERENCIAS_TECNICAS.md): 1 melhoria implementada (rastreio de lote), 1 necessária (exibir rastreio no detalhe do lote), 4 futuras. Próxima frente: D07 (troca/desconto/reembolso) e D10/D15 (configuração da empresa e parâmetros financeiros).

@@ -300,6 +300,8 @@ const EXIGE: Record<string, Permissao> = {
   '/api/minha-memoria': 'sessao:ler',
   '/api/financeiro/relatorio': 'financeiro:ler',
   '/api/clientes': 'clientes:ler',
+  '/api/clientes/analise': 'clientes:ler',
+  '/api/canais': 'clientes:ler',
   '/api/simulacoes/promocao': 'indicadores:ler',
   '/api/tabula/rodadas': 'entradas:ler',
   '/api/atendimentos': 'clientes:ler',
@@ -518,6 +520,61 @@ export function criarApiFalsa(): ApiFalsa {
     perdaEstimadaCentavos: 500,
     abaixoDoEquilibrio: true,
     decisao: 'EXIGE decisão excepcional explícita da proprietária (G-06-05; T-10)',
+  });
+  respostas.set('/api/canais', {
+    canais: [
+      {
+        canal: 'whatsapp',
+        tom: 'Caloroso e curto',
+        horario_atendimento: null,
+        mensagem_saudacao: 'Olá! Como posso ajudar?',
+        mensagem_fora_horario: null,
+        mensagem_encerramento: null,
+        orientacoes: null,
+        versao: 1,
+        atualizado_em: 1,
+      },
+    ],
+    nao_configurados: ['instagram', 'email'],
+  });
+  respostas.set('/api/clientes/analise', {
+    criterio_recorrente: '2 ou mais pedidos vinculados (ajustável por ?min=)',
+    hoje: '2027-01-15',
+    clientes: [
+      {
+        id: 'cli-1',
+        nome: 'Maria Fictícia',
+        pedidos: 2,
+        ultimo_pedido: '2027-01-09',
+        intervalo_medio_dias: 7,
+        dias_desde_ultimo: 6,
+        recompra_esperada_em: '2027-01-16',
+        recompra_em_atraso: false,
+        recorrente: true,
+      },
+      {
+        id: 'cli-2',
+        nome: 'João Fictício',
+        pedidos: 0,
+        ultimo_pedido: null,
+        intervalo_medio_dias: null,
+        dias_desde_ultimo: null,
+        recompra_esperada_em: null,
+        recompra_em_atraso: null,
+        recorrente: false,
+      },
+    ],
+    sem_vinculo: 1,
+    duplicidades: [
+      {
+        motivo: 'mesmo_nome',
+        clientes: [
+          { id: 'cli-1', nome: 'Maria Fictícia', ativo: true },
+          { id: 'cli-9', nome: 'maria fictícia', ativo: true },
+        ],
+      },
+    ],
+    aviso: 'Duplicidades são apenas sinais. Nada é unido automaticamente.',
   });
   respostas.set('/api/clientes', {
     clientes: [

@@ -350,6 +350,8 @@ export const PedidoEntrada = z
   .object({
     tipo: z.literal('pedido'),
     cliente: cliente.optional(),
+    /** D05: cliente já cadastrado (identificador único). Nunca se vincula por semelhança de nome. */
+    cliente_id: idE.optional(),
     canal: z.string().trim().max(50).optional(),
     data_pedido: data,
     data_entrega_prevista: data,
@@ -743,6 +745,36 @@ export const MaterialVinculoEntrada = z
   })
   .strict();
 
+/** D05: vincula um pedido JÁ existente (sem vínculo) a um cliente cadastrado. */
+export const PedidoClienteEntrada = z
+  .object({
+    tipo: z.literal('pedido_cliente'),
+    pedido_id: idE,
+    cliente_id: idE,
+  })
+  .strict();
+
+export const CANAIS_CONFIGURAVEIS = ['whatsapp', 'instagram', 'email'] as const;
+const textoCanal = (max: number) => z.string().trim().max(max);
+
+/**
+ * D06: configuração de um canal (tom, horário, mensagens padrão, orientações). Campo ausente = mantém
+ * o que já existe; texto vazio = limpa. Só configuração: nada é enviado por este tipo de entrada.
+ */
+export const CanalConfigEntrada = z
+  .object({
+    tipo: z.literal('canal_config'),
+    canal: z.enum(CANAIS_CONFIGURAVEIS),
+    versao_esperada: z.number().int().positive().optional(),
+    tom: textoCanal(500).optional(),
+    horario_atendimento: textoCanal(300).optional(),
+    mensagem_saudacao: textoCanal(1000).optional(),
+    mensagem_fora_horario: textoCanal(1000).optional(),
+    mensagem_encerramento: textoCanal(1000).optional(),
+    orientacoes: textoCanal(2000).optional(),
+  })
+  .strict();
+
 export const CANAIS_ATENDIMENTO = [
   'whatsapp',
   'instagram',
@@ -828,12 +860,26 @@ export const ConteudoEntrada = z
     MetricaConteudoEntrada,
     MaterialEntrada,
     MaterialVinculoEntrada,
+    PedidoClienteEntrada,
+    CanalConfigEntrada,
     ClienteEntrada,
     AtendimentoEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
     if (c.tipo === 'parametros' && !ALGUM_PARAMETRO(c)) erro('Informe ao menos um parâmetro');
+    if (
+      c.tipo === 'canal_config' &&
+      [
+        c.tom,
+        c.horario_atendimento,
+        c.mensagem_saudacao,
+        c.mensagem_fora_horario,
+        c.mensagem_encerramento,
+        c.orientacoes,
+      ].every((v) => v === undefined)
+    )
+      erro('Informe ao menos um campo do canal');
     if (c.tipo === 'material' && c.natureza === 'aprovado' && (!c.localizacao || !c.sha256))
       erro('Ativo aprovado exige a localização do original e o seu hash SHA-256');
     if (c.tipo === 'metrica_conteudo') {
@@ -925,6 +971,8 @@ export type ConteudoRegistroEntrada = z.infer<typeof ConteudoRegistroEntrada>;
 export type MetaEntrada = z.infer<typeof MetaEntrada>;
 export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
 export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
+export type PedidoClienteEntrada = z.infer<typeof PedidoClienteEntrada>;
+export type CanalConfigEntrada = z.infer<typeof CanalConfigEntrada>;
 export type MaterialEntrada = z.infer<typeof MaterialEntrada>;
 export type MaterialVinculoEntrada = z.infer<typeof MaterialVinculoEntrada>;
 export type ClienteEntrada = z.infer<typeof ClienteEntrada>;
