@@ -127,3 +127,9 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - Cada despesa será alocada uma única vez. Despesas já incluídas no custo direto ou de produção ficam excluídas do rateio para evitar dupla contagem.
 - Se faltar a base necessária do critério escolhido (unidades/mês, horas produtivas/tempo do produto ou receita), a parcela correspondente fica indisponível e sinalizada; nunca é substituída por zero nem redistribuída silenciosamente pelos outros critérios.
 - **Estado:** regra de negócio aprovada. A implementação atual de ratearDespesasFixas recebe um critério por chamada; precisa ser ampliada para ratear despesas individualmente e consolidar os resultados sem duplicidade.
+
+
+## D15 — configuração dos parâmetros financeiros adiada (orientação da proprietária, 2026-12-03)
+- A proprietária decidiu **não definir os valores financeiros nesta etapa**. Pretende retomá-los posteriormente em conjunto com os Guardiões.
+- Até essa revisão, valor da hora, taxas, impostos, despesas fixas e bases mensais de rateio permanecem **não configurados/indisponíveis**. Nenhum valor padrão será presumido e nenhum campo ausente será tratado como zero.
+- Quando a proprietária retomar o assunto com os Guardiões, eles poderão ajudar a analisar e preparar propostas. A alteração continuará seguindo o fluxo existente de Informar, aprovação explícita da proprietária e versionamento; os Guardiões não efetivam parâmetros por conta própria.
