@@ -44,6 +44,14 @@ describe('Fechamentos', () => {
     expect(within(versoes).getByText(/Versão 1 \(esta\)/)).toBeInTheDocument();
   });
 
+  it('leva às metas atuais sem mostrar progresso como parte do fechamento aprovado', async () => {
+    const api = await abrir('dev-proprietaria', '/fechamentos/detalhe/fech-1');
+    expect(await screen.findByText(/não faz parte deste fechamento aprovado/)).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Consultar progresso atual das metas' });
+    expect(link).toHaveAttribute('href', '/metas');
+    expect(api.contar('/api/metas')).toBe(0);
+  });
+
   it('Produção não acessa fechamentos e não consulta o servidor', async () => {
     const api = await abrir('dev-producao', '/fechamentos');
     await screen.findByRole('main');

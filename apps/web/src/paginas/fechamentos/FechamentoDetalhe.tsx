@@ -14,6 +14,8 @@ import { SemInformacao } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { formatarCentavos } from '../../formato/centavos';
 import { Voltar } from '../comum/Voltar';
+import { pode } from '../../sessao/permissoes';
+import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { descreverPendencia, formatarData, formatarInstante } from '../minha-empresa/periodo';
 import { rotuloPeriodicidade } from './Fechamentos';
 
@@ -132,6 +134,7 @@ function Versoes({ d }: { d: Detalhe }) {
 
 function Corpo({ d }: { d: Detalhe }) {
   const s = d.snapshot;
+  const { sessao } = useSessaoAtiva();
   return (
     <>
       <h1>
@@ -194,6 +197,16 @@ function Corpo({ d }: { d: Detalhe }) {
         <Pendencias codigos={d.codigosPendencia} />
       </Secao>
       <Operacao d={d} />
+      {pode(sessao, 'financeiro:ler') ? (
+        <Secao titulo="Metas">
+          <p className="nota">
+            O progresso atual fica na página de metas e não faz parte deste fechamento aprovado.
+          </p>
+          <Link className="link-alvo" para="/metas">
+            Consultar progresso atual das metas
+          </Link>
+        </Secao>
+      ) : null}
       <Versoes d={d} />
       <Secao titulo="Análise pelo Conselho dos Guardiões">
         <p className="nota">

@@ -18,12 +18,12 @@ Atualizado em 03/12/2026. Sem IA para calcular: tudo é SQL e código determiní
 ## Guardiões e Conselho
 - Os Guardiões financeiro e de vendas leem os números de qualquer período, inclusive o mês fechado, pela ferramenta existente `ver_indicadores` (mesma apuração do snapshot), dentro das permissões do perfil.
 - O fechamento aprovado exibe a orientação para levar o período ao Conselho; o histórico e as revisões ficam na tela.
-- **Não foi criada ferramenta nova para agentes** (o catálogo autorizado não foi ampliado). Pendência: decidir se haverá `ver_fechamentos` (leitura do snapshot aprovado e do histórico) e para quais Guardiões.
+- A ferramenta `ver_fechamentos` (D13, commit `0acca65`) distingue o fechamento aprovado do complemento operacional. Financeiro, Vendas, Produção e Planner recebem somente as projeções já autorizadas para o Guardião e o perfil. Nenhuma ampliação de acesso nesta retomada.
 
 ## Funcionalidades existentes ainda NÃO integradas ao fechamento
 | Funcionalidade | Situação |
 |---|---|
-| Metas e conquistas | Não entram no fechamento. Pendência: decidir se o fechamento mensal registra o progresso das metas |
+| Metas e conquistas | A tela oferece atalho ao progresso atual, restrito à permissão financeira, sem gravá-lo no fechamento. Está pendente a decisão sobre como uma versão aprovada registrará as metas. |
 | Conteúdo/campanhas e Atendimento/clientes | Não entram (sem modelo numérico aprovado) |
 | Precificação / custo e lucro por produto (Q7) | Fora até a decisão dos parâmetros e do lucro líquido |
 | Produção e estoque dentro do snapshot imutável | Hoje são complemento sob demanda. Para entrarem no snapshot é preciso decidir mudar a identificação canônica (afeta revisões automáticas) |
@@ -32,10 +32,9 @@ Atualizado em 03/12/2026. Sem IA para calcular: tudo é SQL e código determiní
 | Planner (compromissos do mês) | Não entra no fechamento |
 
 ## Decisões pendentes da proprietária
-1. Ferramenta `ver_fechamentos` para Guardiões (quais).
-2. Produção/estoque dentro do snapshot aprovado.
-3. Metas no fechamento.
-4. Q7: parâmetros e lucro líquido do período.
+1. Produção/estoque dentro do snapshot aprovado.
+2. Critério e data de corte das metas em uma versão aprovada e revisada.
+3. Q7: parâmetros e lucro líquido do período.
 
 ## Arquivos desta frente
 - Servidor: `apps/api/src/fechamentos/operacao.ts` (novo), `apps/api/src/http/rotas-02c3.ts`, `apps/api/src/protecao/inventario.ts`.
