@@ -4,8 +4,8 @@
 
 ## 1. Referência exata
 - Repositório: `madulitaspm/encanta-doces` · branch: **`claude/conclusao-integral`** (sem merge na `main`).
-- **Commit de código a auditar: `c90d5af`** (todo o código desta etapa). Commits seguintes só podem alterar documentação; confira com `git diff --stat c90d5af HEAD -- apps packages scripts .github` (deve ficar vazio, exceto o que for declarado no registro abaixo).
-- Registro de commits seguintes ao de referência: ver `git log c90d5af..HEAD --oneline`.
+- **Commit de código a auditar: `66618fc`** (todo o código desta etapa). Commits seguintes só podem alterar documentação; confira com `git diff --stat 66618fc HEAD -- apps packages scripts .github` (deve ficar vazio, exceto o que for declarado no registro abaixo).
+- Registro de commits seguintes ao de referência: ver `git log 66618fc..HEAD --oneline`.
 
 ## 2. Como reproduzir os testes (do zero)
 ```bash
@@ -80,4 +80,4 @@ Dados reais, C10, leitura de terceiros em uso real, deploy, migrações remotas,
 - API, pacotes e script de publicação: **833 passaram, 1 pulado (IA real) e 1 falhou** na primeira rodada completa. A falha era intermitente e **não era falha de proteção**: o número sentinela "4242" aparecia por acaso dentro de um UUID aleatório (`estabilizacao-a018-01.test.ts`). O teste foi corrigido (ignora UUIDs ao procurar o sentinela) e reexecutado: **33/33 passam** nesse arquivo. A suíte completa não foi repetida inteira depois da correção.
 - Interface (web): 672 testes passaram na última rodada completa (anterior a esta etapa; esta etapa não alterou a interface).
 - Typecheck, eslint e prettier limpos.
-- Último commit de código: `c90d5af` (a referência da §1 foi atualizada para ele).
+- Último commit de código: `66618fc` (a referência da §1 foi atualizada para ele).
