@@ -106,3 +106,18 @@ describe('metas', () => {
     expect((await m.req('GET', '/api/metas', 'dona')).status).toBe(200);
   });
 });
+
+describe('ferramentas de leitura dos Guardiões (sem ampliar permissões)', () => {
+  it('ver_metas só existe para guardiões com o escopo metas e só para a proprietária', async () => {
+    const { ferramentasDisponiveis } = await import('../src/agentes/ferramentas');
+    const nomes = (g: string, p: string) =>
+      ferramentasDisponiveis(g as never, p as never).map((f) => f.nome);
+    expect(nomes('vendas', 'proprietaria')).toContain('ver_metas');
+    expect(nomes('conteudo', 'proprietaria')).not.toContain('ver_metas');
+    for (const p of ['producao', 'atendimento', 'marketing'])
+      expect(nomes('vendas', p)).not.toContain('ver_metas');
+    expect(nomes('conteudo', 'proprietaria')).toContain('ver_conteudos');
+    expect(nomes('conteudo', 'marketing')).toEqual([]); // sem sala do Conselho
+    expect(nomes('conteudo', 'producao')).not.toContain('ver_conteudos');
+  });
+});

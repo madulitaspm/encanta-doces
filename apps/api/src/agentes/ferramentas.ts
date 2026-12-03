@@ -130,6 +130,22 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     (a: { busca?: string }) => `/api/memoria/produtos${qs({ busca: a.busca })}`,
   ),
   rota(
+    'ver_conteudos',
+    'Lista o calendário editorial: publicações e campanhas planejadas (título, plataforma, formato, data prevista, situação). Somente leitura; nada é publicado.',
+    ['conteudo'],
+    vazio,
+    '{}',
+    () => '/api/conteudos',
+  ),
+  rota(
+    'ver_metas',
+    'Lista as metas com o progresso e as conquistas CALCULADOS pelo sistema a partir de resultados registrados. Somente leitura; use estes números, nunca invente progresso.',
+    ['metas'],
+    vazio,
+    '{}',
+    () => '/api/metas',
+  ),
+  rota(
     'listar_receitas',
     'Lista as receitas cadastradas (nome, versão).',
     ['receitas'],
