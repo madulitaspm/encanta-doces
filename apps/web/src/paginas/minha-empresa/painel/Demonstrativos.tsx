@@ -1,10 +1,11 @@
 import { Link } from '../../../app/roteador';
 import { Ativo } from '../../../componentes/EspacoReservado';
 import { Etiqueta } from '../../../componentes/Etiqueta';
+import { formatarData } from '../periodo';
 import { valorDaMeta } from '../../metas/Metas';
 import { ComCarga, SecaoPainel } from './SecaoPainel';
 import type { Carga } from './dados';
-import type { PainelMetas } from '../../../api/validadoresConclusao';
+import type { FechamentoResumo, PainelMetas } from '../../../api/validadoresConclusao';
 
 const FONTE = 'metas aprovadas e resultados já registrados (calculado pelo sistema, sem IA)';
 
@@ -70,6 +71,39 @@ export function Conquistas({ carga }: { carga: Carga<PainelMetas> }) {
       <div className="conquistas-mascote">
         <Ativo id="mascote-potinho-feliz" tamanho={72} />
       </div>
+    </SecaoPainel>
+  );
+}
+
+/** Fechamentos semanais/mensais gerados pelo servidor; aqui só a lista, sem recalcular nada. */
+export function Fechamentos({ carga }: { carga: Carga<FechamentoResumo[]> }) {
+  return (
+    <SecaoPainel
+      titulo="Fechamentos do período"
+      fonte="fechamentos gerados pelo sistema (calculado sem IA)"
+    >
+      <ComCarga carga={carga} rotulo="Carregando fechamentos">
+        {(lista) =>
+          lista.length === 0 ? (
+            <p className="nota-mao">Nenhum fechamento gerado ainda.</p>
+          ) : (
+            <ul className="lista-simples" aria-label="Fechamentos">
+              {lista.slice(0, 8).map((f) => (
+                <li key={f.id}>
+                  <strong>
+                    {f.periodicidade === 'semanal' ? 'Semana' : 'Mês'} {formatarData(f.inicio)} a{' '}
+                    {formatarData(f.fim)}
+                  </strong>
+                  <span className="nota">
+                    {f.completo ? 'Completo' : 'Incompleto'}
+                    {f.pendencias > 0 ? ` · ${f.pendencias} pendência(s)` : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </ComCarga>
     </SecaoPainel>
   );
 }

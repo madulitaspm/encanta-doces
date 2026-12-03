@@ -290,6 +290,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
+  '/api/fechamentos': 'indicadores:ler',
   '/api/minha-memoria': 'sessao:ler',
   '/api/financeiro/relatorio': 'financeiro:ler',
   '/api/clientes': 'clientes:ler',
@@ -512,6 +513,19 @@ export function criarApiFalsa(): ApiFalsa {
         guardiao: 'financeiro',
         conteudo: 'Nota fictícia: prefere resumo semanal.',
         criado_em: 1,
+      },
+    ],
+  });
+  respostas.set('/api/fechamentos', {
+    fechamentos: [
+      {
+        id: 'fech-1',
+        periodicidade: 'mensal',
+        inicio: '2026-11-01',
+        fim: '2026-11-30',
+        numero: 1,
+        completo: 0,
+        pendencias: ['sem_custo'],
       },
     ],
   });

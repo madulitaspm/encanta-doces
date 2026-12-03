@@ -9,8 +9,8 @@ import { AgendaSemana } from './Agenda';
 import { Checklist } from './Checklist';
 import { ConselhoCartao } from './ConselhoCartao';
 import type { IndicadoresPeriodo } from '../../../api/validadores';
-import { useMetas, usePedidosAbertos, useProducoes, type Carga } from './dados';
-import { Conquistas, MetasDoMes } from './Demonstrativos';
+import { useFechamentos, useMetas, usePedidosAbertos, useProducoes, type Carga } from './dados';
+import { Conquistas, Fechamentos, MetasDoMes } from './Demonstrativos';
 import { FinanceiroDoMes } from './Financeiro';
 import { PedidosDoDia, ProducaoDoDia } from './Operacao';
 import {
@@ -40,6 +40,7 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
   const verConselho = pode(sessao, 'entradas:ler');
 
   const metas = useMetas(verFinanceiro);
+  const fechamentos = useFechamentos(verFinanceiro);
   const pedidos = usePedidosAbertos(verPedidos);
   const producoes = useProducoes(verProducao);
 
@@ -76,6 +77,7 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
           <>
             <MetasDoMes carga={metas} />
             <Conquistas carga={metas} />
+            <Fechamentos carga={fechamentos} />
           </>
         ) : null}
       </aside>

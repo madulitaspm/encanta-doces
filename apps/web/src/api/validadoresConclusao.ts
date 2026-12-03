@@ -188,3 +188,27 @@ export const validarMemorias = (bruto: unknown): NotaDeMemoria[] =>
     };
   });
 export const validarEsquecida = (bruto: unknown): boolean => obj(bruto).esquecida === true;
+
+export interface FechamentoResumo {
+  id: string;
+  periodicidade: string;
+  inicio: string;
+  fim: string;
+  numero: number;
+  completo: boolean;
+  pendencias: number;
+}
+/** Resumo dos fechamentos de período; o conteúdo (snapshot) não é lido aqui. */
+export const validarFechamentos = (bruto: unknown): FechamentoResumo[] =>
+  lista(obj(bruto).fechamentos).map((f) => {
+    const x = obj(f);
+    return {
+      id: texto(x.id),
+      periodicidade: texto(x.periodicidade),
+      inicio: texto(x.inicio),
+      fim: texto(x.fim),
+      numero: inteiro(x.numero),
+      completo: x.completo === 1 || x.completo === true,
+      pendencias: Array.isArray(x.pendencias) ? x.pendencias.length : 0,
+    };
+  });

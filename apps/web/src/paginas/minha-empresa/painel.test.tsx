@@ -261,6 +261,15 @@ describe('Pedidos do dia, Produção e Financeiro (só dados que a pessoa pode v
     expect(api.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
   });
 
+  it('Fechamentos vêm do servidor (só leitura) e não aparecem para Produção', async () => {
+    const { api } = await abrir('dev-proprietaria');
+    const f = secao('Fechamentos do período');
+    expect(await within(f).findByText(/Incompleto · 1 pendência/)).toBeInTheDocument();
+    expect(api.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+    const prod = await abrir('dev-producao');
+    expect(prod.api.contar('/api/fechamentos')).toBe(0);
+  });
+
   it('Produção não vê Metas nem Conquistas e não consulta /api/metas', async () => {
     const { api } = await abrir('dev-producao');
     await screen.findByRole('region', { name: 'Pedidos do dia' });
