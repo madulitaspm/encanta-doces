@@ -7,6 +7,7 @@ import {
   type PedidoResumo,
   type Producao,
 } from '../../../api/validadores03c';
+import { validarMetas, type PainelMetas } from '../../../api/validadoresConclusao';
 import { useSessaoAtiva } from '../../../sessao/SessaoProvider';
 import type { ErroApi } from '../../../api/erros';
 
@@ -81,6 +82,15 @@ export function useProducoes(habilitado: boolean): Carga<ProducoesLidas> {
     tipo: 'ok',
     dados: { itens: estado.dados, parcial: estado.dados.length >= LIMITE_PRODUCOES },
   };
+}
+
+/** Metas e conquistas (só quem tem `financeiro:ler`): leitura do servidor, calculado sem IA. */
+export function useMetas(habilitado: boolean): Carga<PainelMetas> {
+  const { estado, recarregar } = useConsulta(habilitado ? '/api/metas' : null, validarMetas);
+  if (!habilitado || estado.tipo === 'desativada') return { tipo: 'desativada' };
+  if (estado.tipo === 'erro') return { tipo: 'erro', erro: estado.erro, recarregar };
+  if (estado.tipo !== 'ok') return { tipo: 'carregando' };
+  return { tipo: 'ok', dados: estado.dados };
 }
 
 export { LIMITE_LISTAS };

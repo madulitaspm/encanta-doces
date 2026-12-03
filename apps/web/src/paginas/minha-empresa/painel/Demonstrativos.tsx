@@ -1,50 +1,72 @@
+import { Link } from '../../../app/roteador';
 import { Ativo } from '../../../componentes/EspacoReservado';
 import { Etiqueta } from '../../../componentes/Etiqueta';
-import { SecaoPainel } from './SecaoPainel';
+import { valorDaMeta } from '../../metas/Metas';
+import { ComCarga, SecaoPainel } from './SecaoPainel';
+import type { Carga } from './dados';
+import type { PainelMetas } from '../../../api/validadoresConclusao';
 
-/**
- * Metas e Conquistas ainda NÃO têm funcionalidade nem dados no sistema. Estas seções são
- * DEMONSTRATIVAS: estado vazio, sem número inventado, sem gravar nada e sem prometer resultado.
- */
-export function MetasDoMes() {
+const FONTE = 'metas aprovadas e resultados já registrados (calculado pelo sistema, sem IA)';
+
+/** Metas em andamento: progresso calculado pelo servidor; nada é inventado nem gravado aqui. */
+export function MetasDoMes({ carga }: { carga: Carga<PainelMetas> }) {
   return (
-    <SecaoPainel
-      titulo="Metas do mês"
-      selo={<Etiqueta tom="atencao">Em breve</Etiqueta>}
-      fonte="nenhuma (demonstrativo, sem dados)"
-    >
+    <SecaoPainel titulo="Metas do mês" fonte={FONTE}>
+      <ComCarga carga={carga} rotulo="Carregando metas">
+        {({ metas }) => {
+          const ativas = metas.filter((m) => m.status === 'ativa');
+          return ativas.length === 0 ? (
+            <p className="nota-mao">
+              Nenhuma meta em andamento. Registre uma pelo <Link para="/informar">Informar</Link>;
+              ela vale depois da sua aprovação.
+            </p>
+          ) : (
+            <ul className="lista-simples" aria-label="Metas em andamento">
+              {ativas.map((m) => (
+                <li key={m.id}>
+                  <strong>{m.nome}</strong>
+                  <progress
+                    max={10000}
+                    value={m.progressoPb}
+                    aria-label={`Progresso de ${m.nome}`}
+                  />
+                  <span className="nota">
+                    {valorDaMeta(m, m.progresso)} de {valorDaMeta(m, m.alvo)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          );
+        }}
+      </ComCarga>
       <p className="nota">
-        Demonstrativo: o cadastro de metas ainda não existe. Nenhum valor abaixo é real.
+        <Link para="/metas">Ver todas as metas</Link>
       </p>
-      <div
-        className="meta-barra"
-        role="img"
-        aria-label="Barra de progresso demonstrativa, vazia: nenhuma meta cadastrada"
-      >
-        <span />
-      </div>
-      <p className="nota-mao">Quando você cadastrar uma meta, ela aparece aqui.</p>
     </SecaoPainel>
   );
 }
 
-export function Conquistas() {
+/** Conquistas = metas efetivamente atingidas (o servidor decide); nenhum selo é inventado. */
+export function Conquistas({ carga }: { carga: Carga<PainelMetas> }) {
   return (
-    <SecaoPainel
-      titulo="Conquistas"
-      selo={<Etiqueta tom="atencao">Em breve</Etiqueta>}
-      fonte="nenhuma (demonstrativo, sem dados)"
-    >
-      <p className="nota">
-        Demonstrativo: ainda não há conquistas registradas. Os selos abaixo são espaços vazios.
-      </p>
-      <ul className="conquistas" aria-label="Espaços de conquistas (vazios)">
-        {[1, 2, 3].map((n) => (
-          <li key={n} aria-label={`Espaço de conquista ${n}, vazio`}>
-            <span aria-hidden="true">?</span>
-          </li>
-        ))}
-      </ul>
+    <SecaoPainel titulo="Conquistas" fonte={FONTE}>
+      <ComCarga carga={carga} rotulo="Carregando conquistas">
+        {({ metas, conquistas }) => {
+          const atingidas = metas.filter((m) => conquistas.includes(m.id));
+          return atingidas.length === 0 ? (
+            <p className="nota-mao">Nenhuma meta atingida até agora.</p>
+          ) : (
+            <ul className="lista-simples" aria-label="Metas atingidas">
+              {atingidas.map((m) => (
+                <li key={m.id}>
+                  <Etiqueta tom="sucesso">Meta atingida</Etiqueta> {m.nome} —{' '}
+                  {valorDaMeta(m, m.alvo)}
+                </li>
+              ))}
+            </ul>
+          );
+        }}
+      </ComCarga>
       <div className="conquistas-mascote">
         <Ativo id="mascote-potinho-feliz" tamanho={72} />
       </div>

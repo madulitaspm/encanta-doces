@@ -251,15 +251,22 @@ describe('Pedidos do dia, Produção e Financeiro (só dados que a pessoa pode v
     expect(await screen.findByRole('region', { name: 'Financeiro do mês' })).toBeInTheDocument();
   });
 
-  it('Metas e Conquistas são demonstrativos identificados: sem número, sem dado, sem gravação', async () => {
+  it('Metas e Conquistas vêm do servidor (só leitura); sem Financeiro, nem aparecem nem consultam', async () => {
     const { api } = await abrir('dev-proprietaria');
-    for (const nome of ['Metas do mês', 'Conquistas']) {
-      const bloco = secao(nome);
-      expect(bloco).toHaveTextContent('Em breve');
-      expect(bloco).toHaveTextContent('Demonstrativo');
-      expect(bloco).not.toHaveTextContent(/R\$|\d+\s?%/);
-    }
+    const metas = secao('Metas do mês');
+    expect(await within(metas).findByText('Meta fictícia de faturamento')).toBeInTheDocument();
+    expect(metas).not.toHaveTextContent(/Em breve|Demonstrativo/);
+    const conq = secao('Conquistas');
+    expect(await within(conq).findByRole('list', { name: 'Metas atingidas' })).toBeInTheDocument();
     expect(api.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+  });
+
+  it('Produção não vê Metas nem Conquistas e não consulta /api/metas', async () => {
+    const { api } = await abrir('dev-producao');
+    await screen.findByRole('region', { name: 'Pedidos do dia' });
+    expect(screen.queryByRole('region', { name: 'Metas do mês' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Conquistas' })).toBeNull();
+    expect(api.contar('/api/metas')).toBe(0);
   });
 });
 

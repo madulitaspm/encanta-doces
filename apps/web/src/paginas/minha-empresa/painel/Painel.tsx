@@ -9,7 +9,7 @@ import { AgendaSemana } from './Agenda';
 import { Checklist } from './Checklist';
 import { ConselhoCartao } from './ConselhoCartao';
 import type { IndicadoresPeriodo } from '../../../api/validadores';
-import { usePedidosAbertos, useProducoes, type Carga } from './dados';
+import { useMetas, usePedidosAbertos, useProducoes, type Carga } from './dados';
 import { Conquistas, MetasDoMes } from './Demonstrativos';
 import { FinanceiroDoMes } from './Financeiro';
 import { PedidosDoDia, ProducaoDoDia } from './Operacao';
@@ -23,7 +23,7 @@ import {
 /**
  * Painel principal de Minha empresa. Cada bloco só é montado — e só faz requisição — se a sessão
  * tem a permissão correspondente. Tudo é leitura; nada aqui calcula regra de negócio, grava no
- * servidor ou cria dado fictício (Metas e Conquistas são demonstrativos vazios, identificados).
+ * servidor ou cria dado fictício (Metas e Conquistas vêm do servidor, só para quem vê o financeiro).
  */
 export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo> }) {
   const { sessao } = useSessaoAtiva();
@@ -39,6 +39,7 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
   const verAgenda = pode(sessao, 'alertas:ler');
   const verConselho = pode(sessao, 'entradas:ler');
 
+  const metas = useMetas(verFinanceiro);
   const pedidos = usePedidosAbertos(verPedidos);
   const producoes = useProducoes(verProducao);
 
@@ -71,8 +72,12 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
       </div>
       <aside className="painel-lateral" aria-label="Conselho, metas e conquistas">
         {verConselho ? <ConselhoCartao /> : null}
-        <MetasDoMes />
-        <Conquistas />
+        {verFinanceiro ? (
+          <>
+            <MetasDoMes carga={metas} />
+            <Conquistas carga={metas} />
+          </>
+        ) : null}
       </aside>
     </div>
   );
