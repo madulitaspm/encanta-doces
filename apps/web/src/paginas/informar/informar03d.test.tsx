@@ -186,6 +186,7 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Registrar progresso de meta personalizada',
       'Cadastrar ou alterar cliente',
       'Registrar atendimento',
+      'Propor novo preço de venda',
       'Parâmetros de custo e lucro',
     ]);
   });

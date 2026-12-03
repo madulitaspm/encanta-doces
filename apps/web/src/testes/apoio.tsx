@@ -291,6 +291,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
   '/api/clientes': 'clientes:ler',
+  '/api/simulacoes/promocao': 'indicadores:ler',
   '/api/tabula/rodadas': 'entradas:ler',
   '/api/atendimentos': 'clientes:ler',
   '/api/acesso/usuarios': 'configuracoes:alterar',
@@ -454,6 +455,14 @@ export function criarApiFalsa(): ApiFalsa {
     ],
   });
   respostas.set('/api/tabula/rodadas', { rodadas: [] });
+  respostas.set('/api/simulacoes/promocao', {
+    simulacao_sem_gravacao: true,
+    executado: false,
+    contribuicaoTotalCentavos: -500,
+    perdaEstimadaCentavos: 500,
+    abaixoDoEquilibrio: true,
+    decisao: 'EXIGE decisão excepcional explícita da proprietária (G-06-05; T-10)',
+  });
   respostas.set('/api/clientes', {
     clientes: [
       {

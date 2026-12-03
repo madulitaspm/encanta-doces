@@ -43,4 +43,18 @@ describe('Precificação (Q7)', () => {
     await screen.findByRole('heading', { name: 'Precificação' });
     expect(await violacoesAxe()).toEqual([]);
   });
+
+  it('simula promoção pelo servidor (nada gravado) e oferece propor novo preço pelo Informar', async () => {
+    await abrir('dev-proprietaria');
+    await screen.findByRole('heading', { name: 'Precificação' });
+    expect(
+      screen.getAllByRole('link', { name: 'Propor novo preço' })[0]!.getAttribute('href'),
+    ).toMatch(/^\/informar\?form=preco_produto&alvo=/);
+    await userEvent.selectOptions(screen.getByLabelText('Produto'), 'Bolo de pote');
+    await userEvent.type(screen.getByLabelText('Preço promocional (R$)'), '5,00');
+    await userEvent.type(screen.getByLabelText('Quantidade de unidades'), '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Simular' }));
+    expect(await screen.findByText(/EXIGE decisão excepcional/)).toBeInTheDocument();
+    expect(screen.getByText(/nada foi gravado/i)).toBeInTheDocument();
+  });
 });

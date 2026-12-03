@@ -59,7 +59,7 @@ describe('cliente da API (somente leitura)', () => {
     '/api/aprovacoes/grupos/../correcao',
     '/api/aprovacoes/propostas/p1/decisao/x',
     '/api/calculos/ficha',
-    '/api/simulacoes/promocao',
+    '/api/simulacoes/promocao/extra',
     '/api/aprovacoes/propostas/../lote',
     '/api/aprovacoes/propostas/x y/decisao',
     '/api/aprovacoes/lote/extra',

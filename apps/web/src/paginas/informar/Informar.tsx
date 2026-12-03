@@ -256,8 +256,10 @@ export function Informar() {
             key={`${formulario.id}-${versao}`}
             formulario={formulario}
             inicial={
-              pre.alvo && formulario.id === pre.form && formulario.campos[0]?.tipo === 'compromisso'
-                ? { [formulario.campos[0].id]: pre.alvo }
+              pre.alvo &&
+              formulario.id === pre.form &&
+              ['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '')
+                ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
                 : {}
             }
             destino={(conteudo, chave) => ({

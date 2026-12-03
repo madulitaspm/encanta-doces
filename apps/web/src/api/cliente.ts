@@ -39,6 +39,8 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   // Gestão de usuários (só a proprietária; o servidor confere) e registro persistente da Tábula.
   /^\/api\/acesso\/usuarios\/[A-Za-z0-9._@-]{1,64}\/revogar-tudo$/,
   /^\/api\/tabula\/rodadas$/,
+  // Simulação de promoção: calcula no servidor e NÃO grava nada.
+  /^\/api\/simulacoes\/promocao$/,
   /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/(falas|concluir)$/,
 ];
 

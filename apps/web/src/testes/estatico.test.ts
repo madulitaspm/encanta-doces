@@ -54,9 +54,9 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     const usaFetch = producao.filter((f) => /\bfetch\(/.test(leitura(f)));
     expect(rel(usaFetch)).toEqual(['api/cliente.ts']);
     // Lista fechada: Central de Aprovações (decisão, retomada, lote, correção de grupo) + entradas.
-    expect(ROTAS_DE_ESCRITA.length).toBe(13); // + 3 do gerenciamento de aparelhos/sessões da própria pessoa
+    expect(ROTAS_DE_ESCRITA.length).toBe(14); // + 3 do gerenciamento de aparelhos/sessões da própria pessoa
     for (const r of ROTAS_DE_ESCRITA)
-      expect(r.source).toMatch(/aprovacoes|entradas|conversas|acesso|tabula/);
+      expect(r.source).toMatch(/aprovacoes|entradas|conversas|acesso|tabula|simulacoes/);
   });
 
   it('nenhum cálculo de negócio: sem reduce, arredondamento, parseFloat nem aritmética sobre valores (fora do formatador)', () => {

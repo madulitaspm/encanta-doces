@@ -1171,6 +1171,28 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     }),
   },
   {
+    id: 'preco_produto',
+    titulo: 'Propor novo preço de venda',
+    resumo:
+      'Propõe o preço de venda de um produto do cardápio. A mudança de preço exige a sua decisão individual na Central; custo e margem são recalculados pelo servidor.',
+    exige: ['financeiro:ler'],
+    campos: [
+      {
+        id: 'produto_id',
+        rotulo: 'Produto',
+        tipo: 'produto',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhum produto no cardápio. Cadastre antes em "Nova receita".',
+      },
+      { id: 'preco', rotulo: 'Novo preço de venda (R$)', tipo: 'dinheiro', obrigatorio: true },
+    ],
+    montar: (v, c) => ({
+      tipo: 'preco_produto',
+      produto: c.nome('produto', v.produto_id ?? ''),
+      preco_venda_centavos: centavosDeReais(v.preco),
+    }),
+  },
+  {
     id: 'parametros',
     titulo: 'Parâmetros de custo e lucro',
     resumo:
@@ -1283,9 +1305,9 @@ export function formulariosDisponiveis(s: Sessao): FormularioDef[] {
 export const TIPOS_BLOQUEADOS: readonly { tipo: string; motivo: string }[] = [
   { tipo: 'texto livre / voz / foto', motivo: 'Depende de IA real, que segue bloqueada.' },
   {
-    tipo: 'preço de insumo, preço de produto',
+    tipo: 'preço de insumo',
     motivo:
-      'Envolvem valores que o servidor recalcula (ficha técnica, margem); o formulário exige desenho próprio. O preço de venda de um produto novo entra pela receita.',
+      'Envolve valores que o servidor recalcula (ficha técnica, margem); o formulário exige desenho próprio. Preço de venda de produto: formulário "Propor novo preço de venda".',
   },
   {
     tipo: 'estoque inicial, reserva, produção planejada',
