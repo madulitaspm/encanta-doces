@@ -305,6 +305,17 @@ export async function proporParametros(
     k: K,
     novo: ParametrosEntrada[K],
   ) => (novo !== undefined ? novo : (atuais?.[k] ?? null));
+  const despesasAtuais = (() => {
+    try {
+      return JSON.parse(atuais?.despesas_fixas ?? '[]') as {
+        id: string;
+        criterioRateio?: 'por_unidade' | 'por_hora' | 'percentual_receita' | null;
+      }[];
+    } catch {
+      return [];
+    }
+  })();
+  const criterioAnterior = new Map(despesasAtuais.map((d) => [d.id, d.criterioRateio ?? null]));
   const despesasFixas =
     e.despesas_fixas !== undefined
       ? JSON.stringify(
@@ -312,6 +323,12 @@ export async function proporParametros(
             id: d.id,
             nome: d.nome,
             valorMensalCentavos: d.valor_mensal_centavos,
+            criterioRateio:
+              d.criterio_rateio ??
+              criterioAnterior.get(d.id) ??
+              e.criterio_rateio ??
+              atuais?.criterio_rateio ??
+              null,
             jaContadaNoCusto: d.ja_contada_no_custo === true,
           })),
         )
