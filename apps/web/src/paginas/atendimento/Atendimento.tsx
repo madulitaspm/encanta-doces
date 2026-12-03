@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
 import {
   validarAnaliseClientes,
@@ -12,6 +12,7 @@ import {
 import { criarValidadorOcorrencias } from '../../api/validadoresCompras';
 import { criarValidadorPaginaPedidos } from '../../api/validadores03c';
 import { Link } from '../../app/roteador';
+import { Botao } from '../../componentes/Botao';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { Secao } from '../../componentes/Secao';
@@ -25,6 +26,8 @@ import { idCurto, rotuloEstadoPedido, rotuloModalidade } from '../comum/rotulos0
 import { formatarCentavos } from '../../formato/centavos';
 import { formatarData } from '../minha-empresa/periodo';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
+import { HistoricoCliente } from './HistoricoCliente';
+import { RascunhoRespostaRapida } from './RascunhoRespostaRapida';
 
 /** Pedidos que ainda pedem contato com o cliente (confirmar, avisar que ficou pronto, combinar entrega). */
 const EM_ANDAMENTO = ['confirmado', 'em_producao', 'pronto'];
@@ -144,6 +147,12 @@ const CANAL: Readonly<Record<string, string>> = {
 
 function Clientes() {
   const { estado, recarregar } = useConsulta('/api/clientes', validarClientes);
+  const [clienteId, selecionarCliente] = useState<string | null>(null);
+  const botaoDeOrigem = useRef<HTMLButtonElement | null>(null);
+  const fechar = () => {
+    selecionarCliente(null);
+    botaoDeOrigem.current?.focus();
+  };
   return (
     <Carga estado={estado} recarregar={recarregar} rotulo="Carregando clientes">
       {(lista) =>
@@ -152,29 +161,51 @@ function Clientes() {
             Nenhum cliente cadastrado. Cadastre pelo <Link para="/informar">Informar</Link>.
           </EstadoVazio>
         ) : (
-          <Tabela
-            legenda="Clientes cadastrados"
-            linhas={lista}
-            chave={(c) => c.id}
-            colunas={[
-              { id: 'n', titulo: 'Nome', celula: (c) => c.nome },
-              { id: 'c', titulo: 'Contato', celula: (c) => c.contato ?? 'Não informado' },
-              {
-                id: 'k',
-                titulo: 'Canal',
-                celula: (c) => (c.canal ? (CANAL[c.canal] ?? c.canal) : '—'),
-              },
-              {
-                id: 's',
-                titulo: 'Situação',
-                celula: (c) => (
-                  <Etiqueta tom={c.ativo ? 'sucesso' : 'neutro'}>
-                    {c.ativo ? 'Ativo' : 'Inativo'}
-                  </Etiqueta>
-                ),
-              },
-            ]}
-          />
+          <>
+            <Tabela
+              legenda="Clientes cadastrados"
+              linhas={lista}
+              chave={(c) => c.id}
+              colunas={[
+                { id: 'n', titulo: 'Nome', celula: (c) => c.nome },
+                { id: 'c', titulo: 'Contato', celula: (c) => c.contato ?? 'Não informado' },
+                {
+                  id: 'k',
+                  titulo: 'Canal',
+                  celula: (c) => (c.canal ? (CANAL[c.canal] ?? c.canal) : '—'),
+                },
+                {
+                  id: 's',
+                  titulo: 'Situação',
+                  celula: (c) => (
+                    <Etiqueta tom={c.ativo ? 'sucesso' : 'neutro'}>
+                      {c.ativo ? 'Ativo' : 'Inativo'}
+                    </Etiqueta>
+                  ),
+                },
+                {
+                  id: 'h',
+                  titulo: 'Histórico',
+                  celula: (c) => (
+                    <Botao
+                      variante="secundario"
+                      aria-label={`Ver histórico de ${c.nome}`}
+                      aria-expanded={clienteId === c.id}
+                      onClick={(e) => {
+                        botaoDeOrigem.current = e.currentTarget;
+                        selecionarCliente(c.id);
+                      }}
+                    >
+                      Ver histórico
+                    </Botao>
+                  ),
+                },
+              ]}
+            />
+            {clienteId && lista.some((c) => c.id === clienteId) ? (
+              <HistoricoCliente key={clienteId} clienteId={clienteId} aoFechar={fechar} />
+            ) : null}
+          </>
         )
       }
     </Carga>
@@ -227,12 +258,16 @@ function AnaliseDeClientes() {
                 {
                   id: 'v',
                   titulo: 'Valor combinado',
-                  celula: (c) => (c.valorCentavos === null ? 'Sem informação' : formatarCentavos(c.valorCentavos)),
+                  celula: (c) =>
+                    c.valorCentavos === null ? 'Sem informação' : formatarCentavos(c.valorCentavos),
                 },
                 {
                   id: 'tk',
                   titulo: 'Ticket médio',
-                  celula: (c) => (c.ticketMedioCentavos === null ? 'Sem informação' : formatarCentavos(c.ticketMedioCentavos)),
+                  celula: (c) =>
+                    c.ticketMedioCentavos === null
+                      ? 'Sem informação'
+                      : formatarCentavos(c.ticketMedioCentavos),
                 },
                 {
                   id: 'i',
@@ -331,27 +366,67 @@ function Canais() {
 /** D06: modelos de resposta. Variáveis autorizadas; nada é enviado. */
 function RespostasRapidas() {
   const { estado, recarregar } = useConsulta('/api/respostas-rapidas', validarRespostasRapidas);
+  const [modeloId, escolherModelo] = useState<string | null>(null);
+  const gatilho = useRef<HTMLButtonElement | null>(null);
   return (
     <Carga estado={estado} recarregar={recarregar} rotulo="Carregando respostas rápidas">
-      {(lista) =>
-        lista.length === 0 ? (
+      {(lista) => {
+        const modelo = lista.find((r) => r.id === modeloId && r.ativa);
+        return lista.length === 0 ? (
           <EstadoVazio>
             Nenhuma resposta rápida cadastrada. Crie pelo <Link para="/informar">Informar</Link>.
           </EstadoVazio>
         ) : (
-          <Tabela
-            legenda="Respostas rápidas"
-            linhas={lista}
-            chave={(r) => r.id}
-            colunas={[
-              { id: 't', titulo: 'Título', celula: (r) => r.titulo },
-              { id: 'c', titulo: 'Canal', celula: (r) => (r.canal ? (ROTULO_CANAL[r.canal] ?? r.canal) : 'Qualquer canal') },
-              { id: 'x', titulo: 'Texto', celula: (r) => r.texto },
-              { id: 'a', titulo: 'Situação', celula: (r) => (r.ativa ? 'Ativa' : 'Desativada') },
-            ]}
-          />
-        )
-      }
+          <>
+            <Tabela
+              legenda="Respostas rápidas"
+              linhas={lista}
+              chave={(r) => r.id}
+              colunas={[
+                { id: 't', titulo: 'Título', celula: (r) => r.titulo },
+                {
+                  id: 'c',
+                  titulo: 'Canal',
+                  celula: (r) => (r.canal ? (ROTULO_CANAL[r.canal] ?? r.canal) : 'Qualquer canal'),
+                },
+                { id: 'x', titulo: 'Texto', celula: (r) => r.texto },
+                { id: 'a', titulo: 'Situação', celula: (r) => (r.ativa ? 'Ativa' : 'Desativada') },
+                {
+                  id: 'r',
+                  titulo: 'Rascunho',
+                  celula: (r) =>
+                    r.ativa ? (
+                      <Botao
+                        variante="secundario"
+                        aria-label={`Preparar rascunho: ${r.titulo}`}
+                        aria-expanded={modelo?.id === r.id}
+                        onClick={(e) => {
+                          gatilho.current = e.currentTarget;
+                          escolherModelo(r.id);
+                        }}
+                      >
+                        Preparar rascunho
+                      </Botao>
+                    ) : (
+                      '—'
+                    ),
+                },
+              ]}
+            />
+            {modelo ? (
+              <RascunhoRespostaRapida
+                key={modelo.id}
+                modeloId={modelo.id}
+                titulo={modelo.titulo}
+                aoFechar={() => {
+                  escolherModelo(null);
+                  gatilho.current?.focus();
+                }}
+              />
+            ) : null}
+          </>
+        );
+      }}
     </Carga>
   );
 }
@@ -447,8 +522,9 @@ export function Atendimento() {
         </Secao>
         <Secao titulo="Respostas rápidas">
           <p className="nota">
-            Variáveis autorizadas: nome_cliente, nome_empresa, produto, data_entrega, horario_atendimento. As
-            mensagens são só preparadas para você revisar: nada é enviado automaticamente.
+            Variáveis autorizadas: nome_cliente, nome_empresa, produto, data_entrega,
+            horario_atendimento. As mensagens são só preparadas para você revisar: nada é enviado
+            automaticamente.
           </p>
           <RespostasRapidas />
         </Secao>

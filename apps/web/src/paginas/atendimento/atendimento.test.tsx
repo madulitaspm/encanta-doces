@@ -18,7 +18,7 @@ const pedido = (id: string, estado: string) => ({
   observacoes: null,
 });
 
-async function abrir(usuario: string) {
+async function abrir(usuario: string, adaptar?: (api: ReturnType<typeof criarApiFalsa>) => void) {
   document.documentElement.lang = 'pt-BR';
   irPara('/atendimento');
   const api = criarApiFalsa();
@@ -38,6 +38,7 @@ async function abrir(usuario: string) {
       },
     ],
   });
+  adaptar?.(api);
   renderizarApp(api);
   await entrar(usuario);
   return api;
@@ -81,6 +82,47 @@ describe('Atendimento', () => {
 });
 
 describe('Atendimento — D05 clientes recorrentes e duplicidades', () => {
+  it('abre o histórico apenas ao escolher o cliente e devolve o foco ao fechar', async () => {
+    const caminho = '/api/clientes/cli-1/historico';
+    const api = await abrir('dev-proprietaria', (falsa) => {
+      const fetchOrig = falsa.fetch;
+      falsa.fetch = async (entrada, init) => {
+        if (new URL(String(entrada), 'http://localhost').pathname !== caminho) return fetchOrig(entrada, init);
+        falsa.chamadas.push({
+          caminho,
+          metodo: 'GET',
+          usuario: 'dev-proprietaria',
+          cabecalhos: {},
+        });
+        return new Response(
+          JSON.stringify({
+            cliente: { id: 'cli-1', nome: 'Cliente Fictícia' },
+            pedidos: [],
+            atendimentos: [],
+            recompra: {
+              pedidos: 0,
+              ultimo_pedido: null,
+              intervalo_medio_dias: null,
+              recompra_esperada_em: null,
+            },
+          }),
+          { headers: { 'content-type': 'application/json' } },
+        );
+      };
+    });
+    const botao = await screen.findByRole('button', { name: 'Ver histórico de Cliente Fictícia' });
+    expect(api.contar(caminho)).toBe(0);
+    await userEvent.click(botao);
+    const painel = await screen.findByRole('region', { name: 'Histórico do cliente' });
+    expect(
+      await within(painel).findByText('Nenhum pedido vinculado a este cliente.'),
+    ).toBeInTheDocument();
+    expect(api.contar(caminho)).toBe(1);
+    await userEvent.click(within(painel).getByRole('button', { name: 'Fechar histórico' }));
+    expect(screen.queryByRole('region', { name: 'Histórico do cliente' })).toBeNull();
+    expect(botao).toHaveFocus();
+  });
+
   it('mostra recorrência, recompra e duplicidades como sinais (sem unir nada)', async () => {
     await abrir('dev-atendimento');
     const t = await screen.findByRole('table', { name: 'Clientes recorrentes e recompra' });

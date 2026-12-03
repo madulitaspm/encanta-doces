@@ -98,6 +98,16 @@ const textoPuro = (t: unknown, max: number): string =>
     .trim()
     .slice(0, max);
 
+function urlPublicavel(url: string): boolean {
+  if (!/^https:\/\/[^\s/\\?#][^\s\\]{0,299}$/.test(url)) return false;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.hostname !== '' && u.username === '' && u.password === '';
+  } catch {
+    return false;
+  }
+}
+
 export function sanitizarResultados(bruto: unknown): ResultadoPesquisa[] {
   const lista = (bruto as { results?: unknown } | null)?.results;
   if (!Array.isArray(lista)) return [];
@@ -105,7 +115,7 @@ export function sanitizarResultados(bruto: unknown): ResultadoPesquisa[] {
   for (const r of lista.slice(0, 5)) {
     const o = r as Record<string, unknown>;
     const url = typeof o?.url === 'string' ? o.url : '';
-    if (!/^https:\/\/[^\s]{1,300}$/.test(url)) continue;
+    if (!urlPublicavel(url)) continue;
     const titulo = textoPuro(o.title, 160);
     const trecho = textoPuro(o.content, 500);
     if (titulo === '' || trecho === '') continue;
@@ -159,12 +169,8 @@ export class PesquisaTavily implements PesquisaExterna {
     return (r.meta.changes ?? 0) > 0;
   }
 
-  /** Guarda no cache e registra as fontes. Falhar aqui nunca derruba a resposta. */
-  private async guardar(
-    chave: string,
-    consulta: string,
-    resultados: ResultadoPesquisa[],
-  ): Promise<void> {
+  /** Guarda as fontes por referência hash, sem persistir o texto da consulta. */
+  private async guardar(chave: string, resultados: ResultadoPesquisa[]): Promise<void> {
     if (resultados.length === 0) return;
     const agora = this.o.agora();
     try {
@@ -175,13 +181,13 @@ export class PesquisaTavily implements PesquisaExterna {
             `INSERT OR REPLACE INTO pesquisa_cache (chave, consulta, resultados, criado_em, validade_ate, acertos)
              VALUES (?, ?, ?, ?, ?, 0)`,
           )
-          .bind(chave, consulta, JSON.stringify(lista), agora, agora + VALIDADE_CACHE_MS),
+          .bind(chave, chave, JSON.stringify(lista), agora, agora + VALIDADE_CACHE_MS),
         ...resultados.map((r) =>
           this.o.db
             .prepare(
               'INSERT INTO pesquisa_fontes (consulta, url, dominio, titulo, obtida_em) VALUES (?, ?, ?, ?, ?)',
             )
-            .bind(consulta, r.url, new URL(r.url).hostname, r.titulo, agora),
+            .bind(chave, r.url, new URL(r.url).hostname, r.titulo, agora),
         ),
       ]);
     } catch {
@@ -247,7 +253,7 @@ export class PesquisaTavily implements PesquisaExterna {
       });
       if (!resp.ok) return { disponivel: false, motivo: 'A pesquisa externa falhou agora.' };
       const resultados = sanitizarResultados(await resp.json().catch(() => null));
-      await this.guardar(chave, normalizada, resultados);
+      await this.guardar(chave, resultados);
       return { disponivel: true, resultados };
     } catch {
       return { disponivel: false, motivo: 'A pesquisa externa não respondeu a tempo.' };

@@ -65,6 +65,21 @@ describe('sanitização dos resultados', () => {
     expect(sanitizarResultados(bom)[0]!.trecho).toBe('Dica fictícia');
     expect(sanitizarResultados(null)).toEqual([]);
   });
+  it.each([
+    'https://usuario:senha@exemplo.com',
+    'https://[inválido',
+    'https:///exemplo.com',
+    'http://exemplo.com',
+  ])('descarta URL não HTTPS válida sem credenciais: %s', (url) => {
+    const item = { title: 'Fonte', content: 'Trecho' };
+    const r = sanitizarResultados({
+      results: [
+        { ...item, url },
+        { ...item, url: 'https://exemplo.com' },
+      ],
+    });
+    expect(r.map((x) => x.url)).toEqual(['https://exemplo.com']);
+  });
 });
 
 describe('PesquisaTavily', () => {
@@ -418,7 +433,22 @@ describe('D12 — cache, normalização e registro de fontes', () => {
     expect(a.disponivel && b.disponivel).toBe(true);
     expect(chamadas).toBe(1);
     expect(await m.contar('pesquisa_consumo', 'creditos = 1')).toBe(1);
-    expect(await m.contar('pesquisa_fontes')).toBeGreaterThan(0);
+    const normalizada = 'tendencia de doces para pascoa';
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalizada));
+    const hash = Buffer.from(digest).toString('hex');
+    const cache = await m.db.prepare('SELECT chave, consulta, acertos FROM pesquisa_cache').first();
+    expect(cache).toEqual({ chave: hash, consulta: hash, acertos: 1 });
+    const fontes = await m.db
+      .prepare('SELECT consulta, url, dominio, titulo FROM pesquisa_fontes')
+      .all();
+    expect(fontes.results).toEqual([
+      {
+        consulta: hash,
+        url: 'https://exemplo.com/a',
+        dominio: 'exemplo.com',
+        titulo: 'Ponto de brigadeiro',
+      },
+    ]);
     await expect(m.db.prepare('DELETE FROM pesquisa_fontes').run()).rejects.toThrow();
     await expect(m.db.prepare("UPDATE pesquisa_fontes SET titulo = 'x'").run()).rejects.toThrow();
     // Vencida a validade (7 dias), busca de novo.

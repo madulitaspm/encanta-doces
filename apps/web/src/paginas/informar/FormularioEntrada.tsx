@@ -22,6 +22,7 @@ import {
   type TipoDeLista,
 } from './opcoes';
 import {
+  campoComObrigatoriedade,
   linhasDe,
   serializarLinhas,
   validarCampos,
@@ -590,7 +591,7 @@ function FormularioInterno({
       {formulario.campos.map((c) => (
         <CampoGenerico
           key={c.id}
-          def={c}
+          def={campoComObrigatoriedade(c, valores)}
           valor={valores[c.id] ?? ''}
           aoMudar={(v) => mudar(c.id, v)}
           erro={erros[c.id]}

@@ -29,6 +29,7 @@ export type TipoCampo =
   | 'conta'
   | 'pedido'
   | 'cliente'
+  | 'respostaRapida'
   | 'conteudoItem'
   | 'material'
   | 'meta'
@@ -55,6 +56,8 @@ export interface CampoDef {
   rotulo: string;
   tipo: TipoCampo;
   obrigatorio: boolean;
+  /** Campo simples que se torna obrigatório se o campo de referência estiver vazio. */
+  obrigatorioSem?: string;
   ajuda?: string;
   minimo?: number;
   maximo?: number;
@@ -83,6 +86,7 @@ export interface FormularioDef {
   campos: readonly CampoDef[];
   /** Conteúdo estruturado da entrada, exatamente no formato do servidor. */
   montar: (v: Valores, ctx: ContextoMontagem) => Record<string, unknown>;
+  validar?: (v: Valores) => Record<string, string>;
 }
 
 const vazio = (v: string | undefined): boolean => v === undefined || v.trim() === '';
@@ -1554,16 +1558,39 @@ export const FORMULARIOS: readonly FormularioDef[] = [
   },
   {
     id: 'resposta_rapida',
-    titulo: 'Criar resposta rápida (modelo de mensagem)',
+    titulo: 'Criar, alterar ou desativar resposta rápida',
     resumo:
-      'Um texto pronto para o Mensageiro usar como base. Pode usar {{nome_cliente}}, {{nome_empresa}}, {{produto}}, {{data_entrega}} e {{horario_atendimento}}; qualquer outra variável é recusada. Nada é enviado. Vale só depois da sua aprovação.',
+      'Deixe o modelo em branco para criar. Ao alterar, preencha só o que quer mudar. Variáveis autorizadas: {{nome_cliente}}, {{nome_empresa}}, {{produto}}, {{data_entrega}} e {{horario_atendimento}}. Nada é enviado. Vale só depois da sua aprovação na Central.',
     exige: ['clientes:ler'],
     campos: [
-      { id: 'titulo', rotulo: 'Título do modelo', tipo: 'texto', obrigatorio: true, minimo: 1, maximo: 100 },
-      { id: 'texto', rotulo: 'Texto da mensagem', tipo: 'textoLongo', obrigatorio: true, minimo: 1, maximo: 2000 },
+      {
+        id: 'existente',
+        rotulo: 'Modelo existente',
+        tipo: 'respostaRapida',
+        obrigatorio: false,
+        vazioAjuda: 'Nenhum modelo cadastrado. Preencha título e texto para criar.',
+      },
+      {
+        id: 'titulo',
+        rotulo: 'Título do modelo',
+        tipo: 'texto',
+        obrigatorio: false,
+        obrigatorioSem: 'existente',
+        minimo: 1,
+        maximo: 100,
+      },
+      {
+        id: 'texto',
+        rotulo: 'Texto da mensagem',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        obrigatorioSem: 'existente',
+        minimo: 1,
+        maximo: 2000,
+      },
       {
         id: 'canal',
-        rotulo: 'Canal (opcional)',
+        rotulo: 'Canal',
         tipo: 'selecao',
         obrigatorio: false,
         opcoes: [
@@ -1572,13 +1599,36 @@ export const FORMULARIOS: readonly FormularioDef[] = [
           { valor: 'email', rotulo: 'E-mail' },
         ],
       },
+      {
+        id: 'situacao',
+        rotulo: 'Situação do modelo',
+        tipo: 'selecao',
+        obrigatorio: false,
+        opcoes: [
+          { valor: 'ativa', rotulo: 'Ativar' },
+          { valor: 'inativa', rotulo: 'Desativar' },
+        ],
+      },
     ],
     montar: (v) => ({
       tipo: 'resposta_rapida',
-      titulo: v.titulo?.trim(),
-      texto: v.texto?.trim(),
+      ...comAlvo('resposta_id', v.existente),
+      ...(opc(v.titulo) ? { titulo: opc(v.titulo) } : {}),
+      ...(opc(v.texto) ? { texto: opc(v.texto) } : {}),
       ...(opc(v.canal) ? { canal: opc(v.canal) } : {}),
+      ...(v.situacao === 'ativa' || v.situacao === 'inativa'
+        ? { ativa: v.situacao === 'ativa' }
+        : {}),
     }),
+    validar: (v) => {
+      if (vazio(v.existente)) return {};
+      const alvo = dividir(v.existente);
+      if (!alvo || !Number.isSafeInteger(alvo.versao) || alvo.versao < 1)
+        return { existente: 'Selecione novamente um modelo da lista.' };
+      if ([v.titulo, v.texto, v.canal, v.situacao].every(vazio))
+        return { existente: 'Informe ao menos uma alteração no modelo.' };
+      return {};
+    },
   },
   {
     id: 'cliente',
@@ -2150,6 +2200,11 @@ export function validarValor(c: CampoDef, val: string): string | undefined {
   return undefined;
 }
 
+/** A obrigatoriedade condicional acompanha o rótulo e a validação do mesmo campo. */
+export function campoComObrigatoriedade(c: CampoDef, v: Valores): CampoDef {
+  return c.obrigatorioSem && vazio(v[c.obrigatorioSem]) ? { ...c, obrigatorio: true } : c;
+}
+
 /**
  * Validação de preenchimento. Erros de linhas de `itens` ficam em `campo.<linha>.<coluna>`; o erro
  * do próprio grupo (ex.: nenhuma linha) fica em `campo`.
@@ -2173,8 +2228,8 @@ export function validarCampos(f: FormularioDef, v: Valores): Record<string, stri
         erros[c.id] = 'Corrija os itens indicados.';
       continue;
     }
-    const e = validarValor(c, v[c.id] ?? '');
+    const e = validarValor(campoComObrigatoriedade(c, v), v[c.id] ?? '');
     if (e) erros[c.id] = e;
   }
-  return erros;
+  return { ...f.validar?.(v), ...erros };
 }

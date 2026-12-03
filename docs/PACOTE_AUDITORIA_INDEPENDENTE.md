@@ -100,3 +100,13 @@ Dados reais, C10, leitura de terceiros em uso real, deploy, migrações remotas,
 ## Resultado da bateria final da rodada B01–B07 (03/12/2026)
 `pnpm lint` ✅ · `pnpm format:check` ✅ · `pnpm typecheck` ✅ · `pnpm test:coverage` ✅ **103 arquivos, 1.608 testes passaram, 1 pulado** (a bateria de IA real, que só roda com credencial e confirmação; nenhum teste cancelado ou ignorado indevidamente) · `pnpm build` ✅. Primeira execução da bateria completa, sem repetição necessária. Nenhum deploy, merge, migração remota ou chamada real à Cloudflare, Workers AI ou Tavily.
 
+
+## Checklist da rodada após a integração das frentes D05–D16
+
+Os resultados anteriores (inclusive B01–B07) não são aceite para novos commits. Fixar o SHA candidato e registrar nele o resultado da primeira bateria integral após as decisões pendentes; não rodar publicação, migração remota ou teste de provedor real.
+
+- D05/D06: acompanhar um cliente com e sem vínculo; criar, editar e desativar um modelo por aprovação versionada; preparar texto em Atendimento sem enviar, com placeholders explícitos; impedir cruzamento de cliente e pedido.
+- D07–D11: reembolsos limitados ao excedente; D08 sem dados de terceiros nos retornos protegidos; campanha sem atribuição de vendas; parâmetros ausentes não viram zero; a recontagem não altera estoque antes da aprovação.
+- D12: cache e fontes consultáveis usando resultado simulado, sem texto original/normalizado nos campos de consulta, nenhuma credencial em URL de referência e provedor desligado.
+- D13–D15: confirmar as projeções autorizadas e a separação entre resultado aprovado e complemento; testar a regra de corte/revisão de metas e o resultado financeiro somente após aprovação documentada do critério.
+- D16: confirmar duas identidades, integridade das referências e licença de fontes; testar em tela estreita, desktop, teclado e zoom com os ativos escolhidos. Não promover estudos nem preencher caminhos de ativos sem aprovação.

@@ -331,7 +331,9 @@ export function registrarRotasConclusao(
   });
 
   app.get('/api/clientes/:id/historico', autenticado, permissao('clientes:ler'), async (c) => {
+    c.header('cache-control', 'no-store');
     const e = u(c).empresaId;
+    const verPedidos = pode(u(c), 'pedidos:ler');
     const id = c.req.param('id');
     const cliente = await db(c)
       .prepare(`SELECT id, cliente_nome FROM clientes WHERE empresa_id = ? AND id = ?`)
@@ -340,7 +342,7 @@ export function registrarRotasConclusao(
     if (!cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
     const hoje = dataLocal(relogio(), await fusoDaEmpresa(db(c), e));
     const [pedidos, atend, datas] = await Promise.all([
-      db(c)
+      verPedidos ? db(c)
         .prepare(
           `SELECT p.id, p.data_pedido, p.data_entrega_prevista, p.estado, p.canal,
                   (SELECT COUNT(*) FROM pedido_itens i WHERE i.empresa_id = p.empresa_id AND i.pedido_id = p.id) AS itens
@@ -348,20 +350,20 @@ export function registrarRotasConclusao(
             WHERE v.empresa_id = ? AND v.cliente_id = ? ORDER BY p.data_pedido DESC LIMIT 200`,
         )
         .bind(e, id)
-        .all(),
+        .all() : null,
       db(c)
         .prepare(
-          `SELECT id, canal, data, status, pedido_id FROM atendimentos WHERE empresa_id = ? AND cliente_id = ? ORDER BY data DESC LIMIT 200`,
+          `SELECT id, canal, data, status, CASE WHEN ? THEN pedido_id ELSE NULL END AS pedido_id FROM atendimentos WHERE empresa_id = ? AND cliente_id = ? ORDER BY data DESC LIMIT 200`,
         )
-        .bind(e, id)
+        .bind(verPedidos ? 1 : 0, e, id)
         .all(),
-      datasDePedidosPorCliente(db(c), e, id),
+      verPedidos ? datasDePedidosPorCliente(db(c), e, id) : null,
     ]);
     return c.json({
       cliente: { id: cliente.id, nome: cliente.cliente_nome },
-      pedidos: pedidos.results,
+      pedidos: pedidos?.results ?? [],
       atendimentos: atend.results,
-      recompra: analisarRecompra(datas.get(id) ?? [], hoje),
+      recompra: datas ? analisarRecompra(datas.get(id) ?? [], hoje) : null,
     });
   });
 
@@ -666,36 +668,40 @@ export function registrarRotasConclusao(
   });
 
   app.get('/api/respostas-rapidas/:id/preparar', autenticado, permissao('clientes:ler'), async (c) => {
+    c.header('cache-control', 'no-store');
     const e = u(c).empresaId;
     const modelo = await db(c)
       .prepare(`SELECT id, titulo, texto, canal, ativa FROM respostas_rapidas WHERE empresa_id = ? AND id = ?`)
       .bind(e, c.req.param('id'))
       .first<{ id: string; titulo: string; texto: string; canal: string | null; ativa: number }>();
-    if (!modelo) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    if (!modelo || modelo.ativa !== 1) throw new ErroCentral(404, 'NAO_ENCONTRADO');
     const pedidoId = c.req.query('pedido_id') ?? null;
-    let clienteId = c.req.query('cliente_id') ?? null;
-    const ped = pedidoId
+    const clienteInformado = c.req.query('cliente_id') ?? null;
+    if (pedidoId !== null && !pode(u(c), 'pedidos:ler'))
+      throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const ped = pedidoId !== null
       ? await db(c)
-          .prepare(`SELECT id, data_entrega_prevista FROM pedidos WHERE empresa_id = ? AND id = ?`)
+          .prepare(
+            `SELECT p.id, p.data_entrega_prevista, v.cliente_id
+               FROM pedidos p
+               LEFT JOIN pedido_clientes v ON v.empresa_id = p.empresa_id AND v.pedido_id = p.id
+              WHERE p.empresa_id = ? AND p.id = ?`,
+          )
           .bind(e, pedidoId)
-          .first<{ id: string; data_entrega_prevista: string | null }>()
+          .first<{ id: string; data_entrega_prevista: string | null; cliente_id: string | null }>()
       : null;
-    if (pedidoId && !ped) throw new ErroCentral(404, 'NAO_ENCONTRADO');
-    if (ped && !clienteId)
-      clienteId =
-        (
-          await db(c)
-            .prepare(`SELECT cliente_id FROM pedido_clientes WHERE empresa_id = ? AND pedido_id = ?`)
-            .bind(e, ped.id)
-            .first<{ cliente_id: string }>()
-        )?.cliente_id ?? null;
+    if (pedidoId !== null && (!ped || (clienteInformado !== null && clienteInformado !== ped.cliente_id)))
+      throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    // A combinação precisa do vínculo aprovado, não de nome ou suposição. Pedido sozinho pode
+    // preencher produto/data sem inventar cliente; a variável de cliente fica visível nesse caso.
+    const clienteId = ped ? ped.cliente_id : clienteInformado;
     const cliente = clienteId
       ? await db(c)
           .prepare(`SELECT cliente_nome FROM clientes WHERE empresa_id = ? AND id = ?`)
           .bind(e, clienteId)
           .first<{ cliente_nome: string }>()
       : null;
-    if (clienteId && !cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    if (clienteId !== null && !cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
     const produtos = ped
       ? await db(c)
           .prepare(
