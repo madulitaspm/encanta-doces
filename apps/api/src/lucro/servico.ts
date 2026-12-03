@@ -9,13 +9,13 @@ import {
   multiplicar,
   POLITICA_PROVISORIA,
   precisaRevisarPreco,
-  ratearDespesasFixas,
+  ratearDespesasFixasPorDespesa,
   somar,
   somarTodas,
   subtrair,
   variacaoReposicaoPb,
   ZERO,
-  type CriterioRateio,
+  type TipoCriterioRateio,
   type DespesaFixa,
   type Fracao,
   type Valor,
@@ -179,11 +179,21 @@ export async function apurarLucro(
       const arr = JSON.parse(param?.despesas_fixas ?? '[]') as {
         id: string;
         valorMensalCentavos: number;
+        criterioRateio?: TipoCriterioRateio | null;
         jaContadaNoCusto?: boolean;
       }[];
+      const criterios = new Set<TipoCriterioRateio>([
+        'por_unidade',
+        'por_hora',
+        'percentual_receita',
+      ]);
       return arr.map((d) => ({
         id: d.id,
         valorMensalCentavos: d.valorMensalCentavos,
+        criterioRateio:
+          d.criterioRateio && criterios.has(d.criterioRateio)
+            ? d.criterioRateio
+            : (param?.criterio_rateio ?? undefined),
         jaContadaNoCusto: d.jaContadaNoCusto === true,
       }));
     } catch {
@@ -245,36 +255,26 @@ export async function apurarLucro(
     // despesas fixas por unidade
     let porUnidadeFixas: Valor<Fracao> = desconhecido('despesas fixas não configuradas');
     let excluidas: string[] = [];
-    if (temDespesas && param?.criterio_rateio && preco !== null) {
-      const criterio: CriterioRateio =
-        param.criterio_rateio === 'por_unidade'
-          ? {
-              tipo: 'por_unidade',
-              unidadesNoMes:
-                param.unidades_mes != null
-                  ? conhecido(param.unidades_mes)
-                  : desconhecido('unidades do mês não configuradas'),
-            }
-          : param.criterio_rateio === 'por_hora'
-            ? {
-                tipo: 'por_hora',
-                horasProdutivasNoMes:
-                  param.horas_mes != null && p.minutos != null && p.rend
-                    ? conhecido(param.horas_mes)
-                    : desconhecido('horas do mês ou tempo da receita não informados'),
-                // minutos de produção por unidade vendida
-                minutosDoProduto: p.minutos != null && p.rend ? p.minutos / p.rend : 0,
-              }
-            : {
-                tipo: 'percentual_receita',
-                receitaDoMesCentavos:
-                  receita30d > 0
-                    ? conhecido(receita30d, 'estimado')
-                    : desconhecido('sem faturamento reconhecido nos últimos 30 dias'),
-              };
-      const r = ratearDespesasFixas(despesas, criterio, preco);
-      porUnidadeFixas = r.porUnidade;
-      excluidas = r.excluidasPorDuplicidade;
+    let rateioDetalhado: ReturnType<typeof ratearDespesasFixasPorDespesa> | null = null;
+    if (temDespesas && preco !== null) {
+      rateioDetalhado = ratearDespesasFixasPorDespesa(despesas, {
+        unidadesNoMes:
+          param?.unidades_mes != null
+            ? conhecido(param.unidades_mes)
+            : desconhecido('unidades do mês não configuradas'),
+        horasProdutivasNoMes:
+          param?.horas_mes != null
+            ? conhecido(param.horas_mes)
+            : desconhecido('horas produtivas do mês não configuradas'),
+        receitaDoMesCentavos:
+          receita30d > 0
+            ? conhecido(receita30d, 'estimado')
+            : desconhecido('sem faturamento reconhecido nos últimos 30 dias'),
+        minutosDoProduto: p.minutos != null && p.rend ? p.minutos / p.rend : null,
+        precoUnitarioCentavos: preco,
+      });
+      porUnidadeFixas = rateioDetalhado.porUnidade;
+      excluidas = rateioDetalhado.excluidasPorDuplicidade;
     } else if (temDespesas) {
       porUnidadeFixas = desconhecido(
         preco === null ? 'preço de venda indisponível' : 'critério de rateio não configurado',
@@ -367,6 +367,17 @@ export async function apurarLucro(
         ...(semReposicao.length ? [`sem preço de reposição: ${semReposicao.join(', ')}`] : []),
       ],
       despesas_excluidas_por_duplicidade: excluidas,
+      rateio_despesas_fixas: rateioDetalhado
+        ? rateioDetalhado.itens.map((i) => ({
+            id: i.id,
+            criterio_rateio: i.criterioRateio,
+            excluida_por_duplicidade: i.excluidaPorDuplicidade,
+            por_unidade_centavos:
+              i.porUnidade?.conhecido === true ? centavos(i.porUnidade.valor) : null,
+            motivo:
+              i.porUnidade && !i.porUnidade.conhecido ? i.porUnidade.motivo : null,
+          }))
+        : null,
     };
   });
 
