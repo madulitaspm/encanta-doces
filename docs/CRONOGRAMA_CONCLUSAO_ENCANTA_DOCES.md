@@ -221,3 +221,6 @@ D07 verificado e reforçado (reembolso sem duplicidade). Segunda pesquisa avalia
 
 ### D10 + D15 (03/12/2026)
 Configuração centralizada e roteiro inicial implementados; D15 conferido (já completo, exceto ponto de equilíbrio por mix — aguardando decisão). Próxima: D11 (inventário guiado).
+
+### D11 (03/12/2026)
+Inventário guiado implementado (migração 0030). Próxima: D05+D06 conferência final (RFM/ticket médio, respostas rápidas, variáveis autorizadas, histórico de comunicação), depois D08, D12, D13+D14, D09, D16.

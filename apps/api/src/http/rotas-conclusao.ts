@@ -11,6 +11,7 @@ import {
   possiveisDuplicidades,
 } from '../clientes/analise';
 import { dataLocal } from '@encanta/domain';
+import { apurarDivergencias } from '../inventario/calculo';
 import { montarConfiguracao, type ParametrosLeitura } from '../empresa/configuracao';
 import { apurarMetas } from '../metas/servico';
 import { agrupar, registrosDeMetricas, somar, type Agrupamento } from '../conteudo/metricas';
@@ -536,5 +537,81 @@ export function registrarRotasConclusao(
         pesquisaExterna: c.env.PESQUISA_EXTERNA === 'ligada' || c.env.PESQUISA_EXTERNA === 'true',
       }),
     );
+  });
+
+  // D11: inventário físico (leitura). Escrita só por proposta na Central.
+  app.get('/api/estoque/inventarios', autenticado, permissao('estoque:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT i.id, i.estado, i.observacao, i.aberto_em, i.encerrado_em,
+                (SELECT COUNT(*) FROM inventario_base b WHERE b.inventario_id = i.id) AS lotes,
+                (SELECT COUNT(DISTINCT lote_id) FROM inventario_contagens k WHERE k.inventario_id = i.id) AS contados
+           FROM inventarios i WHERE i.empresa_id = ? ORDER BY i.aberto_em DESC LIMIT 100`,
+      )
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({ inventarios: r.results });
+  });
+
+  app.get('/api/estoque/inventarios/:id', autenticado, permissao('estoque:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const id = c.req.param('id');
+    const inv = await db(c)
+      .prepare(`SELECT id, estado, observacao, aberto_em, encerrado_em FROM inventarios WHERE empresa_id = ? AND id = ?`)
+      .bind(e, id)
+      .first<{ id: string; estado: string; observacao: string | null; aberto_em: number; encerrado_em: number | null }>();
+    if (!inv) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    // Ordem de contagem sugerida: FEFO (vence primeiro), sem validade por último.
+    const base = await db(c)
+      .prepare(
+        `SELECT b.lote_id, b.item_tipo, COALESCE(i.nome, p.nome) AS item, i.dimensao, b.validade, b.validade_status, b.saldo_milesimos, b.reservado_milesimos,
+                l.saldo_milesimos AS saldo_atual_milesimos
+           FROM inventario_base b
+           LEFT JOIN insumos i ON i.empresa_id = b.empresa_id AND i.id = b.insumo_id
+           LEFT JOIN produtos p ON p.empresa_id = b.empresa_id AND p.id = b.produto_id
+           LEFT JOIN lotes l ON l.empresa_id = b.empresa_id AND l.id = b.lote_id
+          WHERE b.empresa_id = ? AND b.inventario_id = ?
+          ORDER BY b.validade IS NULL, b.validade, b.lote_id`,
+      )
+      .bind(e, id)
+      .all<{ lote_id: string; item: string | null; dimensao: string | null; validade: string | null; validade_status: string; saldo_milesimos: number; reservado_milesimos: number; saldo_atual_milesimos: number | null; item_tipo: string }>();
+    const contagens = await db(c)
+      .prepare(
+        `SELECT lote_id, numero, quantidade_milesimos, justificativa, evidencia, destino FROM inventario_contagens k
+          WHERE empresa_id = ? AND inventario_id = ? AND numero = (SELECT MAX(numero) FROM inventario_contagens x WHERE x.inventario_id = k.inventario_id AND x.lote_id = k.lote_id)`,
+      )
+      .bind(e, id)
+      .all<{ lote_id: string; numero: number; quantidade_milesimos: number; justificativa: string | null; evidencia: string | null; destino: 'perda' | 'descarte' | null }>();
+    const gravadas = await db(c)
+      .prepare(
+        `SELECT d.lote_id, d.esperado_milesimos, d.contado_milesimos, d.diferenca_milesimos, d.destino, d.movimento_id, d.justificativa,
+                EXISTS (SELECT 1 FROM movimentos_estoque m WHERE m.empresa_id = d.empresa_id AND m.id = d.movimento_id) AS ajuste_aplicado
+           FROM inventario_divergencias d WHERE d.empresa_id = ? AND d.inventario_id = ?`,
+      )
+      .bind(e, id)
+      .all();
+    const ap = apurarDivergencias(
+      base.results.map((b) => ({ lote_id: b.lote_id, saldo_milesimos: b.saldo_milesimos })),
+      contagens.results,
+      new Map(base.results.map((b) => [b.lote_id, b.saldo_atual_milesimos ?? b.saldo_milesimos])),
+    );
+    const cont = new Map(contagens.results.map((k) => [k.lote_id, k]));
+    return c.json({
+      calculado_sem_ia: true,
+      inventario: inv,
+      lotes: base.results.map((b) => ({
+        ...b,
+        contagem: cont.get(b.lote_id) ?? null,
+        situacao: ap.naoContados.includes(b.lote_id)
+          ? 'nao_contado'
+          : ap.movimentadosAposAbertura.includes(b.lote_id)
+            ? 'movimentado_apos_abertura'
+            : ap.semDivergencia.includes(b.lote_id)
+              ? 'sem_divergencia'
+              : 'divergente',
+      })),
+      apuracao: ap,
+      divergencias_registradas: gravadas.results,
+    });
   });
 }

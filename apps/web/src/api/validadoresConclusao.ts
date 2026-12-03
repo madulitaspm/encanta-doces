@@ -583,3 +583,76 @@ export function textoDoValor(v: unknown): string {
       .join('; ');
   return String(v);
 }
+
+// ---------- D11: inventário físico ----------
+export interface ResumoInventario {
+  id: string;
+  estado: string;
+  observacao: string | null;
+  abertoEm: number;
+  encerradoEm: number | null;
+  lotes: number;
+  contados: number;
+}
+export const validarInventarios = (bruto: unknown): ResumoInventario[] =>
+  lista(obj(bruto).inventarios).map((i) => {
+    const x = obj(i);
+    return {
+      id: texto(x.id),
+      estado: texto(x.estado),
+      observacao: textoOuNulo(x.observacao ?? null),
+      abertoEm: inteiro(x.aberto_em),
+      encerradoEm: x.encerrado_em == null ? null : inteiro(x.encerrado_em),
+      lotes: inteiro(x.lotes),
+      contados: inteiro(x.contados),
+    };
+  });
+
+export type SituacaoLoteInventario = 'nao_contado' | 'movimentado_apos_abertura' | 'sem_divergencia' | 'divergente';
+export interface LoteInventario {
+  loteId: string;
+  item: string | null;
+  dimensao: string | null;
+  validade: string | null;
+  saldoMilesimos: number;
+  contadoMilesimos: number | null;
+  situacao: SituacaoLoteInventario;
+  justificativa: string | null;
+}
+export interface DetalheInventario {
+  id: string;
+  estado: string;
+  lotes: LoteInventario[];
+  divergencias: number;
+  ajustesAplicados: number;
+  divergenciasRegistradas: number;
+}
+const SITUACOES = ['nao_contado', 'movimentado_apos_abertura', 'sem_divergencia', 'divergente'];
+export const validarInventario = (bruto: unknown): DetalheInventario => {
+  const o = obj(bruto);
+  const inv = obj(o.inventario);
+  const registradas = lista(o.divergencias_registradas).map(obj);
+  return {
+    id: texto(inv.id),
+    estado: texto(inv.estado),
+    lotes: lista(o.lotes).map((l) => {
+      const x = obj(l);
+      const sit = texto(x.situacao);
+      if (!SITUACOES.includes(sit)) throw new Error('situação de inventário inválida');
+      const c = x.contagem == null ? null : obj(x.contagem);
+      return {
+        loteId: texto(x.lote_id),
+        item: textoOuNulo(x.item ?? null),
+        dimensao: textoOuNulo(x.dimensao ?? null),
+        validade: textoOuNulo(x.validade ?? null),
+        saldoMilesimos: inteiro(x.saldo_milesimos),
+        contadoMilesimos: c ? inteiro(c.quantidade_milesimos) : null,
+        situacao: sit as SituacaoLoteInventario,
+        justificativa: c ? textoOuNulo(c.justificativa ?? null) : null,
+      };
+    }),
+    divergencias: lista(obj(o.apuracao).divergencias).length,
+    divergenciasRegistradas: registradas.length,
+    ajustesAplicados: registradas.filter((d) => Number(d.ajuste_aplicado) === 1).length,
+  };
+};

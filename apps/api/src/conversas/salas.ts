@@ -25,6 +25,9 @@ const PRODUCAO = [
   'compromisso',
   'compromisso_conclusao',
   'compromisso_cancelamento',
+  'inventario_abertura',
+  'inventario_contagem',
+  'inventario_encerramento',
 ] as const;
 const PRECIFICACAO = ['preco_insumo', 'parametros', 'preco_produto'] as const;
 const FINANCEIRO = [

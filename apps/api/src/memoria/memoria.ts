@@ -986,6 +986,51 @@ export class MemoriaEmpresa {
   conteudoPorId(id: string) {
     return this.registro('conteudos', 'conteudo', id);
   }
+  // ---------- D11: inventário (escopo: lotes) ----------
+  async inventario(id: string) {
+    this.exigir('lotes');
+    return this.db
+      .prepare(`SELECT id, estado, observacao, aberto_em, encerrado_em FROM inventarios WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<{ id: string; estado: 'aberto' | 'encerrado'; observacao: string | null; aberto_em: number; encerrado_em: number | null }>();
+  }
+
+  async inventarioAberto() {
+    this.exigir('lotes');
+    return this.db
+      .prepare(`SELECT id FROM inventarios WHERE empresa_id = ? AND estado = 'aberto'`)
+      .bind(this.empresaId)
+      .first<{ id: string }>();
+  }
+
+  async baseDoInventario(inventarioId: string) {
+    this.exigir('lotes');
+    const r = await this.db
+      .prepare(
+        `SELECT lote_id, item_tipo, insumo_id, produto_id, validade, validade_status, saldo_milesimos, reservado_milesimos
+           FROM inventario_base WHERE empresa_id = ? AND inventario_id = ?
+          ORDER BY validade IS NULL, validade, lote_id`,
+      )
+      .bind(this.empresaId, inventarioId)
+      .all<{ lote_id: string; item_tipo: string; insumo_id: string | null; produto_id: string | null; validade: string | null; validade_status: string; saldo_milesimos: number; reservado_milesimos: number }>();
+    return r.results;
+  }
+
+  /** Última contagem de cada lote (recontagem substitui, sem apagar a anterior). */
+  async ultimasContagens(inventarioId: string) {
+    this.exigir('lotes');
+    const r = await this.db
+      .prepare(
+        `SELECT c.lote_id, c.numero, c.quantidade_milesimos, c.justificativa, c.evidencia, c.destino
+           FROM inventario_contagens c
+          WHERE c.empresa_id = ? AND c.inventario_id = ?
+            AND c.numero = (SELECT MAX(numero) FROM inventario_contagens x WHERE x.inventario_id = c.inventario_id AND x.lote_id = c.lote_id)`,
+      )
+      .bind(this.empresaId, inventarioId)
+      .all<{ lote_id: string; numero: number; quantidade_milesimos: number; justificativa: string | null; evidencia: string | null; destino: 'perda' | 'descarte' | null }>();
+    return r.results;
+  }
+
   /** D10: configuração descritiva de um domínio (escopo do Planner: prazos). */
   empresaConfig(dominio: string) {
     this.exigir('prazos');

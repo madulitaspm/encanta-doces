@@ -241,6 +241,41 @@ export const MovimentoLoteEntrada = z
   })
   .strict();
 
+/** D11: abertura de um inventário físico (retrato do estoque; nada é ajustado). */
+export const InventarioAberturaEntrada = z
+  .object({ tipo: z.literal('inventario_abertura'), observacao: z.string().trim().max(500).optional() })
+  .strict();
+
+/** D11: contagem física por lote. `quantidade` pode ser 0 (lote encontrado vazio). Recontagem = nova entrada. */
+export const InventarioContagemEntrada = z
+  .object({
+    tipo: z.literal('inventario_contagem'),
+    /** Ausente = o inventário aberto da empresa. */
+    inventario_id: idE.optional(),
+    itens: z
+      .array(
+        z
+          .object({
+            lote_id: idE,
+            quantidade: z.string().trim().regex(/^\d+([.,]\d+)?$/, 'Quantidade inválida'),
+            unidade,
+            justificativa: z.string().trim().min(3).max(500).optional(),
+            evidencia: z.string().trim().min(3).max(500).optional(),
+            destino: z.enum(['perda', 'descarte']).optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(200)
+      .refine((l) => new Set(l.map((i) => i.lote_id)).size === l.length, 'Lote repetido na contagem'),
+  })
+  .strict();
+
+/** D11: encerra o inventário e propõe, por divergência, o movimento de estoque (decidido na Central). */
+export const InventarioEncerramentoEntrada = z
+  .object({ tipo: z.literal('inventario_encerramento'), inventario_id: idE })
+  .strict();
+
 export const EstornoEntrada = z
   .object({ tipo: z.literal('estorno'), movimento_id: idE, evidencia, motivo })
   .strict();
@@ -908,6 +943,9 @@ export const ConteudoEntrada = z
     PedidoClienteEntrada,
     CanalConfigEntrada,
     EmpresaConfigEntrada,
+    InventarioAberturaEntrada,
+    InventarioContagemEntrada,
+    InventarioEncerramentoEntrada,
     ClienteEntrada,
     AtendimentoEntrada,
   ])
@@ -1029,6 +1067,9 @@ export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
 export type PedidoClienteEntrada = z.infer<typeof PedidoClienteEntrada>;
 export type CanalConfigEntrada = z.infer<typeof CanalConfigEntrada>;
 export type EmpresaConfigEntrada = z.infer<typeof EmpresaConfigEntrada>;
+export type InventarioAberturaEntrada = z.infer<typeof InventarioAberturaEntrada>;
+export type InventarioContagemEntrada = z.infer<typeof InventarioContagemEntrada>;
+export type InventarioEncerramentoEntrada = z.infer<typeof InventarioEncerramentoEntrada>;
 export type MaterialEntrada = z.infer<typeof MaterialEntrada>;
 export type MaterialVinculoEntrada = z.infer<typeof MaterialVinculoEntrada>;
 export type ClienteEntrada = z.infer<typeof ClienteEntrada>;

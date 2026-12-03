@@ -80,6 +80,8 @@ Total: 80 rotas.
 | GET | `/api/metricas-conteudo` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/estoque/lotes/:id/rastreio` | `estoque:ler` | texto_livre |  |
 | GET | `/api/canais` | `clientes:ler` | texto_livre |  |
+| GET | `/api/estoque/inventarios` | `estoque:ler` | — |  |
+| GET | `/api/estoque/inventarios/:id` | `estoque:ler` | texto_livre | Retrato, contagens e divergências |
 | GET | `/api/empresa/configuracao` | `sessao:ler` | texto_livre | Domínio financeiro só com `financeiro:ler` |
 | GET | `/api/clientes/analise` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/clientes/:id/historico` | `clientes:ler` | cliente, texto_livre |  |

@@ -355,6 +355,17 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     (a: { cliente_id?: string }) => `/api/atendimentos${qs({ cliente_id: a.cliente_id })}`,
   ),
   rota(
+    'ver_inventario',
+    'Inventário físico: lista ou, com id, retrato, contagens e divergências. Lote não contado não é zero.',
+    ['producao'],
+    z.object({ inventario_id: id.optional() }).strict(),
+    '{"inventario_id"?: id}',
+    (a: { inventario_id?: string }) =>
+      a.inventario_id
+        ? `/api/estoque/inventarios/${encodeURIComponent(a.inventario_id)}`
+        : '/api/estoque/inventarios',
+  ),
+  rota(
     'ver_canais',
     'Configuração dos canais (WhatsApp, Instagram, E-mail): tom, horário, mensagens padrão e orientações da dona. Use ao escrever rascunhos; nada é enviado. Canal sem configuração = diga que falta.',
     ['clientes'],

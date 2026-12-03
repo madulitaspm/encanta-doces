@@ -36,7 +36,7 @@ import type { ItemCompraResolvido } from './financeiro';
  */
 type R = PropostaRascunho;
 
-function rascunho(
+export function rascunho(
   ctx: ContextoGuardiao,
   base: Omit<R, 'saida' | 'agente' | 'ferramentas' | 'nivel' | 'individual'> & {
     premissas?: string[];
@@ -380,7 +380,7 @@ export async function proporEstoqueInicial(
 
 // ---------------- movimentos: perda, descarte, ajuste, estorno ----------------
 /** Dimensão do item do lote: a do insumo; produto acabado é contado em unidades. */
-async function dimensaoDoLote(ctx: ContextoGuardiao, l: LoteMemoria) {
+export async function dimensaoDoLote(ctx: ContextoGuardiao, l: LoteMemoria) {
   if (l.item_tipo === 'produto') return 'unidade' as const;
   return l.insumo_id ? ((await ctx.memoria.insumoDetalhe(l.insumo_id))?.dimensao ?? null) : null;
 }

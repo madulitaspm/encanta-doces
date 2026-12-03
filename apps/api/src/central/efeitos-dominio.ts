@@ -1,5 +1,6 @@
 import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
 import { instrucoesEstoque } from './efeitos-estoque';
+import { instrucoesInventario } from './efeitos-inventario';
 import { instrucoesFinanceiro } from './efeitos-financeiro';
 import { instrucoesPedidos } from './efeitos-pedidos';
 import { instrucoesRegistros } from './efeitos-registros';
@@ -14,6 +15,7 @@ export function instrucoesDominio(c: ContextoEstoque, e: EfeitoBanco): Instrucoe
     instrucoesEstoque(c, e) ??
     instrucoesPedidos(c, e) ??
     instrucoesFinanceiro(c, e) ??
-    instrucoesRegistros(c, e)
+    instrucoesRegistros(c, e) ??
+    instrucoesInventario(c, e)
   );
 }

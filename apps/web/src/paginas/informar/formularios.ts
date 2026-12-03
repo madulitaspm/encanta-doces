@@ -1488,6 +1488,71 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     },
   },
   {
+    id: 'inventario_abertura',
+    titulo: 'Abrir inventário (contagem física)',
+    resumo:
+      'Tira um retrato do estoque atual para você contar fisicamente. Nada é alterado. Só pode haver um inventário aberto por vez. Vale só depois da sua aprovação.',
+    exige: ['estoque:ler'],
+    campos: [
+      { id: 'observacao', rotulo: 'Observação (opcional)', tipo: 'texto', obrigatorio: false, maximo: 500 },
+    ],
+    montar: (v) => ({ tipo: 'inventario_abertura', ...(opc(v.observacao) ? { observacao: opc(v.observacao) } : {}) }),
+  },
+  {
+    id: 'inventario_contagem',
+    titulo: 'Registrar contagem do inventário',
+    resumo:
+      'Informe o que você contou em cada lote (pode ser 0). Se a contagem for diferente do registro, escreva a justificativa e a evidência. Lote não contado continua como está (nunca vira zero). Vale só depois da sua aprovação.',
+    exige: ['estoque:ler'],
+    campos: [
+      {
+        id: 'itens',
+        rotulo: 'Lotes contados',
+        tipo: 'itens',
+        obrigatorio: true,
+        minimoLinhas: 1,
+        maximoLinhas: 200,
+        colunas: [
+          { id: 'lote_id', rotulo: 'Lote', tipo: 'lote', obrigatorio: true },
+          { id: 'quantidade', rotulo: 'Quantidade contada', tipo: 'decimal', obrigatorio: true },
+          { id: 'unidade', rotulo: 'Unidade', tipo: 'selecao', obrigatorio: true, opcoes: UNIDADES },
+          { id: 'justificativa', rotulo: 'Justificativa (se divergir)', tipo: 'texto', obrigatorio: false, minimo: 3, maximo: 500 },
+          { id: 'evidencia', rotulo: 'Evidência (se divergir)', tipo: 'texto', obrigatorio: false, minimo: 3, maximo: 500 },
+          {
+            id: 'destino',
+            rotulo: 'Se faltar, foi',
+            tipo: 'selecao',
+            obrigatorio: false,
+            opcoes: [
+              { valor: 'perda', rotulo: 'Perda' },
+              { valor: 'descarte', rotulo: 'Descarte' },
+            ],
+          },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'inventario_contagem',
+      itens: linhasDe(v.itens).map((l) => ({
+        lote_id: l.lote_id,
+        quantidade: l.quantidade?.trim(),
+        unidade: l.unidade,
+        ...(opc(l.justificativa) ? { justificativa: opc(l.justificativa) } : {}),
+        ...(opc(l.evidencia) ? { evidencia: opc(l.evidencia) } : {}),
+        ...(opc(l.destino) ? { destino: opc(l.destino) } : {}),
+      })),
+    }),
+  },
+  {
+    id: 'inventario_encerramento',
+    titulo: 'Encerrar inventário e propor ajustes',
+    resumo:
+      'Compara o contado com o registrado. Cada diferença vira uma proposta de ajuste, perda ou descarte para você decidir; o estoque só muda depois da sua aprovação.',
+    exige: ['estoque:ler'],
+    campos: [],
+    montar: () => ({ tipo: 'inventario_encerramento' }),
+  },
+  {
     id: 'cliente',
     titulo: 'Cadastrar ou alterar cliente',
     resumo:

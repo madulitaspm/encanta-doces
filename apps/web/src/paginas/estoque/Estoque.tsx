@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
 import { validarAlertasDeEstoque } from '../../api/validadores';
+import { validarInventario, validarInventarios } from '../../api/validadoresConclusao';
 import {
   validarLoteDetalhe,
   validarLotes,
@@ -231,7 +232,7 @@ function Movimentos() {
   );
 }
 
-type Aba = 'saldos' | 'lotes' | 'alertas' | 'movimentos';
+type Aba = 'saldos' | 'lotes' | 'alertas' | 'movimentos' | 'inventario';
 
 /** Estoque (03C): saldos, lotes e movimentos. Somente leitura; escritas pela Central. */
 const ROTULO_JANELA: Readonly<Record<string, string>> = {
@@ -277,6 +278,86 @@ function Alertas() {
   );
 }
 
+const ROTULO_SITUACAO = {
+  nao_contado: 'Ainda não contado (continua como registrado)',
+  movimentado_apos_abertura: 'Movimentado após a abertura: recontar',
+  sem_divergencia: 'Confere',
+  divergente: 'Divergente',
+} as const;
+
+function DetalheDoInventario({ id }: { id: string }) {
+  const { estado, recarregar } = useConsulta(`/api/estoque/inventarios/${id}`, validarInventario);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando inventário">
+      {(d) => (
+        <>
+          <p className="nota">
+            Ordem sugerida de contagem: o que vence primeiro. {d.divergencias} divergência(s) apurada(s);{' '}
+            {d.ajustesAplicados} de {d.divergenciasRegistradas} ajuste(s) aplicado(s). Lote não contado não é
+            zero.
+          </p>
+          <Tabela
+            legenda="Lotes do inventário"
+            linhas={d.lotes}
+            chave={(l) => l.loteId}
+            colunas={[
+              { id: 'i', titulo: 'Item', celula: (l) => l.item ?? idCurto(l.loteId) },
+              { id: 'v', titulo: 'Validade', celula: (l) => l.validade ?? 'Sem validade informada' },
+              { id: 'r', titulo: 'Registrado', celula: (l) => formatarMilesimos(l.saldoMilesimos) },
+              {
+                id: 'c',
+                titulo: 'Contado',
+                celula: (l) => (l.contadoMilesimos === null ? 'Não contado' : formatarMilesimos(l.contadoMilesimos)),
+              },
+              {
+                id: 's',
+                titulo: 'Situação',
+                celula: (l) => (
+                  <Etiqueta tom={l.situacao === 'divergente' ? 'atencao' : l.situacao === 'sem_divergencia' ? 'sucesso' : 'neutro'}>
+                    {ROTULO_SITUACAO[l.situacao]}
+                  </Etiqueta>
+                ),
+              },
+              { id: 'j', titulo: 'Justificativa', celula: (l) => l.justificativa ?? '—' },
+            ]}
+          />
+        </>
+      )}
+    </Carga>
+  );
+}
+
+/** D11: inventário físico guiado. Contagem e ajuste só por proposta aprovada; aqui é leitura. */
+function Inventario() {
+  const fuso = useFuso();
+  const { estado, recarregar } = useConsulta('/api/estoque/inventarios', validarInventarios);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando inventários">
+      {(lista) => {
+        const atual = lista[0];
+        return lista.length === 0 ? (
+          <EstadoVazio>Nenhum inventário aberto ainda. Abra um pelo Informar.</EstadoVazio>
+        ) : (
+          <>
+            <Tabela
+              legenda="Inventários"
+              linhas={lista}
+              chave={(i) => i.id}
+              colunas={[
+                { id: 'e', titulo: 'Situação', celula: (i) => (i.estado === 'aberto' ? 'Aberto' : 'Encerrado') },
+                { id: 'a', titulo: 'Aberto em', celula: (i) => formatarInstante(i.abertoEm, fuso) },
+                { id: 'l', titulo: 'Lotes contados', celula: (i) => `${i.contados} de ${i.lotes}` },
+                { id: 'o', titulo: 'Observação', celula: (i) => i.observacao ?? '—' },
+              ]}
+            />
+            {atual ? <DetalheDoInventario key={atual.id} id={atual.id} /> : null}
+          </>
+        );
+      }}
+    </Carga>
+  );
+}
+
 export function Estoque() {
   const [aba, setAba] = useState<Aba>('saldos');
   const { sessao } = useSessaoAtiva();
@@ -290,7 +371,7 @@ export function Estoque() {
       </p>
       <AtalhosDeRegistro
         rotulo="Registrar no estoque"
-        ids={['estoque_inicial', 'movimento_lote', 'recebimento']}
+        ids={['estoque_inicial', 'movimento_lote', 'recebimento', 'inventario_abertura', 'inventario_contagem', 'inventario_encerramento']}
       />
       <Abas
         rotulo="Áreas do estoque"
@@ -301,6 +382,7 @@ export function Estoque() {
           { id: 'lotes', titulo: 'Lotes' },
           ...(verAlertas ? [{ id: 'alertas' as const, titulo: 'Alertas de validade' }] : []),
           { id: 'movimentos', titulo: 'Movimentos' },
+          { id: 'inventario' as const, titulo: 'Inventário' },
         ]}
       />
       {aba === 'saldos' ? (
@@ -309,6 +391,8 @@ export function Estoque() {
         <Lotes />
       ) : aba === 'alertas' && verAlertas ? (
         <Alertas />
+      ) : aba === 'inventario' ? (
+        <Inventario />
       ) : (
         <Movimentos />
       )}

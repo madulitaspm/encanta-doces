@@ -56,6 +56,11 @@ import { FIXTURES_SIMULADAS } from '../ai/fixtures-simuladas';
 import { executarLote, guardaCondicao } from '../db/lote';
 import { instrucaoEnfileirar, type Manipulador } from '../engine/tarefas';
 import { auditoria } from '../central/auditar';
+import {
+  proporInventarioAbertura,
+  proporInventarioContagem,
+  proporInventarioEncerramento,
+} from '../guardioes/inventario';
 import { persistirGrupo } from '../central/grupos';
 import { ErroCentral, type PropostaRascunho } from '../central/tipos';
 import { AcessoNegadoError, MemoriaEmpresa } from '../memoria/memoria';
@@ -850,6 +855,18 @@ async function montarRascunhos(
     case 'material_vinculo':
       titulo = c.acao === 'vincular' ? 'Vincular material' : 'Desvincular material';
       rascunhos.push(await proporMaterialVinculo(conteudoCtx, c));
+      break;
+    case 'inventario_abertura':
+      titulo = 'Abertura de inventário';
+      rascunhos.push(await proporInventarioAbertura(producao, c));
+      break;
+    case 'inventario_contagem':
+      titulo = 'Contagem de inventário';
+      rascunhos.push(await proporInventarioContagem(producao, c));
+      break;
+    case 'inventario_encerramento':
+      titulo = 'Encerramento de inventário';
+      rascunhos.push(...(await proporInventarioEncerramento(producao, c)));
       break;
     case 'empresa_config':
       titulo = `Configuração da empresa: ${c.dominio}`;
