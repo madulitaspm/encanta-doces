@@ -108,3 +108,20 @@ Em `9ee02b6` (03/12/2026): api+pacotes 50 arquivos · 776 passando/1 pulado; web
 - ✅ Conteúdo/calendário, metas/conquistas, gestão de usuários (sem permissão nova), avaliação Tavily, itens de auditoria (`AUDITORIA_INDEPENDENTE_ITENS_OBRIGATORIOS.md`).
 - ⏸ Clientes e atendimento: aguardam decisão sobre `propor_cliente` (propose-only, Mensageiro).
 - 🔄 Pendentes parciais: Planner/Precificação/Inventário/Planejamento por tela, conciliação e relatórios financeiros, tela de memória; identidade visual e mascotes dependem de arquivos da proprietária.
+
+
+## Atualização 03/12/2026 (tarde)
+| Item | Situação |
+|---|---|
+| Clientes e atendimento (`propor_cliente`) | Concluído |
+| Edição de conteúdo, campanhas e metas; progresso de metas | Concluído |
+| Tábula com registro persistente | Concluído |
+| Planner completo e lembretes | Concluído |
+| Precificação interativa | Concluído |
+| Inventário de estoque / planejamento de produção (formulários e atalhos) | Concluído |
+| Conciliação e relatório financeiro | Concluído |
+| Memória dos Guardiões (tela) | Concluído |
+| Configurações da empresa | Concluído |
+| Identidade visual final | Aguarda arquivos da proprietária (`MATERIAIS_VISUAIS_NECESSARIOS.md`) |
+| Pesquisa externa (Tavily) | Desativada até autorização |
+| IA real (5.5), Fases 7–8 | Bloqueadas por decisão |

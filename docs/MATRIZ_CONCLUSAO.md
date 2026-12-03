@@ -105,3 +105,18 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | Memória persistente e gestão | PARCIAL: memória no D1 com leitura pelos guardiões ✅; tela de gestão ⬜ | 5.x |
 | Tábula: limites, isolamento, falhas, síntese | PRESERVADA: máx. 7 participantes (um por Guardião), sequencial, sem recursão, cada fala na sala/perfil do guardião (isolamento e consumo global do Conselho), síntese opcional do Sábio, falha individual tolerada, histórico por conversa persistida; resumo compartilhado limitado a 600 caracteres por fala | 5.1 |
 | Ambiente privado de testes (remoto) | BLOQUEADO (credencial) | 7 |
+
+
+## Atualização 03/12/2026 (autorização de `propor_cliente` e push)
+- ✅ Clientes e atendimento: ferramenta `propor_cliente` exclusiva do Mensageiro dos Encantos (propor, sem escrita direta, sem leitura nova); telas e formulários; leitura só com `clientes:ler`.
+- ✅ Edição de conteúdos, campanhas e metas (formulários com versão esperada) e registro do progresso de metas personalizadas.
+- ✅ Tábula: registro persistente próprio (rodada, participantes, respostas, falhas e síntese), com isolamento por pessoa e sem compartilhamento entre Guardiões (migração 0021).
+- ✅ Planner completo: ações por compromisso e lembretes.
+- ✅ Precificação interativa: simulador de promoção (sem gravar) e proposta de novo preço pela Central.
+- ✅ Inventário de estoque e planejamento de produção: formulários `estoque_inicial` e `producao_planejada` e atalhos nas telas Estoque e Produção.
+- ✅ Financeiro: formulários de conta a pagar/receber, saldo inicial, transferência e conciliação (botão por parcela); relatório do período calculado no servidor (`GET /api/financeiro/relatorio`).
+- ✅ Gestão da memória: tela "Memória dos Guardiões" (`/memoria`), só as notas da própria pessoa; apagar não altera dados da empresa.
+- ✅ Configurações da empresa: área na tela Configurações (usuários, parâmetros de custo/lucro, contas, metas), só com `configuracoes:alterar`.
+- 🔒 Tavily continua DESATIVADO até autorização específica. IA real, deploy, migrações remotas e Cloudflare seguem bloqueados.
+- 🎨 Identidade visual: lista única dos arquivos necessários em `docs/MATERIAIS_VISUAIS_NECESSARIOS.md`; não bloqueia as demais entregas.
+- Push autorizado somente para `claude/conclusao-integral`; sem merge na main.
