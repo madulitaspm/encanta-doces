@@ -243,3 +243,7 @@ Pendência: tolerâncias (não aprovadas; não inventadas) e lotes de produto se
 | D16 | Integridade e contraste verificados por testes | Planner e Conselho preservados. A biblioteca D03 pode validar caminhos de prévia, mas não instala arte oficial. Arquivos individuais, correspondência e hierarquia oficiais exigem material e aprovação. |
 
 A preparação da bateria final é separada dos testes pontuais. Não executar a suíte integral antes de completar os recortes bloqueados; não acionar deploy, serviços reais ou migrações remotas.
+
+## D13 + D14 — fechamentos: comparação e explicação
+- **Feito:** `fechamentos/comparacao.ts` + `GET /api/fechamentos-comparar?base=&atual=` (só lê snapshots aprovados; diferença, variação %, sentido; dado ausente = "sem comparação", nunca zero; avisos de períodos de tamanho diferente, revisões do mesmo período e fechamento incompleto; grupos vendas/financeiro por permissão) e `ver_fechamentos` com `comparar_com` (Financeiro/Vendas/Planner; Produção negada). A IA só explica o que o servidor calculou. Tábula × fechamento já existia. Testes: `comparacao.test.ts`.
+- **Pendente:** tela de comparação (hoje via conversa com Guardião); metas dentro do fechamento aprovado e data de corte dependem de decisão da proprietária (D14, já registrado).

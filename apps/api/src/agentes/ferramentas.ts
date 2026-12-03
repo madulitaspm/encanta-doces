@@ -369,7 +369,9 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     'ver_respostas_rapidas',
     'Modelos de resposta. Sem id lista; com resposta_id (+cliente_id/pedido_id) devolve o rascunho preenchido. Nada é enviado.',
     ['clientes'],
-    z.object({ resposta_id: id.optional(), cliente_id: id.optional(), pedido_id: id.optional() }).strict(),
+    z
+      .object({ resposta_id: id.optional(), cliente_id: id.optional(), pedido_id: id.optional() })
+      .strict(),
     '{"resposta_id"?: id, "cliente_id"?: id, "pedido_id"?: id}',
     (a: { resposta_id?: string; cliente_id?: string; pedido_id?: string }) =>
       a.resposta_id
@@ -396,15 +398,15 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'ver_fechamentos',
     tipo: 'leitura',
     descricao:
-      'Fechamentos semanais/mensais APROVADOS. Sem "id" lista; com "id" traz só as seções da sua especialidade: "aprovado" (imutável) e "complemento_operacional" (calculado depois). Ausente = pendência, nunca zero. Leitura.',
+      'Fechamentos semanais/mensais APROVADOS. Sem "id" lista; com "id" traz só as seções da sua especialidade: "aprovado" (imutável) e "complemento_operacional" (calculado depois). Com "comparar_com" compara 2 fechamentos (cálculo do servidor). Ausente = pendência, nunca zero. Leitura.',
     escopos: ['financeiro', 'vendas', 'producao', 'estoque'],
     soPerfis: ['proprietaria'],
     // Fechamento é leitura de gestão: Financeiro, Vendas, Planner (visão geral) e Produção (só o
     // complemento operacional do seu domínio).
     soGuardioes: ['financeiro', 'vendas', 'planner', 'producao'],
-    parametros: z.object({ id: id.optional() }).strict(),
-    forma: '{"id"?: id do fechamento}',
-    executar: async (ctx, a: { id?: string }) => {
+    parametros: z.object({ id: id.optional(), comparar_com: id.optional() }).strict(),
+    forma: '{"id"?: id, "comparar_com"?: id do fechamento-base}',
+    executar: async (ctx, a: { id?: string; comparar_com?: string }) => {
       const leitura = GUARDIOES[ctx.guardiao].leitura as readonly string[];
       const get = async (caminho: string) => {
         const r = await ctx.interno(ctx.usuario, 'GET', caminho);
@@ -427,6 +429,13 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
         };
       }
       const eid = encodeURIComponent(a.id);
+      if (a.comparar_com) {
+        if (!leitura.includes('financeiro') && !leitura.includes('vendas'))
+          throw new ErroFerramenta('negada', 'comparação fora da sua leitura');
+        return get(
+          `/api/fechamentos-comparar?base=${encodeURIComponent(a.comparar_com)}&atual=${eid}`,
+        );
+      }
       const f = (await get(`/api/fechamentos/${eid}`)) as { fechamento: Record<string, unknown> };
       const op = (await get(`/api/fechamentos/${eid}/operacao`)) as Record<string, unknown>;
       return projetarFechamento(leitura, f.fechamento, op);

@@ -6,6 +6,7 @@ import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
 import { ContextoGuardiao } from '../guardioes/contexto';
 import { complementoOperacional } from '../fechamentos/operacao';
+import { compararFechamentos, type GrupoMetrica } from '../fechamentos/comparacao';
 import { apurarPeriodo } from '../indicadores/consultas';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import { apurarLucro } from '../lucro/servico';
@@ -71,6 +72,42 @@ export function registrarRotas02C3(
     return c.json({
       fechamentos: r.results.map((f) => ({ ...f, pendencias: parse(f.pendencias) })),
     });
+  });
+
+  /** D13/D14: comparação determinística entre dois fechamentos aprovados (leitura; sem IA). */
+  app.get('/api/fechamentos-comparar', autenticado, permissao('indicadores:ler'), async (c) => {
+    const ler = async (id: string | undefined) => {
+      if (!id) throw new ErroCentral(400, 'ENTRADA_INVALIDA');
+      const f = await db(c)
+        .prepare(
+          `SELECT id, periodicidade, inicio, fim, numero, completo, snapshot, pendencias FROM fechamentos WHERE empresa_id = ? AND id = ?`,
+        )
+        .bind(u(c).empresaId, id)
+        .first<{
+          id: string;
+          periodicidade: string;
+          inicio: string;
+          fim: string;
+          numero: number;
+          completo: number;
+          snapshot: string;
+          pendencias: string;
+        }>();
+      if (!f) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      return {
+        ...f,
+        completo: f.completo === 1,
+        snapshot: parse(f.snapshot) as Record<string, unknown>,
+        pendencias: parse(f.pendencias) as string[],
+      };
+    };
+    const grupos: GrupoMetrica[] = [];
+    if (pode(u(c), 'pedidos:valores') || pode(u(c), 'financeiro:ler')) grupos.push('vendas');
+    if (pode(u(c), 'financeiro:ler')) grupos.push('financeiro');
+    if (grupos.length === 0) throw new ErroCentral(403, 'SEM_PERMISSAO');
+    return c.json(
+      compararFechamentos(await ler(c.req.query('base')), await ler(c.req.query('atual')), grupos),
+    );
   });
 
   app.get('/api/fechamentos/:id', autenticado, permissao('indicadores:ler'), async (c) => {
