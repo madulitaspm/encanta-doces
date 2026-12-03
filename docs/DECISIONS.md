@@ -103,3 +103,12 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 ## Registro 03/12/2026 — D10
 - Configuração da empresa em três domínios descritivos novos (identificação, horários, comunicação), sem campos financeiros nem regras; financeiro permanece em `parametros_custo`. Prioridade: sem novas pesquisas de repositórios (instrução da proprietária de 03/12/2026).
 - Pendente (proprietária): critério do ponto de equilíbrio (mix de produtos).
+
+
+## D14 — metas no snapshot do fechamento (aprovação da proprietária, 2026-12-03)
+- Todas as metas ativas no período entram no snapshot, com possibilidade de excluir uma meta específica.
+- A data de corte é o último dia do período, no fuso da empresa, usando o mesmo corte do fechamento.
+- O snapshot aprovado é imutável. Se o resultado de uma meta mudar depois, a correção gera uma nova revisão com novo registro das metas.
+- Metas encerradas ou canceladas no período entram, com a situação registrada.
+- Dado ausente nunca vira zero; nenhuma meta é apurada sem resultado registrado.
+- **Estado:** decisão de negócio aprovada. A integração técnica das metas ao snapshot aprovado ainda precisa ser implementada/verificada; esta anotação não declara D14 tecnicamente concluída.
