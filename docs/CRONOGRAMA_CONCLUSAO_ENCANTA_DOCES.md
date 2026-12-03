@@ -238,3 +238,9 @@ Cache, normalização e registro de fontes (migração 0033). Tavily segue desli
 - Concluído nesta passagem técnica: recontagem D11 e bloqueio de apuração obsoleta; guardas locais D12; apresentação e vínculo de metas D09; atalho de leitura D14; verificação da fronteira entre biblioteca D03 e identidade D16; rastreio de insumo, produção e entrega incorporado ao detalhe do lote.
 - Para concluir escopo bloqueado: registrar decisões de corte e revisão das metas em D14 e os parâmetros/regras de D15; confirmar ativos e hierarquia D16. D12 continua desativada sem nova autorização.
 - Após implementar o que depende dessas decisões, rodar a bateria completa e solicitar auditoria independente (D01–D16, sete Guardiões, permissões, dados históricos, identidade e responsividade). Só depois da aprovação técnica a proprietária faz o aceite. Produção, IA real, pesquisa real e migrações remotas continuam fora da autorização.
+
+### Continuidade interna — D05 a D16
+- Novas pesquisas e avaliações de repositórios externos ficam para outra etapa. As melhorias desta rodada usam a arquitetura e as dependências existentes.
+- D05/D06: histórico vinculado na tela, preparo manual de respostas rápidas e edição de modelos com versão esperada pela Central. Rascunho não envia nem mistura dados de clientes e pedidos sem vínculo correspondente.
+- D12: novas gravações do cache e das fontes guardam só a referência hash da consulta; não reescrevem históricos. O provedor segue desligado.
+- Registrar decisões que ainda bloqueiam a entrega em vez de atrasar recortes independentes: corte e revisão de metas no snapshot (D14), parâmetros e cálculo do resultado/mix (D15), originais e hierarquia da marca (D16), e autorização para ativação externa (D12).
