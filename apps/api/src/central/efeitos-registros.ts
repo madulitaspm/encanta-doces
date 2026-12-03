@@ -176,8 +176,8 @@ export function instrucoesRegistros(
           criar
             ? db
                 .prepare(
-                  `INSERT INTO metas (id, empresa_id, categoria, nome, inicio, fim, alvo, unidade, status, versao, proposta_id, criado_em, atualizado_em)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                  `INSERT INTO metas (id, empresa_id, categoria, nome, inicio, fim, alvo, unidade, status, versao, proposta_id, criado_em, atualizado_em, fora_do_fechamento)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
                 )
                 .bind(
                   d.id,
@@ -192,10 +192,11 @@ export function instrucoesRegistros(
                   p.id,
                   agora,
                   agora,
+                  d.foraDoFechamento ? 1 : 0,
                 )
             : db
                 .prepare(
-                  `UPDATE metas SET categoria = ?, nome = ?, inicio = ?, fim = ?, alvo = ?, unidade = ?, status = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                  `UPDATE metas SET categoria = ?, nome = ?, inicio = ?, fim = ?, alvo = ?, unidade = ?, status = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?, fora_do_fechamento = ?
                    WHERE empresa_id = ? AND id = ?`,
                 )
                 .bind(
@@ -208,6 +209,7 @@ export function instrucoesRegistros(
                   d.status,
                   p.id,
                   agora,
+                  d.foraDoFechamento ? 1 : 0,
                   emp,
                   d.id,
                 ),

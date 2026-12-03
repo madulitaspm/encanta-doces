@@ -17,7 +17,14 @@ import { Voltar } from '../comum/Voltar';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { descreverPendencia, formatarData, formatarInstante } from '../minha-empresa/periodo';
+import { valorDaMeta } from '../metas/Metas';
 import { rotuloPeriodicidade } from './Fechamentos';
+
+const STATUS_META: Record<string, string> = {
+  ativa: 'em andamento',
+  encerrada: 'encerrada',
+  cancelada: 'cancelada',
+};
 
 const din = (v: number | null) => (v === null ? <SemInformacao /> : formatarCentavos(v));
 
@@ -199,9 +206,30 @@ function Corpo({ d }: { d: Detalhe }) {
       <Operacao d={d} />
       {pode(sessao, 'financeiro:ler') ? (
         <Secao titulo="Metas">
-          <p className="nota">
-            O progresso atual fica na página de metas e não faz parte deste fechamento aprovado.
-          </p>
+          {d.metasNoCorte === null ? (
+            <p className="nota">
+              Este fechamento foi aprovado antes de as metas entrarem no registro; o progresso atual
+              fica na página de metas e não faz parte dele.
+            </p>
+          ) : (
+            <>
+              <p className="nota">
+                Metas do período registradas no corte (último dia do período). O que está aqui não
+                muda; se um resultado mudar depois, nasce uma nova revisão.
+              </p>
+              <ul className="lista-simples" aria-label="Metas no corte do fechamento">
+                {d.metasNoCorte.map((m) => (
+                  <li key={m.id}>
+                    <strong>{m.nome}</strong> ({STATUS_META[m.status] ?? m.status}):{' '}
+                    {m.progresso === null
+                      ? 'sem resultado registrado até o corte'
+                      : `${valorDaMeta(m, m.progresso)} de ${valorDaMeta(m, m.alvo)}${m.atingida ? ' — atingida' : ''}`}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <p className="nota">O progresso atual das metas fica na página de metas.</p>
           <Link className="link-alvo" para="/metas">
             Consultar progresso atual das metas
           </Link>

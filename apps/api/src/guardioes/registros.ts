@@ -242,6 +242,7 @@ export async function proporMeta(ctx: ContextoGuardiao, e: MetaEntrada): Promise
     alvo: e.alvo,
     unidade: e.unidade ?? null,
     status: e.status,
+    foraDoFechamento: e.fora_do_fechamento ?? Boolean(atual?.fora_do_fechamento),
     versaoEsperada: atual?.versao ?? 0,
   });
   return montarRascunho(ctx, {

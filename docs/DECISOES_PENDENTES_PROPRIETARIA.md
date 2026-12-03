@@ -6,7 +6,7 @@ Tudo o que não está aqui está desenvolvido e **não** depende de você. Nada 
 
 **Decisão aprovada pela proprietária em 03/12/2026.**
 
-As quatro regras foram aprovadas. A aprovação registra a regra de negócio, mas **não declara a integração técnica concluída**: o fechamento aprovado ainda precisa receber o snapshot das metas conforme estas regras.
+As quatro regras foram aprovadas. **Implementado localmente em 03/12/2026** (migração 0034, `metas/servico.ts metasParaFechamento`, tela do detalhe do fechamento); falta apenas a verificação da bateria final e da auditoria.
 
 | Tema | Decisão aprovada |
 |---|---|

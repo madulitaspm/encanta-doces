@@ -486,6 +486,18 @@ export function instrucoesFinanceiro(
             d.inicio,
             (d.numero as number) - 1,
           ),
+          // D14: as metas lidas no preparo continuam as mesmas (definições e resultados registrados).
+          ...(typeof d.metasMarca === 'string'
+            ? [
+                g(
+                  'fechamento_metas_identicas',
+                  `SELECT 1 WHERE (SELECT COUNT(*) || ':' || COALESCE(MAX(atualizado_em), 0) || ':' || COALESCE(SUM(fora_do_fechamento), 0) FROM metas WHERE empresa_id = ?2)
+                     || '|' || (SELECT COUNT(*) || ':' || COALESCE(MAX(criado_em), 0) FROM meta_registros WHERE empresa_id = ?2) = ?3`,
+                  emp,
+                  d.metasMarca,
+                ),
+              ]
+            : []),
         ],
         escritas: [
           db

@@ -681,7 +681,7 @@ const SECOES_FINANCEIRAS = [
   'nao_alocado',
   'resultado',
 ] as const;
-const SECOES_VENDAS = ['faturamento', 'relatado', 'previsao', 'pedidos_no_corte'] as const;
+const SECOES_VENDAS = ['faturamento', 'relatado', 'previsao', 'pedidos_no_corte', 'metas'] as const;
 
 /**
  * D13: projeta o fechamento para UM guardião, só com as seções compatíveis com a sua leitura.

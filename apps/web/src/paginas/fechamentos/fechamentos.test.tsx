@@ -1,7 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { criarApiFalsa, irPara, renderizarApp, violacoesAxe } from '../../testes/apoio';
+import {
+  INDICADORES_PADRAO,
+  criarApiFalsa,
+  irPara,
+  renderizarApp,
+  violacoesAxe,
+} from '../../testes/apoio';
 
 const entrar = (usuario: string) =>
   userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
@@ -46,7 +52,7 @@ describe('Fechamentos', () => {
 
   it('leva às metas atuais sem mostrar progresso como parte do fechamento aprovado', async () => {
     const api = await abrir('dev-proprietaria', '/fechamentos/detalhe/fech-1');
-    expect(await screen.findByText(/não faz parte deste fechamento aprovado/)).toBeInTheDocument();
+    expect(await screen.findByText(/aprovado antes de as metas entrarem/)).toBeInTheDocument();
     const link = screen.getByRole('link', { name: 'Consultar progresso atual das metas' });
     expect(link).toHaveAttribute('href', '/metas');
     expect(api.contar('/api/metas')).toBe(0);
@@ -139,5 +145,60 @@ describe('Fechamentos — comparação (D13/D14)', () => {
     await entrar('dev-proprietaria');
     await userEvent.selectOptions(await screen.findByLabelText('Referência'), 'f-1');
     expect(api.contar('/api/fechamentos-comparar')).toBe(0);
+  });
+});
+
+describe('Fechamentos — metas no corte (D14)', () => {
+  it('mostra as metas registradas no snapshot; sem resultado aparece como tal, nunca zero', async () => {
+    document.documentElement.lang = 'pt-BR';
+    irPara('/fechamentos/detalhe/fech-1');
+    const api = criarApiFalsa();
+    api.definir('/api/fechamentos/fech-1', {
+      fechamento: {
+        id: 'fech-1',
+        periodicidade: 'mensal',
+        inicio: '2026-11-01',
+        fim: '2026-11-30',
+        fuso: 'America/Sao_Paulo',
+        numero: 2,
+        revisa_id: 'fech-0',
+        completo: 1,
+        pendencias: [],
+        criado_em: 1796000000000,
+        snapshot: {
+          ...INDICADORES_PADRAO,
+          metas: [
+            {
+              id: 'm1',
+              nome: 'Indicações',
+              categoria: 'personalizada',
+              unidade: 'indicações',
+              status: 'ativa',
+              alvo: 10,
+              corte: '2026-11-30',
+              progresso: 4,
+              atingida: false,
+            },
+            {
+              id: 'm2',
+              nome: 'Vendas do mês',
+              categoria: 'vendas',
+              unidade: null,
+              status: 'encerrada',
+              alvo: 50,
+              corte: '2026-11-30',
+              progresso: null,
+              atingida: null,
+            },
+          ],
+        },
+      },
+    });
+    renderizarApp(api);
+    await entrar('dev-proprietaria');
+    const l = await screen.findByRole('list', { name: 'Metas no corte do fechamento' });
+    expect(l).toHaveTextContent('Indicações (em andamento): 4 indicações de 10 indicações');
+    expect(l).toHaveTextContent('Vendas do mês (encerrada): sem resultado registrado até o corte');
+    expect(l).not.toHaveTextContent('0 unidades');
   });
 });

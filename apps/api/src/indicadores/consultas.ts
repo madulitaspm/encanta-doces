@@ -61,6 +61,8 @@ export interface Apuracao {
   fatos: Record<string, number>;
   pendencias: string[];
   completo: boolean;
+  /** D14: metas do período no corte do fechamento (só em fechamentos preparados depois da decisão). */
+  metas?: import('../metas/servico').MetaNoFechamento[];
 }
 
 const mais30 = (d: string) => {

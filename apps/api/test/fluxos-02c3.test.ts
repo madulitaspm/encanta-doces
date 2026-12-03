@@ -517,3 +517,92 @@ describe('T-10: simulação de promoção sem execução', () => {
     expect(await m.contar('propostas')).toBe(propostas);
   });
 });
+
+describe('D14: metas no snapshot do fechamento', () => {
+  const meta = (extra: Record<string, unknown> = {}) => ({
+    tipo: 'meta',
+    categoria: 'personalizada',
+    nome: 'Meta fictícia de indicações',
+    status: 'ativa',
+    inicio: '2027-01-01',
+    fim: '2027-01-31',
+    alvo: 10,
+    unidade: 'indicações',
+    ...extra,
+  });
+  const semanal = async () => {
+    await prepararFechamentos(m.db, m.relogio.agora);
+    for (const g of await gruposFechamento()) {
+      const gr = await grupo(g.id);
+      if (gr.propostas.some((x) => x.estado_decisao === 'pendente')) await aprovarGrupo(m, gr);
+    }
+    return (
+      await m.db
+        .prepare(
+          `SELECT numero, snapshot FROM fechamentos WHERE periodicidade = 'semanal' ORDER BY numero`,
+        )
+        .all<{ numero: number; snapshot: string }>()
+    ).results.map((v) => ({ numero: v.numero, snap: JSON.parse(v.snapshot) }));
+  };
+
+  it('sem metas, o snapshot não ganha seção de metas (histórico idêntico); com meta, entra com corte no último dia e "sem resultado" ≠ zero', async () => {
+    await cenarioSemana();
+    await vendaNaSemana(1);
+    const v1 = await semanal();
+    expect(v1).toHaveLength(1);
+    expect(v1[0]!.snap.metas).toBeUndefined();
+
+    await aprovarGrupo(m, await enviarEProcessar(m, meta()));
+    const v2 = await semanal();
+    expect(v2.map((v) => v.numero)).toEqual([1, 2]);
+    expect(v2[0]!.snap.metas).toBeUndefined(); // o snapshot aprovado anterior permanece intacto
+    const metas = v2[1]!.snap.metas as {
+      nome: string;
+      corte: string;
+      progresso: number | null;
+      atingida: boolean | null;
+      status: string;
+    }[];
+    expect(metas).toHaveLength(1);
+    expect(metas[0]).toMatchObject({
+      nome: 'Meta fictícia de indicações',
+      corte: '2027-01-10',
+      progresso: null,
+      atingida: null,
+      status: 'ativa',
+    });
+  });
+
+  it('resultado registrado depois gera NOVA revisão; a anterior não muda; meta marcada fora do fechamento não entra', async () => {
+    await cenarioSemana();
+    await vendaNaSemana(1);
+    await aprovarGrupo(m, await enviarEProcessar(m, meta()));
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, meta({ nome: 'Meta fora', fora_do_fechamento: true })),
+    );
+    const v1 = await semanal();
+    const ultima = v1[v1.length - 1]!;
+    expect((ultima.snap.metas as { nome: string }[]).map((x) => x.nome)).toEqual([
+      'Meta fictícia de indicações',
+    ]);
+    const id = (
+      await m.json<{ metas: { id: string; nome: string }[] }>('GET', '/api/metas')
+    ).corpo.metas.find((x) => x.nome === 'Meta fictícia de indicações')!.id;
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'meta_registro',
+        meta_id: id,
+        data: '2027-01-05',
+        valor: 4,
+        evidencia: 'Contagem fictícia',
+      }),
+    );
+    const v2 = await semanal();
+    expect(v2.length).toBe(v1.length + 1);
+    const nova = v2[v2.length - 1]!.snap.metas as { progresso: number | null }[];
+    expect(nova[0]!.progresso).toBe(4);
+    expect(JSON.stringify(v2[v1.length - 1]!.snap)).toBe(JSON.stringify(ultima.snap));
+  });
+});

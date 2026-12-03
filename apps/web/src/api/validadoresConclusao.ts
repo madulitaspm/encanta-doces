@@ -260,6 +260,19 @@ export const validarFechamentos = (bruto: unknown): FechamentoResumo[] =>
 export interface FechamentoDetalhe extends FechamentoResumo {
   codigosPendencia: string[];
   snapshot: IndicadoresPeriodo;
+  /** D14: metas registradas no snapshot; null = fechamento anterior à integração (sem seção de metas). */
+  metasNoCorte: MetaNoCorte[] | null;
+}
+export interface MetaNoCorte {
+  id: string;
+  nome: string;
+  categoria: string;
+  unidade: string | null;
+  status: string;
+  alvo: number;
+  corte: string;
+  progresso: number | null;
+  atingida: boolean | null;
 }
 /** Fechamento aprovado: o snapshot tem o mesmo formato dos indicadores do período. */
 export const validarFechamentoDetalhe = (bruto: unknown): FechamentoDetalhe => {
@@ -278,6 +291,22 @@ export const validarFechamentoDetalhe = (bruto: unknown): FechamentoDetalhe => {
     criadoEm: inteiro(f.criado_em),
     codigosPendencia: codigos,
     snapshot: validarIndicadores(f.snapshot),
+    metasNoCorte: Array.isArray(obj(f.snapshot).metas)
+      ? lista(obj(f.snapshot).metas).map((m) => {
+          const x = obj(m);
+          return {
+            id: texto(x.id),
+            nome: texto(x.nome),
+            categoria: texto(x.categoria),
+            unidade: textoOuNulo(x.unidade ?? null),
+            status: texto(x.status),
+            alvo: inteiro(x.alvo),
+            corte: texto(x.corte),
+            progresso: x.progresso == null ? null : inteiro(x.progresso),
+            atingida: x.atingida == null ? null : x.atingida === true,
+          };
+        })
+      : null,
   };
 };
 

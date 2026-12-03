@@ -1,3 +1,4 @@
+import { metasParaFechamento } from '../metas/servico';
 import { dataLocal } from '@encanta/domain';
 import { persistirGrupo } from '../central/grupos';
 import type { PropostaRascunho } from '../central/tipos';
@@ -72,7 +73,13 @@ export async function rascunhoFechamento(
     .first<{ id: string; numero: number; impressao: string }>();
   // Fatos, identificação e snapshot do MESMO instante (lote D1 único).
   const { canonico, apuracao } = await lerPeriodo(db, empresaId, p.inicio, p.fim);
-  const impressao = await impressaoCanonica(canonico);
+  // D14: metas do período no corte (último dia). Sem metas, a identificação fica IGUAL à anterior
+  // (nenhuma revisão espúria nos fechamentos já aprovados).
+  const { metas, marca } = await metasParaFechamento(db, empresaId, fuso, p.inicio, p.fim);
+  if (metas.length > 0) apuracao.metas = metas;
+  const impressao = await impressaoCanonica(
+    metas.length > 0 ? `${canonico}\n#metas:${JSON.stringify(metas)}` : canonico,
+  );
   if (ultimo && ultimo.impressao === impressao)
     return { rascunho: null, motivo: 'JA_REFLETIDO', impressao };
   if (!ultimo && semFatos(apuracao)) return { rascunho: null, motivo: 'SEM_FATOS', impressao };
@@ -89,6 +96,7 @@ export async function rascunhoFechamento(
     revisaId: ultimo?.id ?? null,
     impressao,
     canonico,
+    metasMarca: metas.length > 0 ? marca : null,
     snapshot: apuracao,
     pendencias: apuracao.pendencias,
     completo: apuracao.completo,

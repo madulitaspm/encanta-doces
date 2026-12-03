@@ -691,6 +691,8 @@ export const MetaEntrada = z
     alvo: z.number().int().positive(),
     unidade: z.string().trim().min(1).max(40).optional(),
     status: z.enum(['ativa', 'encerrada', 'cancelada']),
+    /** D14: true = esta meta NÃO entra no snapshot dos fechamentos (padrão: entra). */
+    fora_do_fechamento: z.boolean().optional(),
   })
   .strict();
 

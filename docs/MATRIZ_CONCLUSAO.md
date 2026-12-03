@@ -262,3 +262,6 @@ Sem redesenhar nem instalar arte: estilo único para filtros/seletores (`.grupo-
 - **D16:** universo medieval do Conselho aplicado a Conselho e Tábula (`UniversoConselho`), emblema do Planner, lugares reservados para emblema/brasão/Tábula Redonda (`ativos.json`, pasta `assets/brand/emblemas/`); nenhuma arte inventada. Teste: `conselho/universo.test.tsx`.
 - **Guardiões:** `ver_conferencia_campanhas` (Conteúdo e Vendas); 37 ferramentas; sem ampliação de permissões.
 - **Decisões e materiais pendentes:** `docs/DECISOES_PENDENTES_PROPRIETARIA.md` (D14, D15/Q7, D12, IA real, arte).
+
+## D14 — metas no snapshot do fechamento (implementado, local)
+Regras aprovadas em 03/12/2026 aplicadas: todas as metas do período (ativas, encerradas e canceladas, com a situação) entram em `snapshot.metas`; corte = último dia do período no fuso da empresa; exclusão por meta (`fora_do_fechamento`, migração 0034); sem resultado registrado = `null`; mudança posterior = nova revisão, snapshot anterior intacto; guarda de execução `fechamento_metas_identicas`. Tela: seção "Metas no corte do fechamento". Guardião de Vendas lê a seção `metas` (sem ampliar permissão). Testes: `fluxos-02c3.test.ts` (2), `fechamentos.test.tsx`.

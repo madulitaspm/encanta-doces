@@ -1055,6 +1055,16 @@ export const FORMULARIOS: readonly FormularioDef[] = [
         ],
       },
       {
+        id: 'entra_fechamento',
+        rotulo: 'Entra nos fechamentos do período?',
+        tipo: 'selecao',
+        obrigatorio: false,
+        opcoes: [
+          { valor: 'sim', rotulo: 'Sim (padrão)' },
+          { valor: 'nao', rotulo: 'Não, deixar esta meta fora dos fechamentos' },
+        ],
+      },
+      {
         id: 'unidade',
         rotulo: 'Unidade (só personalizada, ex.: indicações)',
         tipo: 'texto',
@@ -1070,6 +1080,7 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       inicio: v.inicio,
       fim: v.fim,
       status: v.status_meta || 'ativa',
+      ...(v.entra_fechamento ? { fora_do_fechamento: v.entra_fechamento === 'nao' } : {}),
       alvo:
         v.categoria === 'faturamento' ? centavosDeReais(v.alvo_reais) : inteiroDe(v.alvo_unidades),
       ...(opc(v.unidade) ? { unidade: opc(v.unidade) } : {}),

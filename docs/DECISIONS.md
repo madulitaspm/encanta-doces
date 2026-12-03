@@ -111,7 +111,7 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - O snapshot aprovado é imutável. Se o resultado de uma meta mudar depois, a correção gera uma nova revisão com novo registro das metas.
 - Metas encerradas ou canceladas no período entram, com a situação registrada.
 - Dado ausente nunca vira zero; nenhuma meta é apurada sem resultado registrado.
-- **Estado:** decisão de negócio aprovada. A integração técnica das metas ao snapshot aprovado ainda precisa ser implementada/verificada; esta anotação não declara D14 tecnicamente concluída.
+- **Estado (03/12/2026, implementado localmente):** metas entram no snapshot (`snapshot.metas`) com corte no último dia do período e fuso da empresa; meta marcada `fora_do_fechamento` (migração 0034, campo no formulário de meta) não entra; sem resultado registrado = `progresso: null` (nunca zero); mudança de definição ou de resultado de meta gera nova revisão (a anterior permanece intacta; guarda `fechamento_metas_identicas` impede aprovar snapshot com metas já alteradas). Períodos sem metas mantêm a identificação anterior (nenhuma revisão espúria). Testes: `fluxos-02c3.test.ts`, `fechamentos.test.tsx`. Verificação final fica para a bateria/auditoria.
 
 
 ## D15 — apuração gerencial do lucro líquido do período (aprovação da proprietária, 2026-12-03)
