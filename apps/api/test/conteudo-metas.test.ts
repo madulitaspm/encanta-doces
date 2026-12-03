@@ -314,3 +314,31 @@ describe('Relatório financeiro', () => {
     expect(r.corpo.resultado_centavos).toBe(r.corpo.entradas_centavos - r.corpo.saidas_centavos);
   });
 });
+
+describe('Gestão da memória dos Guardiões (só as notas da própria pessoa)', () => {
+  it('lista e apaga só as próprias; a nota de outra pessoa é 404 e continua existindo', async () => {
+    const id = async (ident: string) =>
+      (await m.db
+        .prepare('SELECT id, empresa_id FROM usuarios WHERE identificador = ?')
+        .bind(ident)
+        .first<{ id: string; empresa_id: string }>())!;
+    const dona = await id('dona');
+    const outra = await id('dev-producao');
+    const nota = (uid: string, empresa: string, nid: string, texto: string) =>
+      m.db
+        .prepare(
+          'INSERT INTO agente_memorias (id, empresa_id, usuario_id, guardiao, conteudo, criado_em) VALUES (?, ?, ?, ?, ?, ?)',
+        )
+        .bind(nid, empresa, uid, 'financeiro', texto, 1)
+        .run();
+    await nota(dona.id, dona.empresa_id, 'mem-dona', 'Nota fictícia da proprietária');
+    await nota(outra.id, outra.empresa_id, 'mem-outra', 'Nota fictícia de outra pessoa');
+    const l = await m.json<{ memorias: { id: string }[] }>('GET', '/api/minha-memoria', 'dona');
+    expect(l.corpo.memorias.map((x) => x.id)).toEqual(['mem-dona']);
+    expect((await m.req('POST', '/api/minha-memoria/mem-outra/esquecer', 'dona')).status).toBe(404);
+    expect(await m.contar('agente_memorias')).toBe(2);
+    expect((await m.req('POST', '/api/minha-memoria/mem-dona/esquecer', 'dona')).status).toBe(200);
+    expect(await m.contar('agente_memorias')).toBe(1);
+    expect((await m.req('POST', '/api/minha-memoria/mem-dona/esquecer', 'dona')).status).toBe(404);
+  });
+});

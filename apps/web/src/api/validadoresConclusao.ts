@@ -170,3 +170,21 @@ export const validarRelatorioFinanceiro = (bruto: unknown): RelatorioFinanceiro 
     }),
   };
 };
+
+export interface NotaDeMemoria {
+  id: string;
+  guardiao: string;
+  conteudo: string;
+  criadoEm: number;
+}
+export const validarMemorias = (bruto: unknown): NotaDeMemoria[] =>
+  lista(obj(bruto).memorias).map((m) => {
+    const x = obj(m);
+    return {
+      id: texto(x.id),
+      guardiao: texto(x.guardiao),
+      conteudo: texto(x.conteudo),
+      criadoEm: inteiro(x.criado_em),
+    };
+  });
+export const validarEsquecida = (bruto: unknown): boolean => obj(bruto).esquecida === true;

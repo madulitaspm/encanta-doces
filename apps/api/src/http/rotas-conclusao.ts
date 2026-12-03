@@ -75,6 +75,32 @@ export function registrarRotasConclusao(
     });
   });
 
+  /**
+   * Gestão da memória dos Guardiões: cada pessoa vê e pode apagar SOMENTE as próprias notas
+   * (nunca as de outra pessoa, nem de outro perfil). Apagar não toca em dado empresarial: são
+   * lembretes curtos que o Guardião gravou a pedido da própria pessoa.
+   */
+  app.get('/api/minha-memoria', autenticado, permissao('sessao:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT id, guardiao, conteudo, criado_em FROM agente_memorias
+          WHERE empresa_id = ? AND usuario_id = ? ORDER BY criado_em DESC, id DESC LIMIT 300`,
+      )
+      .bind(u(c).empresaId, u(c).id)
+      .all();
+    c.header('cache-control', 'no-store');
+    return c.json({ memorias: r.results });
+  });
+  app.post('/api/minha-memoria/:id/esquecer', autenticado, permissao('sessao:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(`DELETE FROM agente_memorias WHERE id = ? AND empresa_id = ? AND usuario_id = ?`)
+      .bind(c.req.param('id'), u(c).empresaId, u(c).id)
+      .run();
+    if ((r.meta.changes ?? 0) === 0) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    c.header('cache-control', 'no-store');
+    return c.json({ esquecida: true });
+  });
+
   app.get('/api/conteudos', autenticado, permissao('conteudo:ler'), async (c) => {
     const r = await db(c)
       .prepare(

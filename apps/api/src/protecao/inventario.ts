@@ -243,6 +243,13 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   G('/api/financeiro/titulos', 'financeiro:ler', ['texto_livre']),
   G('/api/financeiro/titulos/:id', 'financeiro:ler', ['texto_livre']),
   G('/api/financeiro/movimentos', 'financeiro:ler', ['texto_livre']),
+  G('/api/minha-memoria', 'sessao:ler', ['texto_livre'], 'Só as notas da própria pessoa.'),
+  P(
+    '/api/minha-memoria/:id/esquecer',
+    'sessao:ler',
+    [],
+    'Apaga só nota da própria pessoa; outra = 404.',
+  ),
   G('/api/financeiro/relatorio', 'financeiro:ler', ['texto_livre']),
   G('/api/indicadores', 'indicadores:ler'),
   G('/api/precificacao/lucro', 'financeiro:ler'),

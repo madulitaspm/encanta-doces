@@ -66,6 +66,7 @@ export const ROTAS: readonly DefRota[] = [
   }),
   ativa('conteudo', '/conteudo', 'Conteúdo', ['conteudo:ler'], { noMenu: true }),
   ativa('metas', '/metas', 'Metas e conquistas', ['financeiro:ler'], { noMenu: true }),
+  ativa('memoria', '/memoria', 'Memória dos Guardiões', ['sessao:ler'], { noMenu: true }),
   ativa('usuarios', '/usuarios', 'Usuários e acessos', ['configuracoes:alterar'], {
     noMenu: true,
   }),

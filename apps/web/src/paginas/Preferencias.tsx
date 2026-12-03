@@ -1,8 +1,15 @@
 import { useState } from 'react';
+import { Link } from '../app/roteador';
 import { gravarMovimento, lerMovimento, type Movimento } from '../preferencias';
+import { pode } from '../sessao/permissoes';
+import { useSessaoAtiva } from '../sessao/SessaoProvider';
 
-/** Única preferência da 03A: movimento reduzido. Só guarda a escolha visual, nunca dados. */
+/**
+ * Configurações: preferência visual (só guarda a escolha, nunca dados) e atalhos para as áreas de
+ * configuração. As áreas da empresa só aparecem para quem tem a permissão; o servidor confere.
+ */
 export function Preferencias() {
+  const { sessao } = useSessaoAtiva();
   const [movimento, setMovimento] = useState<Movimento>(lerMovimento);
   const alterar = (valor: Movimento) => {
     setMovimento(valor);
@@ -24,6 +31,45 @@ export function Preferencias() {
       <p className="nota">
         Sem esta opção, o aplicativo segue a configuração de movimento do seu aparelho.
       </p>
+      <h2>Seus dados</h2>
+      <ul className="lista-simples">
+        <li>
+          <Link className="link-alvo" para="/memoria">
+            Memória dos Guardiões (notas que você pediu para guardar)
+          </Link>
+        </li>
+      </ul>
+      {pode(sessao, 'configuracoes:alterar') ? (
+        <>
+          <h2>Configurações da empresa</h2>
+          <p className="nota">
+            Fuso horário da empresa: {sessao.fuso}. Mudanças de parâmetros passam pela Central de
+            aprovações.
+          </p>
+          <ul className="lista-simples">
+            <li>
+              <Link className="link-alvo" para="/usuarios">
+                Usuários e acessos
+              </Link>
+            </li>
+            <li>
+              <Link className="link-alvo" para="/informar?form=parametros">
+                Parâmetros de custo e lucro
+              </Link>
+            </li>
+            <li>
+              <Link className="link-alvo" para="/informar?form=conta_financeira">
+                Contas da empresa (caixa, banco, carteira)
+              </Link>
+            </li>
+            <li>
+              <Link className="link-alvo" para="/metas">
+                Metas e conquistas
+              </Link>
+            </li>
+          </ul>
+        </>
+      ) : null}
     </>
   );
 }

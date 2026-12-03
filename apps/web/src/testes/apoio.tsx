@@ -290,6 +290,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
+  '/api/minha-memoria': 'sessao:ler',
   '/api/financeiro/relatorio': 'financeiro:ler',
   '/api/clientes': 'clientes:ler',
   '/api/simulacoes/promocao': 'indicadores:ler',
@@ -503,6 +504,16 @@ export function criarApiFalsa(): ApiFalsa {
       { tipo: 'pagamento', quantidade: 2, delta_centavos: -40000 },
     ],
     titulos_em_aberto: [{ natureza: 'pagar', titulos: 1, em_aberto_centavos: 25000 }],
+  });
+  respostas.set('/api/minha-memoria', {
+    memorias: [
+      {
+        id: 'mem-1',
+        guardiao: 'financeiro',
+        conteudo: 'Nota fictícia: prefere resumo semanal.',
+        criado_em: 1,
+      },
+    ],
   });
   respostas.set('/api/metas', {
     calculado_sem_ia: true,
