@@ -41,3 +41,7 @@ Candidata viável (gratuita, sem cartão). **Não contratar nem criar conta sem 
 - **Limites e falhas:** padrão 800 créditos/mês, **teto absoluto 900** mesmo que o operador peça mais, contador atômico por mês UTC, só busca básica; tempo limite de 8 s; erro, tempo esgotado ou resposta inválida ⇒ "indisponível". Resultados continuam sendo texto não confiável (sem HTML, só links https, até 5).
 - **Testes** (`apps/api/test/pesquisa-tavily.test.ts`, `agentes-ia.test.ts`): consulta privada não chega à rede nem ao registro; nome de cliente bloqueado; banco indisponível não envia; teto 900; virada de mês; provedor que não responde; nenhum dos sete Guardiões acessa a ferramenta; Guardião só passa se listado em decisão futura. Tudo simulado: **sem conta, sem chave, sem chamada externa**. Continua **DESLIGADO**.
 
+
+## Continuidade do cache (D12, migração 0033)
+- Normalizar para identificar consultas equivalentes, calcular uma referência SHA-256 e manter **somente essa referência** nos campos `consulta` do cache e do registro de fontes para novas gravações. O texto original e o texto normalizado não são gravados pelo adaptador.
+- A referência preserva cache, TTL e conferência de fontes já existentes, sem mudar o histórico nem ativar o provedor. Resultados continuam sem HTML e aceitam somente URL HTTPS válida, sem credenciais embutidas.
