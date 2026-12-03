@@ -181,8 +181,11 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Novo pedido de cliente',
       'Entrega ou retirada de pedido',
       'Recebimento (dinheiro que entrou)',
-      'Planejar publicação ou campanha',
-      'Definir meta',
+      'Planejar ou alterar publicação ou campanha',
+      'Definir ou alterar meta',
+      'Registrar progresso de meta personalizada',
+      'Cadastrar ou alterar cliente',
+      'Registrar atendimento',
       'Parâmetros de custo e lucro',
     ]);
   });

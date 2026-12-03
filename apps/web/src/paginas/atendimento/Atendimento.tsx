@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useConsulta } from '../../api/useConsulta';
+import { validarAtendimentos, validarClientes } from '../../api/validadoresConclusao';
 import { criarValidadorOcorrencias } from '../../api/validadoresCompras';
 import { criarValidadorPaginaPedidos } from '../../api/validadores03c';
 import { Link } from '../../app/roteador';
@@ -122,6 +123,105 @@ function Ocorrencias() {
   );
 }
 
+const CANAL: Readonly<Record<string, string>> = {
+  whatsapp: 'WhatsApp',
+  instagram: 'Instagram',
+  telefone: 'Telefone',
+  presencial: 'Presencial',
+  email: 'E-mail',
+  outro: 'Outro',
+};
+
+function Clientes() {
+  const { estado, recarregar } = useConsulta('/api/clientes', validarClientes);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando clientes">
+      {(lista) =>
+        lista.length === 0 ? (
+          <EstadoVazio>
+            Nenhum cliente cadastrado. Cadastre pelo <Link para="/informar">Informar</Link>.
+          </EstadoVazio>
+        ) : (
+          <Tabela
+            legenda="Clientes cadastrados"
+            linhas={lista}
+            chave={(c) => c.id}
+            colunas={[
+              { id: 'n', titulo: 'Nome', celula: (c) => c.nome },
+              { id: 'c', titulo: 'Contato', celula: (c) => c.contato ?? 'Não informado' },
+              {
+                id: 'k',
+                titulo: 'Canal',
+                celula: (c) => (c.canal ? (CANAL[c.canal] ?? c.canal) : '—'),
+              },
+              {
+                id: 's',
+                titulo: 'Situação',
+                celula: (c) => (
+                  <Etiqueta tom={c.ativo ? 'sucesso' : 'neutro'}>
+                    {c.ativo ? 'Ativo' : 'Inativo'}
+                  </Etiqueta>
+                ),
+              },
+            ]}
+          />
+        )
+      }
+    </Carga>
+  );
+}
+
+function Atendimentos() {
+  const { estado, recarregar } = useConsulta('/api/atendimentos', validarAtendimentos);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando atendimentos">
+      {(lista) =>
+        lista.length === 0 ? (
+          <EstadoVazio>Nenhum atendimento registrado.</EstadoVazio>
+        ) : (
+          <Tabela
+            legenda="Histórico de atendimentos"
+            linhas={lista}
+            chave={(a) => a.id}
+            colunas={[
+              { id: 'd', titulo: 'Data', celula: (a) => formatarData(a.data) },
+              { id: 'c', titulo: 'Cliente', celula: (a) => a.clienteNome },
+              { id: 'k', titulo: 'Canal', celula: (a) => CANAL[a.canal] ?? a.canal },
+              { id: 'o', titulo: 'Tratado', celula: (a) => a.observacoes },
+              {
+                id: 'r',
+                titulo: 'Rascunho de mensagem (não enviado)',
+                celula: (a) => a.rascunho ?? '—',
+              },
+              {
+                id: 'p',
+                titulo: 'Pedido',
+                celula: (a) =>
+                  a.pedidoId ? (
+                    <Link className="link-alvo" para={`/pedidos/${a.pedidoId}`}>
+                      #{idCurto(a.pedidoId)}
+                    </Link>
+                  ) : (
+                    '—'
+                  ),
+              },
+              {
+                id: 's',
+                titulo: 'Situação',
+                celula: (a) => (
+                  <Etiqueta tom={a.status === 'resolvido' ? 'sucesso' : 'atencao'}>
+                    {a.status === 'resolvido' ? 'Resolvido' : 'Em aberto'}
+                  </Etiqueta>
+                ),
+              },
+            ]}
+          />
+        )
+      }
+    </Carga>
+  );
+}
+
 /**
  * Atendimento: o que pede contato com o cliente hoje (pedidos em andamento e ocorrências de
  * entrega pendentes). Só leitura; mensagens ao cliente são rascunhos do Mensageiro e passam pela
@@ -146,6 +246,12 @@ export function Atendimento() {
       <PortaoProtecao restrito={!veDadosDeCliente(sessao.perfil) || !veTextoLivre(sessao.perfil)}>
         <Secao titulo="Pedidos em andamento">
           <PedidosEmAndamento />
+        </Secao>
+        <Secao titulo="Clientes">
+          <Clientes />
+        </Secao>
+        <Secao titulo="Histórico de atendimentos">
+          <Atendimentos />
         </Secao>
         <Secao titulo="Ocorrências de entrega pendentes">
           <Ocorrencias />

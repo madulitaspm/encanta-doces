@@ -28,6 +28,9 @@ export type TipoCampo =
   | 'fornecedor'
   | 'conta'
   | 'pedido'
+  | 'cliente'
+  | 'conteudoItem'
+  | 'meta'
   | 'pedidoItem'
   /** Grupo repetível de linhas (itens do pedido, da compra, consumos da produção...). */
   | 'itens';
@@ -81,6 +84,16 @@ export interface FormularioDef {
 }
 
 const vazio = (v: string | undefined): boolean => v === undefined || v.trim() === '';
+/** Seletores de registros versionados trazem "id@versão"; o servidor confere a versão. */
+const dividir = (v: string | undefined): { id: string; versao: number } | null => {
+  const [id, versao] = (v ?? '').split('@');
+  return id && versao ? { id, versao: inteiroDe(versao) } : null;
+};
+const comAlvo = (chave: string, v: string | undefined): Record<string, unknown> => {
+  const a = dividir(v);
+  return a ? { [chave]: a.id, versao_esperada: a.versao } : {};
+};
+
 const opc = (v: string | undefined): string | undefined => (vazio(v) ? undefined : v!.trim());
 
 /** Linhas de um campo `itens` (guardadas como JSON em `Valores`). Forma inesperada → lista vazia. */
@@ -119,6 +132,15 @@ const TIPOS_COMPROMISSO: readonly OpcaoCampo[] = [
 const TIPOS_COMPROMISSO_RESTRITOS: readonly OpcaoCampo[] = [
   { valor: 'obrigacao', rotulo: 'Obrigação (imposto, taxa, prazo legal)' },
   { valor: 'campanha', rotulo: 'Campanha' },
+];
+
+const CANAIS: readonly OpcaoCampo[] = [
+  { valor: 'whatsapp', rotulo: 'WhatsApp (registro manual)' },
+  { valor: 'instagram', rotulo: 'Instagram (registro manual)' },
+  { valor: 'telefone', rotulo: 'Telefone' },
+  { valor: 'presencial', rotulo: 'Presencial' },
+  { valor: 'email', rotulo: 'E-mail' },
+  { valor: 'outro', rotulo: 'Outro' },
 ];
 
 const SIM_NAO: readonly OpcaoCampo[] = [
@@ -875,11 +897,17 @@ export const FORMULARIOS: readonly FormularioDef[] = [
   },
   {
     id: 'conteudo',
-    titulo: 'Planejar publicação ou campanha',
+    titulo: 'Planejar ou alterar publicação ou campanha',
     resumo:
       'Registra no calendário editorial uma publicação ou campanha. O sistema NÃO publica em redes sociais: você publica à mão e depois registra. Vale só depois da sua aprovação.',
     exige: ['conteudo:ler'],
     campos: [
+      {
+        id: 'existente',
+        rotulo: 'Item a alterar (deixe em branco para criar novo)',
+        tipo: 'conteudoItem',
+        obrigatorio: false,
+      },
       {
         id: 'categoria',
         rotulo: 'Tipo',
@@ -928,6 +956,7 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     ],
     montar: (v) => ({
       tipo: 'conteudo',
+      ...comAlvo('conteudo_id', v.existente),
       categoria: v.categoria,
       titulo: v.titulo?.trim(),
       plataforma: v.plataforma?.trim(),
@@ -940,11 +969,17 @@ export const FORMULARIOS: readonly FormularioDef[] = [
   },
   {
     id: 'meta',
-    titulo: 'Definir meta',
+    titulo: 'Definir ou alterar meta',
     resumo:
       'Meta de faturamento (em reais), de vendas ou produção (em unidades) ou personalizada. O progresso é calculado pelo sistema só com resultados já registrados. Vale só depois da sua aprovação.',
     exige: ['financeiro:ler'],
     campos: [
+      {
+        id: 'existente',
+        rotulo: 'Meta a alterar (deixe em branco para criar nova)',
+        tipo: 'meta',
+        obrigatorio: false,
+      },
       {
         id: 'categoria',
         rotulo: 'Tipo de meta',
@@ -981,6 +1016,17 @@ export const FORMULARIOS: readonly FormularioDef[] = [
         minimo: 1,
       },
       {
+        id: 'status_meta',
+        rotulo: 'Situação da meta',
+        tipo: 'selecao',
+        obrigatorio: false,
+        opcoes: [
+          { valor: 'ativa', rotulo: 'Em andamento' },
+          { valor: 'encerrada', rotulo: 'Encerrada' },
+          { valor: 'cancelada', rotulo: 'Cancelada' },
+        ],
+      },
+      {
         id: 'unidade',
         rotulo: 'Unidade (só personalizada, ex.: indicações)',
         tipo: 'texto',
@@ -990,14 +1036,138 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     ],
     montar: (v) => ({
       tipo: 'meta',
+      ...comAlvo('meta_id', v.existente),
       categoria: v.categoria,
       nome: v.nome?.trim(),
       inicio: v.inicio,
       fim: v.fim,
-      status: 'ativa',
+      status: v.status_meta || 'ativa',
       alvo:
         v.categoria === 'faturamento' ? centavosDeReais(v.alvo_reais) : inteiroDe(v.alvo_unidades),
       ...(opc(v.unidade) ? { unidade: opc(v.unidade) } : {}),
+    }),
+  },
+  {
+    id: 'meta_registro',
+    titulo: 'Registrar progresso de meta personalizada',
+    resumo:
+      'Soma um resultado real (com evidência) a uma meta personalizada. Metas de faturamento, vendas e produção se calculam sozinhas. Vale só depois da sua aprovação.',
+    exige: ['financeiro:ler'],
+    campos: [
+      { id: 'meta', rotulo: 'Meta', tipo: 'meta', obrigatorio: true },
+      { id: 'data', rotulo: 'Data do resultado', tipo: 'data', obrigatorio: true },
+      {
+        id: 'valor',
+        rotulo: 'Quanto foi alcançado (unidades)',
+        tipo: 'inteiro',
+        obrigatorio: true,
+        minimo: 0,
+      },
+      {
+        id: 'evidencia',
+        rotulo: 'Evidência (o que comprova)',
+        tipo: 'texto',
+        obrigatorio: true,
+        minimo: 3,
+        maximo: 2000,
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'meta_registro',
+      meta_id: dividir(v.meta)?.id,
+      data: v.data,
+      valor: inteiroDe(v.valor),
+      evidencia: v.evidencia?.trim(),
+    }),
+  },
+  {
+    id: 'cliente',
+    titulo: 'Cadastrar ou alterar cliente',
+    resumo:
+      'Cadastro manual de cliente (canal só registrado, nada é enviado). Passa pela Central de Aprovações.',
+    exige: ['clientes:ler'],
+    campos: [
+      {
+        id: 'existente',
+        rotulo: 'Cliente a alterar (deixe em branco para cadastrar novo)',
+        tipo: 'cliente',
+        obrigatorio: false,
+      },
+      { id: 'nome', rotulo: 'Nome', tipo: 'texto', obrigatorio: true, minimo: 1, maximo: 200 },
+      { id: 'contato', rotulo: 'Contato', tipo: 'texto', obrigatorio: false, maximo: 200 },
+      {
+        id: 'canal',
+        rotulo: 'Canal preferido',
+        tipo: 'selecao',
+        obrigatorio: false,
+        opcoes: CANAIS,
+      },
+      { id: 'obs', rotulo: 'Observações', tipo: 'textoLongo', obrigatorio: false, maximo: 1000 },
+      {
+        id: 'ativo',
+        rotulo: 'Cliente ativo?',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'sim', rotulo: 'Sim' },
+          { valor: 'nao', rotulo: 'Não' },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'cliente',
+      ...comAlvo('cliente_id', v.existente),
+      cliente_nome: v.nome?.trim(),
+      ...(opc(v.contato) ? { cliente_contato: opc(v.contato) } : {}),
+      ...(opc(v.canal) ? { canal: opc(v.canal) } : {}),
+      ...(opc(v.obs) ? { cliente_observacoes: opc(v.obs) } : {}),
+      ativo: v.ativo !== 'nao',
+    }),
+  },
+  {
+    id: 'atendimento',
+    titulo: 'Registrar atendimento',
+    resumo:
+      'Registro manual de um atendimento (por qualquer canal). O rascunho de mensagem fica guardado e NÃO é enviado.',
+    exige: ['clientes:ler'],
+    campos: [
+      { id: 'cliente', rotulo: 'Cliente', tipo: 'cliente', obrigatorio: true },
+      { id: 'canal', rotulo: 'Canal', tipo: 'selecao', obrigatorio: true, opcoes: CANAIS },
+      { id: 'data', rotulo: 'Data', tipo: 'data', obrigatorio: true, padrao: 'hoje' },
+      {
+        id: 'obs',
+        rotulo: 'O que foi tratado',
+        tipo: 'textoLongo',
+        obrigatorio: true,
+        minimo: 1,
+        maximo: 2000,
+      },
+      {
+        id: 'rascunho',
+        rotulo: 'Rascunho de mensagem (opcional)',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 2000,
+      },
+      {
+        id: 'status',
+        rotulo: 'Situação',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'aberto', rotulo: 'Em aberto' },
+          { valor: 'resolvido', rotulo: 'Resolvido' },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'atendimento',
+      cliente_id: dividir(v.cliente)?.id,
+      canal: v.canal,
+      data: v.data,
+      observacoes: v.obs?.trim(),
+      ...(opc(v.rascunho) ? { cliente_mensagem_rascunho: opc(v.rascunho) } : {}),
+      status: v.status,
     }),
   },
   {

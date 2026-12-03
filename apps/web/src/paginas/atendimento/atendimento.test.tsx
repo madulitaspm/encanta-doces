@@ -56,6 +56,16 @@ describe('Atendimento', () => {
     expect(await violacoesAxe(document.body)).toEqual([]);
   });
 
+  it('lista clientes e histórico de atendimentos, com o rascunho marcado como não enviado', async () => {
+    await abrir('dev-proprietaria');
+    expect(await screen.findByRole('table', { name: 'Clientes cadastrados' })).toHaveTextContent(
+      'Cliente Fictícia',
+    );
+    const h = await screen.findByRole('table', { name: 'Histórico de atendimentos' });
+    expect(h).toHaveTextContent('Olá! Segue o orçamento.');
+    expect(h).toHaveTextContent('não enviado');
+  });
+
   it('Atendimento: tela só abre com a exposição reduzida e nunca mostra o motivo (texto livre)', async () => {
     await abrir('dev-atendimento');
     await screen.findByRole('heading', { name: 'Atendimento' });

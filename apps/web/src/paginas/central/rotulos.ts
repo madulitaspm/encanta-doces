@@ -88,6 +88,10 @@ const ACOES_CONHECIDAS: Readonly<Record<string, string>> = {
   'conteudo.registrar': 'Planejar publicação ou campanha',
   'conteudo.alterar': 'Alterar publicação ou campanha',
   'meta.definir': 'Definir meta',
+  'cliente.registrar': 'Cadastrar cliente',
+  'cliente.alterar': 'Alterar cliente',
+  'atendimento.registrar': 'Registrar atendimento',
+  'atendimento.alterar': 'Alterar atendimento',
   'meta.registrar_progresso': 'Registrar progresso de meta',
 };
 export const nomeDaAcao = (tipo: string): string => ACOES_CONHECIDAS[tipo] ?? tipo;

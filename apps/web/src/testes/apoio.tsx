@@ -290,6 +290,8 @@ const EXIGE: Record<string, Permissao> = {
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
+  '/api/clientes': 'clientes:ler',
+  '/api/atendimentos': 'clientes:ler',
   '/api/acesso/usuarios': 'configuracoes:alterar',
   '/api/conteudos/cont-1/historico': 'conteudo:ler',
 };
@@ -447,6 +449,36 @@ export function criarApiFalsa(): ApiFalsa {
         ultimo_acesso_em: null,
         convite_pendente_ate: null,
         voce: false,
+      },
+    ],
+  });
+  respostas.set('/api/clientes', {
+    clientes: [
+      {
+        id: 'cli-1',
+        cliente_nome: 'Cliente Fictícia',
+        cliente_contato: '11 90000-0000',
+        cliente_observacoes: null,
+        canal: 'whatsapp',
+        ativo: 1,
+        versao: 1,
+        atualizado_em: 1,
+      },
+    ],
+  });
+  respostas.set('/api/atendimentos', {
+    atendimentos: [
+      {
+        id: 'at-1',
+        cliente_id: 'cli-1',
+        cliente_nome: 'Cliente Fictícia',
+        canal: 'whatsapp',
+        data: '2027-01-10',
+        observacoes: 'Pediu orçamento',
+        cliente_mensagem_rascunho: 'Olá! Segue o orçamento.',
+        status: 'aberto',
+        pedido_id: null,
+        versao: 1,
       },
     ],
   });

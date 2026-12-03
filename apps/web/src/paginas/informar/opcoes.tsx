@@ -9,6 +9,7 @@ import {
   type PedidoDetalhe,
 } from '../../api/validadores03c';
 import { validarFornecedores } from '../../api/validadores03d';
+import { validarClientes, validarConteudos, validarMetas } from '../../api/validadoresConclusao';
 import { veDadosDeCliente } from '../../seguranca';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
@@ -22,7 +23,16 @@ import type { ContextoMontagem, OpcaoCampo, TipoCampo } from './formularios';
  * por perfil do servidor; a interface só lista e repassa o identificador escolhido. Só consulta o
  * que o formulário aberto usa e o que o perfil pode ler.
  */
-export type TipoDeLista = 'receita' | 'produto' | 'insumo' | 'fornecedor' | 'conta' | 'pedido';
+export type TipoDeLista =
+  | 'receita'
+  | 'produto'
+  | 'insumo'
+  | 'fornecedor'
+  | 'conta'
+  | 'pedido'
+  | 'cliente'
+  | 'conteudoItem'
+  | 'meta';
 export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'receita',
   'produto',
@@ -30,6 +40,9 @@ export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'fornecedor',
   'conta',
   'pedido',
+  'cliente',
+  'conteudoItem',
+  'meta',
 ];
 
 export interface EstadoDeLista {
@@ -85,6 +98,15 @@ export function ProvedorDeOpcoes({
     validarContas,
   );
   const pedidos = useConsulta(caminho('pedido', '/api/pedidos', 'pedidos:ler'), validarPedidos);
+  const clientes = useConsulta(
+    caminho('cliente', '/api/clientes', 'clientes:ler'),
+    validarClientes,
+  );
+  const conteudos = useConsulta(
+    caminho('conteudoItem', '/api/conteudos', 'conteudo:ler'),
+    validarConteudos,
+  );
+  const metas = useConsulta(caminho('meta', '/api/metas', 'financeiro:ler'), validarMetas);
 
   const valor = useMemo<Valor>(() => {
     const cliente = veDadosDeCliente(sessao.perfil);
@@ -136,6 +158,20 @@ export function ProvedorDeOpcoes({
       conta: montar('conta', contas, 'financeiro:ler', () =>
         (ok(contas) ?? []).filter((c) => c.ativa).map((c) => ({ valor: c.id, rotulo: c.nome })),
       ),
+      cliente: montar('cliente', clientes, 'clientes:ler', () =>
+        (ok(clientes) ?? [])
+          .filter((c) => c.ativo)
+          .map((c) => ({ valor: `${c.id}@${c.versao}`, rotulo: c.nome })),
+      ),
+      conteudoItem: montar('conteudoItem', conteudos, 'conteudo:ler', () =>
+        (ok(conteudos) ?? []).map((c) => ({
+          valor: `${c.id}@${c.versao}`,
+          rotulo: `${c.titulo} (${c.categoria === 'campanha' ? 'campanha' : 'publicação'}, v${c.versao})`,
+        })),
+      ),
+      meta: montar('meta', metas, 'financeiro:ler', () =>
+        (ok(metas)?.metas ?? []).map((m) => ({ valor: `${m.id}@${m.versao}`, rotulo: m.nome })),
+      ),
       pedido: montar('pedido', pedidos, 'pedidos:ler', () =>
         (ok(pedidos) ?? []).map((p) => ({
           valor: p.id,
@@ -147,7 +183,18 @@ export function ProvedorDeOpcoes({
       lista: (t) => listas[t],
       montagem: { nome: (f, id) => nomes[f].get(id) ?? '' },
     };
-  }, [sessao, usadas, receitas, insumos, fornecedores, contas, pedidos]);
+  }, [
+    sessao,
+    usadas,
+    receitas,
+    insumos,
+    fornecedores,
+    contas,
+    pedidos,
+    clientes,
+    conteudos,
+    metas,
+  ]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

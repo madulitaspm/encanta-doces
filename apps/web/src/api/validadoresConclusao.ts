@@ -86,3 +86,55 @@ export const validarMetas = (bruto: unknown): PainelMetas => {
   const o = obj(bruto);
   return { metas: lista(o.metas).map(meta), conquistas: lista(o.conquistas).map(texto) };
 };
+
+export interface ClienteItem {
+  id: string;
+  nome: string;
+  contato: string | null;
+  observacoes: string | null;
+  canal: string | null;
+  ativo: boolean;
+  versao: number;
+}
+export const validarClientes = (bruto: unknown): ClienteItem[] =>
+  lista(obj(bruto).clientes).map((c) => {
+    const x = obj(c);
+    return {
+      id: texto(x.id),
+      nome: texto(x.cliente_nome),
+      contato: textoOuNulo(x.cliente_contato ?? null),
+      observacoes: textoOuNulo(x.cliente_observacoes ?? null),
+      canal: textoOuNulo(x.canal ?? null),
+      ativo: x.ativo === 1 || x.ativo === true,
+      versao: inteiro(x.versao),
+    };
+  });
+
+export interface AtendimentoItem {
+  id: string;
+  clienteId: string;
+  clienteNome: string;
+  canal: string;
+  data: string;
+  observacoes: string;
+  rascunho: string | null;
+  status: string;
+  pedidoId: string | null;
+  versao: number;
+}
+export const validarAtendimentos = (bruto: unknown): AtendimentoItem[] =>
+  lista(obj(bruto).atendimentos).map((a) => {
+    const x = obj(a);
+    return {
+      id: texto(x.id),
+      clienteId: texto(x.cliente_id),
+      clienteNome: texto(x.cliente_nome),
+      canal: texto(x.canal),
+      data: texto(x.data),
+      observacoes: texto(x.observacoes),
+      rascunho: textoOuNulo(x.cliente_mensagem_rascunho ?? null),
+      status: texto(x.status),
+      pedidoId: textoOuNulo(x.pedido_id ?? null),
+      versao: inteiro(x.versao),
+    };
+  });
