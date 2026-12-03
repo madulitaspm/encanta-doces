@@ -7,6 +7,7 @@ import {
   custoMedioPonderado,
   precisaRevisarPreco,
   ratearDespesasFixas,
+  ratearDespesasFixasPorDespesa,
   variacaoReposicaoPb,
   type EntradaLucro,
 } from './lucro';
@@ -92,6 +93,52 @@ describe('rateio de despesas fixas', () => {
       ratearDespesasFixas(despesas, { tipo: 'por_unidade', unidadesNoMes: conhecido(0) }).porUnidade
         .conhecido,
     ).toBe(false);
+  });
+
+  it('aplica um único critério diferente a cada despesa e soma sem duplicidade', () => {
+    const r = ratearDespesasFixasPorDespesa(
+      [
+        { id: 'aluguel', valorMensalCentavos: 60_000, criterioRateio: 'por_unidade' },
+        { id: 'energia', valorMensalCentavos: 30_000, criterioRateio: 'por_hora' },
+        { id: 'marketing', valorMensalCentavos: 20_000, criterioRateio: 'percentual_receita' },
+        { id: 'mao-de-obra', valorMensalCentavos: 70_000, jaContadaNoCusto: true },
+      ],
+      {
+        unidadesNoMes: conhecido(600),
+        horasProdutivasNoMes: conhecido(100),
+        receitaDoMesCentavos: conhecido(500_000),
+        minutosDoProduto: 20,
+        precoUnitarioCentavos: 1000,
+      },
+    );
+    expect(r.totalMensalCentavos).toBe(110_000);
+    expect(r.excluidasPorDuplicidade).toEqual(['mao-de-obra']);
+    expect(r.itens.map((i) => i.porUnidade?.conhecido && i.porUnidade.valor)).toEqual([
+      fracao(100),
+      fracao(100),
+      fracao(40),
+      null,
+    ]);
+    expect(r.porUnidade).toMatchObject({ conhecido: true, valor: fracao(240) });
+  });
+
+  it('não presume critério nem redistribui despesa sem base', () => {
+    const r = ratearDespesasFixasPorDespesa(
+      [
+        { id: 'sem-criterio', valorMensalCentavos: 1000 },
+        { id: 'sem-base', valorMensalCentavos: 2000, criterioRateio: 'por_hora' },
+      ],
+      {
+        unidadesNoMes: conhecido(100),
+        horasProdutivasNoMes: desconhecido('horas não informadas'),
+        receitaDoMesCentavos: conhecido(100_000),
+        minutosDoProduto: 10,
+        precoUnitarioCentavos: 1000,
+      },
+    );
+    expect(r.porUnidade.conhecido).toBe(false);
+    expect(r.itens[0]?.porUnidade?.conhecido).toBe(false);
+    expect(r.itens[1]?.porUnidade?.conhecido).toBe(false);
   });
   it('valor inválido é recusado', () => {
     expect(() =>
