@@ -43,7 +43,11 @@ export type TipoEfeito =
   | 'alocacao.registrar'
   | 'movimento_financeiro.estornar'
   | 'titulo.renegociar'
-  | 'fechamento.registrar';
+  | 'fechamento.registrar'
+  // Conclusão: conteúdo e metas
+  | 'conteudo.salvar'
+  | 'meta.salvar'
+  | 'meta_registro.registrar';
 
 export interface EfeitoRascunho {
   /** Efeitos da mesma etapa são atômicos; etapas distintas são separáveis (retomáveis). */
@@ -79,7 +83,9 @@ export interface PropostaRascunho {
     | 'compromisso'
     | 'conta'
     | 'movimento_financeiro'
-    | 'fechamento';
+    | 'fechamento'
+    | 'conteudo'
+    | 'meta';
   objetoId: string;
   expectedVersion: number;
   saida: SaidaAgente;

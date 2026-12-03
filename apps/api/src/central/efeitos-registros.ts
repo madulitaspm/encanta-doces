@@ -1,0 +1,225 @@
+import { guardaCondicao } from '../db/lote';
+import { auditoria } from './auditar';
+import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
+import type { EfeitoBanco } from './tipos';
+
+/**
+ * Efeitos de conteúdo e metas (fase de conclusão). Mesmo contrato dos demais: GUARDAS (revalidadas
+ * na decisão, sem gravar) e ESCRITAS (lote atômico). Criação e alteração usam versão esperada; cada
+ * versão fica no histórico imutável. Nada aqui publica ou envia algo para fora do sistema.
+ */
+type D = Record<string, unknown>;
+const n = (v: unknown) => (v === undefined ? null : (v as string | number | null));
+
+export function instrucoesRegistros(
+  c: ContextoEstoque,
+  efeito: EfeitoBanco,
+): InstrucoesEfeito | null {
+  const { db, proposta: p, agora } = c;
+  const emp = p.empresa_id;
+  const d = JSON.parse(efeito.dados) as D;
+  const audit = (acao: string, entidade: string, id: string, depois: unknown) =>
+    auditoria(db, {
+      empresaId: emp,
+      agora,
+      atorTipo: 'sistema',
+      atorId: 'central',
+      acao,
+      entidade,
+      entidadeId: id,
+      depois,
+      fonte: `proposta:${p.id}`,
+    });
+  const g = (rotulo: string, sql: string, ...params: unknown[]) =>
+    guardaCondicao(db, rotulo, sql, ...params);
+  const historico = (tabela: string, id: string, versao: number, dados: unknown) =>
+    db
+      .prepare(
+        `INSERT INTO registro_historico (id, empresa_id, tabela, registro_id, versao, dados, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        `${tabela}-${id}-${versao}`,
+        emp,
+        tabela,
+        id,
+        versao,
+        JSON.stringify(dados),
+        p.id,
+        agora,
+      );
+  const esperada = Number(d.versaoEsperada ?? 0);
+  const criar = esperada === 0;
+
+  switch (efeito.tipo as string) {
+    case 'conteudo.salvar':
+      return {
+        guardas: [
+          criar
+            ? g(
+                'conteudo_inedito',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM conteudos WHERE empresa_id = ? AND id = ?)`,
+                emp,
+                d.id,
+              )
+            : g(
+                'conteudo_versao',
+                `SELECT 1 FROM conteudos WHERE empresa_id = ? AND id = ? AND versao = ?`,
+                emp,
+                d.id,
+                esperada,
+              ),
+          ...(d.campanhaId
+            ? [
+                g(
+                  'campanha_existe',
+                  `SELECT 1 FROM conteudos WHERE empresa_id = ? AND id = ? AND categoria = 'campanha'`,
+                  emp,
+                  d.campanhaId,
+                ),
+              ]
+            : []),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(
+                  `INSERT INTO conteudos (id, empresa_id, categoria, titulo, plataforma, formato, data_prevista, legenda, objetivo, status, campanha_id, versao, proposta_id, criado_em, atualizado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                )
+                .bind(
+                  d.id,
+                  emp,
+                  d.categoria,
+                  d.titulo,
+                  d.plataforma,
+                  d.formato,
+                  n(d.dataPrevista),
+                  n(d.legenda),
+                  n(d.objetivo),
+                  d.status,
+                  n(d.campanhaId),
+                  p.id,
+                  agora,
+                  agora,
+                )
+            : db
+                .prepare(
+                  `UPDATE conteudos SET categoria = ?, titulo = ?, plataforma = ?, formato = ?, data_prevista = ?, legenda = ?, objetivo = ?, status = ?, campanha_id = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                   WHERE empresa_id = ? AND id = ?`,
+                )
+                .bind(
+                  d.categoria,
+                  d.titulo,
+                  d.plataforma,
+                  d.formato,
+                  n(d.dataPrevista),
+                  n(d.legenda),
+                  n(d.objetivo),
+                  d.status,
+                  n(d.campanhaId),
+                  p.id,
+                  agora,
+                  emp,
+                  d.id,
+                ),
+          historico('conteudos', d.id as string, esperada + 1, d),
+          audit(criar ? 'conteudo.criado' : 'conteudo.alterado', 'conteudos', d.id as string, {
+            status: d.status,
+            categoria: d.categoria,
+          }),
+        ],
+      };
+
+    case 'meta.salvar':
+      return {
+        guardas: [
+          criar
+            ? g(
+                'meta_inedita',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM metas WHERE empresa_id = ? AND id = ?)`,
+                emp,
+                d.id,
+              )
+            : g(
+                'meta_versao',
+                `SELECT 1 FROM metas WHERE empresa_id = ? AND id = ? AND versao = ?`,
+                emp,
+                d.id,
+                esperada,
+              ),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(
+                  `INSERT INTO metas (id, empresa_id, categoria, nome, inicio, fim, alvo, unidade, status, versao, proposta_id, criado_em, atualizado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                )
+                .bind(
+                  d.id,
+                  emp,
+                  d.categoria,
+                  d.nome,
+                  d.inicio,
+                  d.fim,
+                  d.alvo,
+                  n(d.unidade),
+                  d.status,
+                  p.id,
+                  agora,
+                  agora,
+                )
+            : db
+                .prepare(
+                  `UPDATE metas SET categoria = ?, nome = ?, inicio = ?, fim = ?, alvo = ?, unidade = ?, status = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                   WHERE empresa_id = ? AND id = ?`,
+                )
+                .bind(
+                  d.categoria,
+                  d.nome,
+                  d.inicio,
+                  d.fim,
+                  d.alvo,
+                  n(d.unidade),
+                  d.status,
+                  p.id,
+                  agora,
+                  emp,
+                  d.id,
+                ),
+          historico('metas', d.id as string, esperada + 1, d),
+          audit(criar ? 'meta.criada' : 'meta.alterada', 'metas', d.id as string, {
+            categoria: d.categoria,
+            alvo: d.alvo,
+            status: d.status,
+          }),
+        ],
+      };
+
+    case 'meta_registro.registrar':
+      return {
+        guardas: [
+          g(
+            'meta_personalizada_ativa',
+            `SELECT 1 FROM metas WHERE empresa_id = ? AND id = ? AND categoria = 'personalizada' AND status = 'ativa'`,
+            emp,
+            d.metaId,
+          ),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `INSERT INTO meta_registros (id, empresa_id, meta_id, data, valor, evidencia, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(d.id, emp, d.metaId, d.data, d.valor, d.evidencia, p.id, agora),
+          audit('meta.progresso_registrado', 'meta_registros', d.id as string, {
+            meta: d.metaId,
+            valor: d.valor,
+          }),
+        ],
+      };
+
+    default:
+      return null;
+  }
+}

@@ -1,0 +1,108 @@
+/** Conteúdo editorial e metas via Central (DADOS FICTÍCIOS; D1 local; sem IA real). */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { aprovarGrupo, criarMundo, enviarEProcessar, type Mundo } from './apoio-02a';
+
+let m: Mundo;
+beforeEach(async () => {
+  m = await criarMundo();
+});
+afterEach(async () => m.fechar());
+
+const pub = (extra: Record<string, unknown> = {}) => ({
+  tipo: 'conteudo',
+  categoria: 'publicacao',
+  titulo: 'Post fictício de Páscoa',
+  plataforma: 'instagram',
+  formato: 'carrossel',
+  data_prevista: '2027-03-20',
+  legenda: 'Legenda fictícia',
+  objetivo: 'Divulgar a linha de Páscoa',
+  status: 'planejado',
+  ...extra,
+});
+const meta = (extra: Record<string, unknown> = {}) => ({
+  tipo: 'meta',
+  categoria: 'personalizada',
+  nome: 'Meta fictícia de indicações',
+  status: 'ativa',
+  inicio: '2027-01-01',
+  fim: '2027-01-31',
+  alvo: 10,
+  unidade: 'indicações',
+  ...extra,
+});
+
+describe('conteúdo', () => {
+  it('só aparece depois da aprovação, com histórico versionado', async () => {
+    const g = await enviarEProcessar(m, pub());
+    expect(
+      (await m.json<{ conteudos: unknown[] }>('GET', '/api/conteudos')).corpo.conteudos,
+    ).toHaveLength(0);
+    await aprovarGrupo(m, g);
+    const l = (
+      await m.json<{ conteudos: { id: string; status: string }[] }>('GET', '/api/conteudos')
+    ).corpo.conteudos;
+    expect(l).toHaveLength(1);
+    const id = l[0]!.id;
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, pub({ conteudo_id: id, versao_esperada: 1, status: 'aprovado' })),
+    );
+    const h = await m.json<{ versoes: unknown[] }>('GET', `/api/conteudos/${id}/historico`);
+    expect(h.corpo.versoes.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('versão desatualizada não é aplicada em silêncio', async () => {
+    await aprovarGrupo(m, await enviarEProcessar(m, pub()));
+    const id = (await m.json<{ conteudos: { id: string }[] }>('GET', '/api/conteudos')).corpo
+      .conteudos[0]!.id;
+    const g = await enviarEProcessar(m, pub({ conteudo_id: id, versao_esperada: 7 }));
+    expect(g.propostas.some((p) => p.bloqueios.length > 0)).toBe(true);
+  });
+
+  it('permissões: produção não lê; marketing lê', async () => {
+    expect((await m.req('GET', '/api/conteudos', 'dev-producao')).status).toBe(403);
+    expect((await m.req('GET', '/api/conteudos', 'dev-marketing')).status).toBe(200);
+  });
+});
+
+describe('metas', () => {
+  it('meta personalizada: progresso só por registros aprovados; conquista ao atingir', async () => {
+    await aprovarGrupo(m, await enviarEProcessar(m, meta()));
+    const r0 = (
+      await m.json<{ metas: { id: string; progresso_pb: number }[]; conquistas: unknown[] }>(
+        'GET',
+        '/api/metas',
+      )
+    ).corpo;
+    expect(r0.metas).toHaveLength(1);
+    expect(r0.metas[0]!.progresso_pb).toBe(0);
+    expect(r0.conquistas).toHaveLength(0);
+    const id = r0.metas[0]!.id;
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'meta_registro',
+        meta_id: id,
+        data: '2027-01-10',
+        valor: 10,
+        evidencia: 'Relato fictício',
+      }),
+    );
+    const r1 = (
+      await m.json<{ metas: { progresso_pb: number; atingida: boolean }[]; conquistas: unknown[] }>(
+        'GET',
+        '/api/metas',
+      )
+    ).corpo;
+    expect(r1.metas[0]!.progresso_pb).toBe(10000);
+    expect(r1.metas[0]!.atingida).toBe(true);
+    expect(r1.conquistas).toHaveLength(1);
+  });
+
+  it('metas são exclusivas da proprietária', async () => {
+    for (const u of ['dev-producao', 'dev-atendimento', 'dev-marketing'])
+      expect((await m.req('GET', '/api/metas', u)).status).toBe(403);
+    expect((await m.req('GET', '/api/metas', 'dona')).status).toBe(200);
+  });
+});

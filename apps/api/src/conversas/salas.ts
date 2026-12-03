@@ -4,7 +4,7 @@ import type { IdGuardiao } from '@encanta/guardians';
  * A018-02: tipos de entrada que cada SALA (guardião) pode originar. Texto enviado numa sala é
  * interpretado e só segue se o tipo interpretado pertence ao domínio daquela sala; fora dele a
  * entrada falha com `SALA_INCOMPATIVEL` (nada é proposto). A sala geral (Planner, só da
- * proprietária) aceita todos. Vendas e Conteúdo não originam entradas nesta versão.
+ * proprietária) aceita todos. Vendas originam metas e Conteúdo, o calendário editorial.
  */
 const PRODUCAO = [
   'receita',
@@ -59,8 +59,8 @@ export const TIPOS_POR_SALA: Readonly<Record<IdGuardiao, readonly string[] | 'to
   precificacao: PRECIFICACAO,
   financeiro: FINANCEIRO,
   atendimento: ATENDIMENTO,
-  vendas: [],
-  conteudo: [],
+  vendas: ['meta', 'meta_registro'],
+  conteudo: ['conteudo'],
   planner: 'todos',
 };
 

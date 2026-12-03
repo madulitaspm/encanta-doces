@@ -32,6 +32,8 @@ const TIPOS_COMERCIAIS = new Set([
   'devolucao',
 ]);
 export function permissaoDoTipo(tipo: string): Permissao | null {
+  if (tipo === 'conteudo') return 'conteudo:ler';
+  if (tipo === 'meta' || tipo === 'meta_registro') return 'financeiro:ler';
   if (TIPOS_FINANCEIROS.has(tipo)) return 'financeiro:ler';
   if (TIPOS_COMERCIAIS.has(tipo)) return 'pedidos:valores';
   return null;
@@ -94,6 +96,7 @@ import {
 import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
 import { proporPrecoAcordado } from '../guardioes/precificacao';
 import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/compromissos';
+import { proporConteudo, proporMeta, proporMetaRegistro } from '../guardioes/registros';
 import { fimDoPeriodo, rascunhoFechamento } from '../fechamentos/servico';
 import {
   proporConciliacao,
@@ -316,6 +319,8 @@ async function montarRascunhos(
   const precificacao = new ContextoGuardiao('precificacao', memoria, meta);
   const financeiro = new ContextoGuardiao('financeiro', memoria, meta);
   const atendimento = new ContextoGuardiao('atendimento', memoria, meta);
+  const conteudoCtx = new ContextoGuardiao('conteudo', memoria, meta);
+  const vendasCtx = new ContextoGuardiao('vendas', memoria, meta);
   const rascunhos: PropostaRascunho[] = [];
   let titulo = '';
   let nota: string | undefined;
@@ -802,6 +807,18 @@ async function montarRascunhos(
     case 'compromisso_cancelamento':
       titulo = 'Encerramento de compromisso';
       rascunhos.push(await proporEncerramentoCompromisso(plannerCtx, c));
+      break;
+    case 'conteudo':
+      titulo = `${c.categoria === 'campanha' ? 'Campanha' : 'Publicação'}: ${c.titulo}`;
+      rascunhos.push(await proporConteudo(conteudoCtx, c));
+      break;
+    case 'meta':
+      titulo = `Meta: ${c.nome}`;
+      rascunhos.push(await proporMeta(vendasCtx, c));
+      break;
+    case 'meta_registro':
+      titulo = 'Progresso de meta';
+      rascunhos.push(await proporMetaRegistro(vendasCtx, c));
       break;
     case 'fechamento': {
       titulo = `Fechamento ${c.periodicidade} (${c.inicio})`;

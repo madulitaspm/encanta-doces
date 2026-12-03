@@ -1,0 +1,145 @@
+import type { ConteudoRegistroEntrada, MetaEntrada, MetaRegistroEntrada } from '@encanta/schemas';
+import type { PropostaRascunho } from '../central/tipos';
+import type { ContextoGuardiao } from './contexto';
+import { montarRascunho } from './rascunho';
+
+/**
+ * Conteúdo e metas (fase de conclusão). Cada função só PROPÕE: a gravação é
+ * do motor da Central, depois da decisão da proprietária. Nada é publicado ou enviado: o status
+ * "publicado_manualmente" apenas registra o que a proprietária fez por fora; rascunhos de mensagem
+ * ficam guardados e nunca saem do sistema. Ferramentas (catálogo): Feiticeiro `propor_conteudo`,
+ * Estrategista `propor_campanha` (metas).
+ */
+type Registro = Record<string, unknown> & { versao: number };
+
+async function alteracao(
+  existente: Registro | null | undefined,
+  id: string | undefined,
+  versaoEsperada: number | undefined,
+  rotulo: string,
+) {
+  const bloqueios: string[] = [];
+  if (id && !existente) bloqueios.push(`${rotulo} inexistente nesta empresa.`);
+  else if (existente && versaoEsperada !== existente.versao)
+    bloqueios.push(
+      `Versão desatualizada (atual ${existente.versao}): informe versao_esperada=${existente.versao} depois de conferir.`,
+    );
+  return bloqueios;
+}
+
+const semNulos = (o: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+export async function proporConteudo(
+  ctx: ContextoGuardiao,
+  e: ConteudoRegistroEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_conteudo');
+  const atual = e.conteudo_id ? await ctx.memoria.conteudoPorId(e.conteudo_id) : null;
+  const bloqueios = await alteracao(atual, e.conteudo_id, e.versao_esperada, 'Conteúdo');
+  if (e.campanha_id) {
+    const c = await ctx.memoria.conteudoPorId(e.campanha_id);
+    if (!c || c.categoria !== 'campanha')
+      bloqueios.push('campanha_id não é uma campanha cadastrada.');
+  }
+  const id = e.conteudo_id ?? crypto.randomUUID();
+  const dados = semNulos({
+    id,
+    categoria: e.categoria,
+    titulo: e.titulo,
+    plataforma: e.plataforma,
+    formato: e.formato,
+    dataPrevista: e.data_prevista ?? null,
+    legenda: e.legenda ?? null,
+    objetivo: e.objetivo ?? null,
+    status: e.status,
+    campanhaId: e.campanha_id ?? null,
+    versaoEsperada: atual?.versao ?? 0,
+  });
+  return montarRascunho(ctx, {
+    chave: 'conteudo',
+    actionType: atual ? 'conteudo.alterar' : 'conteudo.registrar',
+    objetoTipo: 'conteudo',
+    objetoId: id,
+    expectedVersion: atual?.versao ?? 0,
+    antes: atual,
+    depois: dados,
+    bloqueios,
+    faltantes: e.data_prevista ? [] : ['data prevista (a confirmar)'],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'conteudo.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Registro de planejamento: o sistema não publica em redes sociais.'],
+  });
+}
+
+export async function proporMeta(ctx: ContextoGuardiao, e: MetaEntrada): Promise<PropostaRascunho> {
+  ctx.usar('propor_campanha');
+  const atual = e.meta_id ? await ctx.memoria.metaPorId(e.meta_id) : null;
+  const bloqueios = await alteracao(atual, e.meta_id, e.versao_esperada, 'Meta');
+  if (e.fim < e.inicio) bloqueios.push('O fim do período é anterior ao início.');
+  if (e.categoria === 'personalizada' && !e.unidade)
+    bloqueios.push('Meta personalizada exige a unidade (ex.: seguidores, encomendas).');
+  const id = e.meta_id ?? crypto.randomUUID();
+  const dados = semNulos({
+    id,
+    categoria: e.categoria,
+    nome: e.nome,
+    inicio: e.inicio,
+    fim: e.fim,
+    alvo: e.alvo,
+    unidade: e.unidade ?? null,
+    status: e.status,
+    versaoEsperada: atual?.versao ?? 0,
+  });
+  return montarRascunho(ctx, {
+    chave: 'meta',
+    actionType: 'meta.definir',
+    objetoTipo: 'meta',
+    objetoId: id,
+    expectedVersion: atual?.versao ?? 0,
+    antes: atual,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length ? [] : [{ etapa: 1, tipo: 'meta.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: [
+      'O progresso é calculado pelo sistema a partir de resultados registrados; nenhuma conquista é presumida.',
+    ],
+  });
+}
+
+export async function proporMetaRegistro(
+  ctx: ContextoGuardiao,
+  e: MetaRegistroEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_campanha');
+  const meta = await ctx.memoria.metaPorId(e.meta_id);
+  const bloqueios: string[] = [];
+  if (!meta) bloqueios.push('Meta inexistente nesta empresa.');
+  else if (meta.categoria !== 'personalizada')
+    bloqueios.push(
+      'Só metas personalizadas recebem progresso manual; as demais usam os registros do sistema.',
+    );
+  else if (meta.status !== 'ativa') bloqueios.push(`Meta já "${String(meta.status)}".`);
+  const id = crypto.randomUUID();
+  const dados = { id, metaId: e.meta_id, data: e.data, valor: e.valor, evidencia: e.evidencia };
+  return montarRascunho(ctx, {
+    chave: 'meta_registro',
+    actionType: 'meta.registrar_progresso',
+    objetoTipo: 'meta',
+    objetoId: e.meta_id,
+    expectedVersion: meta?.versao ?? 0,
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'meta_registro.registrar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Progresso informado pela proprietária, com evidência.'],
+  });
+}

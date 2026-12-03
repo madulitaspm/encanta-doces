@@ -607,6 +607,62 @@ export const FechamentoEntrada = z
   })
   .strict();
 
+// ---------------- Conclusão: conteúdo e metas ----------------
+export const STATUS_CONTEUDO = [
+  'ideia',
+  'planejado',
+  'em_producao',
+  'aguardando_aprovacao',
+  'aprovado',
+  'publicado_manualmente',
+  'cancelado',
+] as const;
+
+/** Publicação ou campanha do calendário editorial. Nada é publicado: o status é registro manual. */
+export const ConteudoRegistroEntrada = z
+  .object({
+    tipo: z.literal('conteudo'),
+    /** Ausente = novo; presente = alteração (exige versão esperada). */
+    conteudo_id: idE.optional(),
+    versao_esperada: z.number().int().positive().optional(),
+    categoria: z.enum(['publicacao', 'campanha']),
+    titulo: z.string().trim().min(1).max(200),
+    plataforma: z.string().trim().min(1).max(60),
+    formato: z.string().trim().min(1).max(60),
+    data_prevista: data.optional(),
+    legenda: z.string().trim().max(2200).optional(),
+    objetivo: z.string().trim().max(500).optional(),
+    status: z.enum(STATUS_CONTEUDO),
+    campanha_id: idE.optional(),
+  })
+  .strict();
+
+export const MetaEntrada = z
+  .object({
+    tipo: z.literal('meta'),
+    meta_id: idE.optional(),
+    versao_esperada: z.number().int().positive().optional(),
+    categoria: z.enum(['faturamento', 'vendas', 'producao', 'personalizada']),
+    nome: z.string().trim().min(1).max(120),
+    inicio: data,
+    fim: data,
+    /** Faturamento: centavos; vendas e produção: unidades; personalizada: na unidade informada. */
+    alvo: z.number().int().positive(),
+    unidade: z.string().trim().min(1).max(40).optional(),
+    status: z.enum(['ativa', 'encerrada', 'cancelada']),
+  })
+  .strict();
+
+export const MetaRegistroEntrada = z
+  .object({
+    tipo: z.literal('meta_registro'),
+    meta_id: idE,
+    data,
+    valor: z.number().int().min(0),
+    evidencia,
+  })
+  .strict();
+
 export const ConteudoEntrada = z
   .discriminatedUnion('tipo', [
     ReceitaEntrada,
@@ -647,6 +703,9 @@ export const ConteudoEntrada = z
     CompromissoEntrada,
     EncerramentoCompromissoEntrada,
     FechamentoEntrada,
+    ConteudoRegistroEntrada,
+    MetaEntrada,
+    MetaRegistroEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
@@ -718,6 +777,9 @@ export type EstornoFinanceiroEntrada = z.infer<typeof EstornoFinanceiroEntrada>;
 export type TituloEntrada = z.infer<typeof TituloEntrada>;
 export type ParcelamentoCompraEntrada = z.infer<typeof ParcelamentoCompraEntrada>;
 export type RenegociacaoEntrada = z.infer<typeof RenegociacaoEntrada>;
+export type ConteudoRegistroEntrada = z.infer<typeof ConteudoRegistroEntrada>;
+export type MetaEntrada = z.infer<typeof MetaEntrada>;
+export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
 export type CompromissoEntrada = z.infer<typeof CompromissoEntrada>;
 export type EncerramentoCompromissoEntrada = z.infer<typeof EncerramentoCompromissoEntrada>;
 export type FechamentoEntrada = z.infer<typeof FechamentoEntrada>;

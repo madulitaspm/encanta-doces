@@ -958,6 +958,21 @@ export class MemoriaEmpresa {
       .bind(this.empresaId, id)
       .first<CompromissoMemoria>();
   }
+
+  // ---------------- conteúdo e metas (leitura por escopo do guardião) ----------------
+  private registro(tabela: 'conteudos' | 'metas', escopo: EscopoLeitura, id: string) {
+    this.exigir(escopo);
+    return this.db
+      .prepare(`SELECT * FROM ${tabela} WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<Record<string, unknown> & { versao: number }>();
+  }
+  conteudoPorId(id: string) {
+    return this.registro('conteudos', 'conteudo', id);
+  }
+  metaPorId(id: string) {
+    return this.registro('metas', 'metas', id);
+  }
 }
 
 export interface MovimentoFinanceiroMemoria {
