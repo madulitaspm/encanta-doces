@@ -19,6 +19,8 @@ Garantias obrigatórias: snapshot aprovado é imutável; retificação = novo re
 
 ## 2. D15 / Q7 — valores e regras que só a proprietária pode informar
 
+**Decisão já aprovada em 03/12/2026:** lucro líquido gerencial por competência, com caixa demonstrado separadamente. Não reabrir esta escolha como pendente. A implementação do total do período depende dos parâmetros e dados abaixo.
+
 O motor financeiro já possui cálculos determinísticos por produto. Sem os parâmetros necessários, o sistema deve mostrar **"não configurado"** ou **"indisponível"**, nunca zero. As alterações de parâmetros devem ser propostas pelo **Informar**, aprovadas pela proprietária e versionadas.
 
 | Grupo | O que informar/decidir | Efeito enquanto faltar |
@@ -29,7 +31,7 @@ O motor financeiro já possui cálculos determinísticos por produto. Sem os par
 | Despesas fixas | Lista com nome, valor mensal e indicação se já está incluída em outro custo. | Rateio indisponível. |
 | Critério de rateio | Por unidade, por hora ou percentual da receita; informar também unidades/mês ou horas/mês quando aplicável. | Custo fixo por unidade indisponível. |
 | Alerta de variação de custo | Já aprovado: 5%. Só alterar se a proprietária solicitar. | — |
-| Lucro líquido do período | Definir a regra de apuração gerencial e se a base é caixa ou competência. Despesas pessoais não entram (B1); faturamento gerencial segue reconhecimento na entrega confirmada (Q9). | Lucro líquido do período indisponível. |
+| Lucro líquido do período | **Aprovado: regime de competência**, mantendo o demonstrativo de caixa separado. Despesas pessoais não entram (B1); faturamento gerencial segue reconhecimento na entrega confirmada (Q9). | A regra está definida; o valor continua indisponível enquanto faltarem parâmetros ou dados necessários. |
 | Ponto de equilíbrio | Definir se será calculado por produto ou para o mix de vendas; se for pelo mix, informar a composição/critério do mix. | Ponto de equilíbrio não calculado. |
 
 Decisões já registradas e que não devem ser reabertas como pendentes: custo médio ponderado do estoque como referência principal; custo de reposição como complemento; custo histórico preservado nas vendas; ingredientes, embalagens, mão de obra, taxas, impostos e despesas fixas separados; parâmetros desconhecidos nunca viram zero. Consultar também a decisão Q9 sobre reconhecimento gerencial na entrega confirmada e B1 sobre razão exclusivamente empresarial.
