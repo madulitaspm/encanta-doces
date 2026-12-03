@@ -181,6 +181,8 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Novo pedido de cliente',
       'Entrega ou retirada de pedido',
       'Recebimento (dinheiro que entrou)',
+      'Planejar publicação ou campanha',
+      'Definir meta',
       'Parâmetros de custo e lucro',
     ]);
   });

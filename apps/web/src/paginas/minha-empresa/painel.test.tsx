@@ -52,6 +52,7 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Financeiro',
       'Precificação',
       'Vendas',
+      'Metas',
       'Atendimento',
       'Conteúdo',
       'Conselho',

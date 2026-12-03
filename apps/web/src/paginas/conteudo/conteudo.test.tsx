@@ -36,4 +36,16 @@ describe('Conteúdo', () => {
     await abrir('dev-producao');
     expect((await screen.findAllByText(/Sem permissão/i)).length).toBeGreaterThan(0);
   });
+
+  it('mostra o calendário editorial, o histórico e deixa claro que nada é publicado pelo sistema', async () => {
+    await abrir('dev-marketing');
+    const tabela = await screen.findByRole('table', { name: /Calendário editorial/ });
+    expect(tabela).toHaveTextContent('Post fictício de Páscoa');
+    expect(tabela).toHaveTextContent('Planejado');
+    await userEvent.click(screen.getByRole('button', { name: /Ver \(v1\)/ }));
+    expect(await screen.findByRole('list', { name: 'Histórico de versões' })).toHaveTextContent(
+      'Versão 1',
+    );
+    expect(document.body).toHaveTextContent(/não publica em redes sociais/);
+  });
 });

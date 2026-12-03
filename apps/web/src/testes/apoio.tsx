@@ -288,6 +288,9 @@ const EXIGE: Record<string, Permissao> = {
   '/api/memoria/produtos': 'cardapio:ler',
   '/api/ocorrencias-entrega': 'pedidos:ler',
   '/api/fornecedores': 'compras:ler',
+  '/api/conteudos': 'conteudo:ler',
+  '/api/metas': 'financeiro:ler',
+  '/api/conteudos/cont-1/historico': 'conteudo:ler',
 };
 
 /** Pedido e produção de HOJE (27/11/2026) para o painel. Os campos protegidos existem de propósito: a tela não pode mostrá-los. */
@@ -396,6 +399,68 @@ export function criarApiFalsa(): ApiFalsa {
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
   respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
   respostas.set('/api/ocorrencias-entrega', { ocorrencias: [] });
+  respostas.set('/api/conteudos', {
+    conteudos: [
+      {
+        id: 'cont-1',
+        categoria: 'publicacao',
+        titulo: 'Post fictício de Páscoa',
+        plataforma: 'instagram',
+        formato: 'carrossel',
+        data_prevista: '2027-03-20',
+        legenda: null,
+        objetivo: 'Divulgar a linha de Páscoa',
+        status: 'planejado',
+        campanha_id: null,
+        versao: 1,
+      },
+    ],
+  });
+  respostas.set('/api/conteudos/cont-1/historico', {
+    versoes: [
+      {
+        versao: 1,
+        dados: { titulo: 'Post fictício de Páscoa', status: 'planejado' },
+        criado_em: 1,
+      },
+    ],
+  });
+  respostas.set('/api/metas', {
+    calculado_sem_ia: true,
+    conquistas: ['meta-2'],
+    metas: [
+      {
+        id: 'meta-1',
+        categoria: 'faturamento',
+        nome: 'Meta fictícia de faturamento',
+        inicio: '2027-01-01',
+        fim: '2027-01-31',
+        alvo: 100000,
+        unidade: null,
+        status: 'ativa',
+        versao: 1,
+        progresso: 25000,
+        progresso_pb: 2500,
+        atingida: false,
+        conquista: false,
+      },
+      {
+        id: 'meta-2',
+        categoria: 'vendas',
+        nome: 'Meta fictícia de vendas',
+        inicio: '2027-01-01',
+        fim: '2027-01-31',
+        alvo: 10,
+        unidade: null,
+        status: 'ativa',
+        versao: 1,
+        progresso: 12,
+        progresso_pb: 12000,
+        atingida: true,
+        conquista: true,
+      },
+    ],
+  });
   respostas.set('/api/memoria/produtos', {
     produtos: [{ id: 'prod-1', nome: 'Bolo de pote', versao: 1, preco_venda_centavos: null }],
   });

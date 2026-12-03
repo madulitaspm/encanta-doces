@@ -40,6 +40,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'precificacao',
       'atendimento',
       'conteudo',
+      'metas',
       'vendas',
       'compras',
       'estoque',
