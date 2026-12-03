@@ -147,3 +147,19 @@ Em `9ee02b6` (03/12/2026): api+pacotes 50 arquivos · 776 passando/1 pulado; web
 | B07 | Auditoria dos ativos visuais | ✅ nenhum aprovado ⛔ dependem da proprietária |
 Detalhes e evidências: `docs/PACOTE_AUDITORIA_INDEPENDENTE.md` §0. Sem deploy, merge, migração remota nem chamada real a IA/Tavily/Cloudflare.
 
+
+## Retomada do desenvolvimento integral (03/12/2026) — frentes, sem bateria completa
+
+Nesta etapa a prioridade é implementar; testes completos e auditoria ficam para a etapa final única. Cada frente rodou só os testes do que mudou.
+
+| Frente | Implementado | Falta |
+|---|---|---|
+| F1 Painel: Metas e Conquistas | Dados reais do servidor (`/api/metas`), só para quem vê o financeiro; sem "Em breve" nem valores inventados. | Selos/mascotes de conquista dependem de arte aprovada pela proprietária. |
+| F2 Estoque: alertas de validade | Aba "Alertas de validade" (`/api/alertas`, só `alertas:ler`) com link ao lote. | Inventário guiado (contagem) por tela. |
+| F3 Painel: Fechamentos | Lista de fechamentos semanais/mensais gerados pelo servidor, só leitura, só para quem vê o financeiro. | Tela de detalhe do fechamento (snapshot) e revisão; depende de decisão sobre o formato de leitura para a proprietária. |
+| F4 Financeiro: Relatório | Já existia na aba "Relatório" (período, caixa, tipos, títulos em aberto). | Lucro líquido do período e conferência das fórmulas (Q7 pendente). |
+| F5 Compras: detalhe | Página `/compras/detalhe/<id>` com fornecedor, itens, valores e link ao lote; link na lista. | Cotação/comparação entre fornecedores (sem modelo aprovado). |
+
+Próximas frentes (sem decisão pendente): tela de Configurações da empresa, Planner (lembretes e conclusão pela Central), inventário guiado, planejamento de Produção por tela, simulação de Precificação.
+
+Pendências que dependem da proprietária (não inventadas): valores dos parâmetros e lucro líquido (Q7), uso do Tavily por Guardião, modelo de conteúdo/campanhas/canais de clientes, mascotes e logos finais, e as autorizações das Fases 7.x/8 (remoto, IA real, bateria final, auditoria).
