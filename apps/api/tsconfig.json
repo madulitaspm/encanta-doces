@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["@cloudflare/workers-types", "node"] },
-  "include": ["src", "spike", "test"],
+  "include": ["src", "spike", "test", "ia-real"],
   // Este teste importa os formulários da interface (DOM/JSX): é executado e verificado pelo Vitest,
   // mas fora do projeto de tipos da API para não misturar bibliotecas de navegador.
   "exclude": ["test/conclusao-fluxos.test.ts"]
