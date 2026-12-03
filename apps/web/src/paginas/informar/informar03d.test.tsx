@@ -186,6 +186,11 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Registrar progresso de meta personalizada',
       'Cadastrar ou alterar cliente',
       'Registrar atendimento',
+      'Planejar produção',
+      'Inventário inicial de estoque',
+      'Saldo inicial de uma conta',
+      'Conta a pagar ou a receber',
+      'Transferência entre contas',
       'Propor novo preço de venda',
       'Parâmetros de custo e lucro',
     ]);
