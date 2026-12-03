@@ -961,7 +961,7 @@ export class MemoriaEmpresa {
 
   // ---------------- conteúdo e metas (leitura por escopo do guardião) ----------------
   private registro(
-    tabela: 'conteudos' | 'metas' | 'clientes' | 'atendimentos',
+    tabela: 'conteudos' | 'metas' | 'clientes' | 'atendimentos' | 'materiais',
     escopo: EscopoLeitura,
     id: string,
   ) {
@@ -973,6 +973,9 @@ export class MemoriaEmpresa {
   }
   conteudoPorId(id: string) {
     return this.registro('conteudos', 'conteudo', id);
+  }
+  materialPorId(id: string) {
+    return this.registro('materiais', 'conteudo', id);
   }
   clientePorId(id: string) {
     return this.registro('clientes', 'clientes', id);

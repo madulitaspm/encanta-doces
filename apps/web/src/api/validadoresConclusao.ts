@@ -350,3 +350,66 @@ export const validarMetricas = (bruto: unknown): PainelMetricas => {
     aviso: texto(o.aviso),
   };
 };
+
+export const CATEGORIAS_MATERIAL: Readonly<Record<string, string>> = {
+  logotipo: 'Logotipos',
+  fotografia: 'Fotografias',
+  arte: 'Artes',
+  identidade_visual: 'Identidade visual',
+  referencia: 'Referências',
+  briefing: 'Briefings',
+  material_campanha: 'Materiais de campanhas',
+  mascote: 'Mascotes oficiais',
+};
+export interface MaterialItem {
+  id: string;
+  categoria: string;
+  natureza: 'referencia' | 'aprovado';
+  nome: string;
+  descricao: string | null;
+  etiquetas: string | null;
+  formatoArquivo: string | null;
+  localizacao: string | null;
+  sha256: string | null;
+  status: string;
+  versao: number;
+}
+const material = (m: unknown): MaterialItem => {
+  const x = obj(m);
+  const natureza = texto(x.natureza);
+  if (natureza !== 'referencia' && natureza !== 'aprovado') throw new Error('natureza');
+  return {
+    id: texto(x.id),
+    categoria: texto(x.categoria),
+    natureza,
+    nome: texto(x.nome),
+    descricao: textoOuNulo(x.descricao ?? null),
+    etiquetas: textoOuNulo(x.etiquetas ?? null),
+    formatoArquivo: textoOuNulo(x.formato_arquivo ?? null),
+    localizacao: textoOuNulo(x.localizacao ?? null),
+    sha256: textoOuNulo(x.sha256 ?? null),
+    status: texto(x.status),
+    versao: inteiro(x.versao),
+  };
+};
+export const validarMateriais = (bruto: unknown): MaterialItem[] =>
+  lista(obj(bruto).materiais).map(material);
+export interface DetalheMaterial {
+  material: MaterialItem;
+  conteudos: { id: string; titulo: string }[];
+  versoes: VersaoRegistro[];
+}
+export const validarDetalheMaterial = (bruto: unknown): DetalheMaterial => {
+  const o = obj(bruto);
+  return {
+    material: material(o.material),
+    conteudos: lista(o.conteudos).map((c) => ({
+      id: texto(obj(c).id),
+      titulo: texto(obj(c).titulo),
+    })),
+    versoes: lista(o.versoes).map((v) => {
+      const x = obj(v);
+      return { versao: inteiro(x.versao), dados: obj(x.dados), criadoEm: inteiro(x.criado_em) };
+    }),
+  };
+};

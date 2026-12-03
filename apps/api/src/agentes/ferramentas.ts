@@ -166,6 +166,47 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     '{"conteudo_id"?, "campanha_id"?, "plataforma"?, "de"?: AAAA-MM-DD, "ate"?, "agrupar"?: conteudo|campanha|plataforma|periodo}',
     (a: Record<string, string | undefined>) => `/api/metricas-conteudo${qs(a)}`,
   ),
+  {
+    nome: 'listar_materiais',
+    tipo: 'leitura',
+    descricao:
+      'Biblioteca de materiais (logotipos, fotos, artes, briefings, mascotes...): nome, categoria, se é REFERÊNCIA ou ATIVO APROVADO, etiquetas. Só o catálogo: não abre arquivos nem mostra onde estão.',
+    escopos: ['conteudo'],
+    parametros: z
+      .object({
+        busca: z.string().trim().min(1).max(100).optional(),
+        categoria: z.string().trim().min(1).max(40).optional(),
+        natureza: z.enum(['referencia', 'aprovado']).optional(),
+        conteudo_id: id.optional(),
+      })
+      .strict(),
+    forma: '{"busca"?, "categoria"?, "natureza"?: referencia|aprovado, "conteudo_id"?}',
+    executar: async (ctx, a: Record<string, string | undefined>) => {
+      const r = await ctx.interno(
+        ctx.usuario,
+        'GET',
+        `/api/materiais${qs({ ...a, status: 'ativo' })}`,
+      );
+      if (r.status !== 200)
+        throw new ErroFerramenta(
+          r.status === 403 ? 'negada' : 'erro',
+          `HTTP ${r.status}${dicaDeErro('listar_materiais', r.status)}`,
+        );
+      const lista = (r.json as { materiais?: Record<string, unknown>[] }).materiais ?? [];
+      // Projeção: o Guardião não recebe localização do arquivo nem hash (sem acesso a arquivos).
+      return {
+        materiais: lista.map((m) => ({
+          id: m.id,
+          nome: m.nome,
+          categoria: m.categoria,
+          natureza: m.natureza,
+          etiquetas: m.etiquetas,
+          formato_arquivo: m.formato_arquivo,
+          descricao: m.descricao,
+        })),
+      };
+    },
+  },
   rota(
     'ver_metas',
     'Lista as metas com o progresso e as conquistas CALCULADOS pelo sistema a partir de resultados registrados. Somente leitura; use estes números, nunca invente progresso.',

@@ -185,6 +185,8 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Definir ou alterar meta',
       'Registrar progresso de meta personalizada',
       'Registrar métricas de um conteúdo ou campanha',
+      'Cadastrar ou alterar material da biblioteca',
+      'Vincular ou desvincular material de um conteúdo',
       'Cadastrar ou alterar cliente',
       'Registrar atendimento',
       'Planejar produção',

@@ -49,6 +49,8 @@ export type TipoEfeito =
   | 'meta.salvar'
   | 'meta_registro.registrar'
   | 'metrica_conteudo.registrar'
+  | 'material.salvar'
+  | 'material.vincular'
   | 'cliente.salvar'
   | 'atendimento.salvar';
 
@@ -84,6 +86,7 @@ export interface PropostaRascunho {
     | 'titulo'
     | 'entrega'
     | 'compromisso'
+    | 'material'
     | 'conta'
     | 'movimento_financeiro'
     | 'fechamento'

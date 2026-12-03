@@ -3,6 +3,7 @@ import type { Configuracao, Env } from '../config';
 import type { Permissao, PrincipalUsuario } from '../auth/rbac';
 import { fusoDaEmpresa } from '../central/consultas';
 import { ErroCentral } from '../central/tipos';
+import { CATEGORIAS_MATERIAL } from '@encanta/schemas';
 import { apurarMetas } from '../metas/servico';
 import { agrupar, registrosDeMetricas, somar, type Agrupamento } from '../conteudo/metricas';
 
@@ -228,6 +229,80 @@ export function registrarRotasConclusao(
       grupos: por ? agrupar(regs, por as Agrupamento) : undefined,
       aviso:
         'Números informados à mão pela proprietária. Campo vazio = não informado (não é zero). Conversões só com a evidência registrada.',
+    });
+  });
+
+  /**
+   * D03: biblioteca de materiais (catálogo de metadados; o sistema não guarda nem serve arquivos).
+   * Pesquisa por texto (nome, descrição, etiquetas), categoria, natureza (referência × aprovado),
+   * situação e conteúdo vinculado. `conteudo:ler`.
+   */
+  const COLUNAS_MATERIAL = `m.id, m.categoria, m.natureza, m.nome, m.descricao, m.etiquetas, m.formato_arquivo, m.localizacao, m.sha256, m.status, m.versao, m.criado_em, m.atualizado_em`;
+  app.get('/api/materiais', autenticado, permissao('conteudo:ler'), async (c) => {
+    const q = (k: string) => c.req.query(k) || null;
+    const categoria = q('categoria');
+    const natureza = q('natureza');
+    const status = q('status');
+    if (categoria && !CATEGORIAS_MATERIAL.includes(categoria as never))
+      throw new ErroCentral(422, 'categoria_invalida');
+    if (natureza && !['referencia', 'aprovado'].includes(natureza))
+      throw new ErroCentral(422, 'natureza_invalida');
+    if (status && !['ativo', 'arquivado'].includes(status))
+      throw new ErroCentral(422, 'status_invalido');
+    const busca = (q('busca') ?? '').toLowerCase().slice(0, 100);
+    const padrao = `%${busca.replace(/[\\%_]/g, (x) => `\\${x}`)}%`;
+    const r = await db(c)
+      .prepare(
+        `SELECT ${COLUNAS_MATERIAL} FROM materiais m
+          WHERE m.empresa_id = ?
+            AND (? IS NULL OR m.categoria = ?) AND (? IS NULL OR m.natureza = ?) AND (? IS NULL OR m.status = ?)
+            AND (? = '' OR lower(m.nome || ' ' || COALESCE(m.descricao, '') || ' ' || COALESCE(m.etiquetas, '')) LIKE ? ESCAPE '\\')
+            AND (? IS NULL OR EXISTS (SELECT 1 FROM conteudo_materiais v WHERE v.empresa_id = m.empresa_id AND v.material_id = m.id AND v.conteudo_id = ?))
+          ORDER BY m.categoria, m.nome LIMIT 500`,
+      )
+      .bind(
+        u(c).empresaId,
+        categoria,
+        categoria,
+        natureza,
+        natureza,
+        status,
+        status,
+        busca,
+        padrao,
+        q('conteudo_id'),
+        q('conteudo_id'),
+      )
+      .all();
+    return c.json({ materiais: r.results });
+  });
+
+  app.get('/api/materiais/:id', autenticado, permissao('conteudo:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const m = await db(c)
+      .prepare(`SELECT ${COLUNAS_MATERIAL} FROM materiais m WHERE m.empresa_id = ? AND m.id = ?`)
+      .bind(e, c.req.param('id'))
+      .first();
+    if (!m) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const [v, h] = await db(c).batch([
+      db(c)
+        .prepare(
+          `SELECT c.id, c.titulo, c.categoria FROM conteudo_materiais v JOIN conteudos c ON c.empresa_id = v.empresa_id AND c.id = v.conteudo_id WHERE v.empresa_id = ? AND v.material_id = ? ORDER BY c.titulo`,
+        )
+        .bind(e, c.req.param('id')),
+      db(c)
+        .prepare(
+          `SELECT versao, dados, proposta_id, criado_em FROM materiais_historico WHERE empresa_id = ? AND material_id = ? ORDER BY versao DESC LIMIT 200`,
+        )
+        .bind(e, c.req.param('id')),
+    ]);
+    return c.json({
+      material: m,
+      conteudos: v!.results,
+      versoes: (h!.results as { dados: string }[]).map((x) => ({
+        ...x,
+        dados: JSON.parse(x.dados) as unknown,
+      })),
     });
   });
 

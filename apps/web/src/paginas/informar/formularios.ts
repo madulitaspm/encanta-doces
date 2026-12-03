@@ -30,6 +30,7 @@ export type TipoCampo =
   | 'pedido'
   | 'cliente'
   | 'conteudoItem'
+  | 'material'
   | 'meta'
   | 'movimento'
   | 'pedidoItem'
@@ -1159,6 +1160,133 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       ),
       evidencia: v.evidencia?.trim(),
       ...(opc(v.evidencia_conversoes) ? { evidencia_conversoes: opc(v.evidencia_conversoes) } : {}),
+    }),
+  },
+  {
+    id: 'material',
+    titulo: 'Cadastrar ou alterar material da biblioteca',
+    resumo:
+      'Registra as informações de um logotipo, foto, arte, referência, briefing ou mascote. O sistema não guarda o arquivo: você diz onde ele está. "Ativo aprovado" exige a localização e o hash SHA-256 do original. Vale só depois da sua aprovação.',
+    exige: ['conteudo:ler'],
+    campos: [
+      {
+        id: 'existente',
+        rotulo: 'Material a alterar (deixe em branco para cadastrar novo)',
+        tipo: 'material',
+        obrigatorio: false,
+      },
+      {
+        id: 'categoria',
+        rotulo: 'Categoria',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'logotipo', rotulo: 'Logotipo' },
+          { valor: 'fotografia', rotulo: 'Fotografia' },
+          { valor: 'arte', rotulo: 'Arte' },
+          { valor: 'identidade_visual', rotulo: 'Identidade visual' },
+          { valor: 'referencia', rotulo: 'Referência' },
+          { valor: 'briefing', rotulo: 'Briefing' },
+          { valor: 'material_campanha', rotulo: 'Material de campanha' },
+          { valor: 'mascote', rotulo: 'Mascote' },
+        ],
+      },
+      {
+        id: 'natureza',
+        rotulo: 'É ativo oficial aprovado ou só referência?',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'referencia', rotulo: 'Só referência (inspiração)' },
+          { valor: 'aprovado', rotulo: 'Ativo oficial aprovado' },
+        ],
+      },
+      { id: 'nome', rotulo: 'Nome', tipo: 'texto', obrigatorio: true, minimo: 1, maximo: 200 },
+      {
+        id: 'descricao',
+        rotulo: 'Descrição',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 1000,
+      },
+      {
+        id: 'etiquetas',
+        rotulo: 'Etiquetas (separadas por vírgula)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 300,
+      },
+      {
+        id: 'formato_arquivo',
+        rotulo: 'Formato do arquivo (ex.: png, pdf)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 10,
+      },
+      {
+        id: 'localizacao',
+        rotulo: 'Onde está o arquivo original (obrigatório para ativo aprovado)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 500,
+      },
+      {
+        id: 'sha256',
+        rotulo: 'Hash SHA-256 do original, 64 caracteres (obrigatório para ativo aprovado)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 64,
+      },
+      {
+        id: 'status',
+        rotulo: 'Situação',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'ativo', rotulo: 'Ativo' },
+          { valor: 'arquivado', rotulo: 'Arquivado' },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'material',
+      ...comAlvo('material_id', v.existente),
+      categoria: v.categoria,
+      natureza: v.natureza,
+      nome: v.nome?.trim(),
+      status: v.status,
+      ...(opc(v.descricao) ? { descricao: opc(v.descricao) } : {}),
+      ...(opc(v.etiquetas) ? { etiquetas: opc(v.etiquetas) } : {}),
+      ...(opc(v.formato_arquivo) ? { formato_arquivo: opc(v.formato_arquivo) } : {}),
+      ...(opc(v.localizacao) ? { localizacao: opc(v.localizacao) } : {}),
+      ...(opc(v.sha256) ? { sha256: opc(v.sha256) } : {}),
+    }),
+  },
+  {
+    id: 'material_vinculo',
+    titulo: 'Vincular ou desvincular material de um conteúdo',
+    resumo:
+      'Liga um material da biblioteca a uma publicação ou campanha (ou desfaz a ligação). O material continua na biblioteca. Vale só depois da sua aprovação.',
+    exige: ['conteudo:ler'],
+    campos: [
+      { id: 'conteudo', rotulo: 'Conteúdo ou campanha', tipo: 'conteudoItem', obrigatorio: true },
+      { id: 'material', rotulo: 'Material', tipo: 'material', obrigatorio: true },
+      {
+        id: 'acao',
+        rotulo: 'O que fazer',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'vincular', rotulo: 'Vincular' },
+          { valor: 'desvincular', rotulo: 'Desvincular' },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'material_vinculo',
+      conteudo_id: dividir(v.conteudo)?.id,
+      material_id: dividir(v.material)?.id,
+      acao: v.acao,
     }),
   },
   {

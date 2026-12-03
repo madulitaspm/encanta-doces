@@ -243,6 +243,126 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'material.salvar':
+      return {
+        guardas: [
+          criar
+            ? g(
+                'material_inedito',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM materiais WHERE empresa_id = ? AND id = ?)`,
+                emp,
+                d.id,
+              )
+            : g(
+                'material_versao',
+                `SELECT 1 FROM materiais WHERE empresa_id = ? AND id = ? AND versao = ?`,
+                emp,
+                d.id,
+                esperada,
+              ),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(
+                  `INSERT INTO materiais (id, empresa_id, categoria, natureza, nome, descricao, etiquetas, formato_arquivo, localizacao, sha256, status, versao, proposta_id, criado_em, atualizado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                )
+                .bind(
+                  d.id,
+                  emp,
+                  d.categoria,
+                  d.natureza,
+                  d.nome,
+                  n(d.descricao),
+                  n(d.etiquetas),
+                  n(d.formatoArquivo),
+                  n(d.localizacao),
+                  n(d.sha256),
+                  d.status,
+                  p.id,
+                  agora,
+                  agora,
+                )
+            : db
+                .prepare(
+                  `UPDATE materiais SET categoria = ?, natureza = ?, nome = ?, descricao = ?, etiquetas = ?, formato_arquivo = ?, localizacao = ?, sha256 = ?, status = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                   WHERE empresa_id = ? AND id = ?`,
+                )
+                .bind(
+                  d.categoria,
+                  d.natureza,
+                  d.nome,
+                  n(d.descricao),
+                  n(d.etiquetas),
+                  n(d.formatoArquivo),
+                  n(d.localizacao),
+                  n(d.sha256),
+                  d.status,
+                  p.id,
+                  agora,
+                  emp,
+                  d.id,
+                ),
+          db
+            .prepare(
+              `INSERT INTO materiais_historico (id, empresa_id, material_id, versao, dados, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              `mat-${d.id}-${esperada + 1}`,
+              emp,
+              d.id,
+              esperada + 1,
+              JSON.stringify(d),
+              p.id,
+              agora,
+            ),
+          audit(criar ? 'material.criado' : 'material.alterado', 'materiais', d.id as string, {
+            natureza: d.natureza,
+            categoria: d.categoria,
+          }),
+        ],
+      };
+
+    case 'material.vincular':
+      return {
+        guardas: [
+          g(
+            'material_vinculo_conteudo',
+            `SELECT 1 FROM conteudos WHERE empresa_id = ? AND id = ?`,
+            emp,
+            d.conteudoId,
+          ),
+          g(
+            'material_vinculo_material',
+            d.acao === 'vincular'
+              ? `SELECT 1 FROM materiais WHERE empresa_id = ? AND id = ? AND status = 'ativo'`
+              : `SELECT 1 FROM materiais WHERE empresa_id = ? AND id = ?`,
+            emp,
+            d.materialId,
+          ),
+        ],
+        escritas: [
+          d.acao === 'vincular'
+            ? db
+                .prepare(
+                  `INSERT OR IGNORE INTO conteudo_materiais (empresa_id, conteudo_id, material_id, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?)`,
+                )
+                .bind(emp, d.conteudoId, d.materialId, p.id, agora)
+            : db
+                .prepare(
+                  `DELETE FROM conteudo_materiais WHERE empresa_id = ? AND conteudo_id = ? AND material_id = ?`,
+                )
+                .bind(emp, d.conteudoId, d.materialId),
+          audit(
+            d.acao === 'vincular' ? 'material.vinculado' : 'material.desvinculado',
+            'conteudo_materiais',
+            `${d.conteudoId}:${d.materialId}`,
+            { conteudo: d.conteudoId, material: d.materialId },
+          ),
+        ],
+      };
+
     case 'metrica_conteudo.registrar':
       return {
         guardas: [

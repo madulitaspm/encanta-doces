@@ -228,6 +228,159 @@ describe('D04 — métricas manuais', () => {
   });
 });
 
+describe('D03 — biblioteca de materiais', () => {
+  const HASH = 'a'.repeat(64);
+  const mat = (extra: Record<string, unknown> = {}) => ({
+    tipo: 'material',
+    categoria: 'referencia',
+    natureza: 'referencia',
+    nome: 'Referência fictícia de embalagem',
+    etiquetas: 'embalagem, pascoa',
+    status: 'ativo',
+    ...extra,
+  });
+  type Lista = { materiais: { id: string; nome: string; natureza: string; versao: number }[] };
+  const lista = async (q = '') =>
+    (await m.json<Lista>('GET', `/api/materiais${q}`)).corpo.materiais;
+
+  it('só existe após a aprovação; referência e ativo aprovado são distintos', async () => {
+    const g = await enviarEProcessar(m, mat());
+    expect(await lista()).toHaveLength(0);
+    await aprovarGrupo(m, g);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(
+        m,
+        mat({
+          categoria: 'mascote',
+          natureza: 'aprovado',
+          nome: 'Potinho (arte oficial fictícia)',
+          localizacao: 'assets/identidade-visual/referencias/04.webp',
+          sha256: HASH,
+          formato_arquivo: 'WEBP',
+          etiquetas: 'oficial',
+        }),
+      ),
+    );
+    expect(await lista('?natureza=aprovado')).toHaveLength(1);
+    expect(await lista('?natureza=referencia')).toHaveLength(1);
+    expect(await lista('?categoria=mascote')).toHaveLength(1);
+    expect((await lista('?busca=PASCOA'))[0]!.nome).toContain('Referência');
+    expect(await lista('?busca=%25')).toHaveLength(0); // curinga não é interpretado
+    expect((await m.req('GET', '/api/materiais?categoria=xyz')).status).toBe(422);
+  });
+
+  it('ativo aprovado exige localização e hash SHA-256; hash inválido é recusado', async () => {
+    await expect(enviarEProcessar(m, mat({ natureza: 'aprovado' }))).rejects.toThrow(/400/);
+    await expect(
+      enviarEProcessar(m, mat({ natureza: 'aprovado', localizacao: 'x', sha256: 'abc' })),
+    ).rejects.toThrow(/400/);
+    await expect(
+      m.db
+        .prepare(
+          `INSERT INTO materiais (id, empresa_id, categoria, natureza, nome, status, proposta_id, criado_em, atualizado_em) VALUES ('x','emp-a','arte','aprovado','n','ativo','p',1,1)`,
+        )
+        .run(),
+    ).rejects.toThrow();
+  });
+
+  it('alteração guarda histórico imutável e destaca troca de hash de ativo aprovado', async () => {
+    const aprov = mat({ natureza: 'aprovado', localizacao: 'assets/a.png', sha256: HASH });
+    await aprovarGrupo(m, await enviarEProcessar(m, aprov));
+    const id = (await lista())[0]!.id;
+    const g = await enviarEProcessar(m, {
+      ...aprov,
+      material_id: id,
+      versao_esperada: 1,
+      sha256: 'b'.repeat(64),
+    });
+    expect(JSON.stringify(g.propostas)).toContain('muda o hash de um ativo aprovado');
+    await aprovarGrupo(m, g);
+    const det = (
+      await m.json<{ versoes: { versao: number }[]; material: { versao: number } }>(
+        'GET',
+        `/api/materiais/${id}`,
+      )
+    ).corpo;
+    expect(det.material.versao).toBe(2);
+    expect(det.versoes.map((v) => v.versao)).toEqual([2, 1]);
+    await expect(m.db.prepare('DELETE FROM materiais_historico').run()).rejects.toThrow(
+      /HISTORICO_IMUTAVEL/,
+    );
+    const velha = await enviarEProcessar(m, { ...aprov, material_id: id, versao_esperada: 1 });
+    expect(velha.propostas.some((p) => p.bloqueios.length > 0)).toBe(true);
+  });
+
+  it('vincula e desvincula de conteúdo; arquivado e inexistente são bloqueados', async () => {
+    await aprovarGrupo(m, await enviarEProcessar(m, pub()));
+    const cid = (await m.json<{ conteudos: { id: string }[] }>('GET', '/api/conteudos')).corpo
+      .conteudos[0]!.id;
+    await aprovarGrupo(m, await enviarEProcessar(m, mat()));
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, mat({ nome: 'Arquivado', status: 'arquivado' })),
+    );
+    const todos = await lista();
+    const ativo = todos.find((x) => x.nome.startsWith('Referência'))!.id;
+    const arq = todos.find((x) => x.nome === 'Arquivado')!.id;
+    const vinc = (material_id: string, acao = 'vincular') => ({
+      tipo: 'material_vinculo',
+      conteudo_id: cid,
+      material_id,
+      acao,
+    });
+    expect(
+      (await enviarEProcessar(m, vinc(arq))).propostas.some((p) => p.bloqueios.length > 0),
+    ).toBe(true);
+    expect(
+      (await enviarEProcessar(m, vinc(crypto.randomUUID()))).propostas.some(
+        (p) => p.bloqueios.length > 0,
+      ),
+    ).toBe(true);
+    await aprovarGrupo(m, await enviarEProcessar(m, vinc(ativo)));
+    expect(await lista(`?conteudo_id=${cid}`)).toHaveLength(1);
+    await aprovarGrupo(m, await enviarEProcessar(m, vinc(ativo, 'desvincular')));
+    expect(await lista(`?conteudo_id=${cid}`)).toHaveLength(0);
+    expect(await lista()).toHaveLength(2); // o material continua na biblioteca
+  });
+
+  it('permissões; o Feiticeiro só recebe o catálogo (sem localização nem hash)', async () => {
+    expect((await m.req('GET', '/api/materiais', 'dev-producao')).status).toBe(403);
+    expect((await m.req('GET', '/api/materiais', 'dev-marketing')).status).toBe(200);
+    const { ferramentasDisponiveis } = await import('../src/agentes/ferramentas');
+    const nomes = (g: string, p: string) =>
+      ferramentasDisponiveis(g as never, p as never).map((f) => f.nome);
+    expect(nomes('conteudo', 'proprietaria')).toContain('listar_materiais');
+    expect(nomes('conteudo', 'producao')).not.toContain('listar_materiais');
+    expect(nomes('financeiro', 'proprietaria')).not.toContain('listar_materiais');
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(
+        m,
+        mat({ natureza: 'aprovado', localizacao: 'assets/segredo.png', sha256: HASH }),
+      ),
+    );
+    const f = ferramentasDisponiveis('conteudo' as never, 'proprietaria' as never).find(
+      (x) => x.nome === 'listar_materiais',
+    )!;
+    const saida = await f.executar(
+      {
+        usuario: { empresaId: 'emp-a' },
+        interno: async (_u: unknown, metodo: string, caminho: string) => {
+          const r = await m.json('GET', caminho);
+          void metodo;
+          return { status: r.status, json: r.corpo };
+        },
+      } as never,
+      {} as never,
+    );
+    const texto = JSON.stringify(saida);
+    expect(texto).toContain('Referência fictícia');
+    expect(texto).not.toContain('segredo.png');
+    expect(texto).not.toContain(HASH);
+  });
+});
+
 describe('metas', () => {
   it('meta personalizada: progresso só por registros aprovados; conquista ao atingir', async () => {
     await aprovarGrupo(m, await enviarEProcessar(m, meta()));

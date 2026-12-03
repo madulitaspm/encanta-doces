@@ -691,6 +691,58 @@ export const MetricaConteudoEntrada = z
   })
   .strict();
 
+export const CATEGORIAS_MATERIAL = [
+  'logotipo',
+  'fotografia',
+  'arte',
+  'identidade_visual',
+  'referencia',
+  'briefing',
+  'material_campanha',
+  'mascote',
+] as const;
+
+/**
+ * D03: item da biblioteca de materiais (catálogo: metadados + onde está o original). `aprovado` =
+ * ativo oficial e exige localização e hash SHA-256 do original; `referencia` = apenas inspiração.
+ */
+export const MaterialEntrada = z
+  .object({
+    tipo: z.literal('material'),
+    material_id: idE.optional(),
+    versao_esperada: z.number().int().positive().optional(),
+    categoria: z.enum(CATEGORIAS_MATERIAL),
+    natureza: z.enum(['referencia', 'aprovado']),
+    nome: z.string().trim().min(1).max(200),
+    descricao: z.string().trim().max(1000).optional(),
+    etiquetas: z.string().trim().max(300).optional(),
+    formato_arquivo: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9]{1,10}$/)
+      .optional(),
+    localizacao: z.string().trim().min(1).max(500).optional(),
+    sha256: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional(),
+    status: z.enum(['ativo', 'arquivado']),
+  })
+  .strict();
+
+/** D03: vincula ou desvincula um material de um conteúdo/campanha. */
+export const MaterialVinculoEntrada = z
+  .object({
+    tipo: z.literal('material_vinculo'),
+    conteudo_id: idE,
+    material_id: idE,
+    acao: z.enum(['vincular', 'desvincular']),
+  })
+  .strict();
+
 export const CANAIS_ATENDIMENTO = [
   'whatsapp',
   'instagram',
@@ -774,12 +826,16 @@ export const ConteudoEntrada = z
     MetaEntrada,
     MetaRegistroEntrada,
     MetricaConteudoEntrada,
+    MaterialEntrada,
+    MaterialVinculoEntrada,
     ClienteEntrada,
     AtendimentoEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
     if (c.tipo === 'parametros' && !ALGUM_PARAMETRO(c)) erro('Informe ao menos um parâmetro');
+    if (c.tipo === 'material' && c.natureza === 'aprovado' && (!c.localizacao || !c.sha256))
+      erro('Ativo aprovado exige a localização do original e o seu hash SHA-256');
     if (c.tipo === 'metrica_conteudo') {
       if (c.periodo_fim < c.periodo_inicio) erro('O fim do período é anterior ao início');
       if (
@@ -869,6 +925,8 @@ export type ConteudoRegistroEntrada = z.infer<typeof ConteudoRegistroEntrada>;
 export type MetaEntrada = z.infer<typeof MetaEntrada>;
 export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
 export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
+export type MaterialEntrada = z.infer<typeof MaterialEntrada>;
+export type MaterialVinculoEntrada = z.infer<typeof MaterialVinculoEntrada>;
 export type ClienteEntrada = z.infer<typeof ClienteEntrada>;
 export type AtendimentoEntrada = z.infer<typeof AtendimentoEntrada>;
 export type CompromissoEntrada = z.infer<typeof CompromissoEntrada>;

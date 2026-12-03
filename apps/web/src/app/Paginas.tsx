@@ -13,6 +13,7 @@ import { Atendimento } from '../paginas/atendimento/Atendimento';
 import { Conteudo } from '../paginas/conteudo/Conteudo';
 import { Usuarios } from '../paginas/usuarios/Usuarios';
 import { Memoria } from '../paginas/memoria/Memoria';
+import { Materiais } from '../paginas/materiais/Materiais';
 import { Metas } from '../paginas/metas/Metas';
 import { Tabula } from '../paginas/tabula/Tabula';
 import { Vendas } from '../paginas/vendas/Vendas';
@@ -80,6 +81,8 @@ export function Paginas() {
       return <Usuarios />;
     case 'memoria':
       return <Memoria />;
+    case 'materiais':
+      return <Materiais />;
     case 'metas':
       return <Metas />;
     case 'conteudo':

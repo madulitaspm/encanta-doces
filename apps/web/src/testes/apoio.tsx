@@ -291,6 +291,8 @@ const EXIGE: Record<string, Permissao> = {
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
   '/api/metricas-conteudo': 'conteudo:ler',
+  '/api/materiais': 'conteudo:ler',
+  '/api/materiais/mat-1': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
   '/api/fechamentos': 'indicadores:ler',
   '/api/fechamentos/fech-1': 'indicadores:ler',
@@ -411,6 +413,38 @@ export function criarApiFalsa(): ApiFalsa {
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
   respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
   respostas.set('/api/ocorrencias-entrega', { ocorrencias: [] });
+  const MATERIAL = {
+    id: 'mat-1',
+    categoria: 'mascote',
+    natureza: 'aprovado',
+    nome: 'Potinho (arte fictícia)',
+    descricao: null,
+    etiquetas: 'oficial',
+    formato_arquivo: 'webp',
+    localizacao: 'assets/identidade-visual/referencias/04-guia-visual-mascote-potinho.webp',
+    sha256: 'a'.repeat(64),
+    status: 'ativo',
+    versao: 1,
+  };
+  respostas.set('/api/materiais', {
+    materiais: [
+      MATERIAL,
+      {
+        ...MATERIAL,
+        id: 'mat-2',
+        categoria: 'referencia',
+        natureza: 'referencia',
+        nome: 'Referência fictícia',
+        localizacao: 'https://exemplo.invalido/x.png',
+        sha256: null,
+      },
+    ],
+  });
+  respostas.set('/api/materiais/mat-1', {
+    material: MATERIAL,
+    conteudos: [{ id: 'cont-1', titulo: 'Post fictício de Páscoa', categoria: 'publicacao' }],
+    versoes: [{ versao: 1, dados: { natureza: 'aprovado' }, proposta_id: 'p', criado_em: 1 }],
+  });
   respostas.set('/api/metricas-conteudo', {
     quantidade: 2,
     total: { alcance: 1500, curtidas: 80, conversoes: null },

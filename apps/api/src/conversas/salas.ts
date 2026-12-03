@@ -62,7 +62,7 @@ export const TIPOS_POR_SALA: Readonly<Record<IdGuardiao, readonly string[] | 'to
   financeiro: FINANCEIRO,
   atendimento: ATENDIMENTO,
   vendas: ['meta', 'meta_registro'],
-  conteudo: ['conteudo', 'metrica_conteudo'],
+  conteudo: ['conteudo', 'metrica_conteudo', 'material', 'material_vinculo'],
   planner: 'todos',
 };
 

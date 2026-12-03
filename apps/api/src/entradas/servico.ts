@@ -32,7 +32,8 @@ const TIPOS_COMERCIAIS = new Set([
   'devolucao',
 ]);
 export function permissaoDoTipo(tipo: string): Permissao | null {
-  if (tipo === 'conteudo' || tipo === 'metrica_conteudo') return 'conteudo:ler';
+  if (['conteudo', 'metrica_conteudo', 'material', 'material_vinculo'].includes(tipo))
+    return 'conteudo:ler';
   if (tipo === 'cliente' || tipo === 'atendimento') return 'clientes:ler';
   if (tipo === 'meta' || tipo === 'meta_registro') return 'financeiro:ler';
   if (TIPOS_FINANCEIROS.has(tipo)) return 'financeiro:ler';
@@ -104,6 +105,8 @@ import {
   proporMeta,
   proporMetaRegistro,
   proporMetricaConteudo,
+  proporMaterial,
+  proporMaterialVinculo,
 } from '../guardioes/registros';
 import { fimDoPeriodo, rascunhoFechamento } from '../fechamentos/servico';
 import {
@@ -823,6 +826,14 @@ async function montarRascunhos(
     case 'metrica_conteudo':
       titulo = 'Métricas de conteúdo';
       rascunhos.push(await proporMetricaConteudo(conteudoCtx, c));
+      break;
+    case 'material':
+      titulo = `Material: ${c.nome}`;
+      rascunhos.push(await proporMaterial(conteudoCtx, c));
+      break;
+    case 'material_vinculo':
+      titulo = c.acao === 'vincular' ? 'Vincular material' : 'Desvincular material';
+      rascunhos.push(await proporMaterialVinculo(conteudoCtx, c));
       break;
     case 'cliente':
       titulo = 'Cadastro de cliente';

@@ -282,6 +282,10 @@ export function Conteudo() {
         : são sempre rascunhos e nada é publicado sem a sua aprovação. O sistema não publica em
         redes sociais: a situação "publicado" é registrada por você.
       </p>
+      <p className="nota">
+        Logotipos, fotos, artes e referências ficam na{' '}
+        <Link para="/materiais">biblioteca de materiais</Link>.
+      </p>
       <Secao titulo="Calendário editorial e campanhas">
         <Agenda />
       </Secao>

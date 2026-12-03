@@ -187,3 +187,10 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 - Consulta `GET /api/metricas-conteudo` (`conteudo:ler`) por conteúdo, campanha, plataforma e período (somas calculadas no servidor, sem IA); tela “Resultados” em Conteúdo.
 - Feiticeiro: ferramenta de leitura `ver_metricas_conteudo` (escopo `conteudo`, mesmas permissões; Produção/Financeiro não a recebem). Proposta usa a ferramenta já existente `propor_conteudo` (catálogo inalterado).
 - Verificação pontual: migração 0023 com registros antigos fictícios (`migracao-0023.test.ts`) — estados convertidos, campos e histórico preservados.
+
+## D03 — Biblioteca de materiais (implementado)
+- Catálogo (migração 0025) de logotipos, fotografias, artes, identidade visual, referências, briefings, materiais de campanha e mascotes oficiais. Cadastro/alteração e vínculo com conteúdo/campanha só pela Central de Aprovações (formulários no Informar).
+- **Integridade dos originais:** o sistema NÃO guarda, converte nem altera arquivos; registra onde está o original e seu hash SHA-256. A tela “Conferir integridade” compara o arquivo da pasta oficial de identidade visual com o hash (somente leitura). Localizações fora dessa pasta (URL externa, `..`) nunca são carregadas.
+- **Referência × ativo aprovado:** naturezas distintas; ativo aprovado exige localização + hash (validado no schema e no banco); promoção, troca de hash e rebaixamento são destacados na proposta; histórico imutável de versões.
+- Pesquisa por texto, categoria, tipo e conteúdo vinculado (`GET /api/materiais`, `conteudo:ler`); detalhe com vínculos e histórico.
+- Feiticeiro: `listar_materiais` (só catálogo: sem localização nem hash — sem acesso a arquivos). Biblioteca começa **vazia**: nenhum ativo oficial foi inventado; Potinho/Coxinha e demais artes serão cadastrados pela proprietária (as imagens definitivas continuam pendentes).

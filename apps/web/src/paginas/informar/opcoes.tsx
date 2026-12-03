@@ -10,7 +10,12 @@ import {
   type PedidoDetalhe,
 } from '../../api/validadores03c';
 import { validarFornecedores } from '../../api/validadores03d';
-import { validarClientes, validarConteudos, validarMetas } from '../../api/validadoresConclusao';
+import {
+  validarClientes,
+  validarConteudos,
+  validarMateriais,
+  validarMetas,
+} from '../../api/validadoresConclusao';
 import { veDadosDeCliente } from '../../seguranca';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
@@ -34,6 +39,7 @@ export type TipoDeLista =
   | 'pedido'
   | 'cliente'
   | 'conteudoItem'
+  | 'material'
   | 'meta'
   | 'movimento';
 export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
@@ -45,6 +51,7 @@ export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'pedido',
   'cliente',
   'conteudoItem',
+  'material',
   'meta',
   'movimento',
 ];
@@ -109,6 +116,10 @@ export function ProvedorDeOpcoes({
   const conteudos = useConsulta(
     caminho('conteudoItem', '/api/conteudos', 'conteudo:ler'),
     validarConteudos,
+  );
+  const materiais = useConsulta(
+    caminho('material', '/api/materiais?status=ativo', 'conteudo:ler'),
+    validarMateriais,
   );
   const movimentos = useConsulta(
     caminho('movimento', '/api/financeiro/movimentos', 'financeiro:ler'),
@@ -177,6 +188,12 @@ export function ProvedorDeOpcoes({
           rotulo: `${c.titulo} (${c.categoria === 'campanha' ? 'campanha' : 'publicação'}, v${c.versao})`,
         })),
       ),
+      material: montar('material', materiais, 'conteudo:ler', () =>
+        (ok(materiais) ?? []).map((m) => ({
+          valor: `${m.id}@${m.versao}`,
+          rotulo: `${m.nome} (${m.natureza === 'aprovado' ? 'ativo aprovado' : 'referência'}, v${m.versao})`,
+        })),
+      ),
       meta: montar('meta', metas, 'financeiro:ler', () =>
         (ok(metas)?.metas ?? []).map((m) => ({ valor: `${m.id}@${m.versao}`, rotulo: m.nome })),
       ),
@@ -207,6 +224,7 @@ export function ProvedorDeOpcoes({
     pedidos,
     clientes,
     conteudos,
+    materiais,
     metas,
     movimentos,
   ]);

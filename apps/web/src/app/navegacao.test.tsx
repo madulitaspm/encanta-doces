@@ -40,6 +40,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'precificacao',
       'atendimento',
       'conteudo',
+      'materiais',
       'metas',
       'memoria',
       'usuarios',
@@ -76,7 +77,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'sessao',
       'preferencias',
     ],
-    marketing: ['minha-empresa', 'conteudo', 'memoria', 'sessao', 'preferencias'],
+    marketing: ['minha-empresa', 'conteudo', 'materiais', 'memoria', 'sessao', 'preferencias'],
   } as const;
 
   it.each(Object.keys(MENU_ESPERADO) as (keyof typeof MENU_ESPERADO)[])(

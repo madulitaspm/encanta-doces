@@ -5,6 +5,8 @@ import type {
   MetaEntrada,
   MetaRegistroEntrada,
   MetricaConteudoEntrada,
+  MaterialEntrada,
+  MaterialVinculoEntrada,
 } from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
 import type { ContextoGuardiao } from './contexto';
@@ -128,6 +130,93 @@ export async function proporMetricaConteudo(
       : [{ etapa: 1, tipo: 'metrica_conteudo.registrar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: ['Números informados pela proprietária, com evidência; nada foi importado.'],
+  });
+}
+
+/**
+ * D03: biblioteca de materiais (catálogo). Só PROPÕE (Feiticeiro, `propor_conteudo`). O sistema não
+ * guarda nem altera o arquivo: registra metadados, onde está o original e o hash que o protege.
+ * Promover referência a ativo aprovado ou trocar o hash de um aprovado é destacado na proposta.
+ */
+export async function proporMaterial(
+  ctx: ContextoGuardiao,
+  e: MaterialEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_conteudo');
+  const atual = e.material_id ? await ctx.memoria.materialPorId(e.material_id) : null;
+  const bloqueios = await alteracao(atual, e.material_id, e.versao_esperada, 'Material');
+  const premissas = ['Catálogo: o sistema não guarda nem altera o arquivo original.'];
+  if (atual?.natureza === 'aprovado' && atual.sha256 && atual.sha256 !== (e.sha256 ?? null))
+    premissas.push(
+      'ATENÇÃO: muda o hash de um ativo aprovado. Só aprove se o arquivo oficial foi substituído de propósito.',
+    );
+  if (atual?.natureza === 'aprovado' && e.natureza === 'referencia')
+    premissas.push('ATENÇÃO: um ativo aprovado volta a ser apenas referência.');
+  if (e.natureza === 'aprovado' && atual?.natureza !== 'aprovado')
+    premissas.push('Passa a valer como ativo OFICIAL aprovado da marca.');
+  const id = e.material_id ?? crypto.randomUUID();
+  const dados = semNulos({
+    id,
+    categoria: e.categoria,
+    natureza: e.natureza,
+    nome: e.nome,
+    descricao: e.descricao ?? null,
+    etiquetas: e.etiquetas ?? null,
+    formatoArquivo: e.formato_arquivo ?? null,
+    localizacao: e.localizacao ?? null,
+    sha256: e.sha256 ?? null,
+    status: e.status,
+    versaoEsperada: atual?.versao ?? 0,
+  });
+  return montarRascunho(ctx, {
+    chave: 'material',
+    actionType: atual ? 'material.alterar' : 'material.registrar',
+    objetoTipo: 'material',
+    objetoId: id,
+    expectedVersion: atual?.versao ?? 0,
+    antes: atual,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'material.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas,
+  });
+}
+
+export async function proporMaterialVinculo(
+  ctx: ContextoGuardiao,
+  e: MaterialVinculoEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_conteudo');
+  const c = await ctx.memoria.conteudoPorId(e.conteudo_id);
+  const mt = await ctx.memoria.materialPorId(e.material_id);
+  const bloqueios: string[] = [];
+  if (!c) bloqueios.push('Conteúdo inexistente nesta empresa.');
+  if (!mt) bloqueios.push('Material inexistente nesta empresa.');
+  else if (e.acao === 'vincular' && mt.status !== 'ativo')
+    bloqueios.push('Material arquivado não pode ser vinculado.');
+  const dados = { conteudoId: e.conteudo_id, materialId: e.material_id, acao: e.acao };
+  return montarRascunho(ctx, {
+    chave: 'material_vinculo',
+    actionType: e.acao === 'vincular' ? 'material.vincular' : 'material.desvincular',
+    objetoTipo: 'conteudo',
+    objetoId: e.conteudo_id,
+    expectedVersion: c?.versao ?? 0,
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'material.vincular', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas:
+      mt?.natureza === 'referencia' && e.acao === 'vincular'
+        ? ['O material é só REFERÊNCIA (não é ativo oficial aprovado).']
+        : [],
   });
 }
 
