@@ -388,6 +388,7 @@ export async function dimensaoDoLote(ctx: ContextoGuardiao, l: LoteMemoria) {
 export async function proporMovimentoLote(
   ctx: ContextoGuardiao,
   e: MovimentoLoteEntrada,
+  referenciaInventario?: { inventarioId: string; contagemId: string; versaoLote: number },
 ): Promise<R> {
   ctx.usar('ler_estoque_lotes');
   ctx.usar('aplicar_movimento_estoque');
@@ -397,6 +398,8 @@ export async function proporMovimentoLote(
   const dimensao = l ? await dimensaoDoLote(ctx, l) : null;
   const bloqueios: string[] = [];
   if (!l) bloqueios.push('Lote inexistente nesta empresa.');
+  else if (referenciaInventario && l.versao !== referenciaInventario.versaoLote)
+    bloqueios.push('O estoque mudou após a apuração: recontar antes de propor o ajuste.');
   else if (!q.ok) bloqueios.push('Quantidade/unidade inválida.');
   // Auditoria 009: sem conversão implícita entre massa, volume e unidade.
   else if (q.valor.dimensao !== dimensao)
@@ -444,6 +447,7 @@ export async function proporMovimentoLote(
           versaoEsperada: l?.versao ?? null,
           evidencia: e.evidencia,
           motivo: e.motivo,
+          ...(referenciaInventario ? { referenciaInventario } : {}),
         },
       },
     ],

@@ -16,7 +16,13 @@ import { dimensaoDoLote, proporMovimentoLote, rascunho } from './estoque';
  */
 type R = PropostaRascunho;
 const DIM_UNIDADES: Record<string, string> = {
-  kg: 'massa', g: 'massa', mg: 'massa', L: 'volume', mL: 'volume', un: 'unidade', dz: 'unidade',
+  kg: 'massa',
+  g: 'massa',
+  mg: 'massa',
+  L: 'volume',
+  mL: 'volume',
+  un: 'unidade',
+  dz: 'unidade',
 };
 
 /** Converte "0,5" kg para milésimos; aceita ZERO (lote encontrado vazio). */
@@ -26,7 +32,11 @@ export function milesimosContados(quantidade: string, unidade: string) {
     return { ok: true as const, milesimos: 0, dimensao: DIM_UNIDADES[unidade]! };
   const q = paraBase(texto, unidade);
   return q.ok
-    ? { ok: true as const, milesimos: Number(q.valor.milesimos), dimensao: q.valor.dimensao as string }
+    ? {
+        ok: true as const,
+        milesimos: Number(q.valor.milesimos),
+        dimensao: q.valor.dimensao as string,
+      }
     : { ok: false as const };
 }
 
@@ -37,7 +47,9 @@ export async function proporInventarioAbertura(
   ctx.usar('ler_estoque_lotes');
   ctx.usar('propor_movimento_estoque');
   const aberto = await ctx.memoria.inventarioAberto();
-  const bloqueios = aberto ? ['Já existe um inventário aberto: encerre-o antes de abrir outro.'] : [];
+  const bloqueios = aberto
+    ? ['Já existe um inventário aberto: encerre-o antes de abrir outro.']
+    : [];
   const id = crypto.randomUUID();
   const dados = { id, observacao: e.observacao ?? null };
   return rascunho(ctx, {
@@ -50,7 +62,9 @@ export async function proporInventarioAbertura(
     depois: { observacao: e.observacao ?? null },
     bloqueios,
     faltantes: [],
-    efeitos: bloqueios.length ? [] : [{ etapa: 1, tipo: 'inventario.abrir', obrigatorio: true, dados }],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'inventario.abrir', obrigatorio: true, dados }],
     dependencias: [],
     premissas: [
       'Abrir o inventário só guarda um retrato do estoque atual; nenhum saldo é alterado.',
@@ -86,13 +100,17 @@ export async function proporInventarioContagem(
     }
     const dimensao = await dimensaoDoLote(ctx, lote);
     if (q.dimensao !== dimensao) {
-      bloqueios.push(`Lote ${i.lote_id}: unidade ${i.unidade} (${q.dimensao}) incompatível com o item (${dimensao ?? 'desconhecida'}); sem conversão implícita.`);
+      bloqueios.push(
+        `Lote ${i.lote_id}: unidade ${i.unidade} (${q.dimensao}) incompatível com o item (${dimensao ?? 'desconhecida'}); sem conversão implícita.`,
+      );
       continue;
     }
     itens.push({
       id: crypto.randomUUID(),
       loteId: i.lote_id,
       milesimos: q.milesimos,
+      saldoReferencia: lote.saldo_milesimos,
+      versaoLoteReferencia: lote.versao,
       justificativa: i.justificativa ?? null,
       evidencia: i.evidencia ?? null,
       destino: i.destino ?? null,
@@ -109,7 +127,9 @@ export async function proporInventarioContagem(
     depois: { lotes_contados: itens.length },
     bloqueios,
     faltantes: [],
-    efeitos: bloqueios.length ? [] : [{ etapa: 1, tipo: 'inventario.contar', obrigatorio: true, dados }],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'inventario.contar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: ['Contagem registrada; o estoque só muda por movimento aprovado.'],
   });
@@ -128,12 +148,17 @@ export async function proporInventarioEncerramento(
   else if (inv.estado !== 'aberto') bloqueios.push('Inventário já encerrado.');
   const base = inv ? await ctx.memoria.baseDoInventario(inv.id) : [];
   const contagens = inv ? await ctx.memoria.ultimasContagens(inv.id) : [];
-  const saldo = new Map<string, number>();
-  for (const b of base) saldo.set(b.lote_id, (await ctx.memoria.lote(b.lote_id))?.saldo_milesimos ?? b.saldo_milesimos);
-  const ap = apurarDivergencias(base, contagens, saldo);
+  const saldos = new Map<string, { saldo: number; versao: number }>();
+  for (const b of base) {
+    const lote = await ctx.memoria.lote(b.lote_id);
+    if (lote) saldos.set(b.lote_id, { saldo: lote.saldo_milesimos, versao: lote.versao });
+  }
+  const ap = apurarDivergencias(base, contagens, saldos);
   for (const d of ap.divergencias)
     if (!d.justificativa || !d.evidencia)
-      bloqueios.push(`Lote ${d.loteId}: divergência sem justificativa e evidência; recontar informando as duas.`);
+      bloqueios.push(
+        `Lote ${d.loteId}: divergência sem justificativa e evidência; recontar informando as duas.`,
+      );
   const movimentos: R[] = [];
   const dadosDiv: Record<string, unknown>[] = [];
   if (!bloqueios.length) {
@@ -142,20 +167,37 @@ export async function proporInventarioEncerramento(
       const dimensao = lote ? await dimensaoDoLote(ctx, lote) : null;
       const un = dimensao === 'volume' ? 'mL' : dimensao === 'unidade' ? 'un' : 'g';
       const quantidade = (Math.abs(d.diferenca) / 1000).toString(); // milésimos → g, mL ou un
-      const mov = await proporMovimentoLote(ctx, {
-        tipo: d.destino,
-        lote_id: d.loteId,
-        quantidade,
-        unidade: un,
-        evidencia: d.evidencia!,
-        motivo: `Inventário ${invId}: ${d.justificativa!}`,
-      });
+      const mov = await proporMovimentoLote(
+        ctx,
+        {
+          tipo: d.destino,
+          lote_id: d.loteId,
+          quantidade,
+          unidade: un,
+          evidencia: d.evidencia!,
+          motivo: `Inventário ${invId}: ${d.justificativa!}`,
+        },
+        { inventarioId: invId, contagemId: d.contagemId, versaoLote: d.versaoLote },
+      );
       movimentos.push(mov);
       const movId = (mov.efeitos[0]?.dados as { id?: string } | undefined)?.id ?? '';
       dadosDiv.push({ ...d, movimentoId: movId });
     }
   }
-  const dados = { inventarioId: invId, divergencias: dadosDiv };
+  const movimentosPorLote = new Map(dadosDiv.map((d) => [d.loteId, d.movimentoId]));
+  const referenciasConferidas = [...ap.semDivergencia, ...ap.divergencias.map((d) => d.loteId)].map(
+    (loteId) => ({
+      loteId,
+      versao: saldos.get(loteId)!.versao,
+      movimentoId: movimentosPorLote.get(loteId) ?? null,
+    }),
+  );
+  const dados = {
+    inventarioId: invId,
+    divergencias: dadosDiv,
+    contagensConferidas: contagens.map((k) => k.id),
+    referenciasConferidas,
+  };
   const fechamento = rascunho(ctx, {
     chave: 'inventario_encerramento',
     actionType: 'inventario.encerrar',
@@ -171,12 +213,16 @@ export async function proporInventarioEncerramento(
     },
     bloqueios,
     faltantes: [],
-    efeitos: bloqueios.length ? [] : [{ etapa: 1, tipo: 'inventario.encerrar', obrigatorio: true, dados }],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'inventario.encerrar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: [
       `${ap.naoContados.length} lote(s) não contados permanecem como registrados (nunca viram zero).`,
       ...(ap.movimentadosAposAbertura.length
-        ? [`${ap.movimentadosAposAbertura.length} lote(s) movimentados após a abertura: recontar antes de ajustar.`]
+        ? [
+            `${ap.movimentadosAposAbertura.length} lote(s) com contagem desatualizada: recontar antes de ajustar.`,
+          ]
         : []),
       'Cada divergência vira uma proposta de movimento própria; o estoque só muda após a sua aprovação.',
     ],

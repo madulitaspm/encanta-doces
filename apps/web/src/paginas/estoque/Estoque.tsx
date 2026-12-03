@@ -280,7 +280,7 @@ function Alertas() {
 
 const ROTULO_SITUACAO = {
   nao_contado: 'Ainda não contado (continua como registrado)',
-  movimentado_apos_abertura: 'Movimentado após a abertura: recontar',
+  movimentado_apos_abertura: 'Contagem desatualizada: recontar',
   sem_divergencia: 'Confere',
   divergente: 'Divergente',
 } as const;
@@ -303,7 +303,7 @@ function DetalheDoInventario({ id }: { id: string }) {
             colunas={[
               { id: 'i', titulo: 'Item', celula: (l) => l.item ?? idCurto(l.loteId) },
               { id: 'v', titulo: 'Validade', celula: (l) => l.validade ?? 'Sem validade informada' },
-              { id: 'r', titulo: 'Registrado', celula: (l) => formatarMilesimos(l.saldoMilesimos) },
+              { id: 'r', titulo: 'Saldo de referência', celula: (l) => formatarMilesimos(l.referenciaMilesimos) },
               {
                 id: 'c',
                 titulo: 'Contado',
