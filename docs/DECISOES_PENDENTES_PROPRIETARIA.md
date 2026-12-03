@@ -25,7 +25,7 @@ O motor financeiro já possui cálculos determinísticos por produto. Sem os par
 
 | Grupo | O que informar/decidir | Efeito enquanto faltar |
 |---|---|---|
-| Valor da hora de trabalho | Valor em R$ por hora. | Mão de obra fica fora do custo; margem marcada incompleta. |
+| Valor da hora de trabalho | **Adiado pela proprietária:** definir posteriormente com apoio dos Guardiões. | Permanece não configurado; mão de obra não é estimada e a margem fica marcada como incompleta. |
 | Taxas de pagamento | Percentual por venda e/ou tarifa fixa por venda, discriminadas por meio de pagamento (cartão, Pix etc.). | Resultado sem a taxa correspondente. |
 | Impostos | Percentual sobre a venda ou declaração explícita de "sem imposto", conforme o regime aplicável. | Lucro sem imposto; resultado incompleto. |
 | Despesas fixas | Lista com nome, valor mensal e indicação se já está incluída em outro custo. | Rateio indisponível. |
@@ -75,3 +75,6 @@ Aplicado: tema do **universo medieval do Conselho** (Conselho e Tábula), tema d
 - **Sua aprovação** de que as 7 referências em WebP correspondem aos originais e qual define a hierarquia final dos logotipos.
 
 Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entregar capturas para aprovação.
+
+
+**Orientação da proprietária (03/12/2026):** os valores dos parâmetros financeiros não serão definidos agora. A proprietária pretende retomá-los com os Guardiões. Até lá, todos permanecem não configurados/indisponíveis, sem valores presumidos ou conversão de ausências em zero. Os Guardiões poderão preparar análises e propostas, mas qualquer alteração seguirá pelo Informar, com aprovação explícita da proprietária e versionamento.
