@@ -189,6 +189,15 @@ export const FERRAMENTAS = [
     'Cadastro mínimo de fornecedor (nome e contato oficial)',
     ['p.17', 'p.19', 'Auditoria 008'],
   ),
+  // Autorizada pela proprietária (03/12/2026, DECISIONS.md): SÓ proposta, só Mensageiro, sem leitura nova.
+  f(
+    'propor_cliente',
+    'proposta',
+    'V2',
+    null,
+    'Cadastro/alteração de cliente e registro de atendimento (sempre pela Central)',
+    ['p.13', 'p.17', 'Decisão 03/12/2026'],
+  ),
   f(
     'propor_movimento_estoque',
     'proposta',

@@ -77,3 +77,8 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - **Publicação:** script `scripts/publicacao/publicar.mjs` (fases `verificar`, B, C, D, `convite`, E, `desativar`), com alvo fixo (conta, Worker e D1 acordados), simulação por padrão, autorização explícita por fase, log sem segredos e sem listar outros recursos. Detalhes em `docs/AMBIENTE_REMOTO_TESTES.md` §8. Front-end embutido no Worker (o envio de ativos da Cloudflare usa um JWT próprio que o ambiente não consegue repassar).
 - **IA remota (fase E):** só a partir de **03/12 UTC**, após **sonda** de disponibilidade da franquia gratuita; interrompe no primeiro erro de limite do provedor; sem consumo pago. A franquia da conta é compartilhada e não é legível pelo token.
 - **Depois da publicação:** concluir a pesquisa externa e a identidade visual da Encanta Doces. Orçamento adicional **R$ 0,00**; sem cartão, serviços pagos, dados reais ou alterações nos demais projetos.
+
+## Decisões da proprietária — 03/12/2026 (conclusão integral)
+- **`propor_cliente`** autorizada **exclusivamente** ao Mensageiro dos Encantos: ferramenta de PROPOSTA (Central de Aprovações), sem escrita direta, sem novos escopos de leitura e sem exposição indevida de dados pessoais. Catálogo: 41 → 42 ferramentas; 81 regras e sete guardiões inalterados.
+- **Push** dos commits (existentes e futuros) autorizado **somente** para `claude/conclusao-integral`; sem merge na main, deploy ou publicação.
+- Pesquisa externa (Tavily) segue **desativada** até autorização específica. Lista de ativos visuais ausentes será apresentada ao final.

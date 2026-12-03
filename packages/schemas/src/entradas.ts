@@ -663,6 +663,45 @@ export const MetaRegistroEntrada = z
   })
   .strict();
 
+export const CANAIS_ATENDIMENTO = [
+  'whatsapp',
+  'instagram',
+  'telefone',
+  'presencial',
+  'email',
+  'outro',
+] as const;
+
+/** Cadastro de cliente (dados pessoais mínimos). Canais são registro manual. */
+export const ClienteEntrada = z
+  .object({
+    tipo: z.literal('cliente'),
+    cliente_id: idE.optional(),
+    versao_esperada: z.number().int().positive().optional(),
+    cliente_nome: z.string().trim().min(1).max(200),
+    cliente_contato: z.string().trim().max(200).optional(),
+    cliente_observacoes: z.string().trim().max(1_000).optional(),
+    canal: z.enum(CANAIS_ATENDIMENTO).optional(),
+    ativo: z.boolean(),
+  })
+  .strict();
+
+/** Registro (manual) de um atendimento, com rascunho de mensagem que NUNCA é enviado. */
+export const AtendimentoEntrada = z
+  .object({
+    tipo: z.literal('atendimento'),
+    atendimento_id: idE.optional(),
+    versao_esperada: z.number().int().positive().optional(),
+    cliente_id: idE,
+    canal: z.enum(CANAIS_ATENDIMENTO),
+    data,
+    observacoes: z.string().trim().min(1).max(2_000),
+    cliente_mensagem_rascunho: z.string().trim().max(2_000).optional(),
+    status: z.enum(['aberto', 'resolvido']),
+    pedido_id: idE.optional(),
+  })
+  .strict();
+
 export const ConteudoEntrada = z
   .discriminatedUnion('tipo', [
     ReceitaEntrada,
@@ -706,6 +745,8 @@ export const ConteudoEntrada = z
     ConteudoRegistroEntrada,
     MetaEntrada,
     MetaRegistroEntrada,
+    ClienteEntrada,
+    AtendimentoEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
@@ -780,6 +821,8 @@ export type RenegociacaoEntrada = z.infer<typeof RenegociacaoEntrada>;
 export type ConteudoRegistroEntrada = z.infer<typeof ConteudoRegistroEntrada>;
 export type MetaEntrada = z.infer<typeof MetaEntrada>;
 export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
+export type ClienteEntrada = z.infer<typeof ClienteEntrada>;
+export type AtendimentoEntrada = z.infer<typeof AtendimentoEntrada>;
 export type CompromissoEntrada = z.infer<typeof CompromissoEntrada>;
 export type EncerramentoCompromissoEntrada = z.infer<typeof EncerramentoCompromissoEntrada>;
 export type FechamentoEntrada = z.infer<typeof FechamentoEntrada>;

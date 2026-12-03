@@ -960,7 +960,11 @@ export class MemoriaEmpresa {
   }
 
   // ---------------- conteúdo e metas (leitura por escopo do guardião) ----------------
-  private registro(tabela: 'conteudos' | 'metas', escopo: EscopoLeitura, id: string) {
+  private registro(
+    tabela: 'conteudos' | 'metas' | 'clientes' | 'atendimentos',
+    escopo: EscopoLeitura,
+    id: string,
+  ) {
     this.exigir(escopo);
     return this.db
       .prepare(`SELECT * FROM ${tabela} WHERE empresa_id = ? AND id = ?`)
@@ -969,6 +973,12 @@ export class MemoriaEmpresa {
   }
   conteudoPorId(id: string) {
     return this.registro('conteudos', 'conteudo', id);
+  }
+  clientePorId(id: string) {
+    return this.registro('clientes', 'clientes', id);
+  }
+  atendimentoPorId(id: string) {
+    return this.registro('atendimentos', 'clientes', id);
   }
   metaPorId(id: string) {
     return this.registro('metas', 'metas', id);

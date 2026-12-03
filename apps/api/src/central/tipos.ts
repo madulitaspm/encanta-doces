@@ -47,7 +47,9 @@ export type TipoEfeito =
   // Conclusão: conteúdo e metas
   | 'conteudo.salvar'
   | 'meta.salvar'
-  | 'meta_registro.registrar';
+  | 'meta_registro.registrar'
+  | 'cliente.salvar'
+  | 'atendimento.salvar';
 
 export interface EfeitoRascunho {
   /** Efeitos da mesma etapa são atômicos; etapas distintas são separáveis (retomáveis). */
@@ -85,6 +87,7 @@ export interface PropostaRascunho {
     | 'movimento_financeiro'
     | 'fechamento'
     | 'conteudo'
+    | 'cliente'
     | 'meta';
   objetoId: string;
   expectedVersion: number;

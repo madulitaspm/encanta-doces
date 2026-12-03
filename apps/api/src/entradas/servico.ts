@@ -33,6 +33,7 @@ const TIPOS_COMERCIAIS = new Set([
 ]);
 export function permissaoDoTipo(tipo: string): Permissao | null {
   if (tipo === 'conteudo') return 'conteudo:ler';
+  if (tipo === 'cliente' || tipo === 'atendimento') return 'clientes:ler';
   if (tipo === 'meta' || tipo === 'meta_registro') return 'financeiro:ler';
   if (TIPOS_FINANCEIROS.has(tipo)) return 'financeiro:ler';
   if (TIPOS_COMERCIAIS.has(tipo)) return 'pedidos:valores';
@@ -96,7 +97,13 @@ import {
 import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
 import { proporPrecoAcordado } from '../guardioes/precificacao';
 import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/compromissos';
-import { proporConteudo, proporMeta, proporMetaRegistro } from '../guardioes/registros';
+import {
+  proporAtendimento,
+  proporCliente,
+  proporConteudo,
+  proporMeta,
+  proporMetaRegistro,
+} from '../guardioes/registros';
 import { fimDoPeriodo, rascunhoFechamento } from '../fechamentos/servico';
 import {
   proporConciliacao,
@@ -811,6 +818,14 @@ async function montarRascunhos(
     case 'conteudo':
       titulo = `${c.categoria === 'campanha' ? 'Campanha' : 'Publicação'}: ${c.titulo}`;
       rascunhos.push(await proporConteudo(conteudoCtx, c));
+      break;
+    case 'cliente':
+      titulo = 'Cadastro de cliente';
+      rascunhos.push(await proporCliente(atendimento, c));
+      break;
+    case 'atendimento':
+      titulo = 'Registro de atendimento';
+      rascunhos.push(await proporAtendimento(atendimento, c));
       break;
     case 'meta':
       titulo = `Meta: ${c.nome}`;

@@ -277,6 +277,7 @@ export const GUARDIOES: Readonly<Record<IdGuardiao, ConfigGuardiao>> = {
       'avaliar_duplicidade_venda',
       'propor_pedido_venda',
       'propor_prazo',
+      'propor_cliente',
       'redigir_resposta_cliente',
     ],
     leitura: [

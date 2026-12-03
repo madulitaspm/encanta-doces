@@ -52,6 +52,8 @@ const ATENDIMENTO = [
   'devolucao',
   'reserva_pedido',
   'liberacao_reserva_pedido',
+  'cliente',
+  'atendimento',
 ] as const;
 
 export const TIPOS_POR_SALA: Readonly<Record<IdGuardiao, readonly string[] | 'todos'>> = {

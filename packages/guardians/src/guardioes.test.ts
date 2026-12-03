@@ -261,15 +261,15 @@ describe('Auditoria 008: exceção explícita e única ao catálogo (Fase 02B)',
         'propor_prazo',
         'propor_receita_versao',
       ],
-      atendimento: ['propor_pedido_venda', 'propor_prazo'],
+      atendimento: ['propor_cliente', 'propor_pedido_venda', 'propor_prazo'],
       conteudo: ['propor_conteudo'],
       vendas: ['propor_campanha'],
       planner: ['consolidar_grupo_aprovacao', 'propor_prazo'],
     });
   });
 
-  it('catálogo: apenas propor_compra e propor_fornecedor adicionadas (39 → 41), ambas de proposta, sem escrita', () => {
-    expect(FERRAMENTAS).toHaveLength(41);
+  it('catálogo: apenas propor_compra e propor_fornecedor adicionadas (39 → 41 → 42, propor_cliente só no Mensageiro), ambas de proposta, sem escrita', () => {
+    expect(FERRAMENTAS).toHaveLength(42);
     for (const id of ['propor_compra', 'propor_fornecedor'])
       expect(ferramentaPorId(id)?.tipo).toBe('proposta');
     const comCompra = IDS_GUARDIOES.filter((g) =>

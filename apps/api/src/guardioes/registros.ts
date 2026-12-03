@@ -1,4 +1,10 @@
-import type { ConteudoRegistroEntrada, MetaEntrada, MetaRegistroEntrada } from '@encanta/schemas';
+import type {
+  AtendimentoEntrada,
+  ClienteEntrada,
+  ConteudoRegistroEntrada,
+  MetaEntrada,
+  MetaRegistroEntrada,
+} from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
 import type { ContextoGuardiao } from './contexto';
 import { montarRascunho } from './rascunho';
@@ -141,5 +147,82 @@ export async function proporMetaRegistro(
       : [{ etapa: 1, tipo: 'meta_registro.registrar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: ['Progresso informado pela proprietária, com evidência.'],
+  });
+}
+
+/** Cliente (Mensageiro, `propor_cliente`): só PROPÕE; dados pessoais seguem na proposta da Central. */
+export async function proporCliente(
+  ctx: ContextoGuardiao,
+  e: ClienteEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_cliente');
+  const atual = e.cliente_id ? await ctx.memoria.clientePorId(e.cliente_id) : null;
+  const bloqueios = await alteracao(atual, e.cliente_id, e.versao_esperada, 'Cliente');
+  const id = e.cliente_id ?? crypto.randomUUID();
+  const dados = semNulos({
+    id,
+    nome: e.cliente_nome,
+    contato: e.cliente_contato ?? null,
+    observacoes: e.cliente_observacoes ?? null,
+    canal: e.canal ?? null,
+    ativo: e.ativo,
+    versaoEsperada: atual?.versao ?? 0,
+  });
+  return montarRascunho(ctx, {
+    chave: 'cliente',
+    actionType: atual ? 'cliente.alterar' : 'cliente.registrar',
+    objetoTipo: 'cliente',
+    objetoId: id,
+    expectedVersion: atual?.versao ?? 0,
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: e.cliente_contato ? [] : ['contato (opcional, a confirmar)'],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'cliente.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Cadastro manual: nenhum canal externo é consultado nem acionado.'],
+  });
+}
+
+export async function proporAtendimento(
+  ctx: ContextoGuardiao,
+  e: AtendimentoEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_cliente');
+  const cliente = await ctx.memoria.clientePorId(e.cliente_id);
+  const atual = e.atendimento_id ? await ctx.memoria.atendimentoPorId(e.atendimento_id) : null;
+  const bloqueios = await alteracao(atual, e.atendimento_id, e.versao_esperada, 'Atendimento');
+  if (!cliente) bloqueios.push('Cliente inexistente nesta empresa.');
+  const id = e.atendimento_id ?? crypto.randomUUID();
+  const dados = semNulos({
+    id,
+    clienteId: e.cliente_id,
+    canal: e.canal,
+    data: e.data,
+    observacoes: e.observacoes,
+    rascunho: e.cliente_mensagem_rascunho ?? null,
+    status: e.status,
+    pedidoId: e.pedido_id ?? null,
+    versaoEsperada: atual?.versao ?? 0,
+  });
+  return montarRascunho(ctx, {
+    chave: 'atendimento',
+    actionType: atual ? 'atendimento.alterar' : 'atendimento.registrar',
+    objetoTipo: 'cliente',
+    objetoId: e.cliente_id,
+    expectedVersion: atual?.versao ?? 0,
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'atendimento.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: [
+      'Registro manual do atendimento. O rascunho de mensagem fica guardado e NUNCA é enviado pelo sistema.',
+    ],
   });
 }

@@ -90,6 +90,33 @@ export function registrarRotasConclusao(
     });
   });
 
+  /**
+   * Clientes e atendimentos: leitura com `clientes:ler` (proprietária e Atendimento). Os campos
+   * seguem os nomes protegidos (cliente_*, canal, observacoes), então a camada de proteção os
+   * remove de qualquer perfil sem acesso; histórico de pedidos vem do vínculo `pedido_id`.
+   */
+  app.get('/api/clientes', autenticado, permissao('clientes:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT id, cliente_nome, cliente_contato, cliente_observacoes, canal, ativo, versao, atualizado_em
+           FROM clientes WHERE empresa_id = ? ORDER BY cliente_nome LIMIT 500`,
+      )
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({ clientes: r.results });
+  });
+  app.get('/api/atendimentos', autenticado, permissao('clientes:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT a.id, a.cliente_id, k.cliente_nome, a.canal, a.data, a.observacoes, a.cliente_mensagem_rascunho, a.status, a.pedido_id, a.versao
+           FROM atendimentos a JOIN clientes k ON k.id = a.cliente_id AND k.empresa_id = a.empresa_id
+          WHERE a.empresa_id = ? ORDER BY a.data DESC, a.criado_em DESC LIMIT 500`,
+      )
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({ atendimentos: r.results });
+  });
+
   const historico = (tabela: 'conteudos' | 'metas', perm: Permissao) =>
     app.get(`/api/${tabela}/:id/historico`, autenticado, permissao(perm), async (c) => {
       const existe = await db(c)

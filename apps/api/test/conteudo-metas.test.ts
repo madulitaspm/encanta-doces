@@ -145,3 +145,70 @@ describe('gestão de usuários (configuracoes:alterar, só a proprietária, só 
     expect([401, 403]).toContain(forjada.status);
   });
 });
+
+describe('clientes e atendimento (Mensageiro: propor_cliente, só via Central)', () => {
+  const cli = {
+    tipo: 'cliente',
+    cliente_nome: 'Cliente Fictícia',
+    cliente_contato: '11 90000-0000',
+    canal: 'whatsapp',
+    ativo: true,
+  };
+  it('cliente e atendimento só existem após a aprovação; leitura restrita a clientes:ler', async () => {
+    const g = await enviarEProcessar(m, cli);
+    expect(g.propostas[0]!.agente_id).toBe('atendimento');
+    const antes = await m.json<{ clientes: unknown[] }>('GET', '/api/clientes', 'dona');
+    expect(antes.corpo.clientes).toHaveLength(0);
+    await aprovarGrupo(m, g);
+    const lista = (
+      await m.json<{ clientes: { id: string; cliente_nome: string }[] }>(
+        'GET',
+        '/api/clientes',
+        'dona',
+      )
+    ).corpo.clientes;
+    expect(lista).toHaveLength(1);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'atendimento',
+        cliente_id: lista[0]!.id,
+        canal: 'whatsapp',
+        data: '2027-01-10',
+        observacoes: 'Pediu orçamento de bolo (registro manual)',
+        cliente_mensagem_rascunho: 'Olá! Segue o orçamento.',
+        status: 'aberto',
+      }),
+    );
+    const at = await m.json<{ atendimentos: { cliente_nome: string; status: string }[] }>(
+      'GET',
+      '/api/atendimentos',
+      'dev-atendimento',
+    );
+    expect(at.status).toBe(200);
+    expect(at.corpo.atendimentos[0]).toMatchObject({
+      cliente_nome: 'Cliente Fictícia',
+      status: 'aberto',
+    });
+    for (const u of ['dev-producao', 'dev-marketing']) {
+      expect((await m.req('GET', '/api/clientes', u)).status).toBe(403);
+      expect((await m.req('GET', '/api/atendimentos', u)).status).toBe(403);
+    }
+  });
+  it('atendimento de cliente inexistente é bloqueado; Produção não cadastra cliente', async () => {
+    const g = await enviarEProcessar(m, {
+      tipo: 'atendimento',
+      cliente_id: 'nao-existe',
+      canal: 'telefone',
+      data: '2027-01-10',
+      observacoes: 'x registro',
+      status: 'aberto',
+    });
+    expect(g.propostas[0]!.bloqueios.length).toBeGreaterThan(0);
+    const r = await m.req('POST', '/api/entradas', 'dev-producao', {
+      tipo: 'estruturada',
+      conteudo: cli,
+    });
+    expect([403, 400]).toContain(r.status);
+  });
+});

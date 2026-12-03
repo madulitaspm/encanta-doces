@@ -219,6 +219,137 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'cliente.salvar':
+      return {
+        guardas: [
+          criar
+            ? g(
+                'cliente_inedito',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM clientes WHERE empresa_id = ? AND id = ?)`,
+                emp,
+                d.id,
+              )
+            : g(
+                'cliente_versao',
+                `SELECT 1 FROM clientes WHERE empresa_id = ? AND id = ? AND versao = ?`,
+                emp,
+                d.id,
+                esperada,
+              ),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(
+                  `INSERT INTO clientes (id, empresa_id, cliente_nome, cliente_contato, cliente_observacoes, canal, ativo, versao, proposta_id, criado_em, atualizado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                )
+                .bind(
+                  d.id,
+                  emp,
+                  d.nome,
+                  n(d.contato),
+                  n(d.observacoes),
+                  n(d.canal),
+                  d.ativo ? 1 : 0,
+                  p.id,
+                  agora,
+                  agora,
+                )
+            : db
+                .prepare(
+                  `UPDATE clientes SET cliente_nome = ?, cliente_contato = ?, cliente_observacoes = ?, canal = ?, ativo = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                   WHERE empresa_id = ? AND id = ?`,
+                )
+                .bind(
+                  d.nome,
+                  n(d.contato),
+                  n(d.observacoes),
+                  n(d.canal),
+                  d.ativo ? 1 : 0,
+                  p.id,
+                  agora,
+                  emp,
+                  d.id,
+                ),
+          // Auditoria SEM dados pessoais: só o identificador e o estado.
+          audit(criar ? 'cliente.criado' : 'cliente.alterado', 'clientes', d.id as string, {
+            ativo: d.ativo,
+          }),
+        ],
+      };
+
+    case 'atendimento.salvar':
+      return {
+        guardas: [
+          g(
+            'cliente_existe',
+            `SELECT 1 FROM clientes WHERE empresa_id = ? AND id = ?`,
+            emp,
+            d.clienteId,
+          ),
+          criar
+            ? g(
+                'atendimento_inedito',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM atendimentos WHERE empresa_id = ? AND id = ?)`,
+                emp,
+                d.id,
+              )
+            : g(
+                'atendimento_versao',
+                `SELECT 1 FROM atendimentos WHERE empresa_id = ? AND id = ? AND versao = ?`,
+                emp,
+                d.id,
+                esperada,
+              ),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(
+                  `INSERT INTO atendimentos (id, empresa_id, cliente_id, canal, data, observacoes, cliente_mensagem_rascunho, status, pedido_id, versao, proposta_id, criado_em, atualizado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                )
+                .bind(
+                  d.id,
+                  emp,
+                  d.clienteId,
+                  d.canal,
+                  d.data,
+                  d.observacoes,
+                  n(d.rascunho),
+                  d.status,
+                  n(d.pedidoId),
+                  p.id,
+                  agora,
+                  agora,
+                )
+            : db
+                .prepare(
+                  `UPDATE atendimentos SET canal = ?, data = ?, observacoes = ?, cliente_mensagem_rascunho = ?, status = ?, pedido_id = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                   WHERE empresa_id = ? AND id = ?`,
+                )
+                .bind(
+                  d.canal,
+                  d.data,
+                  d.observacoes,
+                  n(d.rascunho),
+                  d.status,
+                  n(d.pedidoId),
+                  p.id,
+                  agora,
+                  emp,
+                  d.id,
+                ),
+          audit(
+            criar ? 'atendimento.registrado' : 'atendimento.alterado',
+            'atendimentos',
+            d.id as string,
+            { status: d.status, canal: d.canal },
+          ),
+        ],
+      };
+
     default:
       return null;
   }
