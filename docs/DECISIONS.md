@@ -112,3 +112,10 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - Metas encerradas ou canceladas no período entram, com a situação registrada.
 - Dado ausente nunca vira zero; nenhuma meta é apurada sem resultado registrado.
 - **Estado:** decisão de negócio aprovada. A integração técnica das metas ao snapshot aprovado ainda precisa ser implementada/verificada; esta anotação não declara D14 tecnicamente concluída.
+
+
+## D15 — apuração gerencial do lucro líquido do período (aprovação da proprietária, 2026-12-03)
+- O lucro líquido gerencial do período será apurado pelo **regime de competência**: receitas e despesas pertencem ao período em que forem reconhecidas/incorridas segundo as regras gerenciais aprovadas, independentemente da data do recebimento ou pagamento.
+- O **caixa permanece separado**, demonstrado pelos recebimentos e pagamentos efetivamente confirmados. Não confundir lucro por competência com variação de caixa ou saldo disponível.
+- Mantêm-se B1 (razão exclusivamente empresarial, sem despesas pessoais) e Q9 (faturamento gerencial reconhecido na entrega efetivamente confirmada). A decisão não altera critérios fiscais/contábeis legais.
+- **Estado:** regra de apuração aprovada. A implementação do demonstrativo de lucro líquido por período continua condicionada à configuração dos parâmetros de custo, taxas, impostos e despesas fixas, e à validação das fórmulas; enquanto houver dados necessários ausentes, o resultado permanece indisponível, nunca zero.
