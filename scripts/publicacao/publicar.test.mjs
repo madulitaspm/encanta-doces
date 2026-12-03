@@ -22,6 +22,15 @@ import {
   sqlDeConvite,
   validarAlvoDeclarado,
   validarFormatoDoToken,
+  fumaca,
+  gravarEstadoFase,
+  lerEstadoFase,
+  exigirPreRequisitos,
+  validarContexto,
+  validarRegistro,
+  hashJson,
+  BRANCH_AUTORIZADA,
+  VALIDADE_ESTADO_MS,
   criarCliente as criarClienteDireto,
   criarLog as criarLogDireto,
 } from './nucleo.mjs';
@@ -40,6 +49,7 @@ function cloudflareFalsa(opcoes = {}) {
     tabelas: new Set(opcoes.tabelas ?? []),
     migracoes: [],
     empresas: opcoes.empresas ?? [],
+    estado: new Map(),
   };
   const buscar = async (url, init = {}) => {
     const u = new URL(url);
@@ -74,6 +84,47 @@ function cloudflareFalsa(opcoes = {}) {
         return ok([{ success: true, results: [...d1.tabelas].map((name) => ({ name })) }]);
       if (/count\(\*\) AS n FROM sqlite_master/.test(sql))
         return ok([{ success: true, results: [{ n: d1.tabelas.size }] }]);
+      if (/CREATE TABLE IF NOT EXISTS publicacao_estado/.test(sql)) {
+        d1.tabelas.add('publicacao_estado');
+        return ok([{ success: true, results: [] }]);
+      }
+      if (/FROM publicacao_estado/.test(sql) && /SELECT/.test(sql)) {
+        if (!d1.tabelas.has('publicacao_estado'))
+          return resp({ success: false, errors: [{ message: 'no such table' }] }, 400);
+        const r = d1.estado.get(params[0]);
+        return ok([{ success: true, results: r ? [r] : [] }]);
+      }
+      if (/DELETE FROM publicacao_estado/.test(sql)) {
+        d1.estado.delete(params[0]);
+        return ok([{ success: true, results: [] }]);
+      }
+      if (/INSERT OR REPLACE INTO publicacao_estado/.test(sql)) {
+        const [
+          fase,
+          branch,
+          commit_sha,
+          conta,
+          worker,
+          d1_id,
+          run_id,
+          entradas_hash,
+          resumo_hash,
+          concluida_em,
+        ] = params;
+        d1.estado.set(fase, {
+          fase,
+          branch,
+          commit_sha,
+          conta,
+          worker,
+          d1_id,
+          run_id,
+          entradas_hash,
+          resumo_hash,
+          concluida_em,
+        });
+        return ok([{ success: true, results: [] }]);
+      }
       if (/CREATE TABLE IF NOT EXISTS d1_migrations/.test(sql)) {
         d1.tabelas.add('d1_migrations');
         return ok([{ success: true, results: [] }]);
@@ -107,9 +158,12 @@ function cloudflareFalsa(opcoes = {}) {
     if (p === `/accounts/${ALVO.conta}/workers/scripts/${ALVO.worker}` && m === 'PUT')
       return ok({ id: opcoes.workerRetornado ?? ALVO.worker });
     if (p.endsWith('/subdomain') && m === 'POST')
-      return ok({ enabled: true, previews_enabled: false });
+      return ok({ enabled: !opcoes.workersDevDesligado, previews_enabled: false });
     if (p.endsWith('/subdomain') && m === 'GET')
-      return ok({ enabled: true, previews_enabled: opcoes.previsoesLigadas ?? false });
+      return ok({
+        enabled: !opcoes.workersDevDesligado,
+        previews_enabled: opcoes.previsoesLigadas ?? false,
+      });
     if (p.endsWith('/schedules')) return ok({ schedules: [] });
     if (p.includes('/ai/run/'))
       return opcoes.iaLimite
@@ -322,10 +376,7 @@ describe('fase D (deploy)', () => {
     AMBIENTE_TESTE_REMOTO: '1',
     ACESSO_ORIGEM: 'https://encanta-doces-teste.conta-teste.workers.dev',
   };
-  const publico = async (url) =>
-    new Response(url.endsWith('/api/saude') ? 'SESSAO (TESTES)' : '{}', {
-      status: url.endsWith('/api/pedidos') ? 401 : 200,
-    });
+  const publico = publicoBom;
   it('envia só o Worker acordado, habilita workers.dev sem pré-visualização, agenda o cron e confere', async () => {
     const f = preparar();
     const r = await faseD({
@@ -448,47 +499,23 @@ describe('convite, fase E e desativação', () => {
   });
 });
 
-describe('portões: autorização explícita, ordem das fases e simulação', () => {
+describe('portões: autorização explícita e relógio', () => {
   it('sem --executar não há operação remota; com --executar exige o código exato da fase', () => {
     expect(checarPortoes({ fase: 'B', executar: false })).toEqual({ executar: false });
-    expect(() =>
-      checarPortoes({ fase: 'B', executar: true, estado: { verificar: { concluidaEm: 'x' } } }),
-    ).toThrow(/autorização explícita/);
-    expect(() =>
-      checarPortoes({
-        fase: 'B',
-        executar: true,
-        autorizacao: 'AUTORIZADO-D',
-        estado: { verificar: { concluidaEm: 'x' } },
-      }),
-    ).toThrow(Divergencia);
-    expect(
-      checarPortoes({
-        fase: 'B',
-        executar: true,
-        autorizacao: 'AUTORIZADO-B',
-        estado: { verificar: { concluidaEm: 'x' } },
-      }).executar,
-    ).toBe(true);
+    expect(() => checarPortoes({ fase: 'B', executar: true })).toThrow(/autorização explícita/);
+    expect(() => checarPortoes({ fase: 'B', executar: true, autorizacao: 'AUTORIZADO-D' })).toThrow(
+      Divergencia,
+    );
+    expect(checarPortoes({ fase: 'B', executar: true, autorizacao: 'AUTORIZADO-B' }).executar).toBe(
+      true,
+    );
   });
-  it('B só após verificar; C após B; D após C; convite e E após D; E não antes de 03/12 UTC', () => {
-    expect(() =>
-      checarPortoes({ fase: 'C', executar: true, autorizacao: 'AUTORIZADO-C', estado: {} }),
-    ).toThrow(/Pré-requisito/);
-    expect(() =>
-      checarPortoes({
-        fase: 'D',
-        executar: true,
-        autorizacao: 'AUTORIZADO-D',
-        estado: { B: { concluidaEm: 'x' } },
-      }),
-    ).toThrow(/Pré-requisito/);
+  it('E não antes de 03/12 UTC; fase desconhecida é recusada', () => {
     expect(() =>
       checarPortoes({
         fase: 'E',
         executar: true,
         autorizacao: 'AUTORIZADO-E',
-        estado: { D: { concluidaEm: 'x' } },
         agora: new Date('2026-12-02T10:00:00Z'),
       }),
     ).toThrow(/Fase E só/);
@@ -508,13 +535,332 @@ describe('portões: autorização explícita, ordem das fases e simulação', ()
         buscar: f.buscar,
         saida: () => {},
       }),
-    ).rejects.toThrow(/Alvo divergente|Pré-requisito/);
+    ).rejects.toThrow(/Alvo divergente/);
     expect(f.chamadas.length).toBe(0);
     expect(lerArgumentos(['B', '--executar', '--x=1'])).toMatchObject({
       _: ['B'],
       executar: true,
       x: '1',
     });
+  });
+});
+
+/* ---------- B02: verificação pública obrigatória ---------- */
+const ORIGEM = 'https://encanta-doces-teste.conta-teste.workers.dev';
+const html = '<!doctype html><title>x</title>';
+function publicoBom(url) {
+  if (url.endsWith('/api/saude'))
+    return Promise.resolve(
+      new Response('{"status":"ok","autenticacao":"SESSAO (TESTES)"}', {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    );
+  if (url.endsWith('/api/pedidos')) return Promise.resolve(new Response('{}', { status: 401 }));
+  return Promise.resolve(
+    new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }),
+  );
+}
+const semEspera = async () => {};
+const rodarFumaca = (buscarPublico, extra = {}) =>
+  fumaca({ buscarPublico, origem: ORIGEM, log: criarLog({}), esperar: semEspera, ...extra });
+
+describe('B02 — verificação pública: cada requisito obrigatório reprova sozinho', () => {
+  it('aprova só com saúde 200 (JSON ok), /api/pedidos sem sessão 401 e front 200 HTML', async () => {
+    expect(await rodarFumaca(publicoBom)).toEqual({ saude: 200, semSessao: 401, front: 200 });
+  });
+  const variantes = {
+    'saúde com 500': (u) => (u.endsWith('/api/saude') ? new Response('x', { status: 500 }) : null),
+    'saúde com 503': (u) => (u.endsWith('/api/saude') ? new Response('x', { status: 503 }) : null),
+    'saúde 200 mas corpo inválido': (u) =>
+      u.endsWith('/api/saude') ? new Response('SESSAO (TESTES)', { status: 200 }) : null,
+    'saúde 200 com status diferente de ok': (u) =>
+      u.endsWith('/api/saude') ? new Response('{"status":"falha"}', { status: 200 }) : null,
+    'pedidos sem sessão devolve 200 (rota ABERTA)': (u) =>
+      u.endsWith('/api/pedidos') ? new Response('{}', { status: 200 }) : null,
+    'pedidos sem sessão devolve 403': (u) =>
+      u.endsWith('/api/pedidos') ? new Response('{}', { status: 403 }) : null,
+    'pedidos sem sessão devolve 500': (u) =>
+      u.endsWith('/api/pedidos') ? new Response('{}', { status: 500 }) : null,
+    'front com 404': (u) =>
+      u.endsWith('.workers.dev/') ? new Response(html, { status: 404 }) : null,
+    'front 200 mas não é HTML': (u) =>
+      u.endsWith('.workers.dev/')
+        ? new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })
+        : null,
+    'front redireciona (302)': (u) =>
+      u.endsWith('.workers.dev/')
+        ? new Response('', { status: 302, headers: { location: 'https://x.com' } })
+        : null,
+    'saúde redireciona (301)': (u) =>
+      u.endsWith('/api/saude')
+        ? new Response('', { status: 301, headers: { location: '/x' } })
+        : null,
+  };
+  for (const [nome, alterar] of Object.entries(variantes))
+    it(`reprova: ${nome}`, async () => {
+      const buscar = async (u, init) => alterar(u) ?? publicoBom(u, init);
+      await expect(rodarFumaca(buscar)).rejects.toThrow(/REPROVADA/);
+    });
+  it('reprova por falha de conexão (depois de tentar de novo) e por tempo esgotado', async () => {
+    let n = 0;
+    const cai = async (u) => {
+      if (u.endsWith('/api/saude')) {
+        n += 1;
+        throw new Error('ECONNREFUSED');
+      }
+      return publicoBom(u);
+    };
+    await expect(rodarFumaca(cai)).rejects.toThrow(/falha de conexão/);
+    expect(n).toBe(3);
+    const lento = async (u) => {
+      if (u.endsWith('/api/pedidos'))
+        throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
+      return publicoBom(u);
+    };
+    await expect(rodarFumaca(lento)).rejects.toThrow(/REPROVADA/);
+  });
+  it('tolera propagação: 404 no começo e depois 200 passa; 401 nunca é repetido', async () => {
+    let t = 0;
+    const propaga = async (u) => {
+      if (u.endsWith('/api/saude') && t++ < 2) return new Response('x', { status: 404 });
+      return publicoBom(u);
+    };
+    expect((await rodarFumaca(propaga)).saude).toBe(200);
+  });
+  it('várias reprovações são todas listadas', async () => {
+    const ruim = async () => new Response('x', { status: 500 });
+    await expect(rodarFumaca(ruim)).rejects.toThrow(
+      /saude.*semSessao|\/api\/saude.*\/api\/pedidos/s,
+    );
+  });
+});
+
+describe('B02 — a fase D só termina bem se TUDO passar (inclusive workers.dev)', () => {
+  const pacote = {
+    compatibilityDate: '2025-10-01',
+    modulos: [{ nome: 'worker.js', conteudo: 'x' }],
+  };
+  const variaveis = { APP_ENV: 'staging', AUTH_MODE: 'sessao', ACESSO_ORIGEM: ORIGEM };
+  const rodarD = (opcoes, buscarPublico = publicoBom) => {
+    const f = preparar(opcoes);
+    return faseD({
+      cliente: f.cliente,
+      log: f.log,
+      pacote,
+      variaveis,
+      origem: ORIGEM,
+      buscarPublico,
+      esperar: semEspera,
+    });
+  };
+  it('aprova o caminho feliz', async () => {
+    expect(await rodarD({})).toMatchObject({ enviado: true, workersDev: true, previsoes: false });
+  });
+  it('workers.dev desabilitado reprova', async () => {
+    await expect(rodarD({ workersDevDesligado: true })).rejects.toThrow(/workers\.dev/);
+  });
+  it('pré-visualizações ligadas reprovam', async () => {
+    await expect(rodarD({ previsoesLigadas: true })).rejects.toThrow(/pré-visualização/);
+  });
+  it('qualquer falha pública reprova a fase D inteira (saúde, rota fechada, front, conexão)', async () => {
+    const quebra = (alvo, resposta) => async (u) => (u.endsWith(alvo) ? resposta() : publicoBom(u));
+    for (const buscar of [
+      quebra('/api/saude', () => new Response('x', { status: 500 })),
+      quebra('/api/pedidos', () => new Response('{}', { status: 200 })),
+      quebra('.workers.dev/', () => new Response(html, { status: 500 })),
+      quebra('/api/saude', () => {
+        throw new Error('rede');
+      }),
+    ])
+      await expect(rodarD({}, buscar)).rejects.toThrow(/REPROVADA/);
+  });
+});
+
+/* ---------- B01: estado persistente, vinculado a branch, commit e ambiente ---------- */
+const SHA = 'a'.repeat(40);
+const OUTRO_SHA = 'b'.repeat(40);
+const ctx = (extra = {}) => ({ branch: BRANCH_AUTORIZADA, commit: SHA, runId: '1', ...extra });
+const depois = (ms) => new Date(Date.now() + ms);
+
+describe('B01 — contexto da execução', () => {
+  it('aceita só a branch autorizada, commit completo e o repositório acordado', () => {
+    expect(validarContexto(ctx())).toBeTruthy();
+    expect(() => validarContexto(ctx({ branch: 'main' }))).toThrow(/só na branch/);
+    expect(() => validarContexto(ctx({ branch: 'claude/outra' }))).toThrow(Divergencia);
+    expect(() => validarContexto(ctx({ commit: 'abc' }))).toThrow(/Commit/);
+    expect(() => validarContexto(ctx({ commit: undefined }))).toThrow(/Commit/);
+    expect(() => validarContexto(ctx({ repositorio: 'outro/repo' }))).toThrow(/Repositório/);
+    expect(() => validarContexto(undefined)).toThrow(Divergencia);
+  });
+});
+
+describe('B01 — estado persistente entre execuções independentes', () => {
+  it('sobrevive a "execuções" diferentes: B grava, outro cliente/log lê o mesmo D1 em C e D', async () => {
+    const f = cloudflareFalsa();
+    const novoCliente = () => criarCliente({ buscar: f.buscar, log: criarLog({}), fase: 'T' }); // simula outra execução (sem arquivo local)
+    await gravarEstadoFase(novoCliente(), ctx(), 'B', { entradas: { a: 1 }, resumo: { ok: true } });
+    const aposB = await exigirPreRequisitos(novoCliente(), ctx(), 'C');
+    expect(aposB.B).toMatchObject({ fase: 'B', commit_sha: SHA, branch: BRANCH_AUTORIZADA });
+    await gravarEstadoFase(novoCliente(), ctx(), 'C', { entradas: { v: 1 }, resumo: {} });
+    expect((await exigirPreRequisitos(novoCliente(), ctx(), 'D')).C.fase).toBe('C');
+  });
+  it('a fase só continua com a anterior válida (C sem B, D sem C, convite/E sem D)', async () => {
+    const f = cloudflareFalsa();
+    const c = () => criarCliente({ buscar: f.buscar, log: criarLog({}), fase: 'T' });
+    await expect(exigirPreRequisitos(c(), ctx(), 'C')).rejects.toThrow(/ausente/);
+    await expect(exigirPreRequisitos(c(), ctx(), 'D')).rejects.toThrow(/ausente/);
+    await expect(exigirPreRequisitos(c(), ctx(), 'convite')).rejects.toThrow(/ausente/);
+    await expect(exigirPreRequisitos(c(), ctx(), 'E')).rejects.toThrow(/ausente/);
+    await gravarEstadoFase(c(), ctx(), 'B', { entradas: 1, resumo: 1 });
+    await expect(exigirPreRequisitos(c(), ctx(), 'D')).rejects.toThrow(/ausente/); // B não basta para D
+  });
+  it('estado de OUTRO commit ou de outra branch é recusado', async () => {
+    const f = cloudflareFalsa();
+    const c = () => criarCliente({ buscar: f.buscar, log: criarLog({}), fase: 'T' });
+    await gravarEstadoFase(c(), ctx(), 'B', { entradas: 1, resumo: 1 });
+    await expect(exigirPreRequisitos(c(), ctx({ commit: OUTRO_SHA }), 'C')).rejects.toThrow(
+      /outro commit/,
+    );
+    const reg = await lerEstadoFase(c(), 'B');
+    expect(() => validarRegistro({ ...reg, branch: 'main' }, ctx(), 'B')).toThrow(/outra branch/);
+  });
+  it('estado de outro ambiente (conta, Worker ou D1) é recusado', async () => {
+    const f = cloudflareFalsa();
+    const c = criarCliente({ buscar: f.buscar, log: criarLog({}), fase: 'T' });
+    await gravarEstadoFase(c, ctx(), 'B', { entradas: 1, resumo: 1 });
+    const reg = await lerEstadoFase(c, 'B');
+    for (const campo of ['conta', 'worker', 'd1_id'])
+      expect(() => validarRegistro({ ...reg, [campo]: 'outro' }, ctx(), 'B')).toThrow(
+        /outro ambiente/,
+      );
+    expect(() => validarRegistro({ ...reg, fase: 'C' }, ctx(), 'B')).toThrow(/outra fase/);
+  });
+  it('estado vencido, com data inválida, no futuro ou com hash corrompido é recusado', async () => {
+    const f = cloudflareFalsa();
+    const c = criarCliente({ buscar: f.buscar, log: criarLog({}), fase: 'T' });
+    await gravarEstadoFase(c, ctx(), 'B', { entradas: 1, resumo: 1 });
+    const reg = await lerEstadoFase(c, 'B');
+    expect(() => validarRegistro(reg, ctx(), 'B', depois(VALIDADE_ESTADO_MS + 60_000))).toThrow(
+      /vencido/,
+    );
+    expect(() => validarRegistro({ ...reg, concluida_em: 'lixo' }, ctx(), 'B')).toThrow(/data/);
+    expect(() =>
+      validarRegistro({ ...reg, concluida_em: depois(3_600_000).toISOString() }, ctx(), 'B'),
+    ).toThrow(/futuro/);
+    expect(() => validarRegistro({ ...reg, entradas_hash: 'xyz' }, ctx(), 'B')).toThrow(/hash/);
+    expect(() => validarRegistro(null, ctx(), 'B')).toThrow(/ausente/);
+  });
+  it('refazer B apaga C e D (nunca sobra estado velho de fase dependente)', async () => {
+    const f = cloudflareFalsa();
+    const c = () => criarCliente({ buscar: f.buscar, log: criarLog({}), fase: 'T' });
+    for (const fase of ['B', 'C', 'D'])
+      await gravarEstadoFase(c(), ctx(), fase, { entradas: 1, resumo: 1 });
+    await gravarEstadoFase(c(), ctx(), 'B', { entradas: 2, resumo: 2 });
+    expect(await lerEstadoFase(c(), 'C')).toBeNull();
+    expect(await lerEstadoFase(c(), 'D')).toBeNull();
+  });
+  it('o registro guarda só metadados e hashes: nunca token, credencial nem corpo do resumo', async () => {
+    const f = cloudflareFalsa();
+    const log = criarLog({ segredos: [TOKEN] });
+    const c = criarCliente({ buscar: f.buscar, log, fase: 'T', token: TOKEN, segredos: [TOKEN] });
+    await gravarEstadoFase(c, ctx(), 'B', {
+      entradas: { variavel: 'x' },
+      resumo: { segredoDeTeste: TOKEN },
+    });
+    const gravado = JSON.stringify([...f.d1.estado.values()]);
+    expect(gravado).not.toContain(TOKEN);
+    expect(gravado).not.toContain('segredoDeTeste');
+    expect(Object.keys([...f.d1.estado.values()][0]).sort()).toEqual(
+      [
+        'branch',
+        'commit_sha',
+        'concluida_em',
+        'conta',
+        'd1_id',
+        'entradas_hash',
+        'resumo_hash',
+        'run_id',
+        'fase',
+        'worker',
+      ].sort(),
+    );
+    expect(hashJson({ b: 1, a: 2 })).toBe(hashJson({ a: 2, b: 1 }));
+  });
+});
+
+describe('B01 — a CLI recupera o estado entre execuções (B → C → D → convite)', () => {
+  const comAutorizacao = (fase) => [
+    fase,
+    '--executar',
+    `--autorizacao=${CODIGO[fase]}`,
+    `--conta=${ALVO.conta}`,
+    `--worker=${ALVO.worker}`,
+    `--d1-id=${ALVO.d1Id}`,
+  ];
+  const CODIGO = {
+    B: 'AUTORIZADO-B',
+    C: 'AUTORIZADO-C',
+    D: 'AUTORIZADO-D',
+    convite: 'AUTORIZADO-C-CONVITE',
+  };
+  const roteador = (f) => async (url, init) =>
+    url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : publicoBom(url);
+  const rodar = (f, fase, contexto, extra = {}) =>
+    principal(comAutorizacao(fase), {
+      buscar: roteador(f),
+      saida: () => {},
+      contexto,
+      esperar: semEspera,
+      ...extra,
+    });
+
+  it('cada fase roda como execução nova (sem arquivo local) e só avança com a anterior', async () => {
+    const f = cloudflareFalsa();
+    await expect(rodar(f, 'C', ctx())).rejects.toThrow(/ausente/);
+    await rodar(f, 'B', ctx());
+    await expect(rodar(f, 'D', ctx())).rejects.toThrow(/ausente/);
+    await rodar(f, 'C', ctx());
+    await rodar(f, 'D', ctx());
+    await rodar(f, 'convite', ctx());
+    expect([...f.d1.estado.keys()].sort()).toEqual(['B', 'C', 'D']);
+  });
+  it('commit diferente entre B e C aborta; a configuração alterada entre C e D aborta', async () => {
+    const f = cloudflareFalsa();
+    await rodar(f, 'B', ctx());
+    await expect(rodar(f, 'C', ctx({ commit: OUTRO_SHA }))).rejects.toThrow(/outro commit/);
+    await rodar(f, 'C', ctx());
+    const g = cloudflareFalsa({ subdominio: 'outra-conta' });
+    g.d1.tabelas = f.d1.tabelas;
+    g.d1.estado = f.d1.estado;
+    g.d1.migracoes = f.d1.migracoes;
+    g.d1.empresas = f.d1.empresas;
+    await expect(rodar(g, 'D', ctx())).rejects.toThrow(/configuração mudou/);
+  });
+  it('branch errada ou commit ausente interrompe antes de qualquer chamada de escrita', async () => {
+    const f = cloudflareFalsa();
+    await expect(rodar(f, 'B', ctx({ branch: 'main' }))).rejects.toThrow(/só na branch/);
+    await expect(rodar(f, 'B', ctx({ commit: '' }))).rejects.toThrow(/Commit/);
+    expect(f.chamadas.length).toBe(0);
+  });
+  it('a fase D reprovada pela verificação pública NÃO grava estado (o convite continua bloqueado)', async () => {
+    const f = cloudflareFalsa();
+    await rodar(f, 'B', ctx());
+    await rodar(f, 'C', ctx());
+    const falha = async (url, init) =>
+      url.startsWith('https://api.cloudflare.com')
+        ? f.buscar(url, init)
+        : new Response('x', { status: 500 });
+    await expect(
+      principal(comAutorizacao('D'), {
+        buscar: falha,
+        saida: () => {},
+        contexto: ctx(),
+        esperar: semEspera,
+      }),
+    ).rejects.toThrow(/REPROVADA/);
+    expect(f.d1.estado.has('D')).toBe(false);
+    await expect(rodar(f, 'convite', ctx())).rejects.toThrow(/ausente/);
   });
 });
 

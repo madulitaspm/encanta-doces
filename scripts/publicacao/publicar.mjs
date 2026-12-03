@@ -11,15 +11,9 @@
  * Exige declarar o alvo: --conta=... --worker=... --d1-id=... (precisam ser idênticos aos acordados).
  * O token NUNCA é lido: o ambiente injeta o Authorization. Veja docs/AMBIENTE_REMOTO_TESTES.md.
  */
+import { execFileSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
-import {
-  appendFileSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-} from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -29,6 +23,7 @@ import {
   checarPortoes,
   criarCliente,
   criarLog,
+  exigirPreRequisitos,
   faseB,
   faseC,
   faseConvite,
@@ -36,6 +31,12 @@ import {
   faseDesativar,
   faseE,
   faseVerificar,
+  gravarEstadoFase,
+  hashJson,
+  lerEstadoFase,
+  validarContexto,
+  verificarIdentidade,
+  validarRegistro,
   lerVariaveisDoToml,
   validarAlvoDeclarado,
   VARIAVEIS_PERMITIDAS,
@@ -44,7 +45,6 @@ import { construirPacote } from './construir.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dirEstado = join(raiz, '.publicacao');
-const arqEstado = join(dirEstado, 'estado.json');
 
 export function lerArgumentos(argv) {
   const a = { _: [] };
@@ -55,10 +55,29 @@ export function lerArgumentos(argv) {
   }
   return a;
 }
-const lerEstado = () => (existsSync(arqEstado) ? JSON.parse(readFileSync(arqEstado, 'utf8')) : {});
-function gravarEstado(estado) {
-  mkdirSync(dirEstado, { recursive: true });
-  writeFileSync(arqEstado, JSON.stringify(estado, null, 2));
+/**
+ * Contexto da execução (branch, commit, execução). No GitHub Actions vem do próprio runner; localmente
+ * vem do git e exige árvore limpa (o commit precisa representar o código que será publicado).
+ */
+export function contextoDeExecucao(env = process.env) {
+  if (env.GITHUB_ACTIONS === 'true') {
+    if (env.GITHUB_REF !== `refs/heads/${env.GITHUB_REF_NAME}`)
+      throw new Divergencia('A execução não parte de uma branch (tag/PR não são aceitos)');
+    return {
+      branch: env.GITHUB_REF_NAME,
+      commit: env.GITHUB_SHA,
+      runId: env.GITHUB_RUN_ID,
+      repositorio: env.GITHUB_REPOSITORY,
+    };
+  }
+  const git = (...a) => execFileSync('git', a, { cwd: raiz, encoding: 'utf8' }).trim();
+  if (git('status', '--porcelain') !== '')
+    throw new Divergencia('Árvore de trabalho suja: faça commit antes de executar fases remotas');
+  return {
+    branch: git('rev-parse', '--abbrev-ref', 'HEAD'),
+    commit: git('rev-parse', 'HEAD'),
+    runId: 'local',
+  };
 }
 
 function migracoes() {
@@ -69,7 +88,10 @@ function migracoes() {
     .map((nome) => ({ nome, sql: readFileSync(join(dir, nome), 'utf8') }));
 }
 
-export async function principal(argv, { buscar = fetch, saida = console.log } = {}) {
+export async function principal(
+  argv,
+  { buscar = fetch, saida = console.log, contexto, agora = () => new Date(), esperar } = {},
+) {
   const args = lerArgumentos(argv);
   const fase = args._[0];
   const log = criarLog({
@@ -87,8 +109,7 @@ export async function principal(argv, { buscar = fetch, saida = console.log } = 
   if (!FASES.includes(fase))
     throw new Divergencia(`Uso: publicar.mjs <${FASES.join('|')}> [--executar --autorizacao=...]`);
   const executar = args.executar === true;
-  const estado = lerEstado();
-  checarPortoes({ fase, executar, autorizacao: args.autorizacao, estado });
+  checarPortoes({ fase, executar, autorizacao: args.autorizacao, agora: agora() });
 
   // Alvo: na execução é obrigatório declará-lo; na simulação, se declarado, também precisa conferir.
   if (executar || args.conta || args.worker || args['d1-id'])
@@ -133,37 +154,69 @@ export async function principal(argv, { buscar = fetch, saida = console.log } = 
     fase,
     ...(token ? { token, segredos: [token] } : {}),
   });
+  // Estado persistente (B01): só as fases B, C e D (e as que dependem delas) usam o contexto.
+  const usaEstado = ['B', 'C', 'D', 'convite', 'E'].includes(fase);
+  const ctx = usaEstado ? validarContexto(contexto ?? contextoDeExecucao()) : null;
+  const instante = agora();
+  if (['C', 'D', 'convite', 'E'].includes(fase)) {
+    // Confirma o ambiente ANTES de ler o estado (o estado mora no D1 acordado).
+    await verificarIdentidade(cliente, log, fase);
+    await exigirPreRequisitos(cliente, ctx, fase, instante);
+  }
+  /** Reconstrói a configuração (somente leitura) e confere com o hash gravado pela fase C. */
+  const configurarConferindo = async () => {
+    const c = await faseC({ cliente, log, doToml, limiteNeurons: args['limite-neurons'] });
+    const registro = validarRegistro(await lerEstadoFase(cliente, 'C'), ctx, 'C', instante);
+    if (registro.entradas_hash !== hashJson(c.variaveis))
+      throw new Divergencia(
+        'A configuração mudou desde a fase C (subdomínio, variáveis ou limite): refaça a fase C',
+      );
+    return c;
+  };
   let resumo;
   if (fase === 'verificar') resumo = await faseVerificar({ cliente, log });
-  else if (fase === 'B')
-    resumo = await faseB({
-      cliente,
-      log,
-      migracoes: migracoes(),
-      seed: readFileSync(join(raiz, 'apps/api/seed/remoto-teste.sql'), 'utf8'),
+  else if (fase === 'B') {
+    const migs = migracoes();
+    const seed = readFileSync(join(raiz, 'apps/api/seed/remoto-teste.sql'), 'utf8');
+    resumo = await faseB({ cliente, log, migracoes: migs, seed });
+    await gravarEstadoFase(cliente, ctx, 'B', {
+      entradas: { migracoes: migs.map((m) => m.nome), seed: hashJson(seed) },
+      resumo,
+      agora: instante,
     });
-  else if (fase === 'C') {
+  } else if (fase === 'C') {
     resumo = await faseC({ cliente, log, doToml, limiteNeurons: args['limite-neurons'] });
-    estado.config = { origem: resumo.origem, variaveis: resumo.variaveis };
+    await gravarEstadoFase(cliente, ctx, 'C', {
+      entradas: resumo.variaveis,
+      resumo: { origem: resumo.origem },
+      agora: instante,
+    });
   } else if (fase === 'D') {
-    if (!estado.config?.variaveis) throw new Divergencia('Sem configuração da fase C');
+    const c = await configurarConferindo();
     const pacote = construirPacote({ raiz });
     log.registrar('D', 'pacote', JSON.stringify(pacote.resumo));
     resumo = await faseD({
       cliente,
       log,
       pacote,
-      variaveis: estado.config.variaveis,
-      origem: estado.config.origem,
+      variaveis: c.variaveis,
+      origem: c.origem,
       buscarPublico: buscar,
+      ...(esperar ? { esperar, esperaMs: 0 } : {}),
+    });
+    await gravarEstadoFase(cliente, ctx, 'D', {
+      entradas: pacote.resumo,
+      resumo,
+      agora: instante,
     });
   } else if (fase === 'convite') {
+    const c = await configurarConferindo();
     const ident = typeof args.usuario === 'string' ? args.usuario : 'teste-proprietaria';
     const r = await faseConvite({
       cliente,
       log,
       identificador: ident,
-      origem: estado.config.origem,
+      origem: c.origem,
       minutos: args.minutos ? Number(args.minutos) : 15,
       gerar: () => ({
         token: randomBytes(32).toString('base64url'),
@@ -176,10 +229,6 @@ export async function principal(argv, { buscar = fetch, saida = console.log } = 
   } else if (fase === 'E') resumo = await faseE({ cliente, log });
   else if (fase === 'desativar') resumo = await faseDesativar({ cliente, log });
 
-  if (fase !== 'convite') {
-    estado[fase] = { concluidaEm: new Date().toISOString(), resumo };
-    gravarEstado(estado);
-  }
   return { resumo };
 }
 

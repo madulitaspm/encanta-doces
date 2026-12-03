@@ -30,10 +30,13 @@ export const CODIGO_AUTORIZACAO = Object.freeze({
   E: 'AUTORIZADO-E',
   desativar: 'AUTORIZADO-DESATIVAR',
 });
-/** A fase só roda se as anteriores constarem no estado (arquivo local, sem segredos). */
+/**
+ * A fase só roda se as anteriores tiverem REGISTRO VÁLIDO no estado persistente (tabela do próprio D1 de
+ * teste, sem segredos). `verificar` é uma leitura ao vivo que a própria fase B refaz; não há arquivo local.
+ */
 export const PRE_REQUISITOS = Object.freeze({
   verificar: [],
-  B: ['verificar'],
+  B: [],
   C: ['B'],
   D: ['C'],
   convite: ['D'],
@@ -424,7 +427,16 @@ export function montarFormulario({ metadados, modulos }) {
   return form;
 }
 
-export async function faseD({ cliente, log, pacote, variaveis, origem, buscarPublico = fetch }) {
+export async function faseD({
+  cliente,
+  log,
+  pacote,
+  variaveis,
+  origem,
+  buscarPublico = fetch,
+  esperar,
+  esperaMs,
+}) {
   await verificarIdentidade(cliente, log, 'D');
   const metadados = montarMetadados({ variaveis, compatibilityDate: pacote.compatibilityDate });
   const form = montarFormulario({ metadados, modulos: pacote.modulos });
@@ -446,35 +458,104 @@ export async function faseD({ cliente, log, pacote, variaveis, origem, buscarPub
     previsoes: conferencia.json?.result?.previews_enabled === true,
     origem,
   };
+  if (!conferencia.ok || !resumo.workersDev)
+    throw new Divergencia('workers.dev NÃO está habilitado para o Worker: publicação reprovada');
   if (resumo.previsoes)
     throw new Divergencia(
       'As URLs de pré-visualização ficaram ligadas: desligar antes de continuar',
     );
-  // Verificação pública (fora da API Cloudflare): só a origem acordada.
-  resumo.fumaca = await fumaca({ buscarPublico, origem, log });
+  // Verificação pública (fora da API Cloudflare): só a origem acordada. Qualquer reprovação interrompe.
+  resumo.fumaca = await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
   log.registrar('D', 'resumo', JSON.stringify(resumo));
   return resumo;
 }
 
-/** Verificações públicas mínimas: /api/saude e uma rota de dados sem sessão (deve ser 401). Só na origem acordada. */
-export async function fumaca({ buscarPublico, origem, log }) {
+/**
+ * Verificações públicas OBRIGATÓRIAS (B02), só na origem acordada. Cada uma precisa passar:
+ *  - `/api/saude` → HTTP 200 com JSON `{"status":"ok"}`;
+ *  - `/api/pedidos` SEM sessão → HTTP 401 (rota de dados fechada);
+ *  - `/` → HTTP 200 com HTML.
+ * Falha de conexão, tempo esgotado, redirecionamento, código diferente ou corpo inválido REPROVAM.
+ * Só conexão recusada/404/5xx (propagação do deploy) é tentada de novo, no máximo `tentativas` vezes.
+ */
+export async function fumaca({
+  buscarPublico,
+  origem,
+  log,
+  tentativas = 3,
+  esperar = (ms) => new Promise((r) => setTimeout(r, ms)),
+  esperaMs = 5000,
+}) {
   if (!/^https:\/\/encanta-doces-teste\.[a-z0-9-]+\.workers\.dev$/.test(origem))
     throw new Divergencia('Origem da verificação pública fora do acordado');
+  const exigencias = [
+    {
+      chave: 'saude',
+      caminho: '/api/saude',
+      status: 200,
+      corpo: (t) => {
+        try {
+          return JSON.parse(t)?.status === 'ok';
+        } catch {
+          return false;
+        }
+      },
+    },
+    { chave: 'semSessao', caminho: '/api/pedidos', status: 401 },
+    {
+      chave: 'front',
+      caminho: '/',
+      status: 200,
+      tipo: /^text\/html/i,
+    },
+  ];
   const res = {};
-  for (const [chave, caminho] of [
-    ['saude', '/api/saude'],
-    ['semSessao', '/api/pedidos'],
-    ['front', '/'],
-  ]) {
-    try {
-      const r = await buscarPublico(origem + caminho, { redirect: 'manual' });
-      res[chave] = r.status;
-      if (chave === 'saude') res.saudeTexto = (await r.text()).slice(0, 200);
-    } catch (e) {
-      res[chave] = `indisponível (${String(e.message).slice(0, 80)})`;
+  const reprovacoes = [];
+  for (const e of exigencias) {
+    let motivo = 'sem resposta';
+    for (let t = 1; t <= tentativas; t += 1) {
+      let r;
+      try {
+        r = await buscarPublico(origem + e.caminho, {
+          redirect: 'manual',
+          // eslint-disable-next-line no-undef -- global do Node 20+
+          signal: AbortSignal.timeout(10_000),
+        });
+      } catch (erro) {
+        motivo = `falha de conexão (${String(erro?.message ?? erro).slice(0, 60)})`;
+        if (t < tentativas) await esperar(esperaMs);
+        continue;
+      }
+      res[e.chave] = r.status;
+      if (r.status >= 300 && r.status < 400) {
+        motivo = `redirecionamento inesperado (HTTP ${r.status})`;
+        break;
+      }
+      if (r.status !== e.status) {
+        motivo = `HTTP ${r.status} (esperado ${e.status})`;
+        if ((r.status === 404 || r.status >= 500) && t < tentativas) {
+          await esperar(esperaMs);
+          continue;
+        }
+        break;
+      }
+      const texto = await r.text().catch(() => null);
+      if (e.corpo && (texto === null || !e.corpo(texto))) {
+        motivo = 'resposta inválida (corpo fora do contrato)';
+        break;
+      }
+      if (e.tipo && !e.tipo.test(r.headers?.get?.('content-type') ?? '')) {
+        motivo = 'resposta inválida (tipo de conteúdo)';
+        break;
+      }
+      motivo = null;
+      break;
     }
-    log.registrar('D', `verificação pública ${caminho}`, String(res[chave]));
+    log.registrar('D', `verificação pública ${e.caminho}`, motivo ?? `OK (HTTP ${e.status})`);
+    if (motivo) reprovacoes.push(`${e.caminho}: ${motivo}`);
   }
+  if (reprovacoes.length)
+    throw new Divergencia(`Verificação pública REPROVADA — ${reprovacoes.join('; ')}`);
   return res;
 }
 
@@ -538,17 +619,128 @@ export async function faseDesativar({ cliente, log }) {
   return resumo;
 }
 
-/* ---------- Portões: autorização, estado, relógio ---------- */
-export function checarPortoes({ fase, executar, autorizacao, estado = {}, agora = new Date() }) {
+/* ---------- Estado persistente das fases (B01) ---------- */
+/**
+ * DECISÃO (B01): o estado das fases fica numa tabela do PRÓPRIO D1 de teste (`publicacao_estado`).
+ * Motivos: (1) sobrevive entre execuções independentes do GitHub Actions sem artefatos nem commits;
+ * (2) fica naturalmente ligado ao ambiente certo (só existe no D1 acordado, cuja identidade é
+ * confirmada antes de ler); (3) não exige permissão nova no GitHub; (4) cada registro carrega
+ * branch, commit, alvo, execução e hashes, e vale por 24 h. Não guarda token, credencial nem link de
+ * convite: só metadados e hashes. Regravar uma fase apaga as dependentes (nunca sobra estado velho).
+ * Limite honesto: quem tem o token do D1 pode editar a tabela; é o mesmo nível de confiança do token.
+ */
+export const BRANCH_AUTORIZADA = 'claude/conclusao-integral';
+export const REPOSITORIO = 'madulitaspm/encanta-doces';
+export const VALIDADE_ESTADO_MS = 24 * 60 * 60 * 1000;
+export const TABELA_ESTADO = 'publicacao_estado';
+const DEPENDENTES = Object.freeze({ B: ['C', 'D'], C: ['D'] });
+
+export function validarContexto(ctx) {
+  if (!ctx || typeof ctx !== 'object') throw new Divergencia('Contexto de execução ausente');
+  if (ctx.branch !== BRANCH_AUTORIZADA)
+    throw new Divergencia(`Execução remota só na branch ${BRANCH_AUTORIZADA}`);
+  if (!/^[0-9a-f]{40}$/.test(String(ctx.commit ?? '')))
+    throw new Divergencia('Commit da execução ausente ou inválido');
+  if (ctx.repositorio !== undefined && ctx.repositorio !== REPOSITORIO)
+    throw new Divergencia('Repositório diferente do acordado');
+  return ctx;
+}
+
+const ordenar = (v) =>
+  Array.isArray(v)
+    ? v.map(ordenar)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((k) => [k, ordenar(v[k])]),
+        )
+      : v;
+export const hashJson = (v) =>
+  createHash('sha256')
+    .update(JSON.stringify(ordenar(v ?? null)))
+    .digest('hex');
+
+async function garantirTabelaEstado(cliente) {
+  await consulta(
+    cliente,
+    `CREATE TABLE IF NOT EXISTS ${TABELA_ESTADO} (fase TEXT PRIMARY KEY, branch TEXT NOT NULL, commit_sha TEXT NOT NULL, conta TEXT NOT NULL, worker TEXT NOT NULL, d1_id TEXT NOT NULL, run_id TEXT, entradas_hash TEXT NOT NULL, resumo_hash TEXT NOT NULL, concluida_em TEXT NOT NULL)`,
+  );
+}
+
+export async function gravarEstadoFase(
+  cliente,
+  ctx,
+  fase,
+  { entradas, resumo, agora = new Date() },
+) {
+  validarContexto(ctx);
+  await garantirTabelaEstado(cliente);
+  for (const dep of DEPENDENTES[fase] ?? [])
+    await consulta(cliente, `DELETE FROM ${TABELA_ESTADO} WHERE fase = ?`, [dep]);
+  await consulta(
+    cliente,
+    `INSERT OR REPLACE INTO ${TABELA_ESTADO} (fase, branch, commit_sha, conta, worker, d1_id, run_id, entradas_hash, resumo_hash, concluida_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      fase,
+      ctx.branch,
+      ctx.commit,
+      ALVO.conta,
+      ALVO.worker,
+      ALVO.d1Id,
+      ctx.runId ?? null,
+      hashJson(entradas),
+      hashJson(resumo),
+      agora.toISOString(),
+    ],
+  );
+}
+
+export async function lerEstadoFase(cliente, fase) {
+  try {
+    const l = await consulta(cliente, `SELECT * FROM ${TABELA_ESTADO} WHERE fase = ?`, [fase]);
+    return l[0] ?? null;
+  } catch {
+    return null; // tabela inexistente ou consulta recusada: tratado como AUSENTE (falha fechada)
+  }
+}
+
+/** Valida UM registro contra o contexto atual. Qualquer divergência interrompe. */
+export function validarRegistro(reg, ctx, fase, agora = new Date()) {
+  const falha = (m) => {
+    throw new Divergencia(`Estado da fase ${fase} ${m}: refaça a fase ${fase} neste commit`);
+  };
+  if (!reg) return falha('ausente');
+  if (reg.fase !== fase) return falha('de outra fase');
+  if (reg.branch !== ctx.branch) return falha('de outra branch');
+  if (reg.commit_sha !== ctx.commit) return falha('de outro commit');
+  if (reg.conta !== ALVO.conta || reg.worker !== ALVO.worker || reg.d1_id !== ALVO.d1Id)
+    return falha('de outro ambiente');
+  const t = Date.parse(String(reg.concluida_em));
+  if (!Number.isFinite(t)) return falha('inválido (data)');
+  if (t > agora.getTime() + 5 * 60 * 1000) return falha('inválido (data no futuro)');
+  if (agora.getTime() - t > VALIDADE_ESTADO_MS) return falha('vencido (mais de 24 h)');
+  for (const h of [reg.entradas_hash, reg.resumo_hash])
+    if (!/^[0-9a-f]{64}$/.test(String(h ?? ''))) return falha('inválido (hash)');
+  return reg;
+}
+
+export async function exigirPreRequisitos(cliente, ctx, fase, agora = new Date()) {
+  validarContexto(ctx);
+  const achados = {};
+  for (const pre of PRE_REQUISITOS[fase] ?? [])
+    achados[pre] = validarRegistro(await lerEstadoFase(cliente, pre), ctx, pre, agora);
+  return achados;
+}
+
+/** Portões que não dependem de rede: autorização explícita da fase e relógio da fase E. */
+export function checarPortoes({ fase, executar, autorizacao, agora = new Date() }) {
   if (!FASES.includes(fase)) throw new Divergencia(`Fase desconhecida: ${fase}`);
   if (!executar) return { executar: false };
   if (autorizacao !== CODIGO_AUTORIZACAO[fase])
     throw new Divergencia(
       `Operação remota exige autorização explícita da fase ${fase} (--autorizacao=${CODIGO_AUTORIZACAO[fase]})`,
     );
-  for (const pre of PRE_REQUISITOS[fase])
-    if (!estado[pre]?.concluidaEm)
-      throw new Divergencia(`Pré-requisito não concluído: fase ${pre}`);
   if (fase === 'E' && agora < new Date(E_NAO_ANTES_DE))
     throw new Divergencia(`Fase E só a partir de ${E_NAO_ANTES_DE}`);
   return { executar: true };
