@@ -79,6 +79,8 @@ export interface DespesaFixa {
   id: string;
   /** Valor mensal em centavos. */
   valorMensalCentavos: number;
+  /** Critério exclusivo desta despesa; ausente = rateio indisponível. */
+  criterioRateio?: TipoCriterioRateio;
   /** Já incluída no custo de produção (ex.: mão de obra, gás): é excluída do rateio. */
   jaContadaNoCusto?: boolean;
 }
@@ -95,7 +97,132 @@ export interface RateioDespesasFixas {
   porUnidade: Valor<Fracao>;
 }
 
+export type TipoCriterioRateio = 'por_unidade' | 'por_hora' | 'percentual_receita';
+
+export interface BasesRateioPorDespesa {
+  unidadesNoMes: Valor<number>;
+  horasProdutivasNoMes: Valor<number>;
+  receitaDoMesCentavos: Valor<number>;
+  /** Tempo de produção por unidade vendável; null = não informado. */
+  minutosDoProduto: number | null;
+  precoUnitarioCentavos: number | null;
+}
+
+export interface ItemRateioDespesaFixa {
+  id: string;
+  criterioRateio: TipoCriterioRateio | null;
+  excluidaPorDuplicidade: boolean;
+  /** null quando a despesa foi excluída por já estar no custo. */
+  porUnidade: Valor<Fracao> | null;
+}
+
+export interface RateioDespesasFixasDetalhado {
+  totalMensalCentavos: number;
+  excluidasPorDuplicidade: string[];
+  porUnidade: Valor<Fracao>;
+  itens: ItemRateioDespesaFixa[];
+}
+
+function ratearDespesaPorUnidade(
+  despesa: DespesaFixa,
+  bases: BasesRateioPorDespesa,
+): Valor<Fracao> {
+  const valor = fracao(despesa.valorMensalCentavos);
+  switch (despesa.criterioRateio) {
+    case 'por_unidade': {
+      const b = bases.unidadesNoMes;
+      if (!b.conhecido) return desconhecido(`unidades do mês: ${b.motivo}`);
+      if (b.valor <= 0) return desconhecido('unidades do mês deve ser > 0');
+      return conhecido(dividir(valor, fracao(b.valor)), b.qualidade);
+    }
+    case 'por_hora': {
+      const b = bases.horasProdutivasNoMes;
+      if (!b.conhecido) return desconhecido(`horas produtivas: ${b.motivo}`);
+      if (b.valor <= 0 || bases.minutosDoProduto === null || bases.minutosDoProduto < 0)
+        return desconhecido('horas produtivas ou tempo do produto indisponível');
+      const minutosMes = Math.round(b.valor * 60);
+      if (!Number.isSafeInteger(minutosMes) || minutosMes <= 0)
+        return desconhecido('base mensal de horas inválida');
+      return conhecido(
+        multiplicar(
+          dividir(valor, fracao(minutosMes)),
+          fracao(Math.round(bases.minutosDoProduto * 1000), 1000),
+        ),
+        b.qualidade,
+      );
+    }
+    case 'percentual_receita': {
+      const b = bases.receitaDoMesCentavos;
+      if (!b.conhecido) return desconhecido(`receita do mês: ${b.motivo}`);
+      if (b.valor <= 0 || bases.precoUnitarioCentavos === null || bases.precoUnitarioCentavos <= 0)
+        return desconhecido('receita do mês ou preço unitário indisponível');
+      return conhecido(
+        multiplicar(dividir(valor, fracao(b.valor)), fracao(bases.precoUnitarioCentavos)),
+        b.qualidade,
+      );
+    }
+    default:
+      return desconhecido('critério de rateio não configurado para a despesa');
+  }
+}
+
 /**
+ * Rateia cada despesa fixa pelo seu próprio critério. Uma despesa usa exatamente um método;
+ * ausência de critério/base deixa apenas aquela parcela indisponível, sem redistribuição.
+ * Despesas já incluídas no custo são excluídas para impedir dupla contagem.
+ */
+export function ratearDespesasFixasPorDespesa(
+  despesas: readonly DespesaFixa[],
+  bases: BasesRateioPorDespesa,
+): RateioDespesasFixasDetalhado {
+  const itens = despesas.map((d): ItemRateioDespesaFixa => {
+    if (!Number.isSafeInteger(d.valorMensalCentavos) || d.valorMensalCentavos < 0)
+      throw new RangeError(`Despesa fixa inválida: ${d.id}`);
+    if (d.jaContadaNoCusto)
+      return {
+        id: d.id,
+        criterioRateio: d.criterioRateio ?? null,
+        excluidaPorDuplicidade: true,
+        porUnidade: null,
+      };
+    return {
+      id: d.id,
+      criterioRateio: d.criterioRateio ?? null,
+      excluidaPorDuplicidade: false,
+      porUnidade: ratearDespesaPorUnidade(d, bases),
+    };
+  });
+  const excluidas = itens.filter((i) => i.excluidaPorDuplicidade).map((i) => i.id);
+  const elegiveis = despesas.filter((d) => !d.jaContadaNoCusto);
+  const total = elegiveis.reduce((s, d) => s + d.valorMensalCentavos, 0);
+  if (!Number.isSafeInteger(total)) throw new RangeError('Total de despesas fixas fora do limite');
+  const resultados = itens
+    .filter((i) => !i.excluidaPorDuplicidade)
+    .map((i) => i.porUnidade as Valor<Fracao>);
+  const faltantes = itens
+    .filter((i) => !i.excluidaPorDuplicidade && i.porUnidade && !i.porUnidade.conhecido)
+    .map((i) => `${i.id}: ${(i.porUnidade as Extract<Valor<Fracao>, { conhecido: false }>).motivo}`);
+  let porUnidade: Valor<Fracao>;
+  if (faltantes.length) porUnidade = desconhecido(faltantes.join('; '));
+  else {
+    const conhecidos = resultados.filter(
+      (v): v is Extract<Valor<Fracao>, { conhecido: true }> => v.conhecido,
+    );
+    porUnidade = conhecido(
+      somarTodas(conhecidos.map((v) => v.valor)),
+      conhecidos.some((v) => v.qualidade === 'estimado') ? 'estimado' : 'confirmado',
+    );
+  }
+  return {
+    totalMensalCentavos: total,
+    excluidasPorDuplicidade: excluidas,
+    porUnidade,
+    itens,
+  };
+}
+
+/**
+ *
  * Rateia as despesas fixas por unidade conforme o critério configurado.
  * `precoUnitarioCentavos` só é necessário no critério `percentual_receita`.
  */
