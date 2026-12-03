@@ -986,6 +986,15 @@ export class MemoriaEmpresa {
   conteudoPorId(id: string) {
     return this.registro('conteudos', 'conteudo', id);
   }
+  /** D10: configuração descritiva de um domínio (escopo do Planner: prazos). */
+  empresaConfig(dominio: string) {
+    this.exigir('prazos');
+    return this.db
+      .prepare(`SELECT dominio, dados, versao FROM empresa_config WHERE empresa_id = ? AND dominio = ?`)
+      .bind(this.empresaId, dominio)
+      .first<{ dominio: string; dados: string; versao: number }>();
+  }
+
   canalConfigPorCanal(canal: string) {
     this.exigir('clientes');
     return this.db

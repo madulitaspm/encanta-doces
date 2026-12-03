@@ -302,6 +302,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/clientes': 'clientes:ler',
   '/api/clientes/analise': 'clientes:ler',
   '/api/canais': 'clientes:ler',
+  '/api/empresa/configuracao': 'sessao:ler',
   '/api/simulacoes/promocao': 'indicadores:ler',
   '/api/tabula/rodadas': 'entradas:ler',
   '/api/atendimentos': 'clientes:ler',
@@ -520,6 +521,40 @@ export function criarApiFalsa(): ApiFalsa {
     perdaEstimadaCentavos: 500,
     abaixoDoEquilibrio: true,
     decisao: 'EXIGE decisão excepcional explícita da proprietária (G-06-05; T-10)',
+  });
+  respostas.set('/api/empresa/configuracao', {
+    calculado_sem_ia: true,
+    dominios: [
+      {
+        id: 'identificacao',
+        titulo: 'Identificação da empresa',
+        estado: 'parcial',
+        versao: 1,
+        campos: [
+          { chave: 'nome_fantasia', rotulo: 'Nome fantasia', valor: 'Doceria Fictícia', informado: true },
+          { chave: 'cidade', rotulo: 'Cidade', valor: null, informado: false },
+        ],
+        pendencias: ['Cidade: não informado'],
+        onde_alterar: 'Planner → Informar',
+        somente_leitura: false,
+      },
+      {
+        id: 'financeiro',
+        titulo: 'Parâmetros financeiros (Q7)',
+        estado: 'pendente',
+        campos: [{ chave: 'valor_hora_centavos', rotulo: 'Valor da hora de trabalho', valor: null, informado: false }],
+        pendencias: ['Valor da hora de trabalho: a definir pela proprietária'],
+        onde_alterar: '/informar',
+        somente_leitura: true,
+      },
+    ],
+    guardioes: [{ id: 'planner', area: 'Planner', titulo: 'Sábio do Tempo e da Memória', ferramentas: 10 }],
+    pesquisa_externa: { ativa: false, observacao: 'Desligada' },
+    roteiro: [
+      { id: 'identificacao', titulo: 'Identificar a empresa', estado: 'feito', onde: '/informar' },
+      { id: 'horarios', titulo: 'Definir horários de funcionamento', estado: 'pendente', onde: '/informar' },
+    ],
+    progresso: { feitos: 1, total: 2 },
   });
   respostas.set('/api/canais', {
     canais: [

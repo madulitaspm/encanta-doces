@@ -505,3 +505,81 @@ export const validarCanais = (bruto: unknown): PainelCanais => {
     naoConfigurados: lista(o.nao_configurados).map(texto),
   };
 };
+
+// ---------- D10: configuração da empresa ----------
+export interface CampoEmpresa {
+  chave: string;
+  rotulo: string;
+  valor: unknown;
+  informado: boolean;
+}
+export interface DominioEmpresa {
+  id: string;
+  titulo: string;
+  estado: 'completo' | 'parcial' | 'pendente';
+  campos: CampoEmpresa[];
+  pendencias: string[];
+  ondeAlterar: string;
+  versao: number | null;
+}
+export interface ConfiguracaoEmpresa {
+  dominios: DominioEmpresa[];
+  roteiro: { id: string; titulo: string; feito: boolean; onde: string }[];
+  progresso: { feitos: number; total: number };
+  guardioes: { id: string; area: string; titulo: string; ferramentas: number }[];
+  pesquisaExternaAtiva: boolean;
+}
+export const validarConfiguracaoEmpresa = (bruto: unknown): ConfiguracaoEmpresa => {
+  const o = obj(bruto);
+  const prog = obj(o.progresso);
+  return {
+    dominios: lista(o.dominios).map((d) => {
+      const x = obj(d);
+      const estado = texto(x.estado);
+      if (estado !== 'completo' && estado !== 'parcial' && estado !== 'pendente')
+        throw new Error('estado de configuração inválido');
+      return {
+        id: texto(x.id),
+        titulo: texto(x.titulo),
+        estado,
+        campos: lista(x.campos).map((c) => {
+          const y = obj(c);
+          return {
+            chave: texto(y.chave),
+            rotulo: texto(y.rotulo),
+            valor: y.valor ?? null,
+            informado: y.informado === true,
+          };
+        }),
+        pendencias: lista(x.pendencias).map(texto),
+        ondeAlterar: texto(x.onde_alterar),
+        versao: x.versao === undefined ? null : inteiro(x.versao),
+      };
+    }),
+    roteiro: lista(o.roteiro).map((r) => {
+      const x = obj(r);
+      return { id: texto(x.id), titulo: texto(x.titulo), feito: x.estado === 'feito', onde: texto(x.onde) };
+    }),
+    progresso: { feitos: inteiro(prog.feitos), total: inteiro(prog.total) },
+    guardioes: lista(o.guardioes).map((g) => {
+      const x = obj(g);
+      return { id: texto(x.id), area: texto(x.area), titulo: texto(x.titulo), ferramentas: inteiro(x.ferramentas) };
+    }),
+    pesquisaExternaAtiva: obj(o.pesquisa_externa).ativa === true,
+  };
+};
+
+/** Mostra o valor de um campo de configuração sem inventar nada: ausente = "Não informado". */
+export function textoDoValor(v: unknown): string {
+  if (v === null || v === undefined || v === '') return 'Não informado';
+  if (Array.isArray(v))
+    return v
+      .map((h) => {
+        const x = obj(h);
+        return typeof x.dia === 'number' && typeof x.abre === 'string'
+          ? `${['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][x.dia] ?? x.dia} ${x.abre}–${texto(x.fecha)}`
+          : String(h);
+      })
+      .join('; ');
+  return String(v);
+}

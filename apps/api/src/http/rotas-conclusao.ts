@@ -11,6 +11,7 @@ import {
   possiveisDuplicidades,
 } from '../clientes/analise';
 import { dataLocal } from '@encanta/domain';
+import { montarConfiguracao, type ParametrosLeitura } from '../empresa/configuracao';
 import { apurarMetas } from '../metas/servico';
 import { agrupar, registrosDeMetricas, somar, type Agrupamento } from '../conteudo/metricas';
 
@@ -490,5 +491,50 @@ export function registrarRotasConclusao(
       metas,
       conquistas: metas.filter((m) => m.conquista).map((m) => m.id),
     });
+  });
+
+  // D10: configuração centralizada (leitura). Domínio financeiro só com `financeiro:ler`.
+  app.get('/api/empresa/configuracao', autenticado, permissao('sessao:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const n = async (tabela: string) =>
+      (
+        await db(c)
+          .prepare(`SELECT COUNT(*) AS n FROM ${tabela} WHERE empresa_id = ?`)
+          .bind(e)
+          .first<{ n: number }>()
+      )?.n ?? 0;
+    const linhas = await db(c)
+      .prepare(`SELECT dominio, dados, versao FROM empresa_config WHERE empresa_id = ?`)
+      .bind(e)
+      .all<{ dominio: string; dados: string; versao: number }>();
+    const canais = await db(c)
+      .prepare(`SELECT canal FROM canais_config WHERE empresa_id = ?`)
+      .bind(e)
+      .all<{ canal: string }>();
+    const financeiro = pode(u(c), 'financeiro:ler');
+    const parametros = financeiro
+      ? ((await db(c)
+          .prepare(
+            `SELECT numero, provisorio, valor_hora_centavos, taxa_percentual_pb, tarifa_fixa_centavos, imposto_pb, criterio_rateio, unidades_mes, horas_mes, limite_alerta_pb, despesas_fixas
+               FROM parametros_custo WHERE empresa_id = ? AND vigente = 1`,
+          )
+          .bind(e)
+          .first<ParametrosLeitura>()) ?? null)
+      : undefined;
+    return c.json(
+      montarConfiguracao({
+        linhas: linhas.results,
+        canais: canais.results,
+        parametros,
+        contagens: {
+          insumos: await n('insumos'),
+          receitas: await n('receitas'),
+          produtos: await n('produtos'),
+          contas: await n('contas_financeiras'),
+          clientes: await n('clientes'),
+        },
+        pesquisaExterna: c.env.PESQUISA_EXTERNA === 'ligada' || c.env.PESQUISA_EXTERNA === 'true',
+      }),
+    );
   });
 }

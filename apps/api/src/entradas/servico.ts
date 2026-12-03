@@ -108,6 +108,7 @@ import {
   proporAtendimento,
   proporPedidoCliente,
   proporCanalConfig,
+  proporEmpresaConfig,
   proporCliente,
   proporConteudo,
   proporMeta,
@@ -849,6 +850,10 @@ async function montarRascunhos(
     case 'material_vinculo':
       titulo = c.acao === 'vincular' ? 'Vincular material' : 'Desvincular material';
       rascunhos.push(await proporMaterialVinculo(conteudoCtx, c));
+      break;
+    case 'empresa_config':
+      titulo = `Configuração da empresa: ${c.dominio}`;
+      rascunhos.push(await proporEmpresaConfig(plannerCtx, c));
       break;
     case 'canal_config':
       titulo = `Configuração do canal ${c.canal}`;

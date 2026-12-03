@@ -218,3 +218,6 @@ Vínculo pedido↔cliente, histórico, recompra, duplicidades; canais configurá
 
 ### D07 e aproveitamento de repositórios (03/12/2026)
 D07 verificado e reforçado (reembolso sem duplicidade). Segunda pesquisa avaliada: 8 repositórios, 0 reaproveitados (licença, stack ou risco), ver `docs/APROVEITAMENTO_OPEN_SOURCE.md`. Próxima: D10+D15, D11, D12, D14, D16.
+
+### D10 + D15 (03/12/2026)
+Configuração centralizada e roteiro inicial implementados; D15 conferido (já completo, exceto ponto de equilíbrio por mix — aguardando decisão). Próxima: D11 (inventário guiado).

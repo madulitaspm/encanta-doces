@@ -1393,6 +1393,101 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     }),
   },
   {
+    id: 'empresa_config',
+    titulo: 'Configurar a empresa',
+    resumo:
+      'Identificação, horários de funcionamento ou preferências de comunicação da empresa. Preencha só os campos do bloco escolhido; o que ficar em branco continua como está. Não altera preços, custos nem regras financeiras. Vale só depois da sua aprovação.',
+    exige: ['configuracoes:alterar'],
+    campos: [
+      {
+        id: 'dominio',
+        rotulo: 'O que você quer configurar',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'identificacao', rotulo: 'Identificação da empresa' },
+          { valor: 'horarios', rotulo: 'Horários de funcionamento' },
+          { valor: 'comunicacao', rotulo: 'Preferências de comunicação' },
+        ],
+      },
+      {
+        id: 'versao',
+        rotulo: 'Versão atual (só se já existir; veja em Configurações)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        minimo: 1,
+      },
+      { id: 'nome_fantasia', rotulo: 'Nome fantasia (identificação)', tipo: 'texto', obrigatorio: false, maximo: 120 },
+      { id: 'descricao', rotulo: 'Descrição da empresa (identificação)', tipo: 'textoLongo', obrigatorio: false, maximo: 1000 },
+      { id: 'cidade', rotulo: 'Cidade (identificação)', tipo: 'texto', obrigatorio: false, maximo: 100 },
+      { id: 'uf', rotulo: 'Estado, duas letras maiúsculas (identificação)', tipo: 'texto', obrigatorio: false, maximo: 2 },
+      { id: 'contato_comercial', rotulo: 'Contato comercial (identificação)', tipo: 'texto', obrigatorio: false, maximo: 200 },
+      {
+        id: 'funcionamento',
+        rotulo: 'Dias e horários (horários) — um por dia',
+        tipo: 'itens',
+        obrigatorio: false,
+        minimoLinhas: 0,
+        maximoLinhas: 7,
+        colunas: [
+          {
+            id: 'dia',
+            rotulo: 'Dia da semana',
+            tipo: 'selecao',
+            obrigatorio: true,
+            opcoes: [
+              { valor: '0', rotulo: 'Domingo' },
+              { valor: '1', rotulo: 'Segunda' },
+              { valor: '2', rotulo: 'Terça' },
+              { valor: '3', rotulo: 'Quarta' },
+              { valor: '4', rotulo: 'Quinta' },
+              { valor: '5', rotulo: 'Sexta' },
+              { valor: '6', rotulo: 'Sábado' },
+            ],
+          },
+          { id: 'abre', rotulo: 'Abre (HH:MM)', tipo: 'texto', obrigatorio: true, minimo: 5, maximo: 5 },
+          { id: 'fecha', rotulo: 'Fecha (HH:MM)', tipo: 'texto', obrigatorio: true, minimo: 5, maximo: 5 },
+        ],
+      },
+      { id: 'observacao_horario', rotulo: 'Observações de horário (horários)', tipo: 'texto', obrigatorio: false, maximo: 500 },
+      { id: 'assinatura_padrao', rotulo: 'Assinatura padrão (comunicação)', tipo: 'texto', obrigatorio: false, maximo: 300 },
+      { id: 'orientacao_geral', rotulo: 'Orientações gerais (comunicação)', tipo: 'textoLongo', obrigatorio: false, maximo: 2000 },
+    ],
+    montar: (v) => {
+      const horarios = linhasDe(v.funcionamento).map((l) => ({
+        dia: inteiroDe(l.dia),
+        abre: l.abre?.trim(),
+        fecha: l.fecha?.trim(),
+      }));
+      const por: Record<string, Record<string, unknown>> = {
+        identificacao: {
+          nome_fantasia: opc(v.nome_fantasia),
+          descricao: opc(v.descricao),
+          cidade: opc(v.cidade),
+          uf: opc(v.uf),
+          contato_comercial: opc(v.contato_comercial),
+        },
+        horarios: {
+          ...(horarios.length ? { funcionamento: horarios } : {}),
+          observacao_horario: opc(v.observacao_horario),
+        },
+        comunicacao: {
+          assinatura_padrao: opc(v.assinatura_padrao),
+          orientacao_geral: opc(v.orientacao_geral),
+        },
+      };
+      const campos = Object.fromEntries(
+        Object.entries(por[v.dominio ?? ''] ?? {}).filter(([, x]) => x !== undefined && x !== ''),
+      );
+      return {
+        tipo: 'empresa_config',
+        dominio: v.dominio,
+        ...(opc(v.versao) ? { versao_esperada: inteiroDe(v.versao) } : {}),
+        ...campos,
+      };
+    },
+  },
+  {
     id: 'cliente',
     titulo: 'Cadastrar ou alterar cliente',
     resumo:

@@ -99,3 +99,7 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 ## Registro 03/12/2026 — aproveitamento open-source e D07
 - Nenhum código de terceiros é incorporado sem ler o LICENSE do arquivo exato e a implementação; até agora nada foi incorporado.
 - Reembolso de pedido: limitado ao excedente já descontados reembolsos anteriores; vínculo imutável `reembolsos_pedido` (migração 0028). Sem nova regra de negócio nem nova permissão.
+
+## Registro 03/12/2026 — D10
+- Configuração da empresa em três domínios descritivos novos (identificação, horários, comunicação), sem campos financeiros nem regras; financeiro permanece em `parametros_custo`. Prioridade: sem novas pesquisas de repositórios (instrução da proprietária de 03/12/2026).
+- Pendente (proprietária): critério do ponto de equilíbrio (mix de produtos).

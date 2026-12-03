@@ -3,6 +3,8 @@ import { Link } from '../app/roteador';
 import { gravarMovimento, lerMovimento, type Movimento } from '../preferencias';
 import { pode } from '../sessao/permissoes';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
+import { ConfiguracaoEmpresa } from './configuracao/ConfiguracaoEmpresa';
+import { AtalhosDeRegistro } from './comum/AtalhosDeRegistro';
 
 /**
  * Configurações: preferência visual (só guarda a escolha, nunca dados) e atalhos para as áreas de
@@ -46,6 +48,8 @@ export function Preferencias() {
             Fuso horário da empresa: {sessao.fuso}. Mudanças de parâmetros passam pela Central de
             aprovações.
           </p>
+          <AtalhosDeRegistro ids={['empresa_config']} rotulo="Alterar a configuração da empresa" />
+          <ConfiguracaoEmpresa />
           <ul className="lista-simples">
             <li>
               <Link className="link-alvo" para="/usuarios">

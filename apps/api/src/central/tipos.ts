@@ -53,6 +53,7 @@ export type TipoEfeito =
   | 'material.vincular'
   | 'pedido_cliente.vincular'
   | 'canal_config.salvar'
+  | 'empresa_config.salvar'
   | 'cliente.salvar'
   | 'atendimento.salvar';
 
@@ -90,6 +91,7 @@ export interface PropostaRascunho {
     | 'compromisso'
     | 'material'
     | 'canal_config'
+    | 'empresa_config'
     | 'conta'
     | 'movimento_financeiro'
     | 'fechamento'

@@ -323,6 +323,58 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'empresa_config.salvar':
+      return {
+        guardas: [
+          criar
+            ? g(
+                'empresa_config_inedita',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM empresa_config WHERE empresa_id = ? AND dominio = ?)`,
+                emp,
+                d.dominio,
+              )
+            : g(
+                'empresa_config_versao',
+                `SELECT 1 FROM empresa_config WHERE empresa_id = ? AND dominio = ? AND versao = ?`,
+                emp,
+                d.dominio,
+                esperada,
+              ),
+        ],
+        escritas: [
+          criar
+            ? db
+                .prepare(
+                  `INSERT INTO empresa_config (empresa_id, dominio, dados, versao, proposta_id, criado_em, atualizado_em) VALUES (?, ?, ?, 1, ?, ?, ?)`,
+                )
+                .bind(emp, d.dominio, JSON.stringify(d.dados), p.id, agora, agora)
+            : db
+                .prepare(
+                  `UPDATE empresa_config SET dados = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ? WHERE empresa_id = ? AND dominio = ?`,
+                )
+                .bind(JSON.stringify(d.dados), p.id, agora, emp, d.dominio),
+          db
+            .prepare(
+              `INSERT INTO empresa_config_historico (id, empresa_id, dominio, versao, dados, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              `empresa-${d.dominio}-${esperada + 1}`,
+              emp,
+              d.dominio,
+              esperada + 1,
+              JSON.stringify(d.dados),
+              p.id,
+              agora,
+            ),
+          audit(
+            criar ? 'empresa.configurada' : 'empresa.configuracao_alterada',
+            'empresa_config',
+            d.dominio as string,
+            { dominio: d.dominio },
+          ),
+        ],
+      };
+
     case 'material.salvar':
       return {
         guardas: [

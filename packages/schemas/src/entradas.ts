@@ -775,6 +775,51 @@ export const CanalConfigEntrada = z
   })
   .strict();
 
+export const DOMINIOS_EMPRESA = ['identificacao', 'horarios', 'comunicacao'] as const;
+export const CAMPOS_EMPRESA: Record<(typeof DOMINIOS_EMPRESA)[number], readonly string[]> = {
+  identificacao: ['nome_fantasia', 'descricao', 'cidade', 'uf', 'contato_comercial'],
+  horarios: ['funcionamento', 'observacao_horario'],
+  comunicacao: ['assinatura_padrao', 'orientacao_geral'],
+};
+
+/**
+ * D10: configuração DESCRITIVA da empresa por domínio (proposta do Planner). Campo ausente mantém o
+ * valor atual; texto vazio (ou lista vazia) limpa. Sem campos financeiros (esses ficam em `parametros`).
+ */
+export const EmpresaConfigEntrada = z
+  .object({
+    tipo: z.literal('empresa_config'),
+    dominio: z.enum(DOMINIOS_EMPRESA),
+    versao_esperada: z.number().int().positive().optional(),
+    nome_fantasia: z.string().trim().max(120).optional(),
+    descricao: z.string().trim().max(1000).optional(),
+    cidade: z.string().trim().max(100).optional(),
+    uf: z
+      .string()
+      .trim()
+      .regex(/^([A-Z]{2})?$/, 'Use a sigla do estado com duas letras maiúsculas')
+      .optional(),
+    contato_comercial: z.string().trim().max(200).optional(),
+    funcionamento: z
+      .array(
+        z
+          .object({
+            dia: z.number().int().min(0).max(6),
+            abre: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+            fecha: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+          })
+          .strict()
+          .refine((h) => h.abre < h.fecha, 'O horário de abertura deve ser anterior ao de fechamento'),
+      )
+      .max(14)
+      .refine((l) => new Set(l.map((h) => h.dia)).size === l.length, 'Dia da semana repetido')
+      .optional(),
+    observacao_horario: z.string().trim().max(500).optional(),
+    assinatura_padrao: z.string().trim().max(300).optional(),
+    orientacao_geral: z.string().trim().max(2000).optional(),
+  })
+  .strict();
+
 export const CANAIS_ATENDIMENTO = [
   'whatsapp',
   'instagram',
@@ -862,12 +907,22 @@ export const ConteudoEntrada = z
     MaterialVinculoEntrada,
     PedidoClienteEntrada,
     CanalConfigEntrada,
+    EmpresaConfigEntrada,
     ClienteEntrada,
     AtendimentoEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
     if (c.tipo === 'parametros' && !ALGUM_PARAMETRO(c)) erro('Informe ao menos um parâmetro');
+    if (c.tipo === 'empresa_config') {
+      const permitidos = CAMPOS_EMPRESA[c.dominio];
+      const enviados = Object.keys(c).filter(
+        (k) => !['tipo', 'dominio', 'versao_esperada'].includes(k) && (c as Record<string, unknown>)[k] !== undefined,
+      );
+      if (!enviados.length) erro('Informe ao menos um campo da configuração');
+      for (const k of enviados)
+        if (!permitidos.includes(k)) erro(`O campo ${k} não pertence ao domínio ${c.dominio}`);
+    }
     if (
       c.tipo === 'canal_config' &&
       [
@@ -973,6 +1028,7 @@ export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
 export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
 export type PedidoClienteEntrada = z.infer<typeof PedidoClienteEntrada>;
 export type CanalConfigEntrada = z.infer<typeof CanalConfigEntrada>;
+export type EmpresaConfigEntrada = z.infer<typeof EmpresaConfigEntrada>;
 export type MaterialEntrada = z.infer<typeof MaterialEntrada>;
 export type MaterialVinculoEntrada = z.infer<typeof MaterialVinculoEntrada>;
 export type ClienteEntrada = z.infer<typeof ClienteEntrada>;

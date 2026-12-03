@@ -9,7 +9,9 @@ import type {
   MaterialVinculoEntrada,
   PedidoClienteEntrada,
   CanalConfigEntrada,
+  EmpresaConfigEntrada,
 } from '@encanta/schemas';
+import { CAMPOS_EMPRESA } from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
 import type { ContextoGuardiao } from './contexto';
 import { montarRascunho } from './rascunho';
@@ -449,6 +451,48 @@ export async function proporAtendimento(
     dependencias: [],
     premissas: [
       'Registro manual do atendimento. O rascunho de mensagem fica guardado e NUNCA é enviado pelo sistema.',
+    ],
+  });
+}
+
+/**
+ * D10: configuração descritiva da empresa (Planner, `propor_prazo`). Só PROPÕE. Campo omitido mantém o
+ * valor atual; texto/lista vazios limpam. Sem campos financeiros nem regras de negócio.
+ */
+export async function proporEmpresaConfig(
+  ctx: ContextoGuardiao,
+  e: EmpresaConfigEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_prazo');
+  const atual = await ctx.memoria.empresaConfig(e.dominio);
+  const bloqueios = await alteracao(atual, atual ? 'x' : undefined, e.versao_esperada, 'Configuração');
+  if (!atual && e.versao_esperada !== undefined)
+    bloqueios.push('Domínio ainda não configurado: não informe versão esperada.');
+  const antigo = (atual ? JSON.parse(atual.dados) : {}) as Record<string, unknown>;
+  const novo: Record<string, unknown> = { ...antigo };
+  for (const campo of CAMPOS_EMPRESA[e.dominio]) {
+    const v = (e as Record<string, unknown>)[campo];
+    if (v === undefined) continue;
+    if (v === '' || (Array.isArray(v) && v.length === 0)) delete novo[campo];
+    else novo[campo] = v;
+  }
+  const dados = { dominio: e.dominio, versaoEsperada: atual?.versao ?? 0, dados: novo };
+  return montarRascunho(ctx, {
+    chave: 'empresa_config',
+    actionType: atual ? 'empresa.alterar_configuracao' : 'empresa.configurar',
+    objetoTipo: 'empresa_config',
+    objetoId: e.dominio,
+    expectedVersion: atual?.versao ?? 0,
+    antes: atual ? { dominio: e.dominio, ...antigo } : null,
+    depois: { dominio: e.dominio, ...novo },
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'empresa_config.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: [
+      'Configuração descritiva: não altera preços, custos, estoque nem regras financeiras aprovadas.',
     ],
   });
 }
