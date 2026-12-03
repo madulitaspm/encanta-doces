@@ -19,7 +19,7 @@ Garantias obrigatórias: snapshot aprovado é imutável; retificação = novo re
 
 ## 2. D15 / Q7 — valores e regras que só a proprietária pode informar
 
-**Decisão já aprovada em 03/12/2026:** lucro líquido gerencial por competência, com caixa demonstrado separadamente. Não reabrir esta escolha como pendente. A implementação do total do período depende dos parâmetros e dados abaixo.
+**Decisões já aprovadas em 03/12/2026:** (1) lucro líquido gerencial por competência, com caixa demonstrado separadamente; (2) os três métodos de rateio (por unidade, por hora e percentual da receita), selecionados por despesa, sem aplicar mais de um método à mesma despesa. Não reabrir essas escolhas como pendentes. A implementação depende dos parâmetros e bases abaixo.
 
 O motor financeiro já possui cálculos determinísticos por produto. Sem os parâmetros necessários, o sistema deve mostrar **"não configurado"** ou **"indisponível"**, nunca zero. As alterações de parâmetros devem ser propostas pelo **Informar**, aprovadas pela proprietária e versionadas.
 
@@ -29,7 +29,7 @@ O motor financeiro já possui cálculos determinísticos por produto. Sem os par
 | Taxas de pagamento | Percentual por venda e/ou tarifa fixa por venda, discriminadas por meio de pagamento (cartão, Pix etc.). | Resultado sem a taxa correspondente. |
 | Impostos | Percentual sobre a venda ou declaração explícita de "sem imposto", conforme o regime aplicável. | Lucro sem imposto; resultado incompleto. |
 | Despesas fixas | Lista com nome, valor mensal e indicação se já está incluída em outro custo. | Rateio indisponível. |
-| Critério de rateio | Por unidade, por hora ou percentual da receita; informar também unidades/mês ou horas/mês quando aplicável. | Custo fixo por unidade indisponível. |
+| Critério de rateio | **Aprovado: os três métodos** (por unidade, por hora e por percentual da receita), escolhidos individualmente para cada despesa fixa. Cada despesa entra uma única vez; sem base para o método escolhido, fica indisponível. | Falta implementar o rateio por despesa e informar as bases mensais necessárias. |
 | Alerta de variação de custo | Já aprovado: 5%. Só alterar se a proprietária solicitar. | — |
 | Lucro líquido do período | **Aprovado: regime de competência**, mantendo o demonstrativo de caixa separado. Despesas pessoais não entram (B1); faturamento gerencial segue reconhecimento na entrega confirmada (Q9). | A regra está definida; o valor continua indisponível enquanto faltarem parâmetros ou dados necessários. |
 | Ponto de equilíbrio | Definir se será calculado por produto ou para o mix de vendas; se for pelo mix, informar a composição/critério do mix. | Ponto de equilíbrio não calculado. |
