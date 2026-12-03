@@ -1,3 +1,4 @@
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import { useState } from 'react';
 import { useAgora } from '../../app/relogio';
 import { useConsulta } from '../../api/useConsulta';
@@ -80,6 +81,10 @@ export function Producoes() {
         Produções planejadas e realizadas. Somente leitura: o registro nasce pela Central de
         aprovações.
       </p>
+      <AtalhosDeRegistro
+        rotulo="Registrar na produção"
+        ids={['producao_planejada', 'producao_realizada', 'receita']}
+      />
       <Carga estado={estado} recarregar={recarregar} rotulo="Carregando produções">
         {(lista) =>
           lista.length === 0 ? (

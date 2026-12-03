@@ -13,6 +13,7 @@ import { EstadoVazio, SemInformacao } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { formatarCentavos } from '../../formato/centavos';
 import { Abas } from '../comum/Abas';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import {
   idCurto,
   rotuloEstadoTitulo,
@@ -291,20 +292,10 @@ export function Financeiro() {
         Contas empresariais, títulos e movimentos de caixa. Somente leitura: lançamentos nascem pela
         Central de aprovações. Saldo desconhecido não é mostrado como zero.
       </p>
-      <p>
-        {[
-          ['titulo', 'Nova conta a pagar ou a receber'],
-          ['saldo_inicial', 'Saldo inicial de conta'],
-          ['transferencia', 'Transferência entre contas'],
-          ['conta_financeira', 'Nova conta da empresa'],
-        ].map(([id, rotulo]) => (
-          <span key={id}>
-            <Link className="link-alvo" para={`/informar?form=${id}`}>
-              {rotulo}
-            </Link>{' '}
-          </span>
-        ))}
-      </p>
+      <AtalhosDeRegistro
+        rotulo="Registrar no financeiro"
+        ids={['titulo', 'saldo_inicial', 'transferencia', 'conta_financeira']}
+      />
       <Abas
         rotulo="Áreas do financeiro"
         ativa={aba}

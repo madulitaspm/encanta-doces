@@ -14,6 +14,7 @@ import { EstadoVazio, SemInformacao } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { formatarMilesimos } from '../../formato/quantidade';
 import { Abas } from '../comum/Abas';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import {
   idCurto,
   rotuloEstadoLote,
@@ -240,6 +241,10 @@ export function Estoque() {
         Quantidades em unidades do item (gramas, mililitros ou unidades). Somente leitura:
         movimentos nascem pela Central de aprovações.
       </p>
+      <AtalhosDeRegistro
+        rotulo="Registrar no estoque"
+        ids={['estoque_inicial', 'movimento_lote', 'recebimento']}
+      />
       <Abas
         rotulo="Áreas do estoque"
         ativa={aba}

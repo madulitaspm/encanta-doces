@@ -66,7 +66,15 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'sessao',
       'preferencias',
     ],
-    atendimento: ['minha-empresa', 'pedidos', 'atendimento', 'memoria', 'vendas', 'sessao', 'preferencias'],
+    atendimento: [
+      'minha-empresa',
+      'pedidos',
+      'atendimento',
+      'memoria',
+      'vendas',
+      'sessao',
+      'preferencias',
+    ],
     marketing: ['minha-empresa', 'conteudo', 'memoria', 'sessao', 'preferencias'],
   } as const;
 

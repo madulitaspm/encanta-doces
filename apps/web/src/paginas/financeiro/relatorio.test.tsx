@@ -16,10 +16,11 @@ describe('Financeiro: relatório e atalhos', () => {
       'dev-proprietaria',
     );
     await screen.findByRole('heading', { name: 'Financeiro' });
-    expect(screen.getByRole('link', { name: 'Nova conta a pagar ou a receber' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Conta a pagar ou a receber' })).toHaveAttribute(
       'href',
       '/informar?form=titulo',
     );
+    expect(screen.getByRole('link', { name: 'Saldo inicial de uma conta' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Relatório' }));
     const t = await screen.findByRole('table', { name: 'Resultado de caixa do período' });
     expect(t).toHaveTextContent('1.100,00');
