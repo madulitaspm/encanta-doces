@@ -84,11 +84,23 @@ describe('Q7 — lucro estimado', () => {
         taxa_percentual_pb: 200,
         tarifa_fixa_centavos: 0,
         imposto_pb: 600,
-        criterio_rateio: 'por_unidade',
+        criterio_rateio: 'por_unidade', // compatibilidade com despesas antigas sem critério próprio
         unidades_mes: 600,
+        horas_mes: 100,
         limite_alerta_pb: 700,
         despesas_fixas: [
-          { id: 'aluguel', nome: 'Aluguel', valor_mensal_centavos: 60_000 },
+          {
+            id: 'aluguel',
+            nome: 'Aluguel',
+            valor_mensal_centavos: 60_000,
+            criterio_rateio: 'por_unidade',
+          },
+          {
+            id: 'energia',
+            nome: 'Energia',
+            valor_mensal_centavos: 30_000,
+            criterio_rateio: 'por_hora',
+          },
           {
             id: 'ajudante',
             nome: 'Ajudante',
@@ -107,7 +119,7 @@ describe('Q7 — lucro estimado', () => {
     const contrib = p.margem_contribuicao.centavos!;
     const lucro = p.lucro_estimado.centavos!;
     const c = p.componentes_por_unidade_centavos;
-    expect(c.despesas_fixas_rateadas).toBe(100); // 60.000 / 600; despesa já contada fica de fora
+    expect(c.despesas_fixas_rateadas).toBe(115); // aluguel: 60.000 / 600 = 100; energia: 30.000 / 6.000 min × 3 min = 15; ajudante excluído
     // identidades (tolerância de arredondamento de 2 centavos)
     const taxas = Math.round((1290 * 200) / 10_000);
     const imp = Math.round((1290 * 600) / 10_000);
