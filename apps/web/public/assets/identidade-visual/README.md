@@ -29,3 +29,7 @@ Os GIFs são estudos animados para avaliação, não substituem automaticamente 
 `apps/web/public/assets/identidade-visual/`
 
 Após extração nesse diretório, os arquivos poderão ser referenciados pelo front-end com caminhos públicos relativos a `/assets/identidade-visual/`.
+
+## Estado de aprovação (auditoria B07)
+
+**Nenhum arquivo desta pasta está aprovado como ativo oficial.** As 7 imagens de `referencias/` são material enviado pela proprietária, usado só como referência visual (a hierarquia final dos logotipos ainda não foi definida). Os 2 GIFs de `mascotes-animados/` são estudos, **não** são os mascotes oficiais e não foram aprovados. A interface não usa nenhum deles; `apps/web/src/design/ativos.json` continua com todos os identificadores sem arquivo. Hash, tamanho e dimensões de cada arquivo ficam em `docs/ATIVOS_VISUAIS_MANIFESTO.json` (testado em `apps/web/src/design/ativos-integridade.test.ts`); análise em `docs/AUDITORIA_ATIVOS_VISUAIS.md`.

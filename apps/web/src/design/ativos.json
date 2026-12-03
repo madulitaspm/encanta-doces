@@ -1,6 +1,6 @@
 {
   "versao": "1.0",
-  "aviso": "Nenhuma imagem binária da marca foi enviada ao repositório (docs/VISUAL_IDENTITY.json, assets.status). Todo identificador tem arquivo null e aparece como espaço reservado até a arte original ser recebida e aprovada. Não criar, redesenhar nem substituir artes.",
+  "aviso": "NENHUM arquivo foi APROVADO como ativo oficial da marca: todo identificador tem arquivo null e aparece como espaço reservado até a arte original ser recebida e aprovada. Existem no repositório, em apps/web/public/assets/identidade-visual/, 7 imagens de REFERÊNCIA enviadas pela proprietária e 2 GIFs de ESTUDO (não oficiais); eles NÃO são ativos aprovados e a interface não os usa (inventário e hashes em docs/ATIVOS_VISUAIS_MANIFESTO.json; análise em docs/AUDITORIA_ATIVOS_VISUAIS.md). Não criar, redesenhar nem substituir artes.",
   "pastas": {
     "logo": "assets/brand/logos/",
     "mascote": "assets/brand/mascotes/",

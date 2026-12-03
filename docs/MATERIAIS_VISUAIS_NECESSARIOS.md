@@ -1,6 +1,6 @@
 # Materiais visuais necessários (lista única)
 
-O desenvolvimento das funcionalidades **não depende** desta lista e segue normalmente. Estes são os arquivos que só a proprietária (ou quem fez a arte) pode fornecer. Enquanto não chegarem, o sistema usa só o que já existe no repositório (mascotes animados da coxinha e do potinho e as pranchas de referência) e **não inventa** nenhum ativo.
+O desenvolvimento das funcionalidades **não depende** desta lista e segue normalmente. Estes são os arquivos que só a proprietária (ou quem fez a arte) pode fornecer. Enquanto não chegarem, a interface **não usa nenhuma arte da marca** (espaços reservados) e **não inventa** nenhum ativo. No repositório existem apenas 7 imagens de referência e 2 GIFs de estudo (não oficiais, não aprovados, não usados em tela): ver `docs/AUDITORIA_ATIVOS_VISUAIS.md`.
 
 As dimensões abaixo são recomendações técnicas para uso no sistema; se a arte original tiver outro tamanho maior, pode enviar assim mesmo (nunca menor).
 
