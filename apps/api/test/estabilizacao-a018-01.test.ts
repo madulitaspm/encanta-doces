@@ -169,7 +169,11 @@ describe('colunas novas NÃO classificadas nas rotas reais (texto e número)', (
 
   it('Produção e Atendimento: nenhuma das colunas novas chega (texto fora da forma, número desconhecido, preço)', async () => {
     for (const u of ['dev-producao', 'dev-atendimento']) {
-      const t = await corpo(u);
+      // UUIDs aleatórios podem conter "4242" por acaso: só o texto fora deles é conferido.
+      const t = (await corpo(u)).replace(
+        /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,
+        'UUID',
+      );
       for (const proibido of [
         SENT,
         '11999990000',

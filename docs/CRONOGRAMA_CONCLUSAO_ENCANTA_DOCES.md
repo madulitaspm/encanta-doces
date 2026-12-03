@@ -125,3 +125,12 @@ Em `9ee02b6` (03/12/2026): api+pacotes 50 arquivos · 776 passando/1 pulado; web
 | Identidade visual final | Aguarda arquivos da proprietária (`MATERIAIS_VISUAIS_NECESSARIOS.md`) |
 | Pesquisa externa (Tavily) | Desativada até autorização |
 | IA real (5.5), Fases 7–8 | Bloqueadas por decisão |
+
+
+## Atualização 03/12/2026 (etapas finais independentes)
+- 🔒 **IA real: SUSPENSA** nesta etapa (sem credencial utilizável; cota do dia não comprovável). Bateria ampliada pronta (Tábula, recuperação de falha, repetição seletiva `IA_CENARIOS`) e workflow manual `validacao-ia-real`; teto 8.000 neurons/dia UTC.
+- ✅ **Pesquisa externa (Tavily)**: adaptador com filtro de dado privado, contador mensal atômico (padrão 800, teto 900), busca básica, sanitização; **desligado**, só simulação. Reconferência oficial parcial (páginas inacessíveis; via buscas) em `PESQUISA_EXTERNA_TAVILY.md`.
+- ✅ **Infraestrutura**: alternativa ao erro 6111 via segredo do GitHub + validação de formato do token; workflows manuais `ambiente-teste` e `validacao-ia-real`; procedimento completo em `INFRAESTRUTURA_AMBIENTE_PRIVADO.md`. **Nada executado.**
+- ✅ **Pacote de auditoria**: `PACOTE_AUDITORIA_INDEPENDENTE.md`, `INVENTARIO_ROTAS_E_PERMISSOES.md` (gerado e conferido por teste).
+- PUB-1: código pronto/testado, execução remota pendente de autorização. PAINEL-1: implementado nesta branch; validação visual final aguarda os materiais.
+- Migração local nova: `0022_pesquisa_consumo.sql` (aditiva).
