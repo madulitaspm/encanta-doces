@@ -16,3 +16,6 @@ Módulos:
 - `apps/web`: esqueleto.
 
 O esquema de negócio continua em rascunho: docs/D1_SCHEMA_V1_RASCUNHO.md.
+
+## Nota 03/12/2026 — reembolsos
+`reembolsos_pedido` (0028, imutável) liga cada reembolso ao pedido; a guarda `reembolso_dentro_do_excedente` roda no lote atômico de aprovação, impedindo reembolso duplicado ou acima do excedente.

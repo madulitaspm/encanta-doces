@@ -268,6 +268,7 @@ export async function proporMovimento(ctx: ContextoGuardiao, e: EntradaMovimento
   let alocacoes: Alocacao[] = [];
   let contraparte: string | null = null;
   let referenciaMovimentoId: string | null = null;
+  let pedidoReembolso: string | null = null;
   let naoAlocado = 0;
   if (e.tipo === 'recebimento' || e.tipo === 'pagamento') {
     contraparte = e.contraparte ?? (e.tipo === 'recebimento' ? 'cliente' : 'fornecedor');
@@ -326,11 +327,14 @@ export async function proporMovimento(ctx: ContextoGuardiao, e: EntradaMovimento
     // Reembolso só com excedente apurado (recebido acima do devido após devolução/cancelamento).
     const t = await ctx.memoria.tituloDaOrigem('pedido', e.pedido_id, 'receber');
     const parcelas = t ? await ctx.memoria.parcelasDoTitulo(t.id) : [];
-    const excedente = parcelas.reduce((s, p) => s + p.alocado_centavos - p.liquido_centavos, 0);
+    const jaReembolsado = await ctx.memoria.totalReembolsadoDoPedido(e.pedido_id);
+    pedidoReembolso = e.pedido_id;
+    const excedente =
+      parcelas.reduce((s, p) => s + p.alocado_centavos - p.liquido_centavos, 0) - jaReembolsado;
     if (!t) bloqueios.push('Pedido sem compromisso a receber nesta empresa.');
     else if (excedente < e.valor_centavos)
       bloqueios.push(
-        `Reembolso acima do excedente apurado do pedido (${Math.max(0, excedente)} centavos).`,
+        `Reembolso acima do excedente apurado do pedido (${Math.max(0, excedente)} centavos, já descontados ${jaReembolsado} reembolsados).`,
       );
     premissas.push(
       'Reembolso por decisão explícita da proprietária; o faturamento já foi compensado pela devolução.',
@@ -352,6 +356,7 @@ export async function proporMovimento(ctx: ContextoGuardiao, e: EntradaMovimento
     entradaId: ctx.meta.entradaId,
     conhecidos,
     alocacoes,
+    pedidoReembolso,
   };
   return rascunhoFinanceiro(ctx, 'movimento', `lancamento.${tipo}`, 'movimento_financeiro', id, {
     depois: {

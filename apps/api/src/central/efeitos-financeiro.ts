@@ -100,6 +100,21 @@ export function instrucoesFinanceiro(
       n(m.identificador),
       n(m.identificador),
     );
+  const guardaReembolso = (m: D) =>
+    g(
+      'reembolso_dentro_do_excedente',
+      `SELECT 1 WHERE ?4 <= (
+         SELECT COALESCE(SUM(al.v), 0) - COALESCE(SUM(pa.v), 0) FROM (
+           SELECT pa.id AS pid,
+                  pa.valor_centavos + (SELECT COALESCE(SUM(valor_centavos), 0) FROM parcela_ajustes aj WHERE aj.empresa_id = pa.empresa_id AND aj.parcela_id = pa.id) AS v
+             FROM parcelas pa JOIN titulos t ON t.id = pa.titulo_id AND t.empresa_id = pa.empresa_id
+            WHERE pa.empresa_id = ?2 AND t.origem_tipo = 'pedido' AND t.origem_id = ?3 AND t.natureza = 'receber') pa
+         LEFT JOIN (SELECT parcela_id, SUM(valor_centavos) AS v FROM alocacoes WHERE empresa_id = ?2 GROUP BY parcela_id) al ON al.parcela_id = pa.pid
+       ) - (SELECT COALESCE(SUM(valor_centavos), 0) FROM reembolsos_pedido WHERE empresa_id = ?2 AND pedido_id = ?3)`,
+      emp,
+      m.pedidoReembolso,
+      m.valor,
+    );
   const guardaCapacidade = (a: { parcelaId: string; valor: number }) =>
     g(
       'parcela_com_saldo',
@@ -219,9 +234,21 @@ export function instrucoesFinanceiro(
             d.contaId,
           ),
           ...alocacoes.map(guardaCapacidade),
+          // D07: reembolso nunca passa do excedente do pedido, descontados os já registrados.
+          ...(d.pedidoReembolso ? [guardaReembolso(d)] : []),
         ],
         escritas: [
           inserirMovimento(d),
+          ...(d.pedidoReembolso
+            ? [
+                db
+                  .prepare(
+                    `INSERT INTO reembolsos_pedido (empresa_id, movimento_id, pedido_id, valor_centavos, proposta_id, criado_em)
+                     VALUES (?, ?, ?, ?, ?, ?)`,
+                  )
+                  .bind(emp, d.id, d.pedidoReembolso, d.valor, p.id, agora),
+              ]
+            : []),
           ...alocacoes.map((a) => inserirAlocacao(a, d.id)),
           audit(`financeiro.${d.tipo as string}`, 'movimentos_financeiros', d.id as string, {
             conta: d.contaId,

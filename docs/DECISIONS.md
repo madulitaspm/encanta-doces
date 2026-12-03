@@ -95,3 +95,7 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - **Identidade visual:** aprovar (ou não) cada referência como ativo oficial, confirmar que correspondem aos originais, decidir sobre os GIFs de estudo e entregar os arquivos finais (`docs/AUDITORIA_ATIVOS_VISUAIS.md` §4).
 - **Publicação remota:** configurar revisores obrigatórios no ambiente `ambiente-teste` do GitHub e fornecer o token como segredo (ações da proprietária; nenhuma conta foi alterada).
 
+
+## Registro 03/12/2026 — aproveitamento open-source e D07
+- Nenhum código de terceiros é incorporado sem ler o LICENSE do arquivo exato e a implementação; até agora nada foi incorporado.
+- Reembolso de pedido: limitado ao excedente já descontados reembolsos anteriores; vínculo imutável `reembolsos_pedido` (migração 0028). Sem nova regra de negócio nem nova permissão.

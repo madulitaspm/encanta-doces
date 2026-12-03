@@ -792,6 +792,18 @@ export class MemoriaEmpresa {
       .first<TituloMemoria>();
   }
 
+  /** D07: soma dos reembolsos já registrados para o pedido (impede devolver o excedente duas vezes). */
+  async totalReembolsadoDoPedido(pedidoId: string): Promise<number> {
+    this.exigir('financeiro');
+    const r = await this.db
+      .prepare(
+        `SELECT COALESCE(SUM(valor_centavos), 0) AS v FROM reembolsos_pedido WHERE empresa_id = ? AND pedido_id = ?`,
+      )
+      .bind(this.empresaId, pedidoId)
+      .first<{ v: number }>();
+    return r?.v ?? 0;
+  }
+
   /** Parcelas com valor LÍQUIDO (valor + ajustes) e alocado líquido (quando houver financeiro). */
   async parcelasDoTitulo(tituloId: string): Promise<ParcelaMemoria[]> {
     this.exigir('financeiro');

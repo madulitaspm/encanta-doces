@@ -204,3 +204,6 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 - **Necessário (próximo):** exibir o rastreio no detalhe do lote.
 - **Futuro:** limites de valor por ferramenta; classe de risco por proposta; alerta de variação de custo; validade de notas de memória.
 - **Não incorporar:** código/dependências dos repositórios, NeMo como biblioteca, AGPL.
+
+## D07 — Trocas, descontos e reembolsos (verificado e reforçado)
+Fluxos existentes: devolução, cancelamento, estorno, reembolso (limitado ao excedente) e desconto como preço diferente (decisão individual). **Reforço:** reembolso não pode ser duplicado nem ultrapassar o excedente, inclusive com duas propostas pendentes (migração 0028 + guarda). Troca = devolução + novo pedido, sempre por proposta. Nenhuma execução direta. Detalhes e comparação de repositórios: `docs/APROVEITAMENTO_OPEN_SOURCE.md`.
