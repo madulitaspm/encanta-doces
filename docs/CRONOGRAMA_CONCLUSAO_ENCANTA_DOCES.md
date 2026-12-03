@@ -160,6 +160,10 @@ Nesta etapa a prioridade é implementar; testes completos e auditoria ficam para
 | F4 Financeiro: Relatório | Já existia na aba "Relatório" (período, caixa, tipos, títulos em aberto). | Lucro líquido do período e conferência das fórmulas (Q7 pendente). |
 | F5 Compras: detalhe | Página `/compras/detalhe/<id>` com fornecedor, itens, valores e link ao lote; link na lista. | Cotação/comparação entre fornecedores (sem modelo aprovado). |
 
-Próximas frentes (sem decisão pendente): tela de Configurações da empresa, Planner (lembretes e conclusão pela Central), inventário guiado, planejamento de Produção por tela, simulação de Precificação.
+| F6 Atalhos de registro | Planner, Compras, Pedidos, Receitas, Metas, Conteúdo e Atendimento ganharam atalhos para o formulário certo do Informar (só aparecem se o perfil puder usar; nada é gravado na tela, tudo passa pela Central). | — |
+| F7 Configurações da empresa (RF-06) | Avaliada: o servidor só guarda nome e fuso da empresa; não há modelo nem regra aprovada. Nada foi criado para não inventar regra. | **Decisão da proprietária:** quais dados da empresa configurar e o roteiro do onboarding progressivo. |
+| F8 Planner / Precificação | Conferido: Planner já tem lembretes, conclusão e cancelamento via Central; Precificação já tem simulação de promoção. | Lucro líquido (Q7). |
+
+Próximas frentes (sem decisão pendente): inventário guiado de Estoque, detalhe do fechamento, revisão dos comportamentos e ferramentas dos sete Guardiões.
 
 Pendências que dependem da proprietária (não inventadas): valores dos parâmetros e lucro líquido (Q7), uso do Tavily por Guardião, modelo de conteúdo/campanhas/canais de clientes, mascotes e logos finais, e as autorizações das Fases 7.x/8 (remoto, IA real, bateria final, auditoria).

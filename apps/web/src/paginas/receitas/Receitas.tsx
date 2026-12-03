@@ -18,6 +18,7 @@ import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { rotuloFicha, rotuloQualidade } from '../comum/rotulos03c';
 import { Voltar } from '../comum/Voltar';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 /** Lista de receitas (03C). Os campos da lista não são protegidos; o preço só existe no detalhe. */
 export function Receitas() {
@@ -25,6 +26,7 @@ export function Receitas() {
   return (
     <>
       <h1>Receitas</h1>
+      <AtalhosDeRegistro rotulo="Registrar receitas" ids={['receita']} />
       <p className="nota">
         Receitas, versões, itens, rendimento e fichas técnicas. Somente leitura: mudanças nascem
         pela Central de aprovações.

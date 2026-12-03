@@ -15,6 +15,7 @@ import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { idCurto, rotuloEstadoPedido, rotuloModalidade } from '../comum/rotulos03c';
 import { formatarData } from '../minha-empresa/periodo';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 /** Pedidos que ainda pedem contato com o cliente (confirmar, avisar que ficou pronto, combinar entrega). */
 const EM_ANDAMENTO = ['confirmado', 'em_producao', 'pronto'];
@@ -232,6 +233,7 @@ export function Atendimento() {
   return (
     <>
       <h1>Atendimento</h1>
+      <AtalhosDeRegistro rotulo="Registrar no atendimento" ids={['cliente', 'atendimento']} />
       <p className="nota">
         Pedidos que ainda pedem contato e ocorrências de entrega por resolver.
         {pode(sessao, 'entradas:ler') ? (

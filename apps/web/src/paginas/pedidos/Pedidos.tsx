@@ -18,6 +18,7 @@ import {
   rotuloOrigemPedido,
 } from '../comum/rotulos03c';
 import { formatarData } from '../minha-empresa/periodo';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 const TAMANHO_PAGINA = 50;
 /** Estados do pedido (migração 0008). O filtro vai ao servidor: total e páginas respeitam o filtro. */
@@ -153,6 +154,7 @@ export function Pedidos() {
   return (
     <>
       <h1>Pedidos</h1>
+      <AtalhosDeRegistro rotulo="Registrar em pedidos" ids={['pedido', 'entrega', 'recebimento']} />
       <PortaoProtecao restrito={!veDadosDeCliente(sessao.perfil)}>
         <Conteudo />
       </PortaoProtecao>

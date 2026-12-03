@@ -7,6 +7,7 @@ import { Secao } from '../../componentes/Secao';
 import { EstadoVazio } from '../../componentes/estados';
 import { formatarCentavos, formatarPontosBase } from '../../formato/centavos';
 import { formatarData } from '../minha-empresa/periodo';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 const CATEGORIA: Readonly<Record<string, string>> = {
   faturamento: 'Faturamento',
@@ -62,6 +63,7 @@ export function Metas() {
   return (
     <>
       <h1>Metas e conquistas</h1>
+      <AtalhosDeRegistro rotulo="Registrar metas" ids={['meta', 'meta_registro']} />
       <p className="nota">
         Novas metas e progressos de metas personalizadas são registrados pelo{' '}
         <Link para="/informar">Informar</Link> e valem depois da sua aprovação. Ideias de metas:

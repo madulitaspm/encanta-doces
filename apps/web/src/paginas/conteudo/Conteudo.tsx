@@ -16,6 +16,7 @@ import { Secao } from '../../componentes/Secao';
 import { EstadoVazio } from '../../componentes/estados';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 const STATUS: Readonly<Record<string, string>> = {
   ideia: 'Ideia',
@@ -139,6 +140,7 @@ export function Conteudo() {
   return (
     <>
       <h1>Conteúdo</h1>
+      <AtalhosDeRegistro rotulo="Registrar conteúdo" ids={['conteudo']} />
       <p className="nota">
         Produtos para divulgar. Para ideias de posts, legendas e campanhas
         {pode(sessao, 'entradas:ler') ? (

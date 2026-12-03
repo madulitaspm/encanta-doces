@@ -38,6 +38,17 @@ describe('Compras e fornecedores', () => {
     expect(api.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
   });
 
+  it('oferece atalhos reais para registrar compra e fornecedor (vão ao Informar, nada é gravado aqui)', async () => {
+    const api = await abrir('dev-proprietaria');
+    const nav = await screen.findByRole('navigation', { name: 'Registrar em compras' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual(expect.arrayContaining(['/informar?form=compra', '/informar?form=fornecedor']));
+    expect(api.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+  });
+
   it('aba Fornecedores mostra contato e condições à proprietária', async () => {
     await abrir('dev-proprietaria');
     await userEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));

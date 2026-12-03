@@ -15,6 +15,7 @@ import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { dataNoFuso, formatarData } from '../minha-empresa/periodo';
 import { rotuloDoDia, somarDias } from '../minha-empresa/painel/datas';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 const DIAS = 14;
 
@@ -30,6 +31,7 @@ export function Planner() {
   return (
     <PortaoProtecao restrito={!veTextoLivre(sessao.perfil)}>
       <h1>Planner</h1>
+      <AtalhosDeRegistro rotulo="Registrar no planner" ids={['compromisso']} />
       <p className="nota">
         Seus compromissos pendentes, do que está atrasado ao que vem pela frente. Para registrar um
         novo compromisso use <Link para="/informar">Informar</Link>; para conversar sobre prazos e

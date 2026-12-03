@@ -14,6 +14,7 @@ import { veTextoLivre } from '../../seguranca';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { Abas } from '../comum/Abas';
 import { formatarData } from '../minha-empresa/periodo';
+import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 type Aba = 'compras' | 'fornecedores';
 
@@ -112,6 +113,7 @@ export function Compras() {
   return (
     <>
       <h1>Compras</h1>
+      <AtalhosDeRegistro rotulo="Registrar em compras" ids={['compra', 'fornecedor']} />
       <p className="nota">
         Notas de compra e fornecedores já registrados. Para lançar uma compra ou cadastrar um
         fornecedor use <Link para="/informar">Informar</Link>; nada vale antes da aprovação na

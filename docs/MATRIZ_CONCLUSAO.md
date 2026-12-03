@@ -14,7 +14,7 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | CAP-006 (p.6) | Navegação | Navegação | CONCLUÍDO (local) | Menu lateral por permissão, Conselho expansível (Tábula + nomes curtos), nenhum item “em breve” |
 | CAP-007 (p.7) | Dashboard | Minha Empresa | PARCIAL | Indicadores ✅; painel completo em andamento |
 | CAP-008 (p.8) | Aprovações | Central de Aprovações | CONCLUÍDO (local) | fluxos-02a/02b/02c, central.test (web) |
-| CAP-009 (p.9) | Onboarding | Configurações | NÃO IMPLEMENTADO | RF-06 sem implementação (Fase 6) |
+| CAP-009 (p.9) | Onboarding | Configurações | NÃO IMPLEMENTADO | RF-06 sem implementação: o servidor só guarda nome e fuso; aguarda decisão da proprietária sobre dados e roteiro do onboarding |
 | CAP-010 (p.10) | Precificação | Precificação | CONCLUÍDO (local) | Q7 backend + tela `/precificacao` + parâmetros via Informar→Central |
 | CAP-011 (p.11) | Financeiro | Financeiro | PARCIAL | fluxos-02c2/02c3; relatórios/conciliação por tela pendentes |
 | CAP-012 (p.12) | Produção | Produção/Estoque | PARCIAL | fluxos-02b; agenda da semana ✅; inventário/alertas de validade por tela pendentes |
