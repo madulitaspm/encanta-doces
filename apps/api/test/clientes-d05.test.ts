@@ -296,4 +296,52 @@ describe('D06 — respostas rápidas e variáveis autorizadas', () => {
       await m.fechar();
     }
   });
+  it('prepara apenas o cliente vinculado ao pedido e não usa modelo desativado', async () => {
+    const c = await cenarioProduto(m, 20);
+    const ana = await cadastrar('Ana Fictícia');
+    const bia = await cadastrar('Bia Fictícia');
+    await aprovarGrupo(m, await enviarEProcessar(m, pedido(c.produto, 1, { cliente_id: ana })));
+    const vinculado = await pedidoCriado(m);
+    await aprovarGrupo(m, await enviarEProcessar(m, pedido(c.produto, 1)));
+    const semVinculo = await um<{ id: string }>(m, 'SELECT id FROM pedidos WHERE id <> ?', vinculado.id);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'resposta_rapida',
+        titulo: 'Aviso fictício',
+        texto: 'Oi {{nome_cliente}}, {{produto}} para {{data_entrega}}.',
+      }),
+    );
+    const { id, versao } = await um<{ id: string; versao: number }>(
+      m, 'SELECT id, versao FROM respostas_rapidas',
+    );
+    const rota = `/api/respostas-rapidas/${id}/preparar`;
+    const comPedido = `${rota}?pedido_id=${vinculado.id}`;
+    const sem = `${rota}?pedido_id=${semVinculo.id}`;
+    const certo = await m.req('GET', `${comPedido}&cliente_id=${ana}`);
+    expect(certo.status).toBe(200);
+    expect(certo.headers.get('cache-control')).toBe('no-store');
+    expect(await certo.json()).toMatchObject({ texto: expect.stringContaining('Ana Fictícia') });
+    expect((await m.json('GET', comPedido)).corpo.texto).toContain('Ana Fictícia');
+    expect((await m.json('GET', `${rota}?cliente_id=${bia}`)).corpo.texto).toContain('Bia Fictícia');
+    expect((await m.json('GET', sem)).corpo).toMatchObject({
+      preparado_sem_envio: true,
+      texto: expect.stringContaining('{{nome_cliente}}'),
+      faltando: ['nome_cliente'],
+    });
+    for (const url of [`${comPedido}&cliente_id=${bia}`, `${sem}&cliente_id=${ana}`]) {
+      const r = await m.json('GET', url);
+      expect(r.status).toBe(404);
+      expect(r.corpo).not.toHaveProperty('texto');
+    }
+    expect((await m.req('GET', comPedido, 'dev-marketing')).status).toBe(403);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, { tipo: 'resposta_rapida', resposta_id: id, versao_esperada: versao, ativa: false }),
+    );
+    const desativada = await m.json('GET', comPedido);
+    expect(desativada.status).toBe(404);
+    expect(desativada.corpo).not.toHaveProperty('texto');
+  });
+
 });

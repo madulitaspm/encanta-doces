@@ -193,7 +193,7 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Abrir inventário (contagem física)',
       'Registrar contagem do inventário',
       'Encerrar inventário e propor ajustes',
-      'Criar resposta rápida (modelo de mensagem)',
+      'Criar, alterar ou desativar resposta rápida',
       'Cadastrar ou alterar cliente',
       'Registrar atendimento',
       'Planejar produção',
@@ -243,6 +243,87 @@ describe('Informar: quem vê o quê (Política A)', () => {
     expect(screen.getByText(/Depende de IA real, que segue bloqueada/)).toBeInTheDocument();
     expect(screen.getByText(/Anexos \(D7\) negados a todos/)).toBeInTheDocument();
   });
+});
+
+describe('Informar: respostas rápidas versionadas (D06)', () => {
+  const tituloFormulario = 'Criar, alterar ou desativar resposta rápida';
+
+  it('exige título e texto só para criar, sem buscar modelos antes de abrir o formulário', async () => {
+    const s = await abrir('/informar', 'dev-proprietaria');
+    await screen.findByRole('heading', { name: 'Informar' });
+    expect(s.api.contar('/api/respostas-rapidas')).toBe(0);
+    await escolher(tituloFormulario);
+    await screen.findByLabelText(/Modelo existente/);
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar para a Central' }));
+    expect(screen.getAllByText('Preencha este campo.')).toHaveLength(2);
+    expect(s.posts).toHaveLength(0);
+    await userEvent.type(screen.getByLabelText('Título do modelo'), 'Confirmação fictícia');
+    await userEvent.type(screen.getByLabelText('Texto da mensagem'), 'Seu pedido está pronto.');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar para a Central' }));
+    await screen.findByText(/Entrada recebida/);
+    expect(s.posts).toHaveLength(1);
+    expect(s.posts[0]).toMatchObject({
+      caminho: '/api/entradas',
+      corpo: {
+        conteudo: {
+          tipo: 'resposta_rapida',
+          titulo: 'Confirmação fictícia',
+          texto: 'Seu pedido está pronto.',
+        },
+      },
+    });
+    expect(s.posts[0]?.corpo.conteudo).not.toHaveProperty('resposta_id');
+  });
+
+  it.each([
+    { acao: 'desativa', id: 'resposta-1', versao: 7, situacao: 'inativa', ativa: false },
+    { acao: 'reativa', id: 'resposta-2', versao: 3, situacao: 'ativa', ativa: true },
+  ])(
+    '$acao por id e versão, sem alterar texto ou título e sem aprovação automática',
+    async ({ id, versao, situacao, ativa }) => {
+      const fixture = montar();
+      fixture.api.definir('/api/respostas-rapidas', {
+        respostas: [
+          {
+            id: 'resposta-1',
+            titulo: 'Saudação fictícia',
+            texto: 'Olá!',
+            canal: 'whatsapp',
+            ativa: 1,
+            versao: 7,
+          },
+          {
+            id: 'resposta-2',
+            titulo: 'Aviso antigo',
+            texto: 'A equipe retorna logo.',
+            canal: null,
+            ativa: 0,
+            versao: 3,
+          },
+        ],
+      });
+      const s = await abrir('/informar', 'dev-proprietaria', fixture);
+      await escolher(tituloFormulario);
+      const modelo = await screen.findByLabelText(/Modelo existente/);
+      expect(
+        within(modelo).getByRole('option', { name: 'Aviso antigo (desativada, v3)' }),
+      ).toBeInTheDocument();
+      await userEvent.selectOptions(modelo, `${id}@${versao}`);
+      expect(screen.getByLabelText('Título do modelo (opcional)')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Enviar para a Central' }));
+      expect(screen.getByText('Informe ao menos uma alteração no modelo.')).toBeInTheDocument();
+      expect(s.posts).toHaveLength(0);
+      await userEvent.selectOptions(screen.getByLabelText(/Situação do modelo/), situacao);
+      await userEvent.click(screen.getByRole('button', { name: 'Enviar para a Central' }));
+      await screen.findByText(/Entrada recebida/);
+      expect(s.posts.map((p) => [p.caminho, p.corpo.conteudo])).toEqual([
+        [
+          '/api/entradas',
+          { tipo: 'resposta_rapida', resposta_id: id, versao_esperada: versao, ativa },
+        ],
+      ]);
+    },
+  );
 });
 
 describe('Informar: parâmetros de custo (Q7)', () => {

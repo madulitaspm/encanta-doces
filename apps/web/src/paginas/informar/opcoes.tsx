@@ -15,6 +15,7 @@ import {
   validarConteudos,
   validarMateriais,
   validarMetas,
+  validarRespostasRapidas,
 } from '../../api/validadoresConclusao';
 import { veDadosDeCliente } from '../../seguranca';
 import { pode } from '../../sessao/permissoes';
@@ -38,6 +39,7 @@ export type TipoDeLista =
   | 'conta'
   | 'pedido'
   | 'cliente'
+  | 'respostaRapida'
   | 'conteudoItem'
   | 'material'
   | 'meta'
@@ -50,6 +52,7 @@ export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'conta',
   'pedido',
   'cliente',
+  'respostaRapida',
   'conteudoItem',
   'material',
   'meta',
@@ -112,6 +115,10 @@ export function ProvedorDeOpcoes({
   const clientes = useConsulta(
     caminho('cliente', '/api/clientes', 'clientes:ler'),
     validarClientes,
+  );
+  const respostasRapidas = useConsulta(
+    caminho('respostaRapida', '/api/respostas-rapidas', 'clientes:ler'),
+    validarRespostasRapidas,
   );
   const conteudos = useConsulta(
     caminho('conteudoItem', '/api/conteudos', 'conteudo:ler'),
@@ -182,6 +189,12 @@ export function ProvedorDeOpcoes({
           .filter((c) => c.ativo)
           .map((c) => ({ valor: `${c.id}@${c.versao}`, rotulo: c.nome })),
       ),
+      respostaRapida: montar('respostaRapida', respostasRapidas, 'clientes:ler', () =>
+        (ok(respostasRapidas) ?? []).map((r) => ({
+          valor: `${r.id}@${r.versao}`,
+          rotulo: `${r.titulo} (${r.ativa ? 'ativa' : 'desativada'}, v${r.versao})`,
+        })),
+      ),
       conteudoItem: montar('conteudoItem', conteudos, 'conteudo:ler', () =>
         (ok(conteudos) ?? []).map((c) => ({
           valor: `${c.id}@${c.versao}`,
@@ -223,6 +236,7 @@ export function ProvedorDeOpcoes({
     contas,
     pedidos,
     clientes,
+    respostasRapidas,
     conteudos,
     materiais,
     metas,
