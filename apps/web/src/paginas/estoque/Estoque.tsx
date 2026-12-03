@@ -29,6 +29,7 @@ import { Voltar } from '../comum/Voltar';
 import { formatarData, formatarInstante } from '../minha-empresa/periodo';
 import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { pode } from '../../sessao/permissoes';
+import { RastreioLote } from './RastreioLote';
 
 function Saldos() {
   const { estado, recarregar } = useConsulta('/api/estoque', validarSaldos);
@@ -475,6 +476,7 @@ export function LoteDetalhe({ id }: { id: string }) {
                   Informação incerta nunca é apresentada como ausência de alergênico.
                 </p>
               </Secao>
+              <RastreioLote id={l.id} />
               <Secao titulo="Movimentos do lote">
                 {d.movimentos.length === 0 ? (
                   <p className="nota">Nenhum movimento.</p>
