@@ -17,7 +17,7 @@ const pub = (extra: Record<string, unknown> = {}) => ({
   data_prevista: '2027-03-20',
   legenda: 'Legenda fictícia',
   objetivo: 'Divulgar a linha de Páscoa',
-  status: 'planejado',
+  status: 'rascunho',
   ...extra,
 });
 const meta = (extra: Record<string, unknown> = {}) => ({
@@ -63,6 +63,51 @@ describe('conteúdo', () => {
   it('permissões: produção não lê; marketing lê', async () => {
     expect((await m.req('GET', '/api/conteudos', 'dev-producao')).status).toBe(403);
     expect((await m.req('GET', '/api/conteudos', 'dev-marketing')).status).toBe(200);
+  });
+});
+
+describe('D02/D01/D09 — calendário, produto e meta', () => {
+  it('aceita os seis estados do calendário e recusa os antigos', async () => {
+    for (const status of ['ideia', 'rascunho', 'revisao', 'aprovado', 'programado', 'publicado'])
+      await enviarEProcessar(m, pub({ status, titulo: `Post ${status}` }));
+    await expect(enviarEProcessar(m, pub({ status: 'publicado_manualmente' }))).rejects.toThrow(
+      /400/,
+    );
+  });
+
+  it('campanha liga a uma meta existente; meta inexistente não é aplicada', async () => {
+    await aprovarGrupo(m, await enviarEProcessar(m, meta()));
+    const metaId = (await m.json<{ metas: { id: string }[] }>('GET', '/api/metas')).corpo.metas[0]!
+      .id;
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(
+        m,
+        pub({ categoria: 'campanha', titulo: 'Campanha fictícia', meta_id: metaId }),
+      ),
+    );
+    const l = (
+      await m.json<{ conteudos: { meta_id: string | null; produto_id: string | null }[] }>(
+        'GET',
+        '/api/conteudos',
+      )
+    ).corpo.conteudos;
+    expect(l[0]!.meta_id).toBe(metaId);
+    expect(l[0]!.produto_id).toBeNull();
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(
+        m,
+        pub({
+          titulo: 'Com meta fantasma',
+          meta_id: crypto.randomUUID(),
+          data_prevista: '2027-04-01',
+        }),
+      ),
+    );
+    const depois = (await m.json<{ conteudos: { titulo: string }[] }>('GET', '/api/conteudos'))
+      .corpo.conteudos;
+    expect(depois.some((c) => c.titulo === 'Com meta fantasma')).toBe(false);
   });
 });
 

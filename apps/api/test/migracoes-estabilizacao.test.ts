@@ -53,12 +53,30 @@ describe('migração 0014 sobre base 0013 existente', () => {
 
   it('as migrações são aditivas: nenhuma 0013/0014 remove ou reescreve tabela existente', async () => {
     const { readFileSync } = await import('node:fs');
-    for (const m of MIGRACOES.filter((x) => x >= 'migrations/0013')) {
+    // Exceção única, autorizada pela proprietária (D02): 0023 reconstrói `conteudos` para trocar o
+    // conjunto de estados do calendário, copiando todos os registros (ver teste de preservação abaixo).
+    const RECONSTRUCAO_AUTORIZADA = 'migrations/0023_conteudo_calendario_vinculos.sql';
+    for (const m of MIGRACOES.filter(
+      (x) => x >= 'migrations/0013' && x !== RECONSTRUCAO_AUTORIZADA,
+    )) {
       const sql = readFileSync(new URL(`../${m}`, import.meta.url), 'utf8').replace(/--.*$/gm, '');
       expect(sql, m).not.toMatch(/\bDROP\s+(TABLE|COLUMN|INDEX|TRIGGER)\b/i);
       expect(sql, m).not.toMatch(/\bDELETE\s+FROM\b/i);
       expect(sql, m).not.toMatch(/\bUPDATE\s+\w+\s+SET\b/i);
       expect(sql, m).not.toMatch(/ALTER\s+TABLE\s+\w+\s+(DROP|RENAME)\b/i);
     }
+  });
+
+  it('0023 só reconstrói `conteudos`, copia todas as linhas e não toca o histórico imutável', async () => {
+    const { readFileSync } = await import('node:fs');
+    const sql = readFileSync(
+      new URL('../migrations/0023_conteudo_calendario_vinculos.sql', import.meta.url),
+      'utf8',
+    ).replace(/--.*$/gm, '');
+    expect(sql).not.toMatch(/\bDELETE\s+FROM\b|\bUPDATE\s+\w+\s+SET\b/i);
+    expect(sql).not.toMatch(/registro_historico/);
+    expect(sql).toMatch(/INSERT INTO conteudos[\s\S]*FROM conteudos_antigo;/);
+    const tabelasRemovidas = [...sql.matchAll(/DROP\s+TABLE\s+(\w+)/gi)].map((x) => x[1]);
+    expect(tabelasRemovidas).toEqual(['conteudos_antigo']);
   });
 });

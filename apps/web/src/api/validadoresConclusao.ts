@@ -19,6 +19,8 @@ export interface ConteudoItem {
   objetivo: string | null;
   status: string;
   campanhaId: string | null;
+  produtoId: string | null;
+  metaId: string | null;
   versao: number;
 }
 export const validarConteudos = (bruto: unknown): ConteudoItem[] =>
@@ -37,6 +39,8 @@ export const validarConteudos = (bruto: unknown): ConteudoItem[] =>
       objetivo: textoOuNulo(x.objetivo ?? null),
       status: texto(x.status),
       campanhaId: textoOuNulo(x.campanha_id ?? null),
+      produtoId: textoOuNulo(x.produto_id ?? null),
+      metaId: textoOuNulo(x.meta_id ?? null),
       versao: inteiro(x.versao),
     };
   });

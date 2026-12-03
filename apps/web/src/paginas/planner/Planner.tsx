@@ -111,7 +111,7 @@ function PublicacoesPrevistas({ hoje }: { hoje: string }) {
           const abertos = todos.filter(
             (c) =>
               c.dataPrevista !== null &&
-              c.status !== 'publicado_manualmente' &&
+              c.status !== 'publicado' &&
               c.status !== 'cancelado' &&
               c.dataPrevista <= limite,
           );

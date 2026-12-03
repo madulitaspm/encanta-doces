@@ -8,6 +8,7 @@ import { validarCardapio } from '../../api/validadoresCompras';
 import {
   validarConteudos,
   validarHistorico,
+  validarMetas,
   type ConteudoItem,
 } from '../../api/validadoresConclusao';
 import { Link } from '../../app/roteador';
@@ -20,12 +21,17 @@ import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 export const STATUS: Readonly<Record<string, string>> = {
   ideia: 'Ideia',
-  planejado: 'Planejado',
-  em_producao: 'Em produção',
-  aguardando_aprovacao: 'Aguardando aprovação',
+  rascunho: 'Rascunho',
+  revisao: 'Revisão',
   aprovado: 'Aprovado',
-  publicado_manualmente: 'Publicado (registrado à mão)',
+  programado: 'Programado (registro seu; o sistema não agenda)',
+  publicado: 'Publicado (registrado à mão)',
   cancelado: 'Cancelado',
+  // Estados anteriores: só aparecem no histórico de versões antigas.
+  planejado: 'Planejado (versão antiga)',
+  em_producao: 'Em produção (versão antiga)',
+  aguardando_aprovacao: 'Aguardando aprovação (versão antiga)',
+  publicado_manualmente: 'Publicado (versão antiga)',
 };
 
 function Historico({ id }: { id: string }) {
@@ -46,8 +52,39 @@ function Historico({ id }: { id: string }) {
   );
 }
 
+/**
+ * D09: progresso da meta apoiada por cada campanha, SÓ com o que já está registrado. O sistema não
+ * atribui vendas a campanhas: o progresso é o da meta, não "resultado da campanha".
+ */
+function CampanhasEMetas({ campanhas }: { campanhas: ConteudoItem[] }) {
+  const { estado, recarregar } = useConsulta('/api/metas', validarMetas);
+  return (
+    <Secao titulo="Campanhas e metas">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando metas">
+        {({ metas }) => (
+          <ul className="lista-simples" aria-label="Campanhas e metas ligadas">
+            {campanhas.map((c) => {
+              const m = metas.find((x) => x.id === c.metaId);
+              return (
+                <li key={c.id}>
+                  {c.titulo}:{' '}
+                  {m
+                    ? `meta "${m.nome}" — progresso ${m.progresso} de ${m.alvo}${m.unidade ? ` ${m.unidade}` : ''} (progresso da meta, sem atribuir vendas à campanha)`
+                    : 'sem meta ligada'}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Carga>
+    </Secao>
+  );
+}
+
 function Calendario({ itens }: { itens: ConteudoItem[] }) {
   const [aberto, setAberto] = useState<string | null>(null);
+  const { sessao } = useSessaoAtiva();
+  const campanhas = itens.filter((c) => c.categoria === 'campanha');
   if (itens.length === 0)
     return (
       <EstadoVazio>
@@ -76,6 +113,14 @@ function Calendario({ itens }: { itens: ConteudoItem[] }) {
           },
           { id: 'objetivo', titulo: 'Objetivo', celula: (c) => c.objetivo ?? 'Sem informação' },
           {
+            id: 'vinculos',
+            titulo: 'Vínculos',
+            celula: (c) =>
+              [c.produtoId ? 'produto' : null, c.metaId ? 'meta' : null]
+                .filter(Boolean)
+                .join(' · ') || 'nenhum',
+          },
+          {
             id: 'status',
             titulo: 'Situação',
             celula: (c) => (
@@ -96,6 +141,9 @@ function Calendario({ itens }: { itens: ConteudoItem[] }) {
         ]}
       />
       {aberto ? <Historico id={aberto} /> : null}
+      {campanhas.some((c) => c.metaId) && pode(sessao, 'financeiro:ler') ? (
+        <CampanhasEMetas campanhas={campanhas} />
+      ) : null}
     </>
   );
 }

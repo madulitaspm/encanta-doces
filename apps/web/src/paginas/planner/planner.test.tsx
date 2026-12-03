@@ -131,7 +131,7 @@ describe('Planner × calendário editorial', () => {
     await abrir(
       'dev-proprietaria',
       COMPROMISSOS_PADRAO,
-      calendario('publicado_manualmente', '2026-12-03'),
+      calendario('publicado', '2026-12-03'),
     );
     expect(await screen.findByText(/Nenhuma publicação prevista/)).toBeInTheDocument();
   });

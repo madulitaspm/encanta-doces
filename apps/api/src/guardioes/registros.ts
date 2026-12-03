@@ -60,6 +60,8 @@ export async function proporConteudo(
     objetivo: e.objetivo ?? null,
     status: e.status,
     campanhaId: e.campanha_id ?? null,
+    produtoId: e.produto_id ?? null,
+    metaId: e.meta_id ?? null,
     versaoEsperada: atual?.versao ?? 0,
   });
   return montarRascunho(ctx, {

@@ -173,3 +173,10 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 | Publicações previstas no Planner | CONCLUÍDO (local) | `planner.test.tsx` |
 | Clientes, atendimentos, ocorrências, acompanhamento de pedidos, Mensageiro (`propor_cliente`) | CONCLUÍDO (local), já existia | `/atendimento` |
 | Cruzamento com estoque/capacidade/margem; situações do Mestre; biblioteca/briefing; métricas; histórico por cliente; troca/desconto/reembolso; respostas prontas; leitura de clientes pelo Guardião; campanha × meta | PENDENTE DE DECISÃO (D1–D9) | `docs/DECISOES_CONTEUDO_ATENDIMENTO.md` |
+
+## Frente Conteúdo — D13/D08, D02, D01, D09 (implementado)
+- **D13/D08**: `ver_fechamentos` (projeção por Guardião, aprovado × complemento operacional) e `listar_clientes`/`listar_atendimentos` (só Mensageiro com `clientes:ler`). Sem ampliação de permissões.
+- **D02**: calendário com Ideia, Rascunho, Revisão, Aprovado, Programado, Publicado (+ Cancelado, mantido para não perder histórico). Migração 0023 converte os registros antigos (planejado/em produção→rascunho; aguardando aprovação→revisão; publicado manualmente→publicado) e não toca o histórico imutável. “Programado” e “Publicado” são anotações da proprietária; nada é publicado ou agendado pelo sistema.
+- **D01**: `produto_id` opcional em conteúdo/campanha (guarda de existência na aprovação); o Feiticeiro liga ao produto e consulta o Guardião responsável para margem/capacidade.
+- **D09**: `meta_id` opcional em campanha; a tela mostra o progresso da meta (só registros existentes), sem atribuir vendas à campanha.
+- Pendente nesta frente: D04 (métricas manuais) e D03 (biblioteca de materiais).

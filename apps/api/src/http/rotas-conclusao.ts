@@ -104,7 +104,7 @@ export function registrarRotasConclusao(
   app.get('/api/conteudos', autenticado, permissao('conteudo:ler'), async (c) => {
     const r = await db(c)
       .prepare(
-        `SELECT id, categoria, titulo, plataforma, formato, data_prevista, legenda, objetivo, status, campanha_id, versao, criado_em, atualizado_em
+        `SELECT id, categoria, titulo, plataforma, formato, data_prevista, legenda, objetivo, status, campanha_id, produto_id, meta_id, versao, criado_em, atualizado_em
            FROM conteudos WHERE empresa_id = ? ORDER BY CASE WHEN data_prevista IS NULL THEN 1 ELSE 0 END, data_prevista, titulo LIMIT 500`,
       )
       .bind(u(c).empresaId)

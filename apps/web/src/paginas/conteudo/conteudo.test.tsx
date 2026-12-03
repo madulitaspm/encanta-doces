@@ -41,7 +41,7 @@ describe('Conteúdo', () => {
     await abrir('dev-marketing');
     const tabela = await screen.findByRole('table', { name: /Calendário editorial/ });
     expect(tabela).toHaveTextContent('Post fictício de Páscoa');
-    expect(tabela).toHaveTextContent('Planejado');
+    expect(tabela).toHaveTextContent('Rascunho');
     await userEvent.click(screen.getByRole('button', { name: /Ver \(v1\)/ }));
     expect(await screen.findByRole('list', { name: 'Histórico de versões' })).toHaveTextContent(
       'Versão 1',

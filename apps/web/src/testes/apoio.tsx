@@ -421,7 +421,7 @@ export function criarApiFalsa(): ApiFalsa {
         data_prevista: '2027-03-20',
         legenda: null,
         objetivo: 'Divulgar a linha de Páscoa',
-        status: 'planejado',
+        status: 'rascunho',
         campanha_id: null,
         versao: 1,
       },
@@ -431,7 +431,7 @@ export function criarApiFalsa(): ApiFalsa {
     versoes: [
       {
         versao: 1,
-        dados: { titulo: 'Post fictício de Páscoa', status: 'planejado' },
+        dados: { titulo: 'Post fictício de Páscoa', status: 'rascunho' },
         criado_em: 1,
       },
     ],

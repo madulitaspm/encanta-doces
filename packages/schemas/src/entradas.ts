@@ -610,11 +610,11 @@ export const FechamentoEntrada = z
 // ---------------- Conclusão: conteúdo e metas ----------------
 export const STATUS_CONTEUDO = [
   'ideia',
-  'planejado',
-  'em_producao',
-  'aguardando_aprovacao',
+  'rascunho',
+  'revisao',
   'aprovado',
-  'publicado_manualmente',
+  'programado',
+  'publicado',
   'cancelado',
 ] as const;
 
@@ -634,6 +634,10 @@ export const ConteudoRegistroEntrada = z
     objetivo: z.string().trim().max(500).optional(),
     status: z.enum(STATUS_CONTEUDO),
     campanha_id: idE.optional(),
+    /** D01: produto ao qual o conteúdo/campanha se refere (opcional). */
+    produto_id: idE.optional(),
+    /** D09: meta que a campanha apoia (opcional; nenhuma venda é atribuída automaticamente). */
+    meta_id: idE.optional(),
   })
   .strict();
 

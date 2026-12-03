@@ -78,13 +78,33 @@ export function instrucoesRegistros(
                 ),
               ]
             : []),
+          ...(d.produtoId
+            ? [
+                g(
+                  'produto_existe',
+                  `SELECT 1 FROM produtos WHERE empresa_id = ? AND id = ?`,
+                  emp,
+                  d.produtoId,
+                ),
+              ]
+            : []),
+          ...(d.metaId
+            ? [
+                g(
+                  'meta_existe',
+                  `SELECT 1 FROM metas WHERE empresa_id = ? AND id = ?`,
+                  emp,
+                  d.metaId,
+                ),
+              ]
+            : []),
         ],
         escritas: [
           criar
             ? db
                 .prepare(
-                  `INSERT INTO conteudos (id, empresa_id, categoria, titulo, plataforma, formato, data_prevista, legenda, objetivo, status, campanha_id, versao, proposta_id, criado_em, atualizado_em)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                  `INSERT INTO conteudos (id, empresa_id, categoria, titulo, plataforma, formato, data_prevista, legenda, objetivo, status, campanha_id, produto_id, meta_id, versao, proposta_id, criado_em, atualizado_em)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
                 )
                 .bind(
                   d.id,
@@ -98,13 +118,15 @@ export function instrucoesRegistros(
                   n(d.objetivo),
                   d.status,
                   n(d.campanhaId),
+                  n(d.produtoId),
+                  n(d.metaId),
                   p.id,
                   agora,
                   agora,
                 )
             : db
                 .prepare(
-                  `UPDATE conteudos SET categoria = ?, titulo = ?, plataforma = ?, formato = ?, data_prevista = ?, legenda = ?, objetivo = ?, status = ?, campanha_id = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
+                  `UPDATE conteudos SET categoria = ?, titulo = ?, plataforma = ?, formato = ?, data_prevista = ?, legenda = ?, objetivo = ?, status = ?, campanha_id = ?, produto_id = ?, meta_id = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ?
                    WHERE empresa_id = ? AND id = ?`,
                 )
                 .bind(
@@ -117,6 +139,8 @@ export function instrucoesRegistros(
                   n(d.objetivo),
                   d.status,
                   n(d.campanhaId),
+                  n(d.produtoId),
+                  n(d.metaId),
                   p.id,
                   agora,
                   emp,
