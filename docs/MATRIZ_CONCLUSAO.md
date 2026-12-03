@@ -88,10 +88,20 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | Item | Estado | Fase |
 |---|---|---|
 | Tábula coletiva | IMPLEMENTADO (testes roteirizados); prova com IA real pendente (5.5) | 5.1 |
-| Metas e conquistas | NÃO IMPLEMENTADO (sem modelo de dados aprovado) | 4.5 |
-| Gestão de usuários (tela) | NÃO IMPLEMENTADO | 6.1 |
+| Metas e conquistas | CONCLUÍDO (local): migração 0019, Central, apuração no servidor, tela `/metas`, formulário `meta`, leitura `ver_metas`. Pendente: formulário de `meta_registro` (progresso de meta personalizada; hoje só pelo Conselho/Estrategista) e alteração de meta por tela | 4.5 |
+| Gestão de usuários (tela) | CONCLUÍDO (local): `GET /api/acesso/usuarios` com `configuracoes:alterar` (existente, só proprietária), tela `/usuarios` com convite e revogação pelas rotas existentes. Sem permissão nova | 6.1 |
+| Calendário editorial/campanhas | CONCLUÍDO (local): `conteudos` + histórico versionado, Central, tela `/conteudo`, formulário, `ver_conteudos`. Sem publicação em redes. Pendente: alterar item existente por formulário | 4.4 |
+| Clientes e atendimento (cadastro, canais, rascunhos) | BLOQUEADO POR DECISÃO: exige `propor_cliente` no catálogo do Mensageiro (ampliação de ferramenta) — ver relatório | 4.3 |
 | Configurações (parâmetros Q7, limites) | PARCIAL (parâmetros Q7 por Informar→Central ✅; tela de configurações pendente) | 6.2 |
-| Pesquisa externa | NÃO IMPLEMENTADO (desligada por orçamento) | 5.4 |
+| Pesquisa externa | AVALIADA (Tavily, `docs/PESQUISA_EXTERNA_TAVILY.md`); arquitetura desenhada, desligada; sem conta nem chamadas | 5.4 |
 | Mascotes e animações finais | BLOQUEADO (arquivos da proprietária) | 2.3 |
 | Q7 custo médio ponderado, reposição, custo histórico, lucro estimado, alerta 5% | CONCLUÍDO (local) — C1 estendida por 1 leitura interna: sujeita a auditoria independente | 4.1 |
+| Planner completo | PARCIAL: tela de leitura ✅; concluir/cancelar compromisso por Informar→Central ✅; lembretes/alertas por tela dedicada ⬜ | 3.x |
+| Tela de Precificação | PARCIAL: lucro/margens por produto (leitura) ✅; edição de preço só via Central ✅; simulação interativa por tela ⬜ | 4.1 |
+| Inventário de estoque | PARCIAL: contagem por Informar→Central ✅; tela de inventário guiado ⬜ | 3.x |
+| Planejamento completo de produção | PARCIAL: agenda da semana ✅; planejar produção por tela ⬜ | 3.x |
+| Conciliação financeira e relatórios financeiros | NÃO IMPLEMENTADO (só leitura de títulos/movimentos) | 4.2 |
+| Identidade visual definitiva | BLOQUEADO (logos/tipografia/ativos binários da proprietária) | 2.x |
+| Memória persistente e gestão | PARCIAL: memória no D1 com leitura pelos guardiões ✅; tela de gestão ⬜ | 5.x |
+| Tábula: limites, isolamento, falhas, síntese | PRESERVADA: máx. 7 participantes (um por Guardião), sequencial, sem recursão, cada fala na sala/perfil do guardião (isolamento e consumo global do Conselho), síntese opcional do Sábio, falha individual tolerada, histórico por conversa persistida; resumo compartilhado limitado a 600 caracteres por fala | 5.1 |
 | Ambiente privado de testes (remoto) | BLOQUEADO (credencial) | 7 |

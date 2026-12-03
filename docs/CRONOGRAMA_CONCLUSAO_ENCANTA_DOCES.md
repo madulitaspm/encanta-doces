@@ -102,3 +102,9 @@ Em `9ee02b6` (03/12/2026): api+pacotes 50 arquivos · 776 passando/1 pulado; web
 
 ## Próxima tarefa
 4.5 Metas, 3.3, 5.1 Tábula, Fase 6 (usuários/configurações incl. parâmetros Q7). (4.4 parcial) Conteúdo, 4.5 Metas; 3.3 Produção (planejamento semanal) e Estoque (inventário/alertas de validade); depois Fase 4 (4.2 Financeiro, 4.3 Vendas/Atendimento, 4.4 Conteúdo, 4.5 Metas), 5.1 Tábula (e então o item Tábula no menu), Fase 6.
+
+
+## Atualização 03/12/2026 (desbloqueio)
+- ✅ Conteúdo/calendário, metas/conquistas, gestão de usuários (sem permissão nova), avaliação Tavily, itens de auditoria (`AUDITORIA_INDEPENDENTE_ITENS_OBRIGATORIOS.md`).
+- ⏸ Clientes e atendimento: aguardam decisão sobre `propor_cliente` (propose-only, Mensageiro).
+- 🔄 Pendentes parciais: Planner/Precificação/Inventário/Planejamento por tela, conciliação e relatórios financeiros, tela de memória; identidade visual e mascotes dependem de arquivos da proprietária.
