@@ -285,6 +285,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/conselho/salas': 'entradas:ler',
   '/api/precificacao/lucro': 'financeiro:ler',
   '/api/compras': 'compras:ler',
+  '/api/compras/cmp-1': 'compras:ler',
   '/api/memoria/produtos': 'cardapio:ler',
   '/api/ocorrencias-entrega': 'pedidos:ler',
   '/api/fornecedores': 'compras:ler',
@@ -576,6 +577,27 @@ export function criarApiFalsa(): ApiFalsa {
         numero_normalizado: '1234',
         data_compra: '2026-11-20',
         total_centavos: 25050,
+      },
+    ],
+  });
+  respostas.set('/api/compras/cmp-1', {
+    compra: {
+      id: 'cmp-1',
+      fornecedor_id: 'for-1',
+      numero_normalizado: '1234',
+      serie_normalizada: null,
+      data_compra: '2026-11-20',
+      total_centavos: 25050,
+    },
+    itens: [
+      {
+        id: 'ci-1',
+        insumo_id: 'ins-1',
+        ordem: 1,
+        quantidade_milesimos: 2000,
+        preco_total_centavos: 25050,
+        lote_fornecedor: null,
+        lote_id: 'lote-9999',
       },
     ],
   });

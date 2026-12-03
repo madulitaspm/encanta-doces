@@ -72,6 +72,10 @@ export const ROTAS: readonly DefRota[] = [
   }),
   ativa('vendas', '/vendas', 'Vendas', ['pedidos:ler'], { noMenu: true }),
   ativa('compras', '/compras', 'Compras', ['compras:ler'], { noMenu: true }),
+  ativa('compra', '/compras/detalhe', 'Compra', ['compras:ler'], {
+    comParametro: true,
+    menuPai: '/compras',
+  }),
   ativa('estoque', '/estoque', 'Estoque', ['estoque:ler'], { noMenu: true }),
   ativa('lote', '/estoque/lote', 'Lote', ['estoque:ler'], {
     comParametro: true,

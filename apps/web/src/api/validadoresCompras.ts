@@ -67,3 +67,46 @@ export const validarCardapio = (bruto: unknown): ProdutoCardapio[] =>
     const x = obj(p);
     return { id: texto(x.id), nome: texto(x.nome) };
   });
+
+export interface ItemDeCompra {
+  id: string;
+  insumoId: string;
+  ordem: number;
+  quantidadeMilesimos: number;
+  precoTotalCentavos: number;
+  loteFornecedor: string | null;
+  loteId: string | null;
+}
+export interface CompraDetalhe {
+  id: string;
+  fornecedorId: string;
+  numero: string | null;
+  serie: string | null;
+  dataCompra: string;
+  totalCentavos: number;
+  itens: ItemDeCompra[];
+}
+export const validarCompraDetalhe = (bruto: unknown): CompraDetalhe => {
+  const o = obj(bruto);
+  const c = obj(o.compra);
+  return {
+    id: texto(c.id),
+    fornecedorId: texto(c.fornecedor_id),
+    numero: textoOuNulo(c.numero_normalizado ?? null),
+    serie: textoOuNulo(c.serie_normalizada ?? null),
+    dataCompra: texto(c.data_compra),
+    totalCentavos: inteiro(c.total_centavos),
+    itens: lista(o.itens).map((i) => {
+      const x = obj(i);
+      return {
+        id: texto(x.id),
+        insumoId: texto(x.insumo_id),
+        ordem: inteiro(x.ordem),
+        quantidadeMilesimos: inteiro(x.quantidade_milesimos),
+        precoTotalCentavos: inteiro(x.preco_total_centavos),
+        loteFornecedor: textoOuNulo(x.lote_fornecedor ?? null),
+        loteId: textoOuNulo(x.lote_id ?? null),
+      };
+    }),
+  };
+};

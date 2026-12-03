@@ -25,6 +25,19 @@ describe('Compras e fornecedores', () => {
     expect(await violacoesAxe(document.body)).toEqual([]);
   });
 
+  it('abre o detalhe da compra pelo número da nota, com itens e lote (somente leitura)', async () => {
+    const api = await abrir('dev-proprietaria');
+    await userEvent.click(await screen.findByRole('link', { name: '1234' }));
+    const itens = await screen.findByRole('table', { name: 'Itens da compra' });
+    expect(itens).toHaveTextContent(/R\$.250,50/);
+    expect(within(itens).getByRole('link', { name: /#/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/estoque/lote/lote-9999'),
+    );
+    expect(screen.getByText('Atacado Doce')).toBeInTheDocument();
+    expect(api.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+  });
+
   it('aba Fornecedores mostra contato e condições à proprietária', async () => {
     await abrir('dev-proprietaria');
     await userEvent.click(await screen.findByRole('button', { name: 'Fornecedores' }));

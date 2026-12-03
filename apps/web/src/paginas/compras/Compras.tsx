@@ -42,7 +42,15 @@ function ListaCompras() {
             colunas={[
               { id: 'd', titulo: 'Data', celula: (c) => formatarData(c.dataCompra) },
               { id: 'f', titulo: 'Fornecedor', celula: (c) => nomeDe(nomes, c.fornecedorId) },
-              { id: 'n', titulo: 'Nota', celula: (c) => c.numero ?? 'Sem número' },
+              {
+                id: 'n',
+                titulo: 'Nota',
+                celula: (c) => (
+                  <Link className="link-alvo" para={`/compras/detalhe/${c.id}`}>
+                    {c.numero ?? 'Sem número'}
+                  </Link>
+                ),
+              },
               {
                 id: 't',
                 titulo: 'Total',

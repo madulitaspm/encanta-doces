@@ -17,6 +17,7 @@ import { Metas } from '../paginas/metas/Metas';
 import { Tabula } from '../paginas/tabula/Tabula';
 import { Vendas } from '../paginas/vendas/Vendas';
 import { Compras } from '../paginas/compras/Compras';
+import { CompraDetalhe } from '../paginas/compras/CompraDetalhe';
 import { Planner } from '../paginas/planner/Planner';
 import { Precificacao } from '../paginas/precificacao/Precificacao';
 import { FaseFutura, NaoEncontrada } from '../paginas/FaseFutura';
@@ -87,6 +88,8 @@ export function Paginas() {
       return <Vendas />;
     case 'compras':
       return <Compras />;
+    case 'compra':
+      return <CompraDetalhe key={id} id={id ?? ''} />;
     case 'planner':
       return <Planner />;
     case 'precificacao':
