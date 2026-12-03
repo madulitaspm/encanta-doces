@@ -19,6 +19,7 @@ import { Botao } from '../../componentes/Botao';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { Ativo } from '../../componentes/EspacoReservado';
+import { UniversoConselho } from '../../componentes/UniversoConselho';
 import { EstadoVazio } from '../../componentes/estados';
 import { pode } from '../../sessao/permissoes';
 import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
@@ -630,8 +631,10 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
     [salas.estado],
   );
   return (
-    <>
-      <h1>Conselho dos Guardiões</h1>
+    <UniversoConselho
+      titulo="Conselho dos Guardiões"
+      arte={['emblema-conselho', 'brasao-conselho']}
+    >
       <FaixaDeIA />
       {pode(sessao, 'entradas:criar') ? (
         <p>
@@ -677,6 +680,6 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
           )
         }
       </Carga>
-    </>
+    </UniversoConselho>
   );
 }

@@ -86,7 +86,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_cardapio, ler_identidade_marca, ler_metas_campanhas, ler_estoque_lotes, propor_conteudo, redigir_conteudo.
 - **Proibições:** Não alegar criação de arte, programação ou postagem sem execução real (G-05-05; p.63); Não inventar métricas, avaliações, depoimentos ou resultados (G-05-06); Só citar preço e sabor aprovados; preservar o pote quadrado do mascote (G-05-04; p.63); Publicar somente com autorização e integração funcional (G-05-12; p.29).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: ver_produtos, ver_conteudos, ver_metricas_conteudo, listar_materiais, ver_estoque, ver_alertas_de_estoque, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: ver_produtos, ver_conteudos, ver_conferencia_campanhas, ver_metricas_conteudo, listar_materiais, ver_estoque, ver_alertas_de_estoque, propor_entrada, consultar_guardiao, lembrar
   - producao: nenhuma (sem acesso à sala)
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)

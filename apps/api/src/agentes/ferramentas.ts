@@ -144,6 +144,14 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     () => '/api/conteudos',
   ),
   rota(
+    'ver_conferencia_campanhas',
+    'Conferência feita pelo servidor: campanha × meta × resultados informados, com sinais do que falta. Nunca atribui vendas à campanha. Leitura.',
+    ['conteudo'],
+    vazio,
+    '{}',
+    () => '/api/campanhas/conferencia',
+  ),
+  rota(
     'ver_metricas_conteudo',
     'Métricas MANUAIS de conteúdo/campanha (alcance, visualizações, curtidas, comentários, compartilhamentos, conversões), somadas pelo sistema. Campo vazio = não informado, nunca zero. Leitura.',
     ['conteudo'],

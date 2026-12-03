@@ -1,3 +1,4 @@
+import { UniversoConselho } from '../../componentes/UniversoConselho';
 import { useEffect, useRef, useState } from 'react';
 import { ErroApi } from '../../api/erros';
 import { useConsulta } from '../../api/useConsulta';
@@ -269,8 +270,7 @@ export function Tabula() {
     setOrdem((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
 
   return (
-    <>
-      <h1>Tábula</h1>
+    <UniversoConselho titulo="Tábula" arte={['tabula-redonda', 'emblema-conselho']}>
       <p className="nota">
         A mesa coletiva dos Guardiões: uma pergunta, vários olhares. Cada guardião responde na ordem
         que você escolher, já sabendo o que os anteriores disseram. Cada fala usa uma resposta da
@@ -362,6 +362,6 @@ export function Tabula() {
           </ol>
         </Secao>
       ) : null}
-    </>
+    </UniversoConselho>
   );
 }

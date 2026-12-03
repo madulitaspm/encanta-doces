@@ -41,6 +41,10 @@ Formato: PNG transparente, 1024 × 1024 px (quadrado). Também aceito: SVG.
 |---|---|---|
 | `emblema-planner.svg` (ou PNG) | SVG ou PNG transparente | 512 × 512 px |
 | `emblema-conselho.svg` (ou PNG) | SVG ou PNG transparente | 512 × 512 px |
+| `brasao-conselho.svg` (ou PNG) | SVG ou PNG transparente | 512 × 512 px |
+| `tabula-redonda.svg` (ou PNG) | SVG ou PNG transparente | 1024 × 1024 px |
+
+Os lugares destes quatro itens já estão reservados na interface (Planner; Conselho; Tábula) e em `ativos.json` (pasta `assets/brand/emblemas/`).
 
 ## E. Tipografia
 - Nome exato (e arquivo, se houver) da fonte do lettering da marca, com a **licença** de uso. Formatos aceitos: `.woff2`, `.otf` ou `.ttf`.

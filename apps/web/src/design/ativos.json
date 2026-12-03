@@ -4,7 +4,8 @@
   "pastas": {
     "logo": "assets/brand/logos/",
     "mascote": "assets/brand/mascotes/",
-    "guardiao": "assets/guardioes/"
+    "guardiao": "assets/guardioes/",
+    "emblema": "assets/brand/emblemas/"
   },
   "ativos": [
     {
@@ -113,6 +114,30 @@
       "id": "guardiao-planner",
       "tipo": "guardiao",
       "nome": "Sábio do Tempo e da Memória",
+      "arquivo": null
+    },
+    {
+      "id": "emblema-planner",
+      "tipo": "emblema",
+      "nome": "Emblema do Planner",
+      "arquivo": null
+    },
+    {
+      "id": "emblema-conselho",
+      "tipo": "emblema",
+      "nome": "Emblema do Conselho dos Sete Guardiões",
+      "arquivo": null
+    },
+    {
+      "id": "brasao-conselho",
+      "tipo": "emblema",
+      "nome": "Brasão do Conselho",
+      "arquivo": null
+    },
+    {
+      "id": "tabula-redonda",
+      "tipo": "emblema",
+      "nome": "Tábula Redonda (mesa dos Guardiões)",
       "arquivo": null
     }
   ]

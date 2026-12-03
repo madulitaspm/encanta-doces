@@ -220,3 +220,44 @@
     width: 100%;
   }
 }
+
+/* Universo do Conselho (medieval): tokens do tema `conselho`; título em Cinzel; não mistura com o Planner. */
+.universo-conselho {
+  background: var(--fundo);
+  color: var(--tinta);
+  border: 2px solid var(--contorno);
+  border-radius: var(--rg);
+  box-shadow: var(--sombra-papel);
+  padding: var(--e4);
+  margin-block: var(--e3);
+}
+.universo-conselho-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e3);
+  border-bottom: 2px solid var(--contorno);
+  padding-bottom: var(--e3);
+  margin-bottom: var(--e4);
+}
+.universo-conselho-cabecalho h1 {
+  font-family: var(--font-conselho);
+  color: var(--marca);
+  letter-spacing: 0.04em;
+  margin: 0;
+}
+.universo-conselho-arte {
+  display: inline-flex;
+  gap: var(--e2);
+}
+.universo-conselho a {
+  color: var(--marca);
+}
+.cabecalho-planner {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+.cabecalho-planner h1 {
+  margin: 0;
+}

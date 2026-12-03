@@ -1,3 +1,4 @@
+import { Ativo } from '../../componentes/EspacoReservado';
 import { useMemo, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
 import {
@@ -33,7 +34,10 @@ export function Planner() {
   const [hoje] = useState(() => dataNoFuso(agora(), sessao.fuso));
   return (
     <PortaoProtecao restrito={!veTextoLivre(sessao.perfil)}>
-      <h1>Planner</h1>
+      <div className="cabecalho-planner">
+        <Ativo id="emblema-planner" tamanho={40} />
+        <h1>Planner</h1>
+      </div>
       <AtalhosDeRegistro rotulo="Registrar no planner" ids={['compromisso']} />
       <p className="nota">
         Seus compromissos pendentes, do que está atrasado ao que vem pela frente. Para registrar um

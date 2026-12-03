@@ -225,6 +225,8 @@ describe('D04 — métricas manuais', () => {
     expect(nomes('conteudo', 'proprietaria')).toContain('ver_metricas_conteudo');
     expect(nomes('conteudo', 'producao')).not.toContain('ver_metricas_conteudo');
     expect(nomes('financeiro', 'proprietaria')).not.toContain('ver_metricas_conteudo');
+    expect(nomes('conteudo', 'proprietaria')).toContain('ver_conferencia_campanhas');
+    expect(nomes('financeiro', 'proprietaria')).not.toContain('ver_conferencia_campanhas');
   });
 });
 
