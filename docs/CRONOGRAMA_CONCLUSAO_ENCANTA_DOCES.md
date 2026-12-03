@@ -253,3 +253,6 @@ D09 (conferência de campanhas), tela de comparação de fechamentos, integraç�
 
 ### Rodada final de desenvolvimento (03/12/2026)
 Desenvolvimento independente concluído. Restam apenas itens que dependem da proprietária (`DECISOES_PENDENTES_PROPRIETARIA.md`). Próxima etapa, só com seu sinal: bateria final e auditoria independente.
+
+### Conferência de fechamento da rodada (03/12/2026, noite)
+Branch conferida (sem alterações de outra sessão). D15 recebeu o motor de receitas compostas, ponto de equilíbrio e ranking de rentabilidade (`D15_REPOSITORIOS_OPEN_SOURCE.md`). Nada mais independente está desbloqueado; telas de equilíbrio/ranking e cadastro de sub-receita aguardam sua autorização e parâmetros. Próxima etapa, só com seu sinal: bateria final e auditoria independente.
