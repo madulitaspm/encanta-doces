@@ -251,3 +251,6 @@ A preparação da bateria final é separada dos testes pontuais. Não executar a
 
 ## D09 — conferência de campanhas (concluído, local)
 `conteudo/conferencia.ts` + `GET /api/campanhas/conferencia` (`conteudo:ler`): por campanha, sinais de meta ausente/inexistente/encerrada/fora do período, resultados não informados, conversões sem evidência; conversões somam só o informado (com evidência), nunca zero; `atribuicao_de_vendas: nao_calculada`. Tela: seção "Conferência das campanhas" em Conteúdo. Testes: `conferencia-d09.test.ts`, `conteudo.test.tsx`.
+
+## D13/D14 — tela de comparação de fechamentos (concluída, local)
+Em `/fechamentos` (perfis com `financeiro:ler`, com 2+ fechamentos): seção "Comparar dois fechamentos" — escolhe referência e comparado; tabela com valores, diferença, variação % e sentido; dado ausente = "Sem informação"; observações do servidor (períodos de tamanhos diferentes, revisões, incompleto). Nenhuma consulta antes de escolher os dois. Teste: `fechamentos.test.tsx`.

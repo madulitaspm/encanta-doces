@@ -6,6 +6,9 @@ import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { EstadoVazio } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
+import { pode } from '../../sessao/permissoes';
+import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { ComparacaoFechamentos } from './ComparacaoFechamentos';
 import { formatarData, formatarInstante } from '../minha-empresa/periodo';
 
 export const rotuloPeriodicidade = (p: string) => (p === 'semanal' ? 'Semana' : 'Mês');
@@ -43,6 +46,7 @@ export function Fechamentos() {
 
 function Corpo({ lista }: { lista: FechamentoResumo[] }) {
   const grupos = useMemo(() => agrupar(lista), [lista]);
+  const { sessao } = useSessaoAtiva();
   if (lista.length === 0)
     return (
       <EstadoVazio>
@@ -51,42 +55,47 @@ function Corpo({ lista }: { lista: FechamentoResumo[] }) {
       </EstadoVazio>
     );
   return (
-    <Tabela
-      legenda="Fechamentos por período"
-      linhas={grupos}
-      chave={(g) => g[0]!.id}
-      colunas={[
-        {
-          id: 'p',
-          titulo: 'Período',
-          celula: (g) => (
-            <Link className="link-alvo" para={`/fechamentos/detalhe/${g[0]!.id}`}>
-              {rotuloPeriodicidade(g[0]!.periodicidade)} {formatarData(g[0]!.inicio)} a{' '}
-              {formatarData(g[0]!.fim)}
-            </Link>
-          ),
-        },
-        {
-          id: 's',
-          titulo: 'Situação',
-          celula: (g) =>
-            g[0]!.completo ? (
-              <Etiqueta>Completo</Etiqueta>
-            ) : (
-              <Etiqueta tom="neutro">Incompleto · {g[0]!.pendencias} pendência(s)</Etiqueta>
+    <>
+      <Tabela
+        legenda="Fechamentos por período"
+        linhas={grupos}
+        chave={(g) => g[0]!.id}
+        colunas={[
+          {
+            id: 'p',
+            titulo: 'Período',
+            celula: (g) => (
+              <Link className="link-alvo" para={`/fechamentos/detalhe/${g[0]!.id}`}>
+                {rotuloPeriodicidade(g[0]!.periodicidade)} {formatarData(g[0]!.inicio)} a{' '}
+                {formatarData(g[0]!.fim)}
+              </Link>
             ),
-        },
-        {
-          id: 'v',
-          titulo: 'Versão vigente',
-          celula: (g) => `nº ${g[0]!.numero}${g.length > 1 ? ` (${g.length} versões)` : ''}`,
-        },
-        {
-          id: 'c',
-          titulo: 'Aprovado em',
-          celula: (g) => formatarInstante(g[0]!.criadoEm, g[0]!.fuso),
-        },
-      ]}
-    />
+          },
+          {
+            id: 's',
+            titulo: 'Situação',
+            celula: (g) =>
+              g[0]!.completo ? (
+                <Etiqueta>Completo</Etiqueta>
+              ) : (
+                <Etiqueta tom="neutro">Incompleto · {g[0]!.pendencias} pendência(s)</Etiqueta>
+              ),
+          },
+          {
+            id: 'v',
+            titulo: 'Versão vigente',
+            celula: (g) => `nº ${g[0]!.numero}${g.length > 1 ? ` (${g.length} versões)` : ''}`,
+          },
+          {
+            id: 'c',
+            titulo: 'Aprovado em',
+            celula: (g) => formatarInstante(g[0]!.criadoEm, g[0]!.fuso),
+          },
+        ]}
+      />
+      {pode(sessao, 'financeiro:ler') && lista.length > 1 ? (
+        <ComparacaoFechamentos lista={lista} />
+      ) : null}
+    </>
   );
 }

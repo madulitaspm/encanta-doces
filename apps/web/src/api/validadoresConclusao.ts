@@ -738,3 +738,42 @@ export const validarRespostasRapidas = (bruto: unknown): RespostaRapida[] =>
       versao: inteiro(x.versao),
     };
   });
+
+export interface LinhaComparacaoFechamento {
+  chave: string;
+  rotulo: string;
+  unidade: 'centavos' | 'quantidade';
+  base: number | null;
+  atual: number | null;
+  diferenca: number | null;
+  variacaoPercentual: number | null;
+  sentido: 'subiu' | 'caiu' | 'igual' | 'sem_comparacao';
+}
+export interface ComparacaoFechamentos {
+  linhas: LinhaComparacaoFechamento[];
+  observacoes: string[];
+}
+const numeroOuNulo = (v: unknown): number | null => (v == null ? null : inteiro(v));
+export const validarComparacaoFechamentos = (bruto: unknown): ComparacaoFechamentos => {
+  const o = obj(bruto);
+  return {
+    linhas: lista(o.linhas).map((l) => {
+      const x = obj(l);
+      const sentido = texto(x.sentido);
+      return {
+        chave: texto(x.chave),
+        rotulo: texto(x.rotulo),
+        unidade: x.unidade === 'quantidade' ? 'quantidade' : 'centavos',
+        base: numeroOuNulo(x.base),
+        atual: numeroOuNulo(x.atual),
+        diferenca: numeroOuNulo(x.diferenca),
+        variacaoPercentual: x.variacao_percentual == null ? null : Number(x.variacao_percentual),
+        sentido:
+          sentido === 'subiu' || sentido === 'caiu' || sentido === 'igual'
+            ? sentido
+            : 'sem_comparacao',
+      };
+    }),
+    observacoes: lista(o.observacoes).map(texto),
+  };
+};

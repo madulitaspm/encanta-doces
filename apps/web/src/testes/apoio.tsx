@@ -296,6 +296,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/campanhas/conferencia': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
   '/api/fechamentos': 'indicadores:ler',
+  '/api/fechamentos-comparar': 'indicadores:ler',
   '/api/fechamentos/fech-1': 'indicadores:ler',
   '/api/fechamentos/fech-1/operacao': 'indicadores:ler',
   '/api/minha-memoria': 'sessao:ler',
@@ -536,7 +537,12 @@ export function criarApiFalsa(): ApiFalsa {
         estado: 'parcial',
         versao: 1,
         campos: [
-          { chave: 'nome_fantasia', rotulo: 'Nome fantasia', valor: 'Doceria Fictícia', informado: true },
+          {
+            chave: 'nome_fantasia',
+            rotulo: 'Nome fantasia',
+            valor: 'Doceria Fictícia',
+            informado: true,
+          },
           { chave: 'cidade', rotulo: 'Cidade', valor: null, informado: false },
         ],
         pendencias: ['Cidade: não informado'],
@@ -547,37 +553,87 @@ export function criarApiFalsa(): ApiFalsa {
         id: 'financeiro',
         titulo: 'Parâmetros financeiros (Q7)',
         estado: 'pendente',
-        campos: [{ chave: 'valor_hora_centavos', rotulo: 'Valor da hora de trabalho', valor: null, informado: false }],
+        campos: [
+          {
+            chave: 'valor_hora_centavos',
+            rotulo: 'Valor da hora de trabalho',
+            valor: null,
+            informado: false,
+          },
+        ],
         pendencias: ['Valor da hora de trabalho: a definir pela proprietária'],
         onde_alterar: '/informar',
         somente_leitura: true,
       },
     ],
-    guardioes: [{ id: 'planner', area: 'Planner', titulo: 'Sábio do Tempo e da Memória', ferramentas: 10 }],
+    guardioes: [
+      { id: 'planner', area: 'Planner', titulo: 'Sábio do Tempo e da Memória', ferramentas: 10 },
+    ],
     pesquisa_externa: { ativa: false, observacao: 'Desligada' },
     roteiro: [
       { id: 'identificacao', titulo: 'Identificar a empresa', estado: 'feito', onde: '/informar' },
-      { id: 'horarios', titulo: 'Definir horários de funcionamento', estado: 'pendente', onde: '/informar' },
+      {
+        id: 'horarios',
+        titulo: 'Definir horários de funcionamento',
+        estado: 'pendente',
+        onde: '/informar',
+      },
     ],
     progresso: { feitos: 1, total: 2 },
   });
   respostas.set('/api/estoque/inventarios', {
     inventarios: [
-      { id: 'inv-1', estado: 'aberto', observacao: 'Contagem fictícia', aberto_em: 1800000000000, encerrado_em: null, lotes: 2, contados: 1 },
+      {
+        id: 'inv-1',
+        estado: 'aberto',
+        observacao: 'Contagem fictícia',
+        aberto_em: 1800000000000,
+        encerrado_em: null,
+        lotes: 2,
+        contados: 1,
+      },
     ],
   });
   respostas.set('/api/estoque/inventarios/inv-1', {
     inventario: { id: 'inv-1', estado: 'aberto' },
     lotes: [
-      { lote_id: 'lote-aaaa1111', item: 'Mistura fictícia', dimensao: 'massa', validade: '2027-02-01', saldo_milesimos: 5000, contagem: { quantidade_milesimos: 4000, justificativa: 'Quebra fictícia' }, situacao: 'divergente' },
-      { lote_id: 'lote-bbbb2222', item: 'Açúcar fictício', dimensao: 'massa', validade: null, saldo_milesimos: 2000, contagem: null, situacao: 'nao_contado' },
+      {
+        lote_id: 'lote-aaaa1111',
+        item: 'Mistura fictícia',
+        dimensao: 'massa',
+        validade: '2027-02-01',
+        saldo_milesimos: 5000,
+        contagem: { quantidade_milesimos: 4000, justificativa: 'Quebra fictícia' },
+        situacao: 'divergente',
+      },
+      {
+        lote_id: 'lote-bbbb2222',
+        item: 'Açúcar fictício',
+        dimensao: 'massa',
+        validade: null,
+        saldo_milesimos: 2000,
+        contagem: null,
+        situacao: 'nao_contado',
+      },
     ],
-    apuracao: { divergencias: [{}], semDivergencia: [], naoContados: ['lote-bbbb2222'], movimentadosAposAbertura: [] },
+    apuracao: {
+      divergencias: [{}],
+      semDivergencia: [],
+      naoContados: ['lote-bbbb2222'],
+      movimentadosAposAbertura: [],
+    },
     divergencias_registradas: [],
   });
   respostas.set('/api/respostas-rapidas', {
     respostas: [
-      { id: 'rr-1', titulo: 'Confirmação', texto: 'Oi {{nome_cliente}}! Seu pedido está confirmado.', canal: 'whatsapp', ativa: 1, versao: 1 },
+      {
+        id: 'rr-1',
+        titulo: 'Confirmação',
+        texto: 'Oi {{nome_cliente}}! Seu pedido está confirmado.',
+        canal: 'whatsapp',
+        ativa: 1,
+        versao: 1,
+      },
     ],
   });
   respostas.set('/api/canais', {
