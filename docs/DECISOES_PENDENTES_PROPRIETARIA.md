@@ -3,32 +3,39 @@
 Tudo o que não está aqui está desenvolvido e **não** depende de você. Nada abaixo foi preenchido com valor inventado.
 
 ## 1. D14 — metas dentro do fechamento
-Hoje o fechamento aprovado **não** inclui metas (o progresso atual aparece à parte, sem gravar). Para ligar de forma definitiva, preciso de 4 respostas:
 
-| # | Pergunta | Opções | Recomendação |
-|---|---|---|---|
-| 1 | Quais metas entram? | (a) todas as metas ativas no período; (b) só as que você marcar; (c) só faturamento/vendas/produção, sem personalizadas | (a) com possibilidade de excluir uma meta específica |
-| 2 | Qual a data de corte? | (a) último dia do período, fuso da empresa (mesmo corte do fechamento); (b) data escolhida por fechamento | (a) |
-| 3 | E se o resultado de uma meta mudar depois? | (a) o fechamento aprovado nunca muda; a correção gera uma **nova revisão** com novo registro das metas; (b) apenas aviso, sem nova revisão | (a) — é a regra já usada para fatos retroativos |
-| 4 | Metas encerradas/canceladas no período entram? | (a) entram, com a situação; (b) não entram | (a) |
+<badge>Decisão aprovada pela proprietária em 03/12/2026</badge>
 
-Garantias já fixadas (não dependem de decisão): snapshot aprovado é imutável; retificação = novo registro; dado ausente nunca vira zero; nenhuma meta é apurada sem resultado registrado.
+As quatro regras foram aprovadas. A aprovação registra a regra de negócio, mas **não declara a integração técnica concluída**: o fechamento aprovado ainda precisa receber o snapshot das metas conforme estas regras.
 
-## 2. D15 / Q7 — valores que só você pode informar
-O motor financeiro já calcula; sem estes valores ele mostra "não configurado" (nunca zero). Informe pelo **Informar** (parâmetros de custo; cada alteração é uma proposta que você aprova e fica versionada):
+| Tema | Decisão aprovada |
+|---|---|
+| Quais metas entram? | Todas as metas ativas no período, com possibilidade de excluir uma meta específica. |
+| Data de corte | Último dia do período, no fuso da empresa, usando o mesmo corte do fechamento. |
+| Resultado alterado depois | O fechamento aprovado nunca muda; a correção gera uma nova revisão com novo registro das metas. |
+| Metas encerradas/canceladas no período | Entram no snapshot, com a situação registrada. |
 
-| Grupo | O que informar | Efeito enquanto faltar |
+Garantias obrigatórias: snapshot aprovado é imutável; retificação = novo registro; dado ausente nunca vira zero; nenhuma meta é apurada sem resultado registrado.
+
+## 2. D15 / Q7 — valores e regras que só a proprietária pode informar
+
+O motor financeiro já possui cálculos determinísticos por produto. Sem os parâmetros necessários, o sistema deve mostrar **"não configurado"** ou **"indisponível"**, nunca zero. As alterações de parâmetros devem ser propostas pelo **Informar**, aprovadas pela proprietária e versionadas.
+
+| Grupo | O que informar/decidir | Efeito enquanto faltar |
 |---|---|---|
-| Valor da hora de trabalho | R$ por hora | mão de obra fica fora do custo; margem marcada incompleta |
-| Taxas de pagamento | % por venda **e/ou** tarifa fixa por venda (cartão, Pix etc.) | preço de equilíbrio e lucro sem taxa |
-| Impostos | % sobre a venda (ou "sem imposto") | lucro sem imposto |
-| Despesas fixas | lista (nome, valor mensal, se já está no custo) | rateio indisponível |
-| Critério de rateio | por unidade, por hora **ou** % da receita; mais **unidades por mês** (ou **horas por mês**) | custo fixo por unidade indisponível |
-| Alerta de variação de custo | já aprovado: 5% (pode mudar) | — |
-| Lucro líquido do período | **decisão de regra:** o que entra (despesas pessoais não entram — decisão B1) e se usa caixa ou competência | lucro mostrado como "indisponível (Q7)" |
-| Ponto de equilíbrio | **decisão de regra:** calcular por produto ou para o mix de vendas; qual mix | não calculado |
+| Valor da hora de trabalho | Valor em R$ por hora. | Mão de obra fica fora do custo; margem marcada incompleta. |
+| Taxas de pagamento | Percentual por venda e/ou tarifa fixa por venda, discriminadas por meio de pagamento (cartão, Pix etc.). | Resultado sem a taxa correspondente. |
+| Impostos | Percentual sobre a venda ou declaração explícita de "sem imposto", conforme o regime aplicável. | Lucro sem imposto; resultado incompleto. |
+| Despesas fixas | Lista com nome, valor mensal e indicação se já está incluída em outro custo. | Rateio indisponível. |
+| Critério de rateio | Por unidade, por hora ou percentual da receita; informar também unidades/mês ou horas/mês quando aplicável. | Custo fixo por unidade indisponível. |
+| Alerta de variação de custo | Já aprovado: 5%. Só alterar se a proprietária solicitar. | — |
+| Lucro líquido do período | Definir a regra de apuração gerencial e se a base é caixa ou competência. Despesas pessoais não entram (B1); faturamento gerencial segue reconhecimento na entrega confirmada (Q9). | Lucro líquido do período indisponível. |
+| Ponto de equilíbrio | Definir se será calculado por produto ou para o mix de vendas; se for pelo mix, informar a composição/critério do mix. | Ponto de equilíbrio não calculado. |
+
+Decisões já registradas e que não devem ser reabertas como pendentes: custo médio ponderado do estoque como referência principal; custo de reposição como complemento; custo histórico preservado nas vendas; ingredientes, embalagens, mão de obra, taxas, impostos e despesas fixas separados; parâmetros desconhecidos nunca viram zero. Consultar também a decisão Q9 sobre reconhecimento gerencial na entrega confirmada e B1 sobre razão exclusivamente empresarial.
 
 ## 3. D12 — pesquisa externa (proposta de quem pode pesquisar)
+
 Tavily continua **desligado**; `GUARDIOES_COM_PESQUISA` está **vazio**. Proposta para você aprovar (ou alterar):
 
 | Guardião | Pode pesquisar? | Motivo |
@@ -44,6 +51,7 @@ Tavily continua **desligado**; `GUARDIOES_COM_PESQUISA` está **vazio**. Propost
 Para ligar, além da sua aprovação: `PESQUISA_EXTERNA=ligada`, `PESQUISA_CONFIRMA_PLANO_GRATUITO=1` e o segredo `TAVILY_API_KEY` (cadastrado só no ambiente seguro, nunca no código). Já prontos: filtro de dados privados, cota mensal, cache de 7 dias, registro de fontes.
 
 ## 4. IA real — o que impede conectar os sete Guardiões ao provedor
+
 Sem chamada real nesta etapa. A integração existe e foi exercitada em teste com dados fictícios; produção continua **bloqueada por regra do código** (`AI_PROVIDER=workers-ai` só aceito em desenvolvimento/teste e no ambiente remoto de testes). Para ligar for real, é preciso:
 
 1. **Sua autorização expressa** para uso com dados reais e para liberar `workers-ai` em produção (hoje a configuração recusa).
@@ -54,6 +62,7 @@ Sem chamada real nesta etapa. A integração existe e foi exercitada em teste co
 6. Decisão sobre o **teto de consumo**: hoje 8.000 neurons por janela de 24h (franquia gratuita 10.000).
 
 ## 5. D16 — arte e identidade: o que falta enviar
+
 Aplicado: tema do **universo medieval do Conselho** (Conselho e Tábula), tema do Planner separado, e **lugares reservados** para a arte (aparecem como "Arte pendente" com o nome do item). Nada foi desenhado nem substituído. Faltam os arquivos individuais (nomes sugeridos em `docs/MATERIAIS_VISUAIS_NECESSARIOS.md`):
 
 - **Logos:** principal horizontal e vertical, monocromática, selo circular, ícone do app (512×512).
@@ -61,5 +70,6 @@ Aplicado: tema do **universo medieval do Conselho** (Conselho e Tábula), tema d
 - **Sete Guardiões**, um arquivo cada: Alquimista do Lucro, Protetor do Tesouro, Mestre das Receitas, Mensageiro dos Encantos, Feiticeiro da Criatividade, Estrategista das Conquistas, Sábio do Tempo e da Memória.
 - **Emblema do Planner**, **emblema do Conselho**, **brasão do Conselho** e **Tábula Redonda** (SVG ou PNG transparente).
 - **Fonte** do lettering da marca com a licença; imagem de compartilhamento 1200×630 (opcional); ilustrações de estado vazio/erro (opcional).
-- **Sua aprovação** de que as 7 referências em WebP correspondem aos originais e qual define a hierarquia final de logotipos.
-Quando chegarem: eu coloco em `assets/brand/...`, preencho `ativos.json` e entrego capturas para aprovação.
+- **Sua aprovação** de que as 7 referências em WebP correspondem aos originais e qual define a hierarquia final dos logotipos.
+
+Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entregar capturas para aprovação.
