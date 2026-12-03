@@ -229,6 +229,7 @@ Pendência: tolerâncias (não aprovadas; não inventadas) e lotes de produto se
 
 | Frente | Situação verificada | Evidência ou decisão ainda necessária |
 |---|---|---|
+| D01 / rastreio transversal | Consulta incorporada ao detalhe de lote | Produções consumidoras, lotes gerados e entregas lidos do servidor. Links de produção/pedido respeitam as permissões atuais e não exibem dados de cliente. |
 | D09 | Ajuste de apresentação implementado | A campanha usa a unidade da meta; metas monetárias exibidas em reais sob `financeiro:ler`. Vínculo não implica atribuir vendas à campanha. |
 | D11 | Recontagem corrigida | Nova contagem guarda saldo e versão do lote, sem reescrever a abertura. Guardas da Central impedem aplicar contagens ou decisões vencidas. Contagens legadas mantêm a referência de abertura. |
 | D12 | Adaptador local reforçado, desativado | Limites inválidos não consomem crédito. A visita aos nomes cadastrados é limitada e bloqueia envio se não puder ser concluída. Ativação, segredo, alcance da retenção e Guardiões permitidos exigem decisões próprias. |
