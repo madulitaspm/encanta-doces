@@ -123,8 +123,30 @@ export function registrarRotasConclusao(
            FROM conteudos WHERE empresa_id = ? ORDER BY CASE WHEN data_prevista IS NULL THEN 1 ELSE 0 END, data_prevista, titulo LIMIT 500`,
       )
       .bind(u(c).empresaId)
-      .all();
-    return c.json({ conteudos: r.results });
+      .all<{ produto_id: string | null }>();
+    // D01/D09: situação do produto divulgado. Só para quem já pode ver estoque (sem ampliar permissão).
+    const hoje = new Date(relogio()).toISOString().slice(0, 10);
+    const comEstoque = pode(u(c), 'estoque:ler');
+    const ids = [...new Set(r.results.map((x) => x.produto_id).filter((x): x is string => !!x))];
+    const situacao = new Map<string, string>();
+    if (comEstoque)
+      for (const pid of ids) {
+        const l = await db(c)
+          .prepare(
+            `SELECT COUNT(*) AS n FROM lotes WHERE empresa_id = ? AND produto_id = ? AND item_tipo = 'produto'
+               AND estado = 'disponivel' AND saldo_milesimos > reservado_milesimos
+               AND (validade IS NULL OR validade >= ?)`,
+          )
+          .bind(u(c).empresaId, pid, hoje)
+          .first<{ n: number }>();
+        situacao.set(pid, (l?.n ?? 0) > 0 ? 'disponivel' : 'sem_estoque');
+      }
+    return c.json({
+      conteudos: r.results.map((x) => ({
+        ...x,
+        estoque_produto: x.produto_id && comEstoque ? (situacao.get(x.produto_id) ?? null) : null,
+      })),
+    });
   });
 
   /**

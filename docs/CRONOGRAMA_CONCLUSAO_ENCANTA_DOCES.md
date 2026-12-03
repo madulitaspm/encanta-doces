@@ -247,3 +247,6 @@ Comparação determinística de fechamentos e ferramenta de leitura. Próxima: D
 - D05/D06: histórico vinculado na tela, preparo manual de respostas rápidas e edição de modelos com versão esperada pela Central. Rascunho não envia nem mistura dados de clientes e pedidos sem vínculo correspondente.
 - D12: novas gravações do cache e das fontes guardam só a referência hash da consulta; não reescrevem históricos. O provedor segue desligado.
 - Registrar decisões que ainda bloqueiam a entrega em vez de atrasar recortes independentes: corte e revisão de metas no snapshot (D14), parâmetros e cálculo do resultado/mix (D15), originais e hierarquia da marca (D16), e autorização para ativação externa (D12).
+
+### Rodada 03/12/2026 (tarde)
+D09 (conferência de campanhas), tela de comparação de fechamentos, integração Conteúdo↔Estoque, estilo de filtros (D16) e revisão D01–D16 concluídos. Restam apenas itens que dependem de decisão/material (ver `REVISAO_INTEGRACOES_D01_D16.md`). Bateria completa e auditoria seguem reservadas para depois.

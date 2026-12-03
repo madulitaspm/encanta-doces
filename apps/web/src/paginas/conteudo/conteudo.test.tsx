@@ -91,3 +91,31 @@ describe('Conteúdo — conferência das campanhas (D09)', () => {
     expect(b?.textContent).toContain('Tudo conferido');
   });
 });
+
+describe('Conteúdo — produto e estoque (integração)', () => {
+  it('avisa quando o produto divulgado está sem estoque disponível', async () => {
+    const api = apiComCampanhas();
+    api.definir('/api/conteudos', {
+      conteudos: [
+        {
+          id: 'c-9',
+          categoria: 'publicacao',
+          titulo: 'Post do bolo',
+          plataforma: 'instagram',
+          formato: 'foto',
+          data_prevista: '2027-03-20',
+          status: 'rascunho',
+          versao: 1,
+          produto_id: 'prod-1',
+          estoque_produto: 'sem_estoque',
+        },
+      ],
+    });
+    renderizarApp(api);
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
+    );
+    expect(await screen.findByText('Produto sem estoque disponível')).toBeTruthy();
+  });
+});

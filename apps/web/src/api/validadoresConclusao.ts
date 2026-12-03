@@ -21,6 +21,8 @@ export interface ConteudoItem {
   campanhaId: string | null;
   produtoId: string | null;
   metaId: string | null;
+  /** Situação do estoque do produto divulgado; null = sem permissão ou sem produto. */
+  estoqueProduto: 'disponivel' | 'sem_estoque' | null;
   versao: number;
 }
 export const validarConteudos = (bruto: unknown): ConteudoItem[] =>
@@ -41,6 +43,10 @@ export const validarConteudos = (bruto: unknown): ConteudoItem[] =>
       campanhaId: textoOuNulo(x.campanha_id ?? null),
       produtoId: textoOuNulo(x.produto_id ?? null),
       metaId: textoOuNulo(x.meta_id ?? null),
+      estoqueProduto:
+        x.estoque_produto === 'disponivel' || x.estoque_produto === 'sem_estoque'
+          ? x.estoque_produto
+          : null,
       versao: inteiro(x.versao),
     };
   });

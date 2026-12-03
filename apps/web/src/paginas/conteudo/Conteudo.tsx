@@ -165,10 +165,16 @@ function Calendario({ itens }: { itens: ConteudoItem[] }) {
           {
             id: 'vinculos',
             titulo: 'Vínculos',
-            celula: (c) =>
-              [c.produtoId ? 'produto' : null, c.metaId ? 'meta' : null]
-                .filter(Boolean)
-                .join(' · ') || 'nenhum',
+            celula: (c) => (
+              <>
+                {[c.produtoId ? 'produto' : null, c.metaId ? 'meta' : null]
+                  .filter(Boolean)
+                  .join(' · ') || 'nenhum'}
+                {c.estoqueProduto === 'sem_estoque' ? (
+                  <Etiqueta tom="atencao">Produto sem estoque disponível</Etiqueta>
+                ) : null}
+              </>
+            ),
           },
           {
             id: 'status',

@@ -254,3 +254,6 @@ A preparação da bateria final é separada dos testes pontuais. Não executar a
 
 ## D13/D14 — tela de comparação de fechamentos (concluída, local)
 Em `/fechamentos` (perfis com `financeiro:ler`, com 2+ fechamentos): seção "Comparar dois fechamentos" — escolhe referência e comparado; tabela com valores, diferença, variação % e sentido; dado ausente = "Sem informação"; observações do servidor (períodos de tamanhos diferentes, revisões, incompleto). Nenhuma consulta antes de escolher os dois. Teste: `fechamentos.test.tsx`.
+
+## D16 — situação nesta rodada
+Sem redesenhar nem instalar arte: estilo único para filtros/seletores (`.grupo-filtros`: tokens, alvo de toque 44px, foco do tema, largura total em tela estreita), componentes novos (conferência, comparação, respostas rápidas, inventário) usam apenas componentes e tokens existentes. Arte oficial segue pendente de aprovação/arquivos (ver `AUDITORIA_ATIVOS_VISUAIS.md`). Revisão das integrações: `docs/REVISAO_INTEGRACOES_D01_D16.md`.

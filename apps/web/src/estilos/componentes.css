@@ -182,3 +182,41 @@
   outline: 3px solid var(--foco);
   outline-offset: 2px;
 }
+
+/* Filtros e seletores de consulta (Conteúdo, Fechamentos…): mesmos tokens, alvo de toque e foco do tema. */
+.grupo-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e3) var(--e4);
+  align-items: flex-end;
+  margin-block: var(--e3);
+}
+.grupo-filtros label {
+  display: grid;
+  gap: var(--e1);
+  font-weight: 600;
+  color: var(--tinta);
+}
+.grupo-filtros select,
+.grupo-filtros input {
+  min-height: var(--alvo-minimo);
+  padding: var(--e2) var(--e3);
+  border: 2px solid var(--contorno);
+  border-radius: var(--rp);
+  background: var(--superficie);
+  color: var(--tinta);
+  font: inherit;
+  max-width: 100%;
+}
+.grupo-filtros select:focus-visible,
+.grupo-filtros input:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .grupo-filtros label,
+  .grupo-filtros select,
+  .grupo-filtros input {
+    width: 100%;
+  }
+}
