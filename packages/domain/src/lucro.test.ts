@@ -113,12 +113,11 @@ describe('rateio de despesas fixas', () => {
     );
     expect(r.totalMensalCentavos).toBe(110_000);
     expect(r.excluidasPorDuplicidade).toEqual(['mao-de-obra']);
-    expect(r.itens.map((i) => i.porUnidade?.conhecido && i.porUnidade.valor)).toEqual([
-      fracao(100),
-      fracao(100),
-      fracao(40),
-      null,
-    ]);
+    expect(
+      r.itens.map((i) =>
+        i.porUnidade === null ? null : i.porUnidade.conhecido ? i.porUnidade.valor : null,
+      ),
+    ).toEqual([fracao(100), fracao(100), fracao(40), null]);
     expect(r.porUnidade).toMatchObject({ conhecido: true, valor: fracao(240) });
   });
 
