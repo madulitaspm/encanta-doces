@@ -6,6 +6,15 @@ import {
   filtrarConsulta,
   sanitizarResultados,
 } from '../src/agentes/pesquisa-tavily';
+import {
+  GUARDIOES_COM_PESQUISA,
+  argumentosParaRegistro,
+  executarFerramenta,
+  ferramentasDisponiveis,
+  type ContextoFerramenta,
+} from '../src/agentes/ferramentas';
+import { GUARDIOES } from '@encanta/guardians';
+import type { IdGuardiao } from '@encanta/guardians';
 import { criarMundo, type Mundo } from './apoio-02a';
 
 let m: Mundo;
@@ -153,5 +162,188 @@ describe('ativação', () => {
         TAVILY_API_KEY: 'k',
       })?.id,
     ).toBe('tavily');
+  });
+});
+
+describe('B05 — filtro ampliado: dado do negócio e credenciais nunca saem', () => {
+  it.each([
+    'qual a margem do nosso faturamento em dezembro',
+    'como melhorar meu estoque de ovos',
+    'minha cliente reclamou do bolo',
+    'qual a senha do wifi para doces',
+    'chave pix da confeitaria',
+    'depósito 12345678901234',
+  ])('recusa: %s', (q) => expect(filtrarConsulta(q).ok).toBe(false));
+  it.each([
+    'tendência de doces para Páscoa',
+    'como armazenar brigadeiro',
+    'preço médio de cacau no Brasil',
+  ])('aceita pergunta geral: %s', (q) => expect(filtrarConsulta(q).ok).toBe(true));
+});
+
+describe('B05 — nomes cadastrados de clientes e fornecedores não chegam ao provedor', () => {
+  const agora = Date.UTC(2027, 0, 15);
+  const inserirCliente = (nome: string) =>
+    m.db
+      .prepare(
+        `INSERT INTO clientes (id, empresa_id, cliente_nome, ativo, versao, criado_em, atualizado_em) VALUES (?, 'emp-teste', ?, 1, 1, ?, ?)`,
+      )
+      .bind(crypto.randomUUID(), nome, agora, agora)
+      .run();
+  it('nome inteiro, só o primeiro nome ou o sobrenome (4+ letras, com ou sem acento) bloqueiam e não gastam crédito', async () => {
+    await inserirCliente('Joana Albuquerque');
+    let chamadas = 0;
+    const f = (async () => {
+      chamadas++;
+      return { ok: true, json: async () => bom } as Response;
+    }) as unknown as typeof fetch;
+    const p = new PesquisaTavily({ chave: 'k', db: m.db, agora: () => agora, fetchImpl: f });
+    for (const q of [
+      'bolo de aniversário da Joana Albuquerque',
+      'receita favorita da joana',
+      'quem é ALBUQUÉRQUE no bairro',
+    ]) {
+      const r = await p.buscar(q);
+      expect(r.disponivel, q).toBe(false);
+    }
+    expect(chamadas).toBe(0);
+    expect(await m.contar('pesquisa_consumo')).toBe(0);
+    expect((await p.buscar('tendência de doces para Páscoa')).disponivel).toBe(true);
+    expect(chamadas).toBe(1);
+  });
+  it('se não for possível conferir a privacidade (banco falha), NÃO envia', async () => {
+    let chamadas = 0;
+    const f = (async () => {
+      chamadas++;
+      return { ok: true, json: async () => bom } as Response;
+    }) as unknown as typeof fetch;
+    const dbQuebrado = {
+      prepare: () => {
+        throw new Error('falha');
+      },
+    } as unknown as D1Database;
+    const p = new PesquisaTavily({ chave: 'k', db: dbQuebrado, agora: () => agora, fetchImpl: f });
+    expect((await p.buscar('tendência de doces')).disponivel).toBe(false);
+    expect(chamadas).toBe(0);
+  });
+});
+
+describe('B05 — limites, tempo e teto absoluto', () => {
+  const agora = Date.UTC(2027, 0, 15);
+  it('o teto absoluto (900) vale mesmo com limite configurado maior', async () => {
+    await m.db
+      .prepare(
+        `INSERT INTO pesquisa_consumo (mes, creditos, chamadas, atualizado_em) VALUES ('2027-01', 900, 900, ?)`,
+      )
+      .bind(agora)
+      .run();
+    const p = new PesquisaTavily({
+      chave: 'k',
+      db: m.db,
+      agora: () => agora,
+      limiteCreditosMes: 5000,
+      fetchImpl: resposta(bom),
+    });
+    expect((await p.buscar('tendência de doces')).disponivel).toBe(false);
+  });
+  it('o contador recomeça no mês seguinte (UTC)', async () => {
+    const f = resposta(bom);
+    const jan = new PesquisaTavily({
+      chave: 'k',
+      db: m.db,
+      agora: () => agora,
+      limiteCreditosMes: 1,
+      fetchImpl: f,
+    });
+    const fev = new PesquisaTavily({
+      chave: 'k',
+      db: m.db,
+      agora: () => Date.UTC(2027, 1, 1),
+      limiteCreditosMes: 1,
+      fetchImpl: f,
+    });
+    expect((await jan.buscar('tendência de doces')).disponivel).toBe(true);
+    expect((await jan.buscar('tendência de bolos')).disponivel).toBe(false);
+    expect((await fev.buscar('tendência de doces')).disponivel).toBe(true);
+  });
+  it('provedor que não responde estoura o tempo e vira "indisponível" (sem pendurar)', async () => {
+    const trava = ((_u: string, init: RequestInit) =>
+      new Promise((_ok, rej) => {
+        init.signal?.addEventListener('abort', () => rej(new Error('abortado')));
+      })) as unknown as typeof fetch;
+    const p = new PesquisaTavily({
+      chave: 'k',
+      db: m.db,
+      agora: () => agora,
+      timeoutMs: 30,
+      fetchImpl: trava,
+    });
+    const r = await p.buscar('tendência de doces');
+    expect(r.disponivel).toBe(false);
+  });
+});
+
+describe('B05 — acesso por Guardião: sem decisão aprovada, ninguém pesquisa', () => {
+  const ids = Object.keys(GUARDIOES) as IdGuardiao[];
+  it('a lista de Guardiões autorizados é vazia e a ferramenta não existe para nenhum dos sete', () => {
+    expect(GUARDIOES_COM_PESQUISA).toEqual([]);
+    expect(ids).toHaveLength(7);
+    for (const g of ids)
+      expect(ferramentasDisponiveis(g, 'proprietaria').map((f) => f.nome)).not.toContain(
+        'pesquisar_web',
+      );
+  });
+  it('mesmo com o provedor ligado, a chamada é negada e o provedor nunca é consultado', async () => {
+    let buscas = 0;
+    const ctx = {
+      usuario: { id: 'u', perfil: 'proprietaria' },
+      guardiao: 'estrategista',
+      pesquisa: {
+        id: 'espiao',
+        buscar: async () => {
+          buscas++;
+          return { disponivel: true, resultados: [] };
+        },
+      },
+    } as unknown as ContextoFerramenta;
+    for (const g of ids) {
+      const r = await executarFerramenta({ ...ctx, guardiao: g }, 'pesquisar_web', {
+        consulta: 'tendência de doces',
+      });
+      expect(r.estado).toBe('negada');
+    }
+    expect(buscas).toBe(0);
+  });
+  it('só um Guardião explicitamente listado (decisão futura) passa — e só ele', async () => {
+    const escolhido = ids[0]!;
+    const ctx = {
+      usuario: { id: 'u', perfil: 'proprietaria' },
+      guardiao: escolhido,
+      guardioesComPesquisa: [escolhido],
+      pesquisa: { id: 'x', buscar: async () => ({ disponivel: true, resultados: [] }) },
+    } as unknown as ContextoFerramenta;
+    const consulta = { consulta: 'tendência de doces' };
+    expect((await executarFerramenta(ctx, 'pesquisar_web', consulta)).estado).toBe('ok');
+    for (const outro of ids.filter((g) => g !== escolhido))
+      expect(
+        (await executarFerramenta({ ...ctx, guardiao: outro }, 'pesquisar_web', consulta)).estado,
+      ).toBe('negada');
+  });
+});
+
+describe('B05 — auditoria guarda só referência, nunca a consulta', () => {
+  it('argumentosParaRegistro troca a consulta por hash e tamanho (até com tipo inválido)', async () => {
+    const q = 'ligar para joana@exemplo.com sobre o pedido';
+    const r = (await argumentosParaRegistro('pesquisar_web', { consulta: q })) as Record<
+      string,
+      unknown
+    >;
+    expect(JSON.stringify(r)).not.toContain('joana');
+    expect(r).toMatchObject({ tamanho: q.length });
+    expect(await argumentosParaRegistro('pesquisar_web', { consulta: 5 })).toEqual({
+      consulta_ref: null,
+    });
+    expect(await argumentosParaRegistro('pesquisar_web', null)).toEqual({ consulta_ref: null });
+    expect(await argumentosParaRegistro('ver_produtos', { busca: 'x' })).toEqual({ busca: 'x' });
   });
 });

@@ -29,6 +29,13 @@ const PADROES_PRIVADOS: readonly { re: RegExp; motivo: string }[] = [
     motivo: 'identificador interno',
   },
   { re: /https?:\/\//i, motivo: 'endereço de internet' },
+  { re: /\b(senha|token|chave\s*pix|pix|api[-\s]?key|segredo)\b/i, motivo: 'credencial' },
+  {
+    // Possessivo da empresa + tema do negócio: "nosso faturamento", "meu fornecedor", "minha margem"…
+    re: /\b(nosso|nossa|nossos|nossas|meu|minha|meus|minhas)\s+(?:\p{L}+\s+){0,2}(cliente|clientes|fornecedor|fornecedores|pedido|pedidos|faturamento|lucro|margem|receita|receitas|custo|custos|estoque|venda|vendas|funcion\p{L}+|prejuízo|caixa|d[ií]vida|empresa|negócio)\b/iu,
+    motivo: 'dado do negócio',
+  },
+  { re: /\b\d{9,}\b/, motivo: 'número longo' },
 ];
 
 export function filtrarConsulta(
@@ -44,6 +51,34 @@ export function filtrarConsulta(
         motivo: `A consulta parece conter dado privado (${p.motivo}); não foi enviada.`,
       };
   return { ok: true, consulta };
+}
+
+const semAcento = (t: string): string => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+const palavras = (t: string): string[] =>
+  semAcento(t)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/**
+ * Nomes cadastrados de clientes e fornecedores (nome inteiro ou qualquer nome/sobrenome de 4+ letras)
+ * nunca saem para a internet. Leitura do D1; se não for possível checar, a consulta NÃO é enviada.
+ */
+export async function contemNomeCadastrado(db: D1Database, consulta: string): Promise<boolean> {
+  const alvo = new Set(palavras(consulta));
+  if (alvo.size === 0) return false;
+  const linhas = await db
+    .prepare(
+      `SELECT cliente_nome AS nome FROM clientes WHERE ativo = 1
+       UNION SELECT nome FROM fornecedores LIMIT 5000`,
+    )
+    .all<{ nome: string }>();
+  for (const l of linhas.results ?? []) {
+    const partes = palavras(l.nome);
+    if (partes.length > 1 && partes.every((p) => alvo.has(p))) return true;
+    if (partes.some((p) => p.length >= 4 && alvo.has(p))) return true;
+  }
+  return false;
 }
 
 const textoPuro = (t: unknown, max: number): string =>
@@ -105,6 +140,16 @@ export class PesquisaTavily implements PesquisaExterna {
   async buscar(consulta: string): Promise<RespostaPesquisa> {
     const f = filtrarConsulta(consulta);
     if (!f.ok) return { disponivel: false, motivo: f.motivo };
+    try {
+      if (await contemNomeCadastrado(this.o.db, f.consulta))
+        return {
+          disponivel: false,
+          motivo:
+            'A consulta parece conter nome de cliente ou fornecedor cadastrado; não foi enviada.',
+        };
+    } catch {
+      return { disponivel: false, motivo: 'Não foi possível conferir a privacidade da consulta.' };
+    }
     if (!(await this.reservar()))
       return {
         disponivel: false,

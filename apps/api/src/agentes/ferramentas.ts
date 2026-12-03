@@ -40,6 +40,8 @@ export interface ContextoFerramenta {
   guardiao: IdGuardiao;
   interno: ExecutorInterno;
   pesquisa: PesquisaExterna;
+  /** Só para testes: substitui a lista (padrão VAZIA) de Guardiões que podem pesquisar na internet. */
+  guardioesComPesquisa?: readonly IdGuardiao[];
   /** Chave estável para idempotência de propostas (resposta + ordem da chamada). */
   chaveBase: string;
   lembrar: (nota: string) => Promise<void>;
@@ -412,6 +414,12 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     parametros: z.object({ consulta: z.string().trim().min(3).max(200) }).strict(),
     forma: '{"consulta": texto}',
     executar: async (ctx, a: { consulta: string }) => {
+      // Defesa em profundidade: mesmo chamada direta respeita a lista de Guardiões autorizados.
+      if (!(ctx.guardioesComPesquisa ?? GUARDIOES_COM_PESQUISA).includes(ctx.guardiao))
+        throw new ErroFerramenta(
+          'negada',
+          'a pesquisa externa não está autorizada a este guardião',
+        );
       const r = await ctx.pesquisa.buscar(a.consulta);
       if (!r.disponivel) throw new ErroFerramenta('indisponivel', r.motivo);
       return r;
@@ -429,10 +437,34 @@ async function resumoCurto(t: string): Promise<string> {
 
 export const TODAS_AS_FERRAMENTAS = FERRAMENTAS;
 
+/**
+ * DECISÃO PENDENTE (B05): quais Guardiões podem pesquisar na internet NÃO foi aprovado pela
+ * proprietária. Enquanto não houver decisão registrada em docs/DECISIONS.md, a lista é VAZIA: a
+ * ferramenta `pesquisar_web` fica indisponível para os sete Guardiões, mesmo com o provedor ligado.
+ * Não é configurável por variável de ambiente de propósito (só muda por código revisado).
+ */
+export const GUARDIOES_COM_PESQUISA: readonly IdGuardiao[] = [];
+
+/**
+ * Argumentos como vão para o REGISTRO de auditoria. A consulta de `pesquisar_web` nunca é gravada
+ * (pode conter dado privado, mesmo recusada): só tamanho e hash curto, em qualquer estado.
+ */
+export async function argumentosParaRegistro(nome: string, args: unknown): Promise<unknown> {
+  if (nome !== 'pesquisar_web') return args;
+  const q =
+    typeof args === 'object' && args !== null
+      ? (args as Record<string, unknown>)['consulta']
+      : null;
+  return typeof q === 'string'
+    ? { consulta_ref: await resumoCurto(q), tamanho: q.length }
+    : { consulta_ref: null };
+}
+
 /** Ferramentas que o guardião pode usar PARA ESTA PESSOA (guardião ∩ perfil, C1). */
 export function ferramentasDisponiveis(
   guardiao: IdGuardiao,
   perfil: Perfil,
+  comPesquisa: readonly IdGuardiao[] = GUARDIOES_COM_PESQUISA,
 ): DefinicaoFerramenta[] {
   // D1: quem não conversa com este guardião (sala fora do perfil) não recebe ferramenta alguma.
   if (!podeNaSala(perfil, guardiao)) return [];
@@ -447,6 +479,7 @@ export function ferramentasDisponiveis(
       const t = TIPOS_POR_SALA[guardiao];
       return t === 'todos' || t.length > 0;
     }
+    if (f.nome === 'pesquisar_web') return comPesquisa.includes(guardiao);
     if (f.nome === 'consultar_guardiao') return guardioesConsultaveis(perfil, guardiao).length > 0;
     return true;
   });
@@ -585,7 +618,11 @@ export async function executarFerramenta(
   nome: string,
   argsBrutos: unknown,
 ): Promise<ResultadoFerramenta> {
-  const disponiveis = ferramentasDisponiveis(ctx.guardiao, ctx.usuario.perfil);
+  const disponiveis = ferramentasDisponiveis(
+    ctx.guardiao,
+    ctx.usuario.perfil,
+    ctx.guardioesComPesquisa,
+  );
   const def = disponiveis.find((f) => f.nome === nome);
   if (!def)
     return {
@@ -650,6 +687,8 @@ export async function executarFerramenta(
 }
 
 const resumoDe = (f: DefinicaoFerramenta, a: unknown): string => {
+  // A consulta externa nunca entra no resumo de auditoria (ver `argumentosParaRegistro`).
+  if (f.tipo === 'pesquisa') return `Pesquisou: ${f.nome} (consulta não registrada)`;
   const base = {
     leitura: 'Consultou',
     calculo: 'Calculou',

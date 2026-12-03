@@ -194,7 +194,8 @@ describe('fontes: banco × pesquisa × conhecimento geral × hipótese', () => {
     const c2 = await conversa('dona', 'producao');
     await falar('dona', c2, 'Pesquise o preço do chocolate');
     const r2 = await ultima('dona', c2);
-    expect(r2.acoes[0]).toMatchObject({ nome: 'pesquisar_web', estado: 'indisponivel' });
+    // B05: sem decisão aprovada, a ferramenta nem existe para o guardião (negada, não "indisponível").
+    expect(r2.acoes[0]).toMatchObject({ nome: 'pesquisar_web', estado: 'negada' });
     expect(r2.fontes[0].tipo).toBe('hipotese'); // declarou pesquisa, mas a pesquisa não existiu
   });
 });
@@ -745,5 +746,30 @@ describe('estado e consumo dos agentes (rotas)', () => {
       modo: 'desativado',
       modelo: null,
     });
+  });
+});
+
+describe('B05 — a consulta externa nunca fica nos registros e ninguém pesquisa sem decisão', () => {
+  it('tentativa de enviar dado privado: nenhuma linha de auditoria guarda o texto; só hash', async () => {
+    const privado = 'preço para joana@exemplo.com cliente 123.456.789-09 R$ 45,90';
+    await mundo([
+      ferramenta('pesquisar_web', { consulta: privado }),
+      responder('Não posso pesquisar isso.'),
+    ]);
+    const c = await conversa('dona', 'producao');
+    await falar('dona', c, 'Pesquise isto para mim');
+    const linhas = await m!.db
+      .prepare(
+        `SELECT nome, estado, argumentos, resumo FROM agente_chamadas WHERE nome = 'pesquisar_web'`,
+      )
+      .all<{ nome: string; estado: string; argumentos: string; resumo: string }>();
+    expect(linhas.results.length).toBe(1);
+    const tudo = JSON.stringify(linhas.results);
+    for (const trecho of ['joana', 'exemplo.com', '123.456', '45,90', 'Pesquise isto'])
+      expect(tudo).not.toContain(trecho);
+    expect(JSON.parse(linhas.results[0]!.argumentos)).toMatchObject({
+      tamanho: privado.length,
+    });
+    expect(JSON.parse(linhas.results[0]!.argumentos).consulta_ref).toMatch(/^[0-9a-f]{16}$/);
   });
 });

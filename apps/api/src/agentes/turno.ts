@@ -14,6 +14,7 @@ import { conferirNumeros, limitarPrompt, redigirSegredos } from './confiabilidad
 import { personaDe } from './persona';
 import type { PesquisaExterna } from './pesquisa';
 import {
+  argumentosParaRegistro,
   executarFerramenta,
   ferramentasDisponiveis,
   guardioesConsultaveis,
@@ -558,7 +559,7 @@ export async function executarTurno(
         tipo: defTipo === 'leitura' || defTipo === 'calculo' ? 'ferramenta' : defTipo,
         nome: ch.ferramenta,
         estado: res.estado,
-        argumentos: ch.argumentos,
+        argumentos: await argumentosParaRegistro(ch.ferramenta, ch.argumentos),
         resumo: res.resumo,
         ...('entradaId' in res && res.entradaId ? { entradaId: res.entradaId } : {}),
       });
