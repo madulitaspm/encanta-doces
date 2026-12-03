@@ -243,6 +243,62 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'metrica_conteudo.registrar':
+      return {
+        guardas: [
+          g(
+            'metrica_conteudo_existe',
+            `SELECT 1 FROM conteudos WHERE empresa_id = ? AND id = ? AND status <> 'cancelado'`,
+            emp,
+            d.conteudoId,
+          ),
+          ...(d.substituiId
+            ? [
+                g(
+                  'metrica_substituida_valida',
+                  `SELECT 1 FROM metricas_conteudo WHERE empresa_id = ? AND id = ? AND conteudo_id = ?
+                      AND NOT EXISTS (SELECT 1 FROM metricas_conteudo WHERE empresa_id = ? AND substitui_id = ?)`,
+                  emp,
+                  d.substituiId,
+                  d.conteudoId,
+                  emp,
+                  d.substituiId,
+                ),
+              ]
+            : []),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `INSERT INTO metricas_conteudo (id, empresa_id, conteudo_id, plataforma, periodo_inicio, periodo_fim, alcance, visualizacoes, curtidas, comentarios, compartilhamentos, conversoes, evidencia, evidencia_conversoes, substitui_id, proposta_id, criado_em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              d.id,
+              emp,
+              d.conteudoId,
+              d.plataforma,
+              d.periodoInicio,
+              d.periodoFim,
+              n(d.alcance),
+              n(d.visualizacoes),
+              n(d.curtidas),
+              n(d.comentarios),
+              n(d.compartilhamentos),
+              n(d.conversoes),
+              d.evidencia,
+              n(d.evidenciaConversoes),
+              n(d.substituiId),
+              p.id,
+              agora,
+            ),
+          audit('conteudo.metricas_registradas', 'metricas_conteudo', d.id as string, {
+            conteudo: d.conteudoId,
+            periodo: [d.periodoInicio, d.periodoFim],
+          }),
+        ],
+      };
+
     case 'cliente.salvar':
       return {
         guardas: [

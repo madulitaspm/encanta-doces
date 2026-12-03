@@ -206,3 +206,6 @@ Próxima frente sugerida: Conteúdo e Atendimento (campanhas, calendário editor
 | D1–D9 | ⏳ decisões da proprietária |
 
 Próxima frente sem pendência: pacote final de validação (roteiro da proprietária e checklist de ponta a ponta).
+
+### Frente D04 — Métricas e insights (concluída em 03/12/2026)
+Registro manual de métricas, consulta por conteúdo/campanha/plataforma/período, ferramenta `ver_metricas_conteudo` do Feiticeiro. Verificada a migração 0023 com dados antigos fictícios. Próximo: D03 (biblioteca de materiais).

@@ -128,11 +128,7 @@ describe('Planner × calendário editorial', () => {
   });
 
   it('publicação já registrada como publicada não entra', async () => {
-    await abrir(
-      'dev-proprietaria',
-      COMPROMISSOS_PADRAO,
-      calendario('publicado', '2026-12-03'),
-    );
+    await abrir('dev-proprietaria', COMPROMISSOS_PADRAO, calendario('publicado', '2026-12-03'));
     expect(await screen.findByText(/Nenhuma publicação prevista/)).toBeInTheDocument();
   });
 });

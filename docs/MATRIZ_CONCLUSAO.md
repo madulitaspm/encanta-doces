@@ -180,3 +180,10 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 - **D01**: `produto_id` opcional em conteúdo/campanha (guarda de existência na aprovação); o Feiticeiro liga ao produto e consulta o Guardião responsável para margem/capacidade.
 - **D09**: `meta_id` opcional em campanha; a tela mostra o progresso da meta (só registros existentes), sem atribuir vendas à campanha.
 - Pendente nesta frente: D04 (métricas manuais) e D03 (biblioteca de materiais).
+
+## D04 — Métricas e insights (implementado)
+- Registro MANUAL de alcance, visualizações, curtidas, comentários, compartilhamentos e conversões por conteúdo/campanha e período (formulário “Registrar métricas…” no Informar → Central de Aprovações; migração 0024, tabela imutável).
+- Campo em branco = “não informado” (nunca zero). Evidência da fonte obrigatória; **conversões só com evidência própria de atribuição**. Correção = novo registro que substitui o anterior (original preservado). Nada é importado nem estimado; sem integração externa.
+- Consulta `GET /api/metricas-conteudo` (`conteudo:ler`) por conteúdo, campanha, plataforma e período (somas calculadas no servidor, sem IA); tela “Resultados” em Conteúdo.
+- Feiticeiro: ferramenta de leitura `ver_metricas_conteudo` (escopo `conteudo`, mesmas permissões; Produção/Financeiro não a recebem). Proposta usa a ferramenta já existente `propor_conteudo` (catálogo inalterado).
+- Verificação pontual: migração 0023 com registros antigos fictícios (`migracao-0023.test.ts`) — estados convertidos, campos e histórico preservados.

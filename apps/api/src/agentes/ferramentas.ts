@@ -144,6 +144,29 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     () => '/api/conteudos',
   ),
   rota(
+    'ver_metricas_conteudo',
+    'Métricas MANUAIS de conteúdo/campanha (alcance, visualizações, curtidas, comentários, compartilhamentos, conversões), somadas pelo sistema. Campo vazio = não informado, nunca zero. Leitura.',
+    ['conteudo'],
+    z
+      .object({
+        conteudo_id: id.optional(),
+        campanha_id: id.optional(),
+        plataforma: z.string().trim().min(1).max(60).optional(),
+        de: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        ate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional(),
+        agrupar: z.enum(['conteudo', 'campanha', 'plataforma', 'periodo']).optional(),
+      })
+      .strict(),
+    '{"conteudo_id"?, "campanha_id"?, "plataforma"?, "de"?: AAAA-MM-DD, "ate"?, "agrupar"?: conteudo|campanha|plataforma|periodo}',
+    (a: Record<string, string | undefined>) => `/api/metricas-conteudo${qs(a)}`,
+  ),
+  rota(
     'ver_metas',
     'Lista as metas com o progresso e as conquistas CALCULADOS pelo sistema a partir de resultados registrados. Somente leitura; use estes números, nunca invente progresso.',
     ['metas'],

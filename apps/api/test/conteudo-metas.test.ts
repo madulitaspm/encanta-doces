@@ -111,6 +111,123 @@ describe('D02/D01/D09 — calendário, produto e meta', () => {
   });
 });
 
+describe('D04 — métricas manuais', () => {
+  const metrica = (conteudoId: string, extra: Record<string, unknown> = {}) => ({
+    tipo: 'metrica_conteudo',
+    conteudo_id: conteudoId,
+    periodo_inicio: '2027-03-20',
+    periodo_fim: '2027-03-27',
+    alcance: 1000,
+    curtidas: 80,
+    evidencia: 'Painel do Instagram (fictício)',
+    ...extra,
+  });
+  type Resp = {
+    registros: { id: string }[];
+    total: Record<string, number | null>;
+    informado_em: Record<string, number>;
+    grupos?: { chave: string; total: Record<string, number | null> }[];
+  };
+  const novoConteudo = async (extra: Record<string, unknown> = {}) => {
+    await aprovarGrupo(m, await enviarEProcessar(m, pub(extra)));
+    const l = (
+      await m.json<{ conteudos: { id: string; titulo: string }[] }>('GET', '/api/conteudos')
+    ).corpo.conteudos;
+    return l.find((x) => x.titulo === (extra.titulo ?? 'Post fictício de Páscoa'))!.id;
+  };
+
+  it('só vale depois da aprovação; campo não informado não vira zero', async () => {
+    const id = await novoConteudo();
+    const g = await enviarEProcessar(m, metrica(id));
+    expect((await m.json<Resp>('GET', '/api/metricas-conteudo')).corpo.registros).toHaveLength(0);
+    await aprovarGrupo(m, g);
+    const r = (await m.json<Resp>('GET', `/api/metricas-conteudo?conteudo_id=${id}`)).corpo;
+    expect(r.registros).toHaveLength(1);
+    expect(r.total.alcance).toBe(1000);
+    expect(r.total.visualizacoes).toBeNull();
+    expect(r.total.conversoes).toBeNull();
+    expect(r.informado_em.visualizacoes).toBe(0);
+  });
+
+  it('exige ao menos uma métrica e evidência; conversões exigem evidência de atribuição', async () => {
+    const id = await novoConteudo();
+    for (const ruim of [
+      { alcance: undefined, curtidas: undefined },
+      { conversoes: 3 },
+      { evidencia_conversoes: 'sem número' },
+      { evidencia: '' },
+      { periodo_fim: '2027-03-01' },
+      { curtidas: -1 },
+    ])
+      await expect(enviarEProcessar(m, metrica(id, ruim))).rejects.toThrow(/400/);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(
+        m,
+        metrica(id, { conversoes: 3, evidencia_conversoes: 'Cliente disse que veio pelo post' }),
+      ),
+    );
+    expect(
+      (await m.json<Resp>('GET', `/api/metricas-conteudo?conteudo_id=${id}`)).corpo.total
+        .conversoes,
+    ).toBe(3);
+  });
+
+  it('conteúdo inexistente é bloqueado; correção substitui sem apagar o original', async () => {
+    const g = await enviarEProcessar(m, metrica(crypto.randomUUID()));
+    expect(g.propostas.some((p) => p.bloqueios.length > 0)).toBe(true);
+    const id = await novoConteudo();
+    await aprovarGrupo(m, await enviarEProcessar(m, metrica(id)));
+    const antigo = (await m.json<Resp>('GET', '/api/metricas-conteudo')).corpo.registros[0]!.id;
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, metrica(id, { alcance: 1200, substitui_id: antigo })),
+    );
+    const r = (await m.json<Resp>('GET', '/api/metricas-conteudo')).corpo;
+    expect(r.registros).toHaveLength(1);
+    expect(r.total.alcance).toBe(1200); // não soma original + correção
+    expect(await m.contar('metricas_conteudo')).toBe(2); // o original continua guardado
+    await expect(m.db.prepare('DELETE FROM metricas_conteudo').run()).rejects.toThrow(
+      /METRICA_IMUTAVEL/,
+    );
+  });
+
+  it('agrupa por plataforma, campanha e período; filtra por período', async () => {
+    const camp = await novoConteudo({ categoria: 'campanha', titulo: 'Campanha fictícia' });
+    const a = await novoConteudo({ titulo: 'Post A', plataforma: 'instagram', campanha_id: camp });
+    const b = await novoConteudo({ titulo: 'Post B', plataforma: 'whatsapp', campanha_id: camp });
+    await aprovarGrupo(m, await enviarEProcessar(m, metrica(a, { alcance: 100 })));
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(
+        m,
+        metrica(b, { alcance: 50, periodo_inicio: '2027-04-01', periodo_fim: '2027-04-07' }),
+      ),
+    );
+    const porPlat = (await m.json<Resp>('GET', '/api/metricas-conteudo?agrupar=plataforma')).corpo;
+    expect(porPlat.grupos!.map((g) => g.chave).sort()).toEqual(['instagram', 'whatsapp']);
+    const porCamp = (
+      await m.json<Resp>('GET', `/api/metricas-conteudo?campanha_id=${camp}&agrupar=campanha`)
+    ).corpo;
+    expect(porCamp.grupos![0]!.total.alcance).toBe(150);
+    const marco = (await m.json<Resp>('GET', '/api/metricas-conteudo?de=2027-03-01&ate=2027-03-31'))
+      .corpo;
+    expect(marco.total.alcance).toBe(100);
+    expect((await m.req('GET', '/api/metricas-conteudo?de=ontem')).status).toBe(422);
+  });
+
+  it('permissão: só quem lê conteúdo; produção não vê; Feiticeiro tem a ferramenta, outros não', async () => {
+    expect((await m.req('GET', '/api/metricas-conteudo', 'dev-producao')).status).toBe(403);
+    expect((await m.req('GET', '/api/metricas-conteudo', 'dev-marketing')).status).toBe(200);
+    const { ferramentasDisponiveis } = await import('../src/agentes/ferramentas');
+    const nomes = (g: string, p: string) =>
+      ferramentasDisponiveis(g as never, p as never).map((f) => f.nome);
+    expect(nomes('conteudo', 'proprietaria')).toContain('ver_metricas_conteudo');
+    expect(nomes('conteudo', 'producao')).not.toContain('ver_metricas_conteudo');
+    expect(nomes('financeiro', 'proprietaria')).not.toContain('ver_metricas_conteudo');
+  });
+});
+
 describe('metas', () => {
   it('meta personalizada: progresso só por registros aprovados; conquista ao atingir', async () => {
     await aprovarGrupo(m, await enviarEProcessar(m, meta()));

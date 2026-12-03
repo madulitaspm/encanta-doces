@@ -48,4 +48,20 @@ describe('Conteúdo', () => {
     );
     expect(document.body).toHaveTextContent(/não publica em redes sociais/);
   });
+
+  it('D04: resultados mostram "Não informado" (nunca zero) e avisam que os números são manuais', async () => {
+    const api = await abrir('dev-marketing');
+    const tabela = await screen.findByRole('table', { name: /Resultados dos conteúdos/ });
+    expect(tabela).toHaveTextContent('1500 (soma de 2 registros)');
+    expect(tabela).toHaveTextContent('Não informado');
+    expect(tabela).not.toHaveTextContent(/Conversões.*\b0\b/);
+    expect(document.body).toHaveTextContent(/informados à mão/);
+    expect(api.contar('/api/metricas-conteudo')).toBeGreaterThan(0);
+  });
+
+  it('Produção não consulta resultados', async () => {
+    const api = await abrir('dev-producao');
+    await screen.findAllByText(/Sem permissão/i);
+    expect(api.contar('/api/metricas-conteudo')).toBe(0);
+  });
 });

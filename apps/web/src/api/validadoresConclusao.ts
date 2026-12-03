@@ -299,3 +299,54 @@ export const validarComplementoOperacional = (bruto: unknown): ComplementoOperac
     pendencias: lista(o.pendencias).map(texto),
   };
 };
+
+export const CAMPOS_METRICA = [
+  ['alcance', 'Alcance'],
+  ['visualizacoes', 'Visualizações'],
+  ['curtidas', 'Curtidas'],
+  ['comentarios', 'Comentários'],
+  ['compartilhamentos', 'Compartilhamentos'],
+  ['conversoes', 'Conversões'],
+] as const;
+export interface GrupoMetricas {
+  chave: string;
+  rotulo: string;
+  quantidade: number;
+  total: Record<string, number | null>;
+  informadoEm: Record<string, number>;
+}
+export interface PainelMetricas {
+  quantidade: number;
+  total: Record<string, number | null>;
+  informadoEm: Record<string, number>;
+  grupos: GrupoMetricas[];
+  aviso: string;
+}
+const contagens = (bruto: unknown): Record<string, number | null> =>
+  Object.fromEntries(
+    CAMPOS_METRICA.map(([k]) => {
+      const v = obj(bruto)[k];
+      return [k, v === null || v === undefined ? null : inteiro(v)];
+    }),
+  );
+const informados = (bruto: unknown): Record<string, number> =>
+  Object.fromEntries(CAMPOS_METRICA.map(([k]) => [k, inteiro(obj(bruto)[k] ?? 0)]));
+export const validarMetricas = (bruto: unknown): PainelMetricas => {
+  const o = obj(bruto);
+  return {
+    quantidade: inteiro(o.quantidade),
+    total: contagens(o.total),
+    informadoEm: informados(o.informado_em),
+    grupos: lista(o.grupos ?? []).map((g) => {
+      const x = obj(g);
+      return {
+        chave: texto(x.chave),
+        rotulo: texto(x.rotulo),
+        quantidade: inteiro(x.quantidade),
+        total: contagens(x.total),
+        informadoEm: informados(x.informado_em),
+      };
+    }),
+    aviso: texto(o.aviso),
+  };
+};

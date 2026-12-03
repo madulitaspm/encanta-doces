@@ -48,6 +48,7 @@ export type TipoEfeito =
   | 'conteudo.salvar'
   | 'meta.salvar'
   | 'meta_registro.registrar'
+  | 'metrica_conteudo.registrar'
   | 'cliente.salvar'
   | 'atendimento.salvar';
 

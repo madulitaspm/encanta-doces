@@ -9,6 +9,8 @@ import {
   validarConteudos,
   validarHistorico,
   validarMetas,
+  validarMetricas,
+  CAMPOS_METRICA,
   type ConteudoItem,
 } from '../../api/validadoresConclusao';
 import { Link } from '../../app/roteador';
@@ -148,6 +150,87 @@ function Calendario({ itens }: { itens: ConteudoItem[] }) {
   );
 }
 
+const AGRUPAR: Readonly<Record<string, string>> = {
+  conteudo: 'Por conteúdo',
+  campanha: 'Por campanha',
+  plataforma: 'Por plataforma',
+  periodo: 'Por período',
+};
+const celulaMetrica = (v: number | null, n: number) =>
+  v === null ? 'Não informado' : n > 1 ? `${v} (soma de ${n} registros)` : String(v);
+
+/**
+ * D04: resultados por conteúdo, campanha, plataforma e período. Só mostra o que foi informado e
+ * aprovado: o que ficou em branco aparece como "Não informado" (nunca zero). Sem atribuição de vendas.
+ */
+function Resultados() {
+  const [agrupar, setAgrupar] = useState('conteudo');
+  const [plataforma, setPlataforma] = useState('');
+  const [de, setDe] = useState('');
+  const [ate, setAte] = useState('');
+  const q = new URLSearchParams({ agrupar });
+  if (plataforma.trim()) q.set('plataforma', plataforma.trim());
+  if (de) q.set('de', de);
+  if (ate) q.set('ate', ate);
+  const { estado, recarregar } = useConsulta(
+    `/api/metricas-conteudo?${q.toString()}`,
+    validarMetricas,
+  );
+  return (
+    <>
+      <div className="grupo-filtros" role="group" aria-label="Filtros dos resultados">
+        <label>
+          Agrupar{' '}
+          <select value={agrupar} onChange={(e) => setAgrupar(e.target.value)}>
+            {Object.entries(AGRUPAR).map(([v, r]) => (
+              <option key={v} value={v}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </label>{' '}
+        <label>
+          Plataforma <input value={plataforma} onChange={(e) => setPlataforma(e.target.value)} />
+        </label>{' '}
+        <label>
+          De <input type="date" value={de} onChange={(e) => setDe(e.target.value)} />
+        </label>{' '}
+        <label>
+          Até <input type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
+        </label>
+      </div>
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando resultados">
+        {(p) =>
+          p.quantidade === 0 ? (
+            <EstadoVazio>
+              Nenhuma métrica registrada neste filtro. Registre pelo{' '}
+              <Link para="/informar">Informar</Link>, com os números que você leu na rede social.
+            </EstadoVazio>
+          ) : (
+            <>
+              <Tabela
+                legenda="Resultados dos conteúdos e campanhas"
+                chave={(g) => g.chave}
+                linhas={p.grupos}
+                colunas={[
+                  { id: 'grupo', titulo: AGRUPAR[agrupar] ?? 'Grupo', celula: (g) => g.rotulo },
+                  ...CAMPOS_METRICA.map(([k, r]) => ({
+                    id: k,
+                    titulo: r,
+                    celula: (g: (typeof p.grupos)[number]) =>
+                      celulaMetrica(g.total[k] ?? null, g.informadoEm[k] ?? 0),
+                  })),
+                ]}
+              />
+              <p className="nota">{p.aviso}</p>
+            </>
+          )
+        }
+      </Carga>
+    </>
+  );
+}
+
 function Agenda() {
   const { estado, recarregar } = useConsulta('/api/conteudos', validarConteudos);
   return (
@@ -188,7 +271,7 @@ export function Conteudo() {
   return (
     <>
       <h1>Conteúdo</h1>
-      <AtalhosDeRegistro rotulo="Registrar conteúdo" ids={['conteudo']} />
+      <AtalhosDeRegistro rotulo="Registrar conteúdo" ids={['conteudo', 'metrica_conteudo']} />
       <p className="nota">
         Produtos para divulgar. Para ideias de posts, legendas e campanhas
         {pode(sessao, 'entradas:ler') ? (
@@ -201,6 +284,9 @@ export function Conteudo() {
       </p>
       <Secao titulo="Calendário editorial e campanhas">
         <Agenda />
+      </Secao>
+      <Secao titulo="Resultados (métricas informadas por você)">
+        <Resultados />
       </Secao>
       {pode(sessao, 'cardapio:ler') ? (
         <Secao titulo="Cardápio">

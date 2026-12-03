@@ -1097,6 +1097,71 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     }),
   },
   {
+    id: 'metrica_conteudo',
+    titulo: 'Registrar métricas de um conteúdo ou campanha',
+    resumo:
+      'Números que você leu na própria rede social. Preencha só o que souber: o que ficar em branco é "não informado", não zero. Conversões só com a evidência de como foram ligadas a este conteúdo. Vale só depois da sua aprovação.',
+    exige: ['conteudo:ler'],
+    campos: [
+      { id: 'conteudo', rotulo: 'Conteúdo ou campanha', tipo: 'conteudoItem', obrigatorio: true },
+      { id: 'periodo_inicio', rotulo: 'Início do período', tipo: 'data', obrigatorio: true },
+      { id: 'periodo_fim', rotulo: 'Fim do período', tipo: 'data', obrigatorio: true },
+      { id: 'alcance', rotulo: 'Alcance', tipo: 'inteiro', obrigatorio: false, minimo: 0 },
+      {
+        id: 'visualizacoes',
+        rotulo: 'Visualizações',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        minimo: 0,
+      },
+      { id: 'curtidas', rotulo: 'Curtidas', tipo: 'inteiro', obrigatorio: false, minimo: 0 },
+      { id: 'comentarios', rotulo: 'Comentários', tipo: 'inteiro', obrigatorio: false, minimo: 0 },
+      {
+        id: 'compartilhamentos',
+        rotulo: 'Compartilhamentos',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        minimo: 0,
+      },
+      {
+        id: 'conversoes',
+        rotulo: 'Conversões (pedidos ou contatos ligados a este conteúdo)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        minimo: 0,
+      },
+      {
+        id: 'evidencia',
+        rotulo: 'Onde você viu esses números (ex.: painel do Instagram, print)',
+        tipo: 'texto',
+        obrigatorio: true,
+        minimo: 3,
+        maximo: 2000,
+      },
+      {
+        id: 'evidencia_conversoes',
+        rotulo:
+          'Como as conversões foram ligadas a este conteúdo (obrigatório se informar conversões)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 2000,
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'metrica_conteudo',
+      conteudo_id: dividir(v.conteudo)?.id,
+      periodo_inicio: v.periodo_inicio,
+      periodo_fim: v.periodo_fim,
+      ...Object.fromEntries(
+        ['alcance', 'visualizacoes', 'curtidas', 'comentarios', 'compartilhamentos', 'conversoes']
+          .filter((k) => !vazio(v[k]))
+          .map((k) => [k, inteiroDe(v[k])]),
+      ),
+      evidencia: v.evidencia?.trim(),
+      ...(opc(v.evidencia_conversoes) ? { evidencia_conversoes: opc(v.evidencia_conversoes) } : {}),
+    }),
+  },
+  {
     id: 'cliente',
     titulo: 'Cadastrar ou alterar cliente',
     resumo:

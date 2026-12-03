@@ -4,6 +4,7 @@ import type {
   ConteudoRegistroEntrada,
   MetaEntrada,
   MetaRegistroEntrada,
+  MetricaConteudoEntrada,
 } from '@encanta/schemas';
 import type { PropostaRascunho } from '../central/tipos';
 import type { ContextoGuardiao } from './contexto';
@@ -79,6 +80,54 @@ export async function proporConteudo(
       : [{ etapa: 1, tipo: 'conteudo.salvar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: ['Registro de planejamento: o sistema não publica em redes sociais.'],
+  });
+}
+
+/**
+ * D04: métricas manuais. Só PROPÕE (Feiticeiro, `propor_conteudo`). A plataforma vem do próprio
+ * conteúdo; nada é importado nem estimado e conversões exigem evidência (já validada no schema).
+ */
+export async function proporMetricaConteudo(
+  ctx: ContextoGuardiao,
+  e: MetricaConteudoEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_conteudo');
+  const c = await ctx.memoria.conteudoPorId(e.conteudo_id);
+  const bloqueios: string[] = [];
+  if (!c) bloqueios.push('Conteúdo inexistente nesta empresa.');
+  else if (c.status === 'cancelado') bloqueios.push('Conteúdo cancelado não recebe métricas.');
+  const id = crypto.randomUUID();
+  const dados = semNulos({
+    id,
+    conteudoId: e.conteudo_id,
+    plataforma: c ? String(c.plataforma) : undefined,
+    periodoInicio: e.periodo_inicio,
+    periodoFim: e.periodo_fim,
+    alcance: e.alcance,
+    visualizacoes: e.visualizacoes,
+    curtidas: e.curtidas,
+    comentarios: e.comentarios,
+    compartilhamentos: e.compartilhamentos,
+    conversoes: e.conversoes,
+    evidencia: e.evidencia,
+    evidenciaConversoes: e.evidencia_conversoes,
+    substituiId: e.substitui_id,
+  });
+  return montarRascunho(ctx, {
+    chave: 'metrica_conteudo',
+    actionType: 'conteudo.registrar_metricas',
+    objetoTipo: 'conteudo',
+    objetoId: e.conteudo_id,
+    expectedVersion: c?.versao ?? 0,
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'metrica_conteudo.registrar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Números informados pela proprietária, com evidência; nada foi importado.'],
   });
 }
 

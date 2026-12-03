@@ -4,6 +4,7 @@ import type { Permissao, PrincipalUsuario } from '../auth/rbac';
 import { fusoDaEmpresa } from '../central/consultas';
 import { ErroCentral } from '../central/tipos';
 import { apurarMetas } from '../metas/servico';
+import { agrupar, registrosDeMetricas, somar, type Agrupamento } from '../conteudo/metricas';
 
 /**
  * Rotas de LEITURA de conteúdo (calendário editorial, campanhas, histórico) e metas/conquistas.
@@ -197,6 +198,37 @@ export function registrarRotasConclusao(
       .bind(u(c).empresaId, clienteId, clienteId)
       .all();
     return c.json({ atendimentos: r.results });
+  });
+
+  /**
+   * D04: métricas manuais por conteúdo, campanha, plataforma e período (`conteudo:ler`). Somente
+   * registros aprovados na Central; valor não informado nunca vira zero; sem atribuição de vendas.
+   */
+  app.get('/api/metricas-conteudo', autenticado, permissao('conteudo:ler'), async (c) => {
+    const q = (k: string) => c.req.query(k) || null;
+    const data = /^\d{4}-[01]\d-[0-3]\d$/;
+    const de = q('de');
+    const ate = q('ate');
+    if ((de && !data.test(de)) || (ate && !data.test(ate)))
+      throw new ErroCentral(422, 'periodo_invalido', { dica: 'Use datas no formato AAAA-MM-DD.' });
+    const por = q('agrupar');
+    if (por && !['conteudo', 'campanha', 'plataforma', 'periodo'].includes(por))
+      throw new ErroCentral(422, 'agrupamento_invalido');
+    const regs = await registrosDeMetricas(db(c), u(c).empresaId, {
+      conteudoId: q('conteudo_id'),
+      campanhaId: q('campanha_id'),
+      plataforma: q('plataforma'),
+      de,
+      ate,
+    });
+    return c.json({
+      calculado_sem_ia: true,
+      registros: regs,
+      ...somar(regs),
+      grupos: por ? agrupar(regs, por as Agrupamento) : undefined,
+      aviso:
+        'Números informados à mão pela proprietária. Campo vazio = não informado (não é zero). Conversões só com a evidência registrada.',
+    });
   });
 
   const historico = (tabela: 'conteudos' | 'metas', perm: Permissao) =>

@@ -667,6 +667,30 @@ export const MetaRegistroEntrada = z
   })
   .strict();
 
+const contagem = z.number().int().min(0).max(1_000_000_000);
+
+/**
+ * D04: métricas MANUAIS de um conteúdo/campanha num período. Campo ausente = não informado (nunca
+ * zero). Conversões exigem evidência própria da atribuição. `substitui_id` corrige um registro.
+ */
+export const MetricaConteudoEntrada = z
+  .object({
+    tipo: z.literal('metrica_conteudo'),
+    conteudo_id: idE,
+    periodo_inicio: data,
+    periodo_fim: data,
+    alcance: contagem.optional(),
+    visualizacoes: contagem.optional(),
+    curtidas: contagem.optional(),
+    comentarios: contagem.optional(),
+    compartilhamentos: contagem.optional(),
+    conversoes: contagem.optional(),
+    evidencia,
+    evidencia_conversoes: evidencia.optional(),
+    substitui_id: idE.optional(),
+  })
+  .strict();
+
 export const CANAIS_ATENDIMENTO = [
   'whatsapp',
   'instagram',
@@ -749,12 +773,31 @@ export const ConteudoEntrada = z
     ConteudoRegistroEntrada,
     MetaEntrada,
     MetaRegistroEntrada,
+    MetricaConteudoEntrada,
     ClienteEntrada,
     AtendimentoEntrada,
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
     if (c.tipo === 'parametros' && !ALGUM_PARAMETRO(c)) erro('Informe ao menos um parâmetro');
+    if (c.tipo === 'metrica_conteudo') {
+      if (c.periodo_fim < c.periodo_inicio) erro('O fim do período é anterior ao início');
+      if (
+        [
+          c.alcance,
+          c.visualizacoes,
+          c.curtidas,
+          c.comentarios,
+          c.compartilhamentos,
+          c.conversoes,
+        ].every((v) => v === undefined)
+      )
+        erro('Informe ao menos uma métrica (o que você não souber, deixe em branco)');
+      if (c.conversoes !== undefined && !c.evidencia_conversoes)
+        erro('Conversões exigem a evidência de como foram atribuídas a este conteúdo');
+      if (c.conversoes === undefined && c.evidencia_conversoes)
+        erro('Evidência de conversões sem o número de conversões');
+    }
     if (c.tipo === 'confirmacao_lote' && c.validade && c.validade_nao_aplicavel)
       erro('Validade e "não aplicável" são excludentes');
     if (
@@ -825,6 +868,7 @@ export type RenegociacaoEntrada = z.infer<typeof RenegociacaoEntrada>;
 export type ConteudoRegistroEntrada = z.infer<typeof ConteudoRegistroEntrada>;
 export type MetaEntrada = z.infer<typeof MetaEntrada>;
 export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
+export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
 export type ClienteEntrada = z.infer<typeof ClienteEntrada>;
 export type AtendimentoEntrada = z.infer<typeof AtendimentoEntrada>;
 export type CompromissoEntrada = z.infer<typeof CompromissoEntrada>;

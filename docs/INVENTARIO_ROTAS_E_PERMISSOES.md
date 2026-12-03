@@ -77,6 +77,7 @@ Total: 80 rotas.
 | GET | `/api/precificacao/lucro` | `financeiro:ler` | — |  |
 | GET | `/api/conteudos` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/conteudos/:id/historico` | `conteudo:ler` | texto_livre |  |
+| GET | `/api/metricas-conteudo` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/clientes` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/atendimentos` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/metas` | `financeiro:ler` | texto_livre |  |

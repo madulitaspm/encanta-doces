@@ -290,6 +290,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/ocorrencias-entrega': 'pedidos:ler',
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
+  '/api/metricas-conteudo': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
   '/api/fechamentos': 'indicadores:ler',
   '/api/fechamentos/fech-1': 'indicadores:ler',
@@ -410,6 +411,21 @@ export function criarApiFalsa(): ApiFalsa {
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
   respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
   respostas.set('/api/ocorrencias-entrega', { ocorrencias: [] });
+  respostas.set('/api/metricas-conteudo', {
+    quantidade: 2,
+    total: { alcance: 1500, curtidas: 80, conversoes: null },
+    informado_em: { alcance: 2, curtidas: 1, conversoes: 0 },
+    grupos: [
+      {
+        chave: 'cont-1',
+        rotulo: 'Post fictício de Páscoa',
+        quantidade: 2,
+        total: { alcance: 1500, curtidas: 80, conversoes: null },
+        informado_em: { alcance: 2, curtidas: 1, conversoes: 0 },
+      },
+    ],
+    aviso: 'Números informados à mão pela proprietária. Campo vazio = não informado (não é zero).',
+  });
   respostas.set('/api/conteudos', {
     conteudos: [
       {
