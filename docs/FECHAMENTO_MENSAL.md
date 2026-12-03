@@ -13,7 +13,7 @@ Atualizado em 03/12/2026. Sem IA para calcular: tudo é SQL e código determiní
 ## Dados ausentes
 - Saldo desconhecido, conta inexistente, ocorrência de entrega pendente e movimento não conciliado marcam o fechamento como **incompleto** com pendência nomeada.
 - Perdas de produção não informadas e lotes com validade a confirmar viram pendência operacional; nunca entram como zero.
-- Lucro e margem ficam indisponíveis (Q7).
+- **Lucro líquido gerencial:** regra aprovada em 03/12/2026: apuração por competência, com caixa em demonstrativo separado. O valor e as margens continuam indisponíveis enquanto faltarem parâmetros/dados de Q7; nunca preencher lacunas com zero.
 
 ## Guardiões e Conselho
 - Os Guardiões financeiro e de vendas leem os números de qualquer período, inclusive o mês fechado, pela ferramenta existente `ver_indicadores` (mesma apuração do snapshot), dentro das permissões do perfil.
@@ -34,7 +34,7 @@ Atualizado em 03/12/2026. Sem IA para calcular: tudo é SQL e código determiní
 ## Decisões pendentes da proprietária
 1. Produção/estoque dentro do snapshot aprovado.
 2. Critério e data de corte das metas em uma versão aprovada e revisada.
-3. Q7: parâmetros e lucro líquido do período.
+3. Q7: valores dos parâmetros de custo, taxas, impostos e despesas fixas, além da validação das fórmulas. A regra do lucro líquido por competência (com caixa separado) já foi aprovada em 03/12/2026.
 
 ## Arquivos desta frente
 - Servidor: `apps/api/src/fechamentos/operacao.ts` (novo), `apps/api/src/http/rotas-02c3.ts`, `apps/api/src/protecao/inventario.ts`.
