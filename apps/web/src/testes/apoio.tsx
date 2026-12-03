@@ -293,6 +293,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/metricas-conteudo': 'conteudo:ler',
   '/api/materiais': 'conteudo:ler',
   '/api/materiais/mat-1': 'conteudo:ler',
+  '/api/campanhas/conferencia': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
   '/api/fechamentos': 'indicadores:ler',
   '/api/fechamentos/fech-1': 'indicadores:ler',
@@ -451,6 +452,7 @@ export function criarApiFalsa(): ApiFalsa {
     conteudos: [{ id: 'cont-1', titulo: 'Post fictício de Páscoa', categoria: 'publicacao' }],
     versoes: [{ versao: 1, dados: { natureza: 'aprovado' }, proposta_id: 'p', criado_em: 1 }],
   });
+  respostas.set('/api/campanhas/conferencia', { campanhas: [] });
   respostas.set('/api/metricas-conteudo', {
     quantidade: 2,
     total: { alcance: 1500, curtidas: 80, conversoes: null },

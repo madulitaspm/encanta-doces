@@ -248,3 +248,6 @@ A preparação da bateria final é separada dos testes pontuais. Não executar a
 ## D13 + D14 — fechamentos: comparação e explicação
 - **Feito:** `fechamentos/comparacao.ts` + `GET /api/fechamentos-comparar?base=&atual=` (só lê snapshots aprovados; diferença, variação %, sentido; dado ausente = "sem comparação", nunca zero; avisos de períodos de tamanho diferente, revisões do mesmo período e fechamento incompleto; grupos vendas/financeiro por permissão) e `ver_fechamentos` com `comparar_com` (Financeiro/Vendas/Planner; Produção negada). A IA só explica o que o servidor calculou. Tábula × fechamento já existia. Testes: `comparacao.test.ts`.
 - **Pendente:** tela de comparação (hoje via conversa com Guardião); metas dentro do fechamento aprovado e data de corte dependem de decisão da proprietária (D14, já registrado).
+
+## D09 — conferência de campanhas (concluído, local)
+`conteudo/conferencia.ts` + `GET /api/campanhas/conferencia` (`conteudo:ler`): por campanha, sinais de meta ausente/inexistente/encerrada/fora do período, resultados não informados, conversões sem evidência; conversões somam só o informado (com evidência), nunca zero; `atribuicao_de_vendas: nao_calculada`. Tela: seção "Conferência das campanhas" em Conteúdo. Testes: `conferencia-d09.test.ts`, `conteudo.test.tsx`.

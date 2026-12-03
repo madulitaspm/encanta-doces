@@ -94,6 +94,7 @@ Total: 80 rotas.
 | GET | `/api/metas` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/fechamentos` | `indicadores:ler` | — |  |
+| GET | `/api/campanhas/conferencia` | `conteudo:ler` | — | D09: sinais por campanha (meta, período, resultados, evidência); não atribui vendas |
 | GET | `/api/fechamentos-comparar` | `indicadores:ler` (vendas: `pedidos:valores`/`financeiro:ler`; financeiro: `financeiro:ler`) | — | D13/D14: comparação determinística entre 2 fechamentos aprovados; ausente ≠ zero |
 | GET | `/api/fechamentos/:id` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id/operacao` | `indicadores:ler` (seções por `producao:ler`, `estoque:ler`, `compras:ler`) | — | Complemento operacional calculado sob demanda; fora do snapshot |

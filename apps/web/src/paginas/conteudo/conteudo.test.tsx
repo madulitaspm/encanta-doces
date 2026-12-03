@@ -56,3 +56,38 @@ describe('Conteúdo — campanhas e metas (D09)', () => {
     expect(api.contar('/api/metas')).toBe(0);
   });
 });
+
+describe('Conteúdo — conferência das campanhas (D09)', () => {
+  it('mostra os sinais do servidor e deixa claro que conversão não informada não é zero', async () => {
+    const api = apiComCampanhas();
+    api.definir('/api/campanhas/conferencia', {
+      campanhas: [
+        {
+          campanha_id: 'c-1',
+          titulo: 'Campanha vinculada',
+          sinais: ['A data da campanha está fora do período da meta.'],
+          metricas: { registros: 1, conversoes: null },
+        },
+        {
+          campanha_id: 'c-3',
+          titulo: 'Campanha sem vínculo',
+          sinais: [],
+          metricas: { registros: 2, conversoes: 3 },
+        },
+      ],
+    });
+    renderizarApp(api);
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-marketing',
+    );
+    const lista = await screen.findByRole('list', { name: 'Conferência das campanhas' });
+    const [a, b] = within(lista)
+      .getAllByRole('listitem', { hidden: false })
+      .filter((li) => li.querySelector('strong'));
+    expect(a?.textContent).toContain('conversões não informadas');
+    expect(a?.textContent).toContain('fora do período da meta');
+    expect(b?.textContent).toContain('3 conversão(ões) com evidência');
+    expect(b?.textContent).toContain('Tudo conferido');
+  });
+});

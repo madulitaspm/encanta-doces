@@ -9,6 +9,7 @@ import {
   validarConteudos,
   validarHistorico,
   validarMetas,
+  validarConferenciaCampanhas,
   validarMetricas,
   CAMPOS_METRICA,
   type ConteudoItem,
@@ -86,6 +87,50 @@ function CampanhasEMetas({ campanhas }: { campanhas: ConteudoItem[] }) {
   );
 }
 
+/**
+ * D09: conferência feita pelo servidor — o que falta ou não bate entre campanha, meta e resultados
+ * informados. Não atribui vendas à campanha e não transforma "não informado" em zero.
+ */
+function ConferenciaDasCampanhas() {
+  const { estado, recarregar } = useConsulta(
+    '/api/campanhas/conferencia',
+    validarConferenciaCampanhas,
+  );
+  return (
+    <Secao titulo="Conferência das campanhas">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando conferência">
+        {(lista) =>
+          lista.length === 0 ? (
+            <EstadoVazio>Nenhuma campanha para conferir.</EstadoVazio>
+          ) : (
+            <ul className="lista-simples" aria-label="Conferência das campanhas">
+              {lista.map((c) => (
+                <li key={c.campanhaId}>
+                  <strong>{c.titulo}</strong>
+                  {' — '}
+                  {c.registros} registro(s) de resultado
+                  {c.conversoes === null
+                    ? '; conversões não informadas'
+                    : `; ${c.conversoes} conversão(ões) com evidência`}
+                  {c.sinais.length === 0 ? (
+                    <Etiqueta tom="sucesso">Tudo conferido</Etiqueta>
+                  ) : (
+                    <ul>
+                      {c.sinais.map((s) => (
+                        <li key={s}>{s}</li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Carga>
+    </Secao>
+  );
+}
+
 function Calendario({ itens }: { itens: ConteudoItem[] }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const { sessao } = useSessaoAtiva();
@@ -146,6 +191,7 @@ function Calendario({ itens }: { itens: ConteudoItem[] }) {
         ]}
       />
       {aberto ? <Historico id={aberto} /> : null}
+      {campanhas.length > 0 ? <ConferenciaDasCampanhas /> : null}
       {campanhas.some((c) => c.metaId) && pode(sessao, 'financeiro:ler') ? (
         <CampanhasEMetas campanhas={campanhas} />
       ) : null}

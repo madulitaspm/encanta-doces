@@ -99,6 +99,26 @@ export const validarMetas = (bruto: unknown): PainelMetas => {
   return { metas: lista(o.metas).map(meta), conquistas: lista(o.conquistas).map(texto) };
 };
 
+export interface ConferenciaCampanha {
+  campanhaId: string;
+  titulo: string;
+  sinais: string[];
+  registros: number;
+  conversoes: number | null;
+}
+export const validarConferenciaCampanhas = (bruto: unknown): ConferenciaCampanha[] =>
+  lista(obj(bruto).campanhas).map((c) => {
+    const x = obj(c);
+    const m = obj(x.metricas ?? {});
+    return {
+      campanhaId: texto(x.campanha_id),
+      titulo: texto(x.titulo),
+      sinais: lista(x.sinais).map(texto),
+      registros: inteiro(m.registros ?? 0),
+      conversoes: m.conversoes == null ? null : inteiro(m.conversoes),
+    };
+  });
+
 export interface ClienteItem {
   id: string;
   nome: string;
@@ -572,12 +592,22 @@ export const validarConfiguracaoEmpresa = (bruto: unknown): ConfiguracaoEmpresa 
     }),
     roteiro: lista(o.roteiro).map((r) => {
       const x = obj(r);
-      return { id: texto(x.id), titulo: texto(x.titulo), feito: x.estado === 'feito', onde: texto(x.onde) };
+      return {
+        id: texto(x.id),
+        titulo: texto(x.titulo),
+        feito: x.estado === 'feito',
+        onde: texto(x.onde),
+      };
     }),
     progresso: { feitos: inteiro(prog.feitos), total: inteiro(prog.total) },
     guardioes: lista(o.guardioes).map((g) => {
       const x = obj(g);
-      return { id: texto(x.id), area: texto(x.area), titulo: texto(x.titulo), ferramentas: inteiro(x.ferramentas) };
+      return {
+        id: texto(x.id),
+        area: texto(x.area),
+        titulo: texto(x.titulo),
+        ferramentas: inteiro(x.ferramentas),
+      };
     }),
     pesquisaExternaAtiva: obj(o.pesquisa_externa).ativa === true,
   };
@@ -622,7 +652,11 @@ export const validarInventarios = (bruto: unknown): ResumoInventario[] =>
     };
   });
 
-export type SituacaoLoteInventario = 'nao_contado' | 'movimentado_apos_abertura' | 'sem_divergencia' | 'divergente';
+export type SituacaoLoteInventario =
+  | 'nao_contado'
+  | 'movimentado_apos_abertura'
+  | 'sem_divergencia'
+  | 'divergente';
 export interface LoteInventario {
   loteId: string;
   item: string | null;
@@ -667,7 +701,8 @@ export const validarInventario = (bruto: unknown): DetalheInventario => {
         justificativa: c ? textoOuNulo(c.justificativa ?? null) : null,
       };
     }),
-    divergencias: inv.estado === 'encerrado' ? registradas.length : lista(obj(o.apuracao).divergencias).length,
+    divergencias:
+      inv.estado === 'encerrado' ? registradas.length : lista(obj(o.apuracao).divergencias).length,
     divergenciasRegistradas: registradas.length,
     ajustesAplicados: registradas.filter((d) => Number(d.ajuste_aplicado) === 1).length,
   };

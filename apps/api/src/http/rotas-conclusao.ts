@@ -1,3 +1,4 @@
+import { conferirCampanhas } from '../conteudo/conferencia';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { Configuracao, Env } from '../config';
 import type { Permissao, PrincipalUsuario } from '../auth/rbac';
@@ -342,15 +343,17 @@ export function registrarRotasConclusao(
     if (!cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
     const hoje = dataLocal(relogio(), await fusoDaEmpresa(db(c), e));
     const [pedidos, atend, datas] = await Promise.all([
-      verPedidos ? db(c)
-        .prepare(
-          `SELECT p.id, p.data_pedido, p.data_entrega_prevista, p.estado, p.canal,
+      verPedidos
+        ? db(c)
+            .prepare(
+              `SELECT p.id, p.data_pedido, p.data_entrega_prevista, p.estado, p.canal,
                   (SELECT COUNT(*) FROM pedido_itens i WHERE i.empresa_id = p.empresa_id AND i.pedido_id = p.id) AS itens
              FROM pedido_clientes v JOIN pedidos p ON p.empresa_id = v.empresa_id AND p.id = v.pedido_id
             WHERE v.empresa_id = ? AND v.cliente_id = ? ORDER BY p.data_pedido DESC LIMIT 200`,
-        )
-        .bind(e, id)
-        .all() : null,
+            )
+            .bind(e, id)
+            .all()
+        : null,
       db(c)
         .prepare(
           `SELECT id, canal, data, status, CASE WHEN ? THEN pedido_id ELSE NULL END AS pedido_id FROM atendimentos WHERE empresa_id = ? AND cliente_id = ? ORDER BY data DESC LIMIT 200`,
@@ -379,6 +382,16 @@ export function registrarRotasConclusao(
       .all();
     return c.json({ atendimentos: r.results });
   });
+
+  /** D09: conferência de campanhas × metas × resultados informados (sem atribuir vendas). */
+  app.get('/api/campanhas/conferencia', autenticado, permissao('conteudo:ler'), async (c) =>
+    c.json({
+      calculado_sem_ia: true,
+      campanhas: await conferirCampanhas(db(c), u(c).empresaId),
+      aviso:
+        'Conferência de planejamento e registros. O sistema não atribui vendas a campanhas; conversões valem só com a evidência registrada.',
+    }),
+  );
 
   /**
    * D04: métricas manuais por conteúdo, campanha, plataforma e período (`conteudo:ler`). Somente
@@ -578,9 +591,17 @@ export function registrarRotasConclusao(
     const e = u(c).empresaId;
     const id = c.req.param('id');
     const inv = await db(c)
-      .prepare(`SELECT id, estado, observacao, aberto_em, encerrado_em FROM inventarios WHERE empresa_id = ? AND id = ?`)
+      .prepare(
+        `SELECT id, estado, observacao, aberto_em, encerrado_em FROM inventarios WHERE empresa_id = ? AND id = ?`,
+      )
       .bind(e, id)
-      .first<{ id: string; estado: string; observacao: string | null; aberto_em: number; encerrado_em: number | null }>();
+      .first<{
+        id: string;
+        estado: string;
+        observacao: string | null;
+        aberto_em: number;
+        encerrado_em: number | null;
+      }>();
     if (!inv) throw new ErroCentral(404, 'NAO_ENCONTRADO');
     // Ordem de contagem sugerida: FEFO (vence primeiro), sem validade por último.
     const base = await db(c)
@@ -595,7 +616,18 @@ export function registrarRotasConclusao(
           ORDER BY b.validade IS NULL, b.validade, b.lote_id`,
       )
       .bind(e, id)
-      .all<{ lote_id: string; item: string | null; dimensao: string | null; validade: string | null; validade_status: string; saldo_milesimos: number; reservado_milesimos: number; saldo_atual_milesimos: number | null; versao_atual: number | null; item_tipo: string }>();
+      .all<{
+        lote_id: string;
+        item: string | null;
+        dimensao: string | null;
+        validade: string | null;
+        validade_status: string;
+        saldo_milesimos: number;
+        reservado_milesimos: number;
+        saldo_atual_milesimos: number | null;
+        versao_atual: number | null;
+        item_tipo: string;
+      }>();
     const contagens = await db(c)
       .prepare(
         `SELECT id, lote_id, numero, quantidade_milesimos, justificativa, evidencia, destino, saldo_referencia_milesimos, versao_lote_referencia FROM inventario_contagens k
@@ -614,11 +646,13 @@ export function registrarRotasConclusao(
     const ap = apurarDivergencias(
       base.results.map((b) => ({ lote_id: b.lote_id, saldo_milesimos: b.saldo_milesimos })),
       contagens.results,
-      new Map(base.results.flatMap((b) =>
-        b.saldo_atual_milesimos == null || b.versao_atual == null ? [] : [
-          [b.lote_id, { saldo: b.saldo_atual_milesimos, versao: b.versao_atual }] as const,
-        ],
-      )),
+      new Map(
+        base.results.flatMap((b) =>
+          b.saldo_atual_milesimos == null || b.versao_atual == null
+            ? []
+            : [[b.lote_id, { saldo: b.saldo_atual_milesimos, versao: b.versao_atual }] as const],
+        ),
+      ),
     );
     const cont = new Map(contagens.results.map((k) => [k.lote_id, k]));
     const divergentesNoEncerramento = new Set(gravadas.results.map((d) => d.lote_id));
@@ -661,82 +695,115 @@ export function registrarRotasConclusao(
   // D06: respostas rápidas (modelos). Preparar = preencher variáveis autorizadas; NUNCA envia.
   app.get('/api/respostas-rapidas', autenticado, permissao('clientes:ler'), async (c) => {
     const r = await db(c)
-      .prepare(`SELECT id, canal, titulo, texto, ativa, versao FROM respostas_rapidas WHERE empresa_id = ? ORDER BY titulo LIMIT 200`)
+      .prepare(
+        `SELECT id, canal, titulo, texto, ativa, versao FROM respostas_rapidas WHERE empresa_id = ? ORDER BY titulo LIMIT 200`,
+      )
       .bind(u(c).empresaId)
       .all();
     return c.json({ respostas: r.results });
   });
 
-  app.get('/api/respostas-rapidas/:id/preparar', autenticado, permissao('clientes:ler'), async (c) => {
-    c.header('cache-control', 'no-store');
-    const e = u(c).empresaId;
-    const modelo = await db(c)
-      .prepare(`SELECT id, titulo, texto, canal, ativa FROM respostas_rapidas WHERE empresa_id = ? AND id = ?`)
-      .bind(e, c.req.param('id'))
-      .first<{ id: string; titulo: string; texto: string; canal: string | null; ativa: number }>();
-    if (!modelo || modelo.ativa !== 1) throw new ErroCentral(404, 'NAO_ENCONTRADO');
-    const pedidoId = c.req.query('pedido_id') ?? null;
-    const clienteInformado = c.req.query('cliente_id') ?? null;
-    if (pedidoId !== null && !pode(u(c), 'pedidos:ler'))
-      throw new ErroCentral(404, 'NAO_ENCONTRADO');
-    const ped = pedidoId !== null
-      ? await db(c)
-          .prepare(
-            `SELECT p.id, p.data_entrega_prevista, v.cliente_id
+  app.get(
+    '/api/respostas-rapidas/:id/preparar',
+    autenticado,
+    permissao('clientes:ler'),
+    async (c) => {
+      c.header('cache-control', 'no-store');
+      const e = u(c).empresaId;
+      const modelo = await db(c)
+        .prepare(
+          `SELECT id, titulo, texto, canal, ativa FROM respostas_rapidas WHERE empresa_id = ? AND id = ?`,
+        )
+        .bind(e, c.req.param('id'))
+        .first<{
+          id: string;
+          titulo: string;
+          texto: string;
+          canal: string | null;
+          ativa: number;
+        }>();
+      if (!modelo || modelo.ativa !== 1) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      const pedidoId = c.req.query('pedido_id') ?? null;
+      const clienteInformado = c.req.query('cliente_id') ?? null;
+      if (pedidoId !== null && !pode(u(c), 'pedidos:ler'))
+        throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      const ped =
+        pedidoId !== null
+          ? await db(c)
+              .prepare(
+                `SELECT p.id, p.data_entrega_prevista, v.cliente_id
                FROM pedidos p
                LEFT JOIN pedido_clientes v ON v.empresa_id = p.empresa_id AND v.pedido_id = p.id
               WHERE p.empresa_id = ? AND p.id = ?`,
-          )
-          .bind(e, pedidoId)
-          .first<{ id: string; data_entrega_prevista: string | null; cliente_id: string | null }>()
-      : null;
-    if (pedidoId !== null && (!ped || (clienteInformado !== null && clienteInformado !== ped.cliente_id)))
-      throw new ErroCentral(404, 'NAO_ENCONTRADO');
-    // A combinação precisa do vínculo aprovado, não de nome ou suposição. Pedido sozinho pode
-    // preencher produto/data sem inventar cliente; a variável de cliente fica visível nesse caso.
-    const clienteId = ped ? ped.cliente_id : clienteInformado;
-    const cliente = clienteId
-      ? await db(c)
-          .prepare(`SELECT cliente_nome FROM clientes WHERE empresa_id = ? AND id = ?`)
-          .bind(e, clienteId)
-          .first<{ cliente_nome: string }>()
-      : null;
-    if (clienteId !== null && !cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
-    const produtos = ped
-      ? await db(c)
-          .prepare(
-            `SELECT DISTINCT pr.nome FROM pedido_itens i JOIN produtos pr ON pr.empresa_id = i.empresa_id AND pr.id = i.produto_id
+              )
+              .bind(e, pedidoId)
+              .first<{
+                id: string;
+                data_entrega_prevista: string | null;
+                cliente_id: string | null;
+              }>()
+          : null;
+      if (
+        pedidoId !== null &&
+        (!ped || (clienteInformado !== null && clienteInformado !== ped.cliente_id))
+      )
+        throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      // A combinação precisa do vínculo aprovado, não de nome ou suposição. Pedido sozinho pode
+      // preencher produto/data sem inventar cliente; a variável de cliente fica visível nesse caso.
+      const clienteId = ped ? ped.cliente_id : clienteInformado;
+      const cliente = clienteId
+        ? await db(c)
+            .prepare(`SELECT cliente_nome FROM clientes WHERE empresa_id = ? AND id = ?`)
+            .bind(e, clienteId)
+            .first<{ cliente_nome: string }>()
+        : null;
+      if (clienteId !== null && !cliente) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      const produtos = ped
+        ? await db(c)
+            .prepare(
+              `SELECT DISTINCT pr.nome FROM pedido_itens i JOIN produtos pr ON pr.empresa_id = i.empresa_id AND pr.id = i.produto_id
               WHERE i.empresa_id = ? AND i.pedido_id = ? ORDER BY pr.nome LIMIT 10`,
-          )
-          .bind(e, ped.id)
-          .all<{ nome: string }>()
-      : null;
-    const cfg = async (dominio: string) => {
-      const l = await db(c)
-        .prepare(`SELECT dados FROM empresa_config WHERE empresa_id = ? AND dominio = ?`)
-        .bind(e, dominio)
-        .first<{ dados: string }>();
-      return l ? (JSON.parse(l.dados) as Record<string, unknown>) : {};
-    };
-    const canal = modelo.canal
-      ? await db(c)
-          .prepare(`SELECT horario_atendimento FROM canais_config WHERE empresa_id = ? AND canal = ?`)
-          .bind(e, modelo.canal)
-          .first<{ horario_atendimento: string | null }>()
-      : null;
-    const ident = await cfg('identificacao');
-    const br = (d: string | null | undefined) => (d ? d.split('-').reverse().join('/') : null);
-    return c.json({
-      preparado_sem_envio: true,
-      aviso: 'Rascunho para revisão. Nada foi enviado.',
-      modelo: { id: modelo.id, titulo: modelo.titulo, canal: modelo.canal, ativa: modelo.ativa === 1 },
-      ...prepararMensagem(modelo.texto, {
-        nome_cliente: cliente?.cliente_nome ?? null,
-        nome_empresa: typeof ident.nome_fantasia === 'string' ? ident.nome_fantasia : null,
-        produto: produtos && produtos.results.length ? produtos.results.map((p) => p.nome).join(', ') : null,
-        data_entrega: br(ped?.data_entrega_prevista ?? null),
-        horario_atendimento: canal?.horario_atendimento ?? null,
-      }),
-    });
-  });
+            )
+            .bind(e, ped.id)
+            .all<{ nome: string }>()
+        : null;
+      const cfg = async (dominio: string) => {
+        const l = await db(c)
+          .prepare(`SELECT dados FROM empresa_config WHERE empresa_id = ? AND dominio = ?`)
+          .bind(e, dominio)
+          .first<{ dados: string }>();
+        return l ? (JSON.parse(l.dados) as Record<string, unknown>) : {};
+      };
+      const canal = modelo.canal
+        ? await db(c)
+            .prepare(
+              `SELECT horario_atendimento FROM canais_config WHERE empresa_id = ? AND canal = ?`,
+            )
+            .bind(e, modelo.canal)
+            .first<{ horario_atendimento: string | null }>()
+        : null;
+      const ident = await cfg('identificacao');
+      const br = (d: string | null | undefined) => (d ? d.split('-').reverse().join('/') : null);
+      return c.json({
+        preparado_sem_envio: true,
+        aviso: 'Rascunho para revisão. Nada foi enviado.',
+        modelo: {
+          id: modelo.id,
+          titulo: modelo.titulo,
+          canal: modelo.canal,
+          ativa: modelo.ativa === 1,
+        },
+        ...prepararMensagem(modelo.texto, {
+          nome_cliente: cliente?.cliente_nome ?? null,
+          nome_empresa: typeof ident.nome_fantasia === 'string' ? ident.nome_fantasia : null,
+          produto:
+            produtos && produtos.results.length
+              ? produtos.results.map((p) => p.nome).join(', ')
+              : null,
+          data_entrega: br(ped?.data_entrega_prevista ?? null),
+          horario_atendimento: canal?.horario_atendimento ?? null,
+        }),
+      });
+    },
+  );
 }
