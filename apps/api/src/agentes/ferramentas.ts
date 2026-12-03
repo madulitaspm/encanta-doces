@@ -54,6 +54,10 @@ export interface DefinicaoFerramenta {
   descricao: string;
   /** Quem pode: guardiões que têm ALGUM destes escopos (e a pessoa também). `null` = sem escopo. */
   escopos: readonly EscopoLeitura[] | null;
+  /** Se presente, só estes perfis recebem a ferramenta (além da regra de escopos). */
+  soPerfis?: readonly Perfil[];
+  /** Se presente, só estes guardiões recebem a ferramenta (além da regra de escopos). */
+  soGuardioes?: readonly IdGuardiao[];
   /** `true`: o guardião (e a pessoa) precisam de TODOS os escopos, não só de um (C1 estrito). */
   exigeTodos?: boolean;
   parametros: z.ZodTypeAny;
@@ -268,6 +272,64 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     (a: { inicio: string; fim: string }) =>
       `/api/indicadores${qs({ inicio: a.inicio, fim: a.fim })}`,
   ),
+  // D08 (autorizada em 03/12/2026): leitura restrita de clientes. O escopo `clientes` pertence só ao
+  // Mensageiro; a rota ainda exige `clientes:ler` da pessoa (interseção guardião ∩ perfil).
+  rota(
+    'listar_clientes',
+    'Cadastro de clientes (busca pelo nome) para evitar duplicidade. Nunca unifique por semelhança de nome: aponte à proprietária. Leitura.',
+    ['clientes'],
+    z.object({ busca: busca }).strict(),
+    '{"busca"?: parte do nome}',
+    (a: { busca?: string }) => `/api/clientes${qs({ busca: a.busca })}`,
+  ),
+  rota(
+    'listar_atendimentos',
+    'Histórico de atendimentos (de um cliente, se informar cliente_id). Leitura.',
+    ['clientes'],
+    z.object({ cliente_id: id.optional() }).strict(),
+    '{"cliente_id"?: id do cliente}',
+    (a: { cliente_id?: string }) => `/api/atendimentos${qs({ cliente_id: a.cliente_id })}`,
+  ),
+  {
+    nome: 'ver_fechamentos',
+    tipo: 'leitura',
+    descricao:
+      'Fechamentos semanais/mensais APROVADOS. Sem "id" lista; com "id" traz só as seções da sua especialidade: "aprovado" (imutável) e "complemento_operacional" (calculado depois). Ausente = pendência, nunca zero. Leitura.',
+    escopos: ['financeiro', 'vendas', 'producao', 'estoque'],
+    soPerfis: ['proprietaria'],
+    // Fechamento é leitura de gestão: Financeiro, Vendas, Planner (visão geral) e Produção (só o
+    // complemento operacional do seu domínio).
+    soGuardioes: ['financeiro', 'vendas', 'planner', 'producao'],
+    parametros: z.object({ id: id.optional() }).strict(),
+    forma: '{"id"?: id do fechamento}',
+    executar: async (ctx, a: { id?: string }) => {
+      const leitura = GUARDIOES[ctx.guardiao].leitura as readonly string[];
+      const get = async (caminho: string) => {
+        const r = await ctx.interno(ctx.usuario, 'GET', caminho);
+        if (r.status !== 200)
+          throw new ErroFerramenta(r.status === 403 ? 'negada' : 'erro', `HTTP ${r.status}`);
+        return r.json as Record<string, unknown>;
+      };
+      if (!a.id) {
+        const l = (await get('/api/fechamentos')) as { fechamentos?: Record<string, unknown>[] };
+        return {
+          fechamentos: (l.fechamentos ?? []).map((f) => ({
+            id: f.id,
+            periodicidade: f.periodicidade,
+            inicio: f.inicio,
+            fim: f.fim,
+            numero: f.numero,
+            completo: f.completo === 1 || f.completo === true,
+            pendencias: Array.isArray(f.pendencias) ? f.pendencias.length : 0,
+          })),
+        };
+      }
+      const eid = encodeURIComponent(a.id);
+      const f = (await get(`/api/fechamentos/${eid}`)) as { fechamento: Record<string, unknown> };
+      const op = (await get(`/api/fechamentos/${eid}/operacao`)) as Record<string, unknown>;
+      return projetarFechamento(leitura, f.fechamento, op);
+    },
+  },
   rota(
     'listar_compromissos',
     'Lista compromissos e prazos (tarefas, entregas, obrigações).',
@@ -470,6 +532,8 @@ export function ferramentasDisponiveis(
   if (!podeNaSala(perfil, guardiao)) return [];
   const leitura = GUARDIOES[guardiao].leitura;
   return FERRAMENTAS.filter((f) => {
+    if (f.soPerfis && !f.soPerfis.includes(perfil)) return false;
+    if (f.soGuardioes && !f.soGuardioes.includes(guardiao)) return false;
     if (f.escopos !== null) {
       const ok = (e: EscopoLeitura) => leitura.includes(e) && escopoPermitidoAoPerfil(perfil, e);
       return f.exigeTodos ? f.escopos.every(ok) : f.escopos.some(ok);
@@ -488,6 +552,66 @@ export function ferramentasDisponiveis(
 /** Guardiões que a pessoa pode consultar: só os das salas a que o perfil tem acesso (D1). */
 export const guardioesConsultaveis = (perfil: Perfil, de: IdGuardiao): IdGuardiao[] =>
   (Object.keys(GUARDIOES) as IdGuardiao[]).filter((g) => g !== de && podeNaSala(perfil, g));
+
+const SECOES_FINANCEIRAS = [
+  'faturamento',
+  'caixa',
+  'contas_a_receber',
+  'contas_a_pagar',
+  'despesas_competencia_centavos',
+  'nao_alocado',
+  'resultado',
+] as const;
+const SECOES_VENDAS = ['faturamento', 'relatado', 'previsao', 'pedidos_no_corte'] as const;
+
+/**
+ * D13: projeta o fechamento para UM guardião, só com as seções compatíveis com a sua leitura.
+ * Financeiro enxerga o resultado financeiro completo; vendas, só faturamento/pedidos; produção e
+ * estoque, só o complemento operacional do seu domínio. O resultado aprovado (imutável) é sempre
+ * separado do complemento operacional (calculado depois, fora do aprovado).
+ */
+export function projetarFechamento(
+  leitura: readonly string[],
+  f: Record<string, unknown>,
+  op: Record<string, unknown>,
+): Record<string, unknown> {
+  const snap = (f.snapshot ?? {}) as Record<string, unknown>;
+  const fin = leitura.includes('financeiro');
+  const ven = leitura.includes('vendas');
+  const secoes: readonly string[] = fin ? SECOES_FINANCEIRAS : ven ? SECOES_VENDAS : [];
+  const aprovado: Record<string, unknown> = {};
+  for (const k of secoes) if (k in snap) aprovado[k] = snap[k];
+  const pend = (Array.isArray(f.pendencias) ? f.pendencias : []) as string[];
+  const visiveis = pend.filter((p) => (fin ? true : ven ? p.startsWith('OCORRENCIA_') : false));
+  const pode = {
+    producao: leitura.includes('producao'),
+    estoque: leitura.includes('estoque') || leitura.includes('lotes'),
+    compras: leitura.includes('compras'),
+  };
+  const comp: Record<string, unknown> = {};
+  for (const k of ['producao', 'estoque', 'compras'] as const)
+    if (pode[k] && op[k] != null) comp[k] = op[k];
+  const pendOp = ((Array.isArray(op.pendencias) ? op.pendencias : []) as string[]).filter(
+    (p) =>
+      (p.startsWith('PRODUCAO_') && pode.producao) || (p.startsWith('ESTOQUE_') && pode.estoque),
+  );
+  return {
+    periodo: { inicio: f.inicio, fim: f.fim, tipo: f.periodicidade },
+    versao: f.numero,
+    aprovado: {
+      fonte: 'fechamento aprovado e imutável (revisões criam nova versão)',
+      completo: f.completo === 1 || f.completo === true,
+      ...aprovado,
+      pendencias: visiveis,
+    },
+    complemento_operacional: {
+      fonte:
+        'calculado depois, fora do fechamento aprovado; lotes (validade e saldo) refletem a situação atual',
+      ...comp,
+      pendencias: pendOp,
+    },
+  };
+}
 
 const LIMITE_DADOS = 4_500;
 

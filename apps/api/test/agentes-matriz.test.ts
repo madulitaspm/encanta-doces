@@ -5,6 +5,7 @@ import { PERMISSOES_POR_PERFIL, type Perfil } from '../src/auth/rbac';
 import {
   ferramentasDisponiveis,
   guardioesConsultaveis,
+  projetarFechamento,
   TODAS_AS_FERRAMENTAS,
 } from '../src/agentes/ferramentas';
 import { personaDe } from '../src/agentes/persona';
@@ -18,9 +19,9 @@ const PERFIS: Perfil[] = ['proprietaria', 'producao', 'atendimento', 'marketing'
 const nomes = (g: IdGuardiao, p: Perfil) => ferramentasDisponiveis(g, p).map((f) => f.nome);
 
 describe('matriz de ferramentas dos agentes', () => {
-  it('as 27 ferramentas existem, sem repetição', () => {
-    expect(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).toHaveLength(27);
-    expect(new Set(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).size).toBe(27);
+  it('as 30 ferramentas existem, sem repetição', () => {
+    expect(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).toHaveLength(30);
+    expect(new Set(TODAS_AS_FERRAMENTAS.map((f) => f.nome)).size).toBe(30);
   });
 
   it('Produção (perfil) no guardião de Produção: só escopos do núcleo D2; nada de financeiro, custos, pedidos de valor, clientes', () => {
@@ -45,6 +46,9 @@ describe('matriz de ferramentas dos agentes', () => {
       'ver_titulos',
       'ver_movimentos_financeiros',
       'ver_indicadores',
+      'ver_fechamentos',
+      'listar_clientes',
+      'listar_atendimentos',
       'calcular_ficha_tecnica',
       'simular_promocao',
       'consultar_guardiao',
@@ -127,5 +131,66 @@ describe('matriz de ferramentas dos agentes', () => {
       );
     }
     writeFileSync(process.env['GERAR_MATRIZ']!, L.join('\n') + '\n');
+  });
+});
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+describe('D08 e D13: leitura de clientes e de fechamentos', () => {
+  it('listar_clientes e listar_atendimentos: só o Mensageiro (escopo clientes) e só quem pode ler clientes', () => {
+    for (const g of IDS_GUARDIOES)
+      for (const p of PERFIS) {
+        const tem = nomes(g, p).includes('listar_clientes');
+        expect(tem, `${g}/${p}`).toBe(g === 'atendimento' && p === 'proprietaria');
+      }
+  });
+
+  it('ver_fechamentos: só a proprietária; Produção e perfis sem acesso nunca recebem', () => {
+    for (const g of IDS_GUARDIOES)
+      for (const p of PERFIS.filter((x) => x !== 'proprietaria'))
+        expect(nomes(g, p)).not.toContain('ver_fechamentos');
+    expect(nomes('financeiro', 'proprietaria')).toContain('ver_fechamentos');
+    expect(nomes('producao', 'proprietaria')).toContain('ver_fechamentos');
+    for (const g of ['precificacao', 'atendimento', 'conteudo'] as IdGuardiao[])
+      expect(nomes(g, 'proprietaria')).not.toContain('ver_fechamentos');
+  });
+
+  it('projeção por guardião: cada um vê só as seções da sua especialidade', () => {
+    const f = {
+      inicio: '2026-11-01',
+      fim: '2026-11-30',
+      periodicidade: 'mensal',
+      numero: 1,
+      completo: 0,
+      pendencias: ['OCORRENCIA_ENTREGA_PENDENTE:1', 'MOVIMENTO_NAO_CONCILIADO:2'],
+      snapshot: {
+        faturamento: { liquido_centavos: 1 },
+        caixa: { variacao_centavos: 2 },
+        contas_a_pagar: { aberto_centavos: 3 },
+        previsao: { pedidos_a_entregar: 4 },
+      },
+    };
+    const op = {
+      producao: { realizadas: 3 },
+      estoque: { perdas: 1 },
+      compras: { quantidade: 2 },
+      pendencias: ['PRODUCAO_SEM_PERDAS_INFORMADAS:1', 'ESTOQUE_VALIDADE_A_CONFIRMAR:1'],
+    };
+    const leitura = (g: IdGuardiao) => GUARDIOES[g].leitura as readonly string[];
+    const fin = projetarFechamento(leitura('financeiro'), f, op) as any;
+    expect(fin.aprovado.caixa).toBeDefined();
+    expect(fin.aprovado.pendencias).toHaveLength(2);
+    expect(fin.complemento_operacional.producao).toBeUndefined();
+    expect(fin.complemento_operacional.compras).toBeDefined();
+    const ven = projetarFechamento(leitura('vendas'), f, op) as any;
+    expect(ven.aprovado.faturamento).toBeDefined();
+    expect(ven.aprovado.caixa).toBeUndefined();
+    expect(ven.aprovado.contas_a_pagar).toBeUndefined();
+    expect(ven.aprovado.pendencias).toEqual(['OCORRENCIA_ENTREGA_PENDENTE:1']);
+    const pro = projetarFechamento(leitura('producao'), f, op) as any;
+    expect(pro.aprovado.faturamento).toBeUndefined();
+    expect(pro.complemento_operacional.producao).toBeDefined();
+    expect(pro.complemento_operacional.pendencias).toContain('PRODUCAO_SEM_PERDAS_INFORMADAS:1');
+    expect(pro.aprovado.fonte).toMatch(/imutável/);
+    expect(pro.complemento_operacional.fonte).toMatch(/fora do fechamento aprovado/);
   });
 });

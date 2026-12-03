@@ -36,7 +36,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_financeiro, ler_vendas_pedidos, ler_prazos, avaliar_duplicidade_compra, avaliar_duplicidade_venda, gerar_alertas_prazos, propor_lancamento_financeiro, propor_prazo, propor_compra.
 - **Proibições:** Não presumir saldo nem pagamento; sem saldo confiável, saldo desconhecido (G-02-06; p.17); Não duplicar despesa ao conciliar fatura/parcela (G-02-03; T-04); Estoque × preço não é receita realizada; reserva pessoal não é caixa (G-02-04); Não acessar bancos, Mercado Pago, PicPay ou Notion sem integração e autorização reais (G-02-07; p.29); Corrigir por estorno ou novo lançamento, nunca apagar (G-02-11; p.29).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: listar_compras, listar_pedidos, ver_pedido, ver_contas, ver_titulos, ver_movimentos_financeiros, ver_indicadores, listar_compromissos, ver_alertas_de_prazo, simular_promocao, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: listar_compras, listar_pedidos, ver_pedido, ver_contas, ver_titulos, ver_movimentos_financeiros, ver_indicadores, ver_fechamentos, listar_compromissos, ver_alertas_de_prazo, simular_promocao, propor_entrada, consultar_guardiao, lembrar
   - producao: nenhuma (sem acesso à sala)
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)
@@ -53,7 +53,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_receitas, ler_estoque_lotes, ler_vendas_pedidos, ler_prazos, converter_unidades, calcular_rendimento, aplicar_movimento_estoque, divergencia_rendimento, avaliar_lote, selecionar_lotes_baixa, gerar_alertas_prazos, propor_receita_versao, propor_movimento_estoque, propor_lote_producao, propor_prazo, propor_plano_producao, propor_fornecedor.
 - **Proibições:** Não inventar validade nem assegurar segurança de alimento sem evidência (G-03-06; p.20); Não confundir previsão com produção; estoque só muda com produção real (G-03-04; G-03-11; T-07); Evitar estoque negativo; inconsistência exige conferência (G-03-07; T-08); Sugerir lista de compras sem comprar automaticamente (G-03-05; p.19).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: listar_receitas, ver_receita, listar_insumos, ver_estoque, listar_lotes, listar_compras, listar_fornecedores, listar_producoes, listar_pedidos, ver_pedido, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: listar_receitas, ver_receita, listar_insumos, ver_estoque, listar_lotes, listar_compras, listar_fornecedores, listar_producoes, listar_pedidos, ver_pedido, ver_fechamentos, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, propor_entrada, consultar_guardiao, lembrar
   - producao: listar_receitas, ver_receita, listar_insumos, ver_estoque, listar_lotes, listar_compras, listar_fornecedores, listar_producoes, listar_pedidos, ver_pedido, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, propor_entrada, lembrar
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)
@@ -70,7 +70,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_cardapio, ler_estoque_lotes, ler_vendas_pedidos, ler_clientes, ler_prazos, avaliar_lote, avaliar_duplicidade_venda, propor_pedido_venda, propor_prazo, propor_cliente, redigir_resposta_cliente.
 - **Proibições:** Não prometer prazo, desconto, troca ou reembolso sem autorização (G-04-06; G-04-07; p.29); Não inventar Pix, endereço, disponibilidade, dados de clientes ou depoimentos (G-04-07); Nunca solicitar senha, cartão ou documento desnecessário; dados pessoais mínimos (G-04-07; p.61); Mensagens externas só com permissão e canal autorizado (G-04-12; p.29).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: ver_produtos, ver_estoque, listar_lotes, listar_pedidos, ver_pedido, ver_indicadores, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: ver_produtos, ver_estoque, listar_lotes, listar_pedidos, ver_pedido, ver_indicadores, listar_clientes, listar_atendimentos, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
   - producao: nenhuma (sem acesso à sala)
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)
@@ -103,7 +103,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_cardapio, ler_custos_insumos, ler_estoque_lotes, ler_vendas_pedidos, ler_metas_campanhas, avaliar_preco, cenarios_margem, simular_promocao, avaliar_lote, propor_campanha.
 - **Proibições:** Não alterar preços autonomamente (GUARDIANS.md; p.29); Não sugerir preço abaixo do equilíbrio como rotina; queima de estoque exige perda exibida e aprovação (G-06-05; T-10); Sem custo confirmado, margem desconhecida (G-06-09); Receita potencial não é venda realizada (G-06-06).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: ver_produtos, ver_metas, ver_estoque, listar_lotes, ver_lucro_produtos, ver_indicadores, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: ver_produtos, ver_metas, ver_estoque, listar_lotes, ver_lucro_produtos, ver_indicadores, ver_fechamentos, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
   - producao: nenhuma (sem acesso à sala)
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)
@@ -120,7 +120,7 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 - **Ferramentas do núcleo (regras do guardião):** ler_propostas_eventos, ler_prazos, ler_receitas, ler_financeiro, ler_estoque_lotes, ler_vendas_pedidos, gerar_alertas_prazos, consolidar_grupo_aprovacao, propor_prazo, redigir_resumo.
 - **Proibições:** Não autorizar ação financeira, mudança de preço ou publicação em nome da proprietária (G-07-06; p.29); Só marcar ação realizada após execução comprovada ou confirmação (G-07-05; p.67); Perguntar antes de mesclar registros ambíguos (G-07-03); Não ocultar erro; apresentar sucesso ou falha real (G-07-06; G-07-10).
 - **Ferramentas do agente por perfil (guardião ∩ perfil):**
-  - proprietaria: ver_metas, listar_receitas, ver_receita, listar_insumos, ver_estoque, listar_lotes, listar_pedidos, ver_pedido, ver_contas, ver_titulos, ver_movimentos_financeiros, ver_indicadores, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
+  - proprietaria: ver_metas, listar_receitas, ver_receita, listar_insumos, ver_estoque, listar_lotes, listar_pedidos, ver_pedido, ver_contas, ver_titulos, ver_movimentos_financeiros, ver_indicadores, ver_fechamentos, listar_compromissos, ver_alertas_de_prazo, ver_alertas_de_estoque, simular_promocao, propor_entrada, consultar_guardiao, lembrar
   - producao: nenhuma (sem acesso à sala)
   - atendimento: nenhuma (sem acesso à sala)
   - marketing: nenhuma (sem acesso à sala)

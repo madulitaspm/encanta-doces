@@ -175,23 +175,26 @@ export function registrarRotasConclusao(
    * remove de qualquer perfil sem acesso; histórico de pedidos vem do vínculo `pedido_id`.
    */
   app.get('/api/clientes', autenticado, permissao('clientes:ler'), async (c) => {
+    const b = (c.req.query('busca') ?? '').trim().toLowerCase().slice(0, 100);
+    const busca = b === '' ? null : b;
     const r = await db(c)
       .prepare(
         `SELECT id, cliente_nome, cliente_contato, cliente_observacoes, canal, ativo, versao, atualizado_em
-           FROM clientes WHERE empresa_id = ? ORDER BY cliente_nome LIMIT 500`,
+           FROM clientes WHERE empresa_id = ? AND (? IS NULL OR instr(lower(cliente_nome), ?) > 0) ORDER BY cliente_nome LIMIT 500`,
       )
-      .bind(u(c).empresaId)
+      .bind(u(c).empresaId, busca, busca)
       .all();
     return c.json({ clientes: r.results });
   });
   app.get('/api/atendimentos', autenticado, permissao('clientes:ler'), async (c) => {
+    const clienteId = c.req.query('cliente_id')?.slice(0, 64) || null;
     const r = await db(c)
       .prepare(
         `SELECT a.id, a.cliente_id, k.cliente_nome, a.canal, a.data, a.observacoes, a.cliente_mensagem_rascunho, a.status, a.pedido_id, a.versao
            FROM atendimentos a JOIN clientes k ON k.id = a.cliente_id AND k.empresa_id = a.empresa_id
-          WHERE a.empresa_id = ? ORDER BY a.data DESC, a.criado_em DESC LIMIT 500`,
+          WHERE a.empresa_id = ? AND (? IS NULL OR a.cliente_id = ?) ORDER BY a.data DESC, a.criado_em DESC LIMIT 500`,
       )
-      .bind(u(c).empresaId)
+      .bind(u(c).empresaId, clienteId, clienteId)
       .all();
     return c.json({ atendimentos: r.results });
   });
