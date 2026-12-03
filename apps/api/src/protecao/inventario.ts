@@ -56,6 +56,21 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     [],
     'Cria conversa própria; sala fora do perfil = 404 uniforme.',
   ),
+  G(
+    '/api/tabula/rodadas',
+    'entradas:ler',
+    ['texto_livre'],
+    'Só as rodadas da própria pessoa; no-store.',
+  ),
+  G(
+    '/api/tabula/rodadas/:id',
+    'entradas:ler',
+    ['texto_livre'],
+    'Só da própria pessoa (404 uniforme); no-store.',
+  ),
+  P('/api/tabula/rodadas', 'entradas:criar'),
+  P('/api/tabula/rodadas/:id/falas', 'entradas:criar'),
+  P('/api/tabula/rodadas/:id/concluir', 'entradas:criar'),
   G('/api/conversas', 'entradas:ler', [], 'Só as conversas da própria pessoa; no-store.'),
   G('/api/agentes', 'entradas:ler', [], 'Estado dos agentes (modo, modelo); sem dado da empresa.'),
   G(

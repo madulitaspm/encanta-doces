@@ -291,6 +291,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
   '/api/clientes': 'clientes:ler',
+  '/api/tabula/rodadas': 'entradas:ler',
   '/api/atendimentos': 'clientes:ler',
   '/api/acesso/usuarios': 'configuracoes:alterar',
   '/api/conteudos/cont-1/historico': 'conteudo:ler',
@@ -452,6 +453,7 @@ export function criarApiFalsa(): ApiFalsa {
       },
     ],
   });
+  respostas.set('/api/tabula/rodadas', { rodadas: [] });
   respostas.set('/api/clientes', {
     clientes: [
       {

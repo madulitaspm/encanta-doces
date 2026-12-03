@@ -9,12 +9,14 @@ import {
   type RespostaDoGuardiao,
   type Sala,
 } from '../../api/validadores03e';
+import { inteiro, lista, obj, texto, textoOuNulo } from '../../api/validadores';
 import { Link } from '../../app/roteador';
 import { Botao } from '../../componentes/Botao';
 import { Carga } from '../../componentes/Carga';
 import { Secao } from '../../componentes/Secao';
 import { EstadoVazio } from '../../componentes/estados';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { nomeDoGuardiao } from '../central/rotulos';
 import { novaChave, RespostaDoGuardiaoVista } from '../conselho/Conselho';
 
 const LIMITE = 4000;
@@ -27,6 +29,8 @@ interface Fala {
   resposta: RespostaDoGuardiao | null;
   motivo: string | null;
   sintese: boolean;
+  conversaId: string | null;
+  mensagemId: string | null;
 }
 
 const dorme = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -37,6 +41,89 @@ function resumoDoQueFoiDito(falas: readonly Fala[], reserva: number): string {
     .filter((f) => f.resposta?.texto)
     .map((f) => `${f.sala.nome}: ${(f.resposta?.texto ?? '').slice(0, 600)}`);
   return partes.join('\n').slice(0, Math.max(0, LIMITE - reserva));
+}
+
+interface RodadaResumo {
+  id: string;
+  pergunta: string;
+  estado: string;
+  criadoEm: number;
+}
+const validarRodadas = (b: unknown): RodadaResumo[] =>
+  lista(obj(b).rodadas).map((r) => {
+    const x = obj(r);
+    return {
+      id: texto(x.id),
+      pergunta: texto(x.pergunta),
+      estado: texto(x.estado),
+      criadoEm: inteiro(x.criado_em),
+    };
+  });
+interface FalaGuardada {
+  sala: string;
+  sintese: boolean;
+  estado: string;
+  texto: string | null;
+}
+const validarRodada = (b: unknown): FalaGuardada[] =>
+  lista(obj(b).falas).map((f) => {
+    const x = obj(f);
+    return {
+      sala: texto(x.sala),
+      sintese: x.sintese === 1 || x.sintese === true,
+      estado: texto(x.estado),
+      texto: textoOuNulo(x.texto ?? null),
+    };
+  });
+
+function DetalheDaRodada({ id }: { id: string }) {
+  const { estado, recarregar } = useConsulta(`/api/tabula/rodadas/${id}`, validarRodada);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando a rodada">
+      {(falas) => (
+        <ol aria-label="Falas registradas">
+          {falas.map((f, i) => (
+            <li key={`${f.sala}-${i}`}>
+              <strong>{f.sintese ? 'Síntese (Sábio)' : nomeDoGuardiao(f.sala)}:</strong>{' '}
+              {f.texto ?? `(${f.estado === 'sem_resposta' ? 'sem resposta' : f.estado})`}
+            </li>
+          ))}
+        </ol>
+      )}
+    </Carga>
+  );
+}
+
+/** Histórico persistente: só as rodadas da própria pessoa; as falas vêm do registro do servidor. */
+function RodadasAnteriores() {
+  const { estado, recarregar } = useConsulta('/api/tabula/rodadas', validarRodadas);
+  const [aberta, setAberta] = useState<string | null>(null);
+  return (
+    <Secao titulo="Rodadas anteriores">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando rodadas">
+        {(rodadas) =>
+          rodadas.length === 0 ? (
+            <EstadoVazio>Nenhuma rodada registrada ainda.</EstadoVazio>
+          ) : (
+            <ul className="lista-simples" aria-label="Rodadas anteriores">
+              {rodadas.map((r) => (
+                <li key={r.id}>
+                  {r.pergunta.slice(0, 120)} ({r.estado})
+                  <Botao
+                    variante="secundario"
+                    onClick={() => setAberta(aberta === r.id ? null : r.id)}
+                  >
+                    {aberta === r.id ? 'Fechar' : 'Ver rodada'}
+                  </Botao>
+                  {aberta === r.id ? <DetalheDaRodada id={r.id} /> : null}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Carga>
+    </Secao>
+  );
 }
 
 /**
@@ -72,10 +159,40 @@ export function Tabula() {
     for (let i = 0; i < TENTATIVAS && viva.current; i += 1) {
       const d = await cliente.obter(`/api/conversas/${c.id}`, validarConversaDetalhe);
       const r = d.mensagens.find((x) => x.id === m.mensagemId)?.resposta ?? null;
-      if (r && r.estado !== 'pendente') return { sala, resposta: r, motivo: null, sintese: false };
+      if (r && r.estado !== 'pendente')
+        return {
+          sala,
+          resposta: r,
+          motivo: null,
+          sintese: false,
+          conversaId: c.id,
+          mensagemId: m.mensagemId,
+        };
       await dorme(ESPERA_MS);
     }
-    return { sala, resposta: null, motivo: 'Sem resposta a tempo.', sintese: false };
+    return {
+      sala,
+      resposta: null,
+      motivo: 'Sem resposta a tempo.',
+      sintese: false,
+      conversaId: c.id,
+      mensagemId: m.mensagemId,
+    };
+  };
+
+  /** Registro persistente da rodada (o servidor copia a resposta do próprio banco). */
+  const registrarFala = async (rodada: string, f: Fala) => {
+    await cliente.enviar(
+      `/api/tabula/rodadas/${rodada}/falas`,
+      {
+        sala: f.sala.id,
+        sintese: f.sintese,
+        ...(f.conversaId && f.mensagemId
+          ? { conversa_id: f.conversaId, mensagem_id: f.mensagemId }
+          : {}),
+      },
+      () => true,
+    );
   };
 
   const convocar = async (lista: readonly Sala[]) => {
@@ -86,7 +203,16 @@ export function Tabula() {
     setFalas([]);
     setRodando(true);
     const ditas: Fala[] = [];
+    let rodada: string | null = null;
+    let estadoFinal: 'concluida' | 'interrompida' = 'interrompida';
     try {
+      rodada = (
+        await cliente.enviar(
+          '/api/tabula/rodadas',
+          { pergunta: t.slice(0, 1500), participantes: ordem, sintese: comSintese },
+          (b) => String((b as { id?: unknown }).id ?? ''),
+        )
+      ).toString();
       for (const id of ordem) {
         const sala = lista.find((s) => s.id === id);
         if (!sala || !viva.current) continue;
@@ -95,6 +221,7 @@ export function Tabula() {
         const texto = antes ? `${cabeca}\n\nJá disseram:\n${antes}` : cabeca;
         const fala = await falarCom(sala, texto);
         ditas.push(fala);
+        await registrarFala(rodada, fala);
         if (viva.current) setFalas([...ditas]);
       }
       const sabio = lista.find((s) => s.id === SALA_SINTESE);
@@ -102,9 +229,12 @@ export function Tabula() {
         const cabeca = `Faça a síntese desta Tábula: pontos de acordo, divergências e próximos passos sugeridos. Pergunta: ${t.slice(0, 1000)}`;
         const antes = resumoDoQueFoiDito(ditas, cabeca.length + 60);
         const fala = await falarCom(sabio, `${cabeca}\n\nRespostas:\n${antes}`);
-        ditas.push({ ...fala, sintese: true });
+        const sint = { ...fala, sintese: true };
+        ditas.push(sint);
+        await registrarFala(rodada, sint);
         if (viva.current) setFalas([...ditas]);
       }
+      estadoFinal = 'concluida';
     } catch (x) {
       const e = x instanceof ErroApi ? x : new ErroApi('rede');
       if (e.tipo !== 'cancelado')
@@ -112,6 +242,10 @@ export function Tabula() {
           'A rodada foi interrompida por uma falha. O que já foi respondido está abaixo; nada foi decidido.',
         );
     } finally {
+      if (rodada)
+        await cliente
+          .enviar(`/api/tabula/rodadas/${rodada}/concluir`, { estado: estadoFinal }, () => true)
+          .catch(() => undefined);
       if (viva.current) setRodando(false);
     }
   };
@@ -190,6 +324,7 @@ export function Tabula() {
           )
         }
       </Carga>
+      {rodando ? null : <RodadasAnteriores />}
       {falas.length > 0 ? (
         <Secao titulo="O que a mesa disse">
           <ol aria-label="Falas da Tábula">

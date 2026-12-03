@@ -212,3 +212,91 @@ describe('clientes e atendimento (Mensageiro: propor_cliente, só via Central)',
     expect([403, 400]).toContain(r.status);
   });
 });
+
+describe('Tábula: registro persistente da rodada', () => {
+  async function conversaComResposta(sala: string) {
+    const c = await m.json<{ id: string }>('POST', '/api/conversas', 'dona', { sala });
+    const msg = await m.json<{ mensagem_id: string }>(
+      'POST',
+      `/api/conversas/${c.corpo.id}/mensagens`,
+      'dona',
+      {
+        texto: 'Pergunta da Tábula (teste)',
+        chave_idempotencia: `k-${sala}`,
+      },
+    );
+    await m.cron(3);
+    return { conversa: c.corpo.id, mensagem: msg.corpo.mensagem_id };
+  }
+  it('abre, registra falas copiadas do servidor, conclui e só o autor lê', async () => {
+    const r = await m.json<{ id: string }>('POST', '/api/tabula/rodadas', 'dona', {
+      pergunta: 'Vale a pena a promoção?',
+      participantes: ['financeiro', 'vendas'],
+      sintese: true,
+    });
+    expect(r.status).toBe(201);
+    const a = await conversaComResposta('financeiro');
+    const f1 = await m.json('POST', `/api/tabula/rodadas/${r.corpo.id}/falas`, 'dona', {
+      sala: 'financeiro',
+      conversa_id: a.conversa,
+      mensagem_id: a.mensagem,
+    });
+    expect(f1.status).toBe(201);
+    // falha individual: segue sem resposta
+    expect(
+      (await m.json('POST', `/api/tabula/rodadas/${r.corpo.id}/falas`, 'dona', { sala: 'vendas' }))
+        .status,
+    ).toBe(201);
+    // repetida, fora da lista e síntese sem autorização são recusadas
+    expect(
+      (await m.req('POST', `/api/tabula/rodadas/${r.corpo.id}/falas`, 'dona', { sala: 'vendas' }))
+        .status,
+    ).toBe(409);
+    expect(
+      (await m.req('POST', `/api/tabula/rodadas/${r.corpo.id}/falas`, 'dona', { sala: 'producao' }))
+        .status,
+    ).toBe(404);
+    // texto vem do servidor: conversa de outra pessoa/sala errada é recusada
+    expect(
+      (
+        await m.req('POST', `/api/tabula/rodadas/${r.corpo.id}/falas`, 'dona', {
+          sala: 'planner',
+          sintese: true,
+          conversa_id: a.conversa,
+          mensagem_id: a.mensagem,
+        })
+      ).status,
+    ).toBe(404);
+    expect(
+      (
+        await m.json('POST', `/api/tabula/rodadas/${r.corpo.id}/concluir`, 'dona', {
+          estado: 'concluida',
+        })
+      ).status,
+    ).toBe(200);
+    const det = await m.json<{ estado: string; falas: { sala: string; estado: string }[] }>(
+      'GET',
+      `/api/tabula/rodadas/${r.corpo.id}`,
+      'dona',
+    );
+    expect(det.corpo.estado).toBe('concluida');
+    expect(det.corpo.falas.map((x) => x.sala)).toEqual(['financeiro', 'vendas']);
+    expect(det.corpo.falas[1]!.estado).toBe('sem_resposta');
+    // isolamento: outra pessoa da mesma empresa recebe 404 uniforme
+    expect(
+      (await m.req('GET', `/api/tabula/rodadas/${r.corpo.id}`, 'dev-proprietaria')).status,
+    ).toBe(404);
+  });
+  it('limites: participantes repetidos, menos de 2 e mais de 7 são recusados; Produção não abre rodada com outras salas', async () => {
+    const abrir = (usuario: string, participantes: string[]) =>
+      m.req('POST', '/api/tabula/rodadas', usuario, {
+        pergunta: 'x',
+        participantes,
+        sintese: false,
+      });
+    expect((await abrir('dona', ['financeiro', 'financeiro'])).status).toBe(400);
+    expect((await abrir('dona', ['financeiro'])).status).toBe(400);
+    expect((await abrir('dev-producao', ['producao', 'financeiro'])).status).toBe(404);
+    expect((await abrir('dev-marketing', ['conteudo', 'vendas'])).status).toBe(403);
+  });
+});

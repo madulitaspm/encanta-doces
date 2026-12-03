@@ -13,11 +13,19 @@ function montar() {
   const api = criarApiFalsa();
   const original = api.fetch;
   const envios: { sala: string; texto: string }[] = [];
+  const registros: { caminho: string; corpo: Obj }[] = [];
   const salaDaConversa = new Map<string, string>();
   const textoDaConversa = new Map<string, string>();
   api.fetch = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(entrada), 'http://localhost');
     const metodo = init?.method ?? 'GET';
+    if (metodo === 'POST' && url.pathname.startsWith('/api/tabula/rodadas')) {
+      const corpo = JSON.parse(String(init?.body)) as Obj;
+      registros.push({ caminho: url.pathname, corpo });
+      return url.pathname === '/api/tabula/rodadas'
+        ? json({ id: 'rod-1' }, 201)
+        : json({ ok: true }, 201);
+    }
     if (url.pathname === '/api/conselho/salas')
       return json(contrato<Obj>('03e/salas-proprietaria').corpo);
     if (metodo === 'POST' && url.pathname === '/api/conversas') {
@@ -65,7 +73,7 @@ function montar() {
     }
     return original(entrada, init);
   }) as typeof fetch;
-  return { api, envios };
+  return { api, envios, registros };
 }
 
 describe('Tábula', () => {
@@ -90,6 +98,16 @@ describe('Tábula', () => {
     expect(s.envios[1]!.texto).toContain('Já disseram');
     expect(s.envios[1]!.texto).toContain('Resposta de vendas');
     expect(s.envios[2]!.texto).toContain('síntese');
+    // registro persistente: rodada aberta, 3 falas (2 + síntese) e conclusão
+    expect(s.registros.map((r) => r.caminho)).toEqual([
+      '/api/tabula/rodadas',
+      '/api/tabula/rodadas/rod-1/falas',
+      '/api/tabula/rodadas/rod-1/falas',
+      '/api/tabula/rodadas/rod-1/falas',
+      '/api/tabula/rodadas/rod-1/concluir',
+    ]);
+    expect(s.registros[3]!.corpo.sintese).toBe(true);
+    expect(s.registros[4]!.corpo.estado).toBe('concluida');
     expect(await violacoesAxe(document.body)).toEqual([]);
   });
 
