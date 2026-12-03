@@ -13,6 +13,7 @@ import type { PesquisaExterna, RespostaPesquisa, ResultadoPesquisa } from './pes
  */
 export const LIMITE_PADRAO_CREDITOS_MES = 800;
 export const TETO_ABSOLUTO_CREDITOS_MES = 900;
+const LIMITE_NOMES_PRIVADOS = 5000;
 const ENDERECO = 'https://api.tavily.com/search';
 
 const PADROES_PRIVADOS: readonly { re: RegExp; motivo: string }[] = [
@@ -69,11 +70,19 @@ export async function contemNomeCadastrado(db: D1Database, consulta: string): Pr
   if (alvo.size === 0) return false;
   const linhas = await db
     .prepare(
-      `SELECT cliente_nome AS nome FROM clientes WHERE ativo = 1
-       UNION SELECT nome FROM fornecedores LIMIT 5000`,
+      `SELECT cliente_nome AS nome FROM clientes
+       UNION SELECT nome FROM fornecedores LIMIT ?`,
     )
+    .bind(LIMITE_NOMES_PRIVADOS + 1)
     .all<{ nome: string }>();
-  for (const l of linhas.results ?? []) {
+  // A linha adicional distingue uma leitura completa de uma truncada.
+  if (
+    !linhas.success ||
+    !Array.isArray(linhas.results) ||
+    linhas.results.length > LIMITE_NOMES_PRIVADOS
+  )
+    throw new Error('Não foi possível conferir todos os nomes cadastrados.');
+  for (const l of linhas.results) {
     const partes = palavras(l.nome);
     if (partes.length > 1 && partes.every((p) => alvo.has(p))) return true;
     if (partes.some((p) => p.length >= 4 && alvo.has(p))) return true;
@@ -131,11 +140,14 @@ export class PesquisaTavily implements PesquisaExterna {
   private readonly limite: number;
   constructor(private readonly o: OpcoesTavily) {
     const pedido = o.limiteCreditosMes ?? LIMITE_PADRAO_CREDITOS_MES;
-    this.limite = Math.max(0, Math.min(pedido, TETO_ABSOLUTO_CREDITOS_MES));
+    this.limite = Number.isInteger(pedido)
+      ? Math.max(0, Math.min(pedido, TETO_ABSOLUTO_CREDITOS_MES))
+      : 0;
   }
 
   /** Reserva 1 crédito de forma atômica; `false` se o limite do mês já foi atingido. */
   private async reservar(): Promise<boolean> {
+    if (this.limite < 1) return false;
     const r = await this.o.db
       .prepare(
         `INSERT INTO pesquisa_consumo (mes, creditos, chamadas, atualizado_em) VALUES (?, 1, 1, ?)
@@ -144,7 +156,7 @@ export class PesquisaTavily implements PesquisaExterna {
       )
       .bind(mesUtc(this.o.agora()), this.o.agora(), this.limite)
       .run();
-    return (r.meta.changes ?? 0) > 0 && this.limite > 0;
+    return (r.meta.changes ?? 0) > 0;
   }
 
   /** Guarda no cache e registra as fontes. Falhar aqui nunca derruba a resposta. */
@@ -258,11 +270,12 @@ export function criarPesquisaSeAutorizada(
   if (env.PESQUISA_CONFIRMA_PLANO_GRATUITO !== '1') return null;
   const chave = env.TAVILY_API_KEY?.trim();
   if (!chave) return null;
-  const n = Number(env.PESQUISA_LIMITE_CREDITOS_MES);
   return new PesquisaTavily({
     chave,
     db: env.DB,
     agora,
-    ...(Number.isInteger(n) && n > 0 ? { limiteCreditosMes: n } : {}),
+    ...(env.PESQUISA_LIMITE_CREDITOS_MES === undefined
+      ? {}
+      : { limiteCreditosMes: Number(env.PESQUISA_LIMITE_CREDITOS_MES) }),
   });
 }

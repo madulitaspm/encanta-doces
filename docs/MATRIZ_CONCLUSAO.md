@@ -92,7 +92,7 @@ Criada em 02/12/2026 (Fase 1.4). Fonte: `docs/documento_mestre.json` (33 capítu
 | Gestão de usuários (tela) | CONCLUÍDO (local): `GET /api/acesso/usuarios` com `configuracoes:alterar` (existente, só proprietária), tela `/usuarios` com convite e revogação pelas rotas existentes. Sem permissão nova | 6.1 |
 | Calendário editorial/campanhas | CONCLUÍDO (local): `conteudos` + histórico versionado, Central, tela `/conteudo`, formulário, `ver_conteudos`. Sem publicação em redes. Pendente: alterar item existente por formulário | 4.4 |
 | Clientes e atendimento (cadastro, canais, rascunhos) | BLOQUEADO POR DECISÃO: exige `propor_cliente` no catálogo do Mensageiro (ampliação de ferramenta) — ver relatório | 4.3 |
-| Configurações (parâmetros Q7, limites) | PARCIAL (parâmetros Q7 por Informar→Central ✅; tela de configurações pendente) | 6.2 |
+| Configurações (parâmetros Q7, limites) | PARCIAL (parâmetros Q7 por Informar→Central ✅; tela central de Configurações implementada (D10)) | 6.2 |
 | Pesquisa externa | AVALIADA (Tavily, `docs/PESQUISA_EXTERNA_TAVILY.md`); arquitetura desenhada, desligada; sem conta nem chamadas | 5.4 |
 | Mascotes e animações finais | BLOQUEADO (arquivos da proprietária) | 2.3 |
 | Q7 custo médio ponderado, reposição, custo histórico, lucro estimado, alerta 5% | CONCLUÍDO (local) — C1 estendida por 1 leitura interna: sujeita a auditoria independente | 4.1 |
@@ -148,7 +148,7 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 | RF-44 Fechamento semanal/mensal gerencial com snapshot aprovado e histórico versionado (B4) | CONCLUÍDO (local) | `fechamentos/servico.ts`, `fluxos-02c3`, `auditoria-012`; telas `/fechamentos` e `/fechamentos/detalhe/<id>` |
 | Produção, estoque e compras no fechamento | CONCLUÍDO (local), como complemento calculado sob demanda; não altera o snapshot aprovado | `GET /api/fechamentos/:id/operacao`, `fechamentos/operacao.ts`, `fechamento-operacional.test.ts` |
 | Dado ausente ≠ zero | CONCLUÍDO (local) | pendências `PRODUCAO_SEM_PERDAS_INFORMADAS`, `ESTOQUE_VALIDADE_A_CONFIRMAR` etc.; saldo desconhecido segue "sem informação" |
-| Leitura pelos Guardiões | PARCIAL | Mesmos números via `ver_indicadores` (período livre). Ferramenta própria `ver_fechamentos`: **decisão pendente** |
+| Leitura pelos Guardiões | IMPLEMENTADO | `ver_fechamentos` (D13): projeção por Guardião e permissão, com fechamento aprovado separado do complemento operacional. |
 | Lucro e margem do período | PENDENTE | Q7 |
 | Separação de finanças pessoais no fechamento | PENDENTE (decisão B1: só razão empresarial) | — |
 
@@ -162,7 +162,7 @@ Detalhe por controle (problema, correção, arquivos, testes, pendência): `docs
 | Orientação aos Guardiões sobre mês fechado, pendências e reuniões | CONCLUÍDO (local) | `persona.ts` (Financeiro e Planner) |
 | Interação entre Guardiões sem perder isolamento | JÁ EXISTIA, revisado | `consultar_guardiao` executa como a mesma pessoa; só salas permitidas ao perfil |
 | Ferramenta de leitura de clientes para o Atendimento (escopo `clientes` existe, sem ferramenta) | PENDENTE DE DECISÃO | ampliar catálogo exige autorização |
-| `ver_fechamentos`, metas no fechamento, Q7 | PENDENTE DE DECISÃO | ver `FECHAMENTO_MENSAL.md` |
+| Metas no fechamento e regras de Q7 | PENDENTE DE DECISÃO | ver `FECHAMENTO_MENSAL.md` |
 | IA real dos sete Guardiões após calibração | NÃO COMPROVADO | bloqueada nesta etapa; na validação final |
 
 ## Conteúdo e Atendimento (03/12/2026)
@@ -227,5 +227,18 @@ Pendência: tolerâncias (não aprovadas; não inventadas) e lotes de produto se
 
 ## D12 — pesquisa externa segura
 - **Já existia:** Tavily DESLIGADO por padrão (3 chaves obrigatórias); filtro que recusa dado privado (e-mail, telefone, CPF/CNPJ, valores, identificadores, nomes de clientes/fornecedores, "meu faturamento"…); cota mensal atômica (800 de 1.000); sanitização (texto puro, https, 5 resultados); falha vira "indisponível".
-- **Novo (migração 0032, aditiva):** normalização da consulta + **cache de 7 dias** (pergunta repetida não gasta crédito nem sai para a internet); **registro de fontes** imutável (consulta, endereço, domínio, título, data); resultados também passam pelo mascaramento e pelo alerta de "ordens escondidas" (D08) antes de chegar ao modelo. Testes: `pesquisa-tavily.test.ts` (37).
+- **Novo (migração 0033, aditiva):** normalização da consulta + **cache de 7 dias** (pergunta repetida não gasta crédito nem sai para a internet); **registro de fontes** imutável (consulta, endereço, domínio, título, data); resultados também passam pelo mascaramento e pelo alerta de "ordens escondidas" (D08) antes de chegar ao modelo. Testes: `pesquisa-tavily.test.ts` (37).
 - **Pendente (decisão da proprietária):** ligar Tavily e quais Guardiões podem pesquisar — nada foi ligado nem autorizado.
+
+## Retomada técnica — integrações e critérios pendentes
+
+| Frente | Situação verificada | Evidência ou decisão ainda necessária |
+|---|---|---|
+| D09 | Ajuste de apresentação implementado | A campanha usa a unidade da meta; metas monetárias exibidas em reais sob `financeiro:ler`. Vínculo não implica atribuir vendas à campanha. |
+| D11 | Recontagem corrigida | Nova contagem guarda saldo e versão do lote, sem reescrever a abertura. Guardas da Central impedem aplicar contagens ou decisões vencidas. Contagens legadas mantêm a referência de abertura. |
+| D12 | Adaptador local reforçado, desativado | Limites inválidos não consomem crédito. A visita aos nomes cadastrados é limitada e bloqueia envio se não puder ser concluída. Ativação, segredo, alcance da retenção e Guardiões permitidos exigem decisões próprias. |
+| D13 | Leitura autorizada confirmada | Histórico aprovado e complemento sob demanda permanecem separados. Nenhuma alteração de escopo. |
+| D14 | Atalho de consulta implementado; fechamento histórico pendente | Progresso atual não integra a versão aprovada. Proprietária precisa decidir quais metas entram, qual data de corte e como tratar revisões. |
+| D16 | Integridade e contraste verificados por testes | Planner e Conselho preservados. A biblioteca D03 pode validar caminhos de prévia, mas não instala arte oficial. Arquivos individuais, correspondência e hierarquia oficiais exigem material e aprovação. |
+
+A preparação da bateria final é separada dos testes pontuais. Não executar a suíte integral antes de completar os recortes bloqueados; não acionar deploy, serviços reais ou migrações remotas.

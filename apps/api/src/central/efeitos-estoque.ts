@@ -335,6 +335,7 @@ export function instrucoesEstoque(
         d.tipo as string,
       );
       const sinal = saida ? -1 : 1;
+      const inventario = d.referenciaInventario as { inventarioId: string; contagemId: string } | undefined;
       return {
         guardas: [
           guardaCondicao(
@@ -351,6 +352,16 @@ export function instrucoesEstoque(
             n(d.dimensao),
             n(d.dimensao),
           ),
+          ...(inventario
+            ? [guardaCondicao(
+                db,
+                'contagem_do_ajuste_vigente',
+                `SELECT CASE WHEN id = ? THEN 1 END FROM inventario_contagens
+                  WHERE empresa_id = ? AND inventario_id = ? AND lote_id = ?
+                  ORDER BY numero DESC LIMIT 1`,
+                inventario.contagemId, emp, inventario.inventarioId, d.loteId,
+              )]
+            : []),
           ...(d.estornoDe
             ? [
                 guardaCondicao(

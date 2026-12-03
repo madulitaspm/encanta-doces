@@ -584,7 +584,7 @@ export function registrarRotasConclusao(
     const base = await db(c)
       .prepare(
         `SELECT b.lote_id, b.item_tipo, COALESCE(i.nome, p.nome) AS item, i.dimensao, b.validade, b.validade_status, b.saldo_milesimos, b.reservado_milesimos,
-                l.saldo_milesimos AS saldo_atual_milesimos
+                l.saldo_milesimos AS saldo_atual_milesimos, l.versao AS versao_atual
            FROM inventario_base b
            LEFT JOIN insumos i ON i.empresa_id = b.empresa_id AND i.id = b.insumo_id
            LEFT JOIN produtos p ON p.empresa_id = b.empresa_id AND p.id = b.produto_id
@@ -593,14 +593,14 @@ export function registrarRotasConclusao(
           ORDER BY b.validade IS NULL, b.validade, b.lote_id`,
       )
       .bind(e, id)
-      .all<{ lote_id: string; item: string | null; dimensao: string | null; validade: string | null; validade_status: string; saldo_milesimos: number; reservado_milesimos: number; saldo_atual_milesimos: number | null; item_tipo: string }>();
+      .all<{ lote_id: string; item: string | null; dimensao: string | null; validade: string | null; validade_status: string; saldo_milesimos: number; reservado_milesimos: number; saldo_atual_milesimos: number | null; versao_atual: number | null; item_tipo: string }>();
     const contagens = await db(c)
       .prepare(
-        `SELECT lote_id, numero, quantidade_milesimos, justificativa, evidencia, destino FROM inventario_contagens k
+        `SELECT id, lote_id, numero, quantidade_milesimos, justificativa, evidencia, destino, saldo_referencia_milesimos, versao_lote_referencia FROM inventario_contagens k
           WHERE empresa_id = ? AND inventario_id = ? AND numero = (SELECT MAX(numero) FROM inventario_contagens x WHERE x.inventario_id = k.inventario_id AND x.lote_id = k.lote_id)`,
       )
       .bind(e, id)
-      .all<{ lote_id: string; numero: number; quantidade_milesimos: number; justificativa: string | null; evidencia: string | null; destino: 'perda' | 'descarte' | null }>();
+      .all<import('../inventario/calculo').ContagemLote & { numero: number }>();
     const gravadas = await db(c)
       .prepare(
         `SELECT d.lote_id, d.esperado_milesimos, d.contado_milesimos, d.diferenca_milesimos, d.destino, d.movimento_id, d.justificativa,
@@ -612,23 +612,45 @@ export function registrarRotasConclusao(
     const ap = apurarDivergencias(
       base.results.map((b) => ({ lote_id: b.lote_id, saldo_milesimos: b.saldo_milesimos })),
       contagens.results,
-      new Map(base.results.map((b) => [b.lote_id, b.saldo_atual_milesimos ?? b.saldo_milesimos])),
+      new Map(base.results.flatMap((b) =>
+        b.saldo_atual_milesimos == null || b.versao_atual == null ? [] : [
+          [b.lote_id, { saldo: b.saldo_atual_milesimos, versao: b.versao_atual }] as const,
+        ],
+      )),
     );
     const cont = new Map(contagens.results.map((k) => [k.lote_id, k]));
+    const divergentesNoEncerramento = new Set(gravadas.results.map((d) => d.lote_id));
     return c.json({
       calculado_sem_ia: true,
       inventario: inv,
-      lotes: base.results.map((b) => ({
-        ...b,
-        contagem: cont.get(b.lote_id) ?? null,
-        situacao: ap.naoContados.includes(b.lote_id)
+      lotes: base.results.map(({ versao_atual: _versao, ...b }) => {
+        const k = cont.get(b.lote_id);
+        const contagem = k
+          ? {
+              lote_id: k.lote_id,
+              numero: k.numero,
+              quantidade_milesimos: k.quantidade_milesimos,
+              justificativa: k.justificativa,
+              evidencia: k.evidencia,
+              destino: k.destino,
+              saldo_referencia_milesimos: k.saldo_referencia_milesimos,
+            }
+          : null;
+        const situacao = !k
           ? 'nao_contado'
-          : ap.movimentadosAposAbertura.includes(b.lote_id)
-            ? 'movimentado_apos_abertura'
-            : ap.semDivergencia.includes(b.lote_id)
-              ? 'sem_divergencia'
-              : 'divergente',
-      })),
+          : inv.estado === 'encerrado'
+            ? divergentesNoEncerramento.has(b.lote_id)
+              ? 'divergente'
+              : k.quantidade_milesimos === (k.saldo_referencia_milesimos ?? b.saldo_milesimos)
+                ? 'sem_divergencia'
+                : 'movimentado_apos_abertura'
+            : ap.movimentadosAposAbertura.includes(b.lote_id)
+              ? 'movimentado_apos_abertura'
+              : ap.semDivergencia.includes(b.lote_id)
+                ? 'sem_divergencia'
+                : 'divergente';
+        return { ...b, contagem, situacao };
+      }),
       apuracao: ap,
       divergencias_registradas: gravadas.results,
     });

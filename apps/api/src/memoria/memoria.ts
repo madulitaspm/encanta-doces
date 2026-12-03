@@ -1021,13 +1021,14 @@ export class MemoriaEmpresa {
     this.exigir('lotes');
     const r = await this.db
       .prepare(
-        `SELECT c.lote_id, c.numero, c.quantidade_milesimos, c.justificativa, c.evidencia, c.destino
+        `SELECT c.id, c.lote_id, c.numero, c.quantidade_milesimos, c.justificativa, c.evidencia, c.destino,
+                c.saldo_referencia_milesimos, c.versao_lote_referencia
            FROM inventario_contagens c
           WHERE c.empresa_id = ? AND c.inventario_id = ?
             AND c.numero = (SELECT MAX(numero) FROM inventario_contagens x WHERE x.inventario_id = c.inventario_id AND x.lote_id = c.lote_id)`,
       )
       .bind(this.empresaId, inventarioId)
-      .all<{ lote_id: string; numero: number; quantidade_milesimos: number; justificativa: string | null; evidencia: string | null; destino: 'perda' | 'descarte' | null }>();
+      .all<import('../inventario/calculo').ContagemLote & { numero: number }>();
     return r.results;
   }
 

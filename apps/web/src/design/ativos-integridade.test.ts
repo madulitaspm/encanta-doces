@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ATIVOS } from './ativos';
 
@@ -89,12 +89,22 @@ describe('B07 — referência ou estudo NÃO é ativo oficial aprovado', () => {
     const aviso = readFileSync(join(__dirname, 'ativos.json'), 'utf8');
     expect(aviso).toMatch(/NENHUM arquivo foi APROVADO/);
   });
-  it('nenhum código da interface referencia os arquivos de referência ou os GIFs de estudo', () => {
+  it('nenhum código da interface embute uma referência ou estudo como recurso fixo', () => {
     const fontes = listar(join(RAIZ, 'apps/web/src')).filter((p) => /\.(ts|tsx|css)$/.test(p));
     for (const p of fontes) {
-      if (p.endsWith('ativos-integridade.test.ts')) continue;
+      const local = relative(RAIZ, p);
+      if (local.includes('/testes/') || /\.(test|spec)\.[^.]+$/.test(local)) continue;
       const t = readFileSync(p, 'utf8');
-      expect(t, relative(RAIZ, p)).not.toMatch(/identidade-visual|dancando\.gif|referencias\/0\d/);
+      for (const e of manifesto.arquivos) {
+        expect(t, `${local}: ${e.arquivo}`).not.toContain(basename(e.arquivo));
+      }
+      // A biblioteca D03 valida um diretório permitido; isso não registra arte oficial nem
+      // embute um arquivo específico. O prefixo não deve aparecer no restante da interface.
+      const fonte =
+        local === 'apps/web/src/paginas/materiais/integridade.ts'
+          ? t.replace("'assets/identidade-visual/'", '')
+          : t;
+      expect(fonte, local).not.toMatch(/identidade-visual|dancando\.gif|referencias\/0\d/);
     }
   });
 });

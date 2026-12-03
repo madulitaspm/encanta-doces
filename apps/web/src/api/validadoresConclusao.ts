@@ -630,6 +630,7 @@ export interface LoteInventario {
   validade: string | null;
   saldoMilesimos: number;
   contadoMilesimos: number | null;
+  referenciaMilesimos: number;
   situacao: SituacaoLoteInventario;
   justificativa: string | null;
 }
@@ -661,11 +662,12 @@ export const validarInventario = (bruto: unknown): DetalheInventario => {
         validade: textoOuNulo(x.validade ?? null),
         saldoMilesimos: inteiro(x.saldo_milesimos),
         contadoMilesimos: c ? inteiro(c.quantidade_milesimos) : null,
+        referenciaMilesimos: numOuNulo(c?.saldo_referencia_milesimos) ?? inteiro(x.saldo_milesimos),
         situacao: sit as SituacaoLoteInventario,
         justificativa: c ? textoOuNulo(c.justificativa ?? null) : null,
       };
     }),
-    divergencias: lista(obj(o.apuracao).divergencias).length,
+    divergencias: inv.estado === 'encerrado' ? registradas.length : lista(obj(o.apuracao).divergencias).length,
     divergenciasRegistradas: registradas.length,
     ajustesAplicados: registradas.filter((d) => Number(d.ajuste_aplicado) === 1).length,
   };

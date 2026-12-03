@@ -1,5 +1,5 @@
 /** Pesquisa externa (Tavily): TUDO simulado; nenhuma chamada de rede real. */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PesquisaTavily,
   criarPesquisaSeAutorizada,
@@ -119,9 +119,15 @@ describe('PesquisaTavily', () => {
       .first<{ creditos: number }>();
     expect(linha!.creditos).toBe(2);
   });
-  it('teto absoluto de 900 mesmo se o operador pedir mais; limite zero bloqueia', async () => {
-    expect((await nova(resposta(bom), 0).buscar('consulta geral')).disponivel).toBe(false);
-  });
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 1.5])(
+    'limite inválido ou zero (%s) não reserva crédito nem chama o provedor',
+    async (limite) => {
+      const f = vi.fn(resposta(bom));
+      expect((await nova(f, limite).buscar('consulta geral')).disponivel).toBe(false);
+      expect(f).not.toHaveBeenCalled();
+      expect(await m.contar('pesquisa_consumo')).toBe(0);
+    },
+  );
   it('falha de rede, erro HTTP e resposta inválida viram "indisponível"', async () => {
     const quebra = (async () => {
       throw new Error('rede');
@@ -163,6 +169,27 @@ describe('ativação', () => {
       })?.id,
     ).toBe('tavily');
   });
+  it.each(['0', '', 'inválido', 'Infinity', '1.5'])(
+    'limite explícito %j não é substituído pela cota padrão',
+    async (PESQUISA_LIMITE_CREDITOS_MES) => {
+      const f = vi.fn(resposta(bom));
+      try {
+        vi.stubGlobal('fetch', f);
+        const p = criarPesquisaSeAutorizada({
+          DB: m.db,
+          PESQUISA_EXTERNA: 'ligada',
+          PESQUISA_CONFIRMA_PLANO_GRATUITO: '1',
+          TAVILY_API_KEY: 'k',
+          PESQUISA_LIMITE_CREDITOS_MES,
+        });
+        expect(await p?.buscar('consulta geral')).toMatchObject({ disponivel: false });
+        expect(f).not.toHaveBeenCalled();
+        expect(await m.contar('pesquisa_consumo')).toBe(0);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });
 
 describe('B05 — filtro ampliado: dado do negócio e credenciais nunca saem', () => {
@@ -183,12 +210,12 @@ describe('B05 — filtro ampliado: dado do negócio e credenciais nunca saem', (
 
 describe('B05 — nomes cadastrados de clientes e fornecedores não chegam ao provedor', () => {
   const agora = Date.UTC(2027, 0, 15);
-  const inserirCliente = (nome: string) =>
+  const inserirCliente = (nome: string, ativo = 1) =>
     m.db
       .prepare(
-        `INSERT INTO clientes (id, empresa_id, cliente_nome, ativo, versao, criado_em, atualizado_em) VALUES (?, 'emp-teste', ?, 1, 1, ?, ?)`,
+        `INSERT INTO clientes (id, empresa_id, cliente_nome, ativo, versao, criado_em, atualizado_em) VALUES (?, 'emp-teste', ?, ?, 1, ?, ?)`,
       )
-      .bind(crypto.randomUUID(), nome, agora, agora)
+      .bind(crypto.randomUUID(), nome, ativo, agora, agora)
       .run();
   it('nome inteiro, só o primeiro nome ou o sobrenome (4+ letras, com ou sem acento) bloqueiam e não gastam crédito', async () => {
     await inserirCliente('Joana Albuquerque');
@@ -210,6 +237,35 @@ describe('B05 — nomes cadastrados de clientes e fornecedores não chegam ao pr
     expect(await m.contar('pesquisa_consumo')).toBe(0);
     expect((await p.buscar('tendência de doces para Páscoa')).disponivel).toBe(true);
     expect(chamadas).toBe(1);
+  });
+  it('não envia nomes de pessoas cadastradas como clientes inativos', async () => {
+    await inserirCliente('Helena Andorinha', 0);
+    const f = vi.fn(resposta(bom));
+    const p = new PesquisaTavily({ chave: 'k', db: m.db, agora: () => agora, fetchImpl: f });
+    expect(await p.buscar('mesa de doces para Andorinha')).toMatchObject({ disponivel: false });
+    expect(f).not.toHaveBeenCalled();
+    expect(await m.contar('pesquisa_consumo')).toBe(0);
+  });
+
+  it('não envia nem reserva crédito se a lista de nomes não couber na leitura', async () => {
+    await m.db
+      .prepare(
+        `WITH RECURSIVE series(n) AS (
+           SELECT 1 UNION ALL SELECT n+1 FROM series WHERE n < 5001
+         )
+         INSERT INTO clientes (id, empresa_id, cliente_nome, ativo, versao, criado_em, atualizado_em)
+         SELECT 'ficticio-' || n, 'emp-teste', 'Nome Fictício ' || n, 1, 1, ?, ? FROM series`,
+      )
+      .bind(agora, agora)
+      .run();
+    const f = vi.fn(resposta(bom));
+    const p = new PesquisaTavily({ chave: 'k', db: m.db, agora: () => agora, fetchImpl: f });
+    expect(await p.buscar('tendência de doces')).toEqual({
+      disponivel: false,
+      motivo: 'Não foi possível conferir a privacidade da consulta.',
+    });
+    expect(f).not.toHaveBeenCalled();
+    expect(await m.contar('pesquisa_consumo')).toBe(0);
   });
   it('se não for possível conferir a privacidade (banco falha), NÃO envia', async () => {
     let chamadas = 0;

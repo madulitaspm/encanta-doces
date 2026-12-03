@@ -20,6 +20,7 @@ import { EstadoVazio } from '../../componentes/estados';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
+import { valorDaMeta } from '../metas/Metas';
 
 export const STATUS: Readonly<Record<string, string>> = {
   ideia: 'Ideia',
@@ -71,8 +72,10 @@ function CampanhasEMetas({ campanhas }: { campanhas: ConteudoItem[] }) {
                 <li key={c.id}>
                   {c.titulo}:{' '}
                   {m
-                    ? `meta "${m.nome}" — progresso ${m.progresso} de ${m.alvo}${m.unidade ? ` ${m.unidade}` : ''} (progresso da meta, sem atribuir vendas à campanha)`
-                    : 'sem meta ligada'}
+                    ? `meta "${m.nome}" — progresso ${valorDaMeta(m, m.progresso)} de ${valorDaMeta(m, m.alvo)} (progresso da meta, sem atribuir vendas à campanha)`
+                    : c.metaId
+                      ? 'progresso da meta vinculada indisponível'
+                      : 'sem meta ligada'}
                 </li>
               );
             })}
