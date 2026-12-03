@@ -4,7 +4,7 @@ Tudo o que não está aqui está desenvolvido e **não** depende de você. Nada 
 
 ## 1. D14 — metas dentro do fechamento
 
-<badge>Decisão aprovada pela proprietária em 03/12/2026</badge>
+**Decisão aprovada pela proprietária em 03/12/2026.**
 
 As quatro regras foram aprovadas. A aprovação registra a regra de negócio, mas **não declara a integração técnica concluída**: o fechamento aprovado ainda precisa receber o snapshot das metas conforme estas regras.
 
