@@ -79,4 +79,14 @@ describe('Planner', () => {
     expect((await screen.findAllByText(/Sem permissão/i)).length).toBeGreaterThan(0);
     expect(api.contar('/api/compromissos')).toBe(0);
   });
+
+  it('cada compromisso pendente oferece Concluir/Cancelar (abre o Informar já preenchido) e há lembretes', async () => {
+    await abrir('dev-proprietaria');
+    await screen.findByRole('heading', { name: /Lembretes/ });
+    const concluir = (await screen.findAllByRole('link', { name: 'Concluir' }))[0]!;
+    expect(concluir.getAttribute('href')).toMatch(
+      /^\/informar\?form=compromisso_conclusao&alvo=[A-Za-z0-9-]+$/,
+    );
+    expect(screen.getAllByRole('link', { name: 'Cancelar' }).length).toBeGreaterThan(0);
+  });
 });

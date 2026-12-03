@@ -161,7 +161,17 @@ export function Informar() {
   const { sessao, cliente } = useSessaoAtiva();
   const agora = useAgora();
   const disponiveis = formulariosDisponiveis(sessao);
-  const [escolhido, setEscolhido] = useState('');
+  // Atalhos de outras telas (ex.: Planner): /informar?form=<id>&alvo=<id do registro>.
+  const [pre] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    const form = q.get('form') ?? '';
+    const alvo = q.get('alvo') ?? '';
+    return {
+      form: disponiveis.some((f) => f.id === form) ? form : '',
+      alvo: ID_VALIDO.test(alvo) ? alvo : '',
+    };
+  });
+  const [escolhido, setEscolhido] = useState(pre.form);
   const [versao, setVersao] = useState(0);
   const [aviso, setAviso] = useState<string | null>(null);
   const [itens, setItens] = useState<Acompanhada[]>([]);
@@ -245,6 +255,11 @@ export function Informar() {
           <FormularioEntrada
             key={`${formulario.id}-${versao}`}
             formulario={formulario}
+            inicial={
+              pre.alvo && formulario.id === pre.form && formulario.campos[0]?.tipo === 'compromisso'
+                ? { [formulario.campos[0].id]: pre.alvo }
+                : {}
+            }
             destino={(conteudo, chave) => ({
               caminho: '/api/entradas',
               corpo: { tipo: 'estruturada', conteudo, chave_idempotencia: chave },

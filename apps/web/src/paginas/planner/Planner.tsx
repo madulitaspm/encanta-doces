@@ -1,6 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
-import { criarValidadorCompromissos, type Compromisso } from '../../api/validadores';
+import {
+  criarValidadorCompromissos,
+  validarAlertasCompromissos,
+  type Compromisso,
+} from '../../api/validadores';
 import { useAgora } from '../../app/relogio';
 import { Link } from '../../app/roteador';
 import { Carga } from '../../componentes/Carga';
@@ -31,8 +35,21 @@ export function Planner() {
         novo compromisso use <Link para="/informar">Informar</Link>; para conversar sobre prazos e
         prioridades, fale com o <Link para="/conselho/planner">Sábio do Tempo e da Memória</Link>.
       </p>
+      <Lembretes />
       <Agenda hoje={hoje} />
     </PortaoProtecao>
+  );
+}
+
+/** Concluir e cancelar abrem o formulário do Informar já com o compromisso escolhido (a Central decide). */
+function Acoes({ id }: { id: string }) {
+  return (
+    <>
+      {' '}
+      <Link para={`/informar?form=compromisso_conclusao&alvo=${id}`}>Concluir</Link>
+      {' · '}
+      <Link para={`/informar?form=compromisso_cancelamento&alvo=${id}`}>Cancelar</Link>
+    </>
   );
 }
 
@@ -41,7 +58,35 @@ function Linha({ c }: { c: Compromisso }) {
     <li>
       <strong>{c.tipo}</strong> · {c.responsavel}
       {c.descricao ? <> — {c.descricao}</> : null}
+      <Acoes id={c.id} />
     </li>
+  );
+}
+
+/** Lembretes: alertas de prazo já gerados pelo sistema (só leitura; nada é inventado). */
+function Lembretes() {
+  const { estado, recarregar } = useConsulta(
+    '/api/alertas/prazos?dominio=compromisso&estado=aberto',
+    validarAlertasCompromissos,
+  );
+  return (
+    <Secao titulo="Lembretes">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando lembretes">
+        {(alertas) =>
+          alertas.length === 0 ? (
+            <EstadoVazio>Nenhum lembrete de prazo no momento.</EstadoVazio>
+          ) : (
+            <ul className="lista-simples" aria-label="Lembretes de prazo">
+              {alertas.map((a) => (
+                <li key={a.id}>
+                  {a.rotulo} · {a.janela}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Carga>
+    </Secao>
   );
 }
 
@@ -71,6 +116,7 @@ function Agenda({ hoje }: { hoje: string }) {
                       <strong>{c.tipo}</strong> · {c.responsavel} · prazo{' '}
                       {formatarData(c.prazo ?? hoje)}
                       {c.descricao ? <> — {c.descricao}</> : null}
+                      <Acoes id={c.id} />
                     </li>
                   ))}
                 </ul>
@@ -109,6 +155,7 @@ function Agenda({ hoje }: { hoje: string }) {
                     <li key={c.id}>
                       <strong>{c.tipo}</strong> · {c.responsavel} · {formatarData(c.prazo ?? hoje)}
                       {c.descricao ? <> — {c.descricao}</> : null}
+                      <Acoes id={c.id} />
                     </li>
                   ))}
                 </ul>
