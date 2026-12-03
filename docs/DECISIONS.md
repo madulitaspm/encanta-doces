@@ -119,3 +119,11 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - O **caixa permanece separado**, demonstrado pelos recebimentos e pagamentos efetivamente confirmados. Não confundir lucro por competência com variação de caixa ou saldo disponível.
 - Mantêm-se B1 (razão exclusivamente empresarial, sem despesas pessoais) e Q9 (faturamento gerencial reconhecido na entrega efetivamente confirmada). A decisão não altera critérios fiscais/contábeis legais.
 - **Estado:** regra de apuração aprovada. A implementação do demonstrativo de lucro líquido por período continua condicionada à configuração dos parâmetros de custo, taxas, impostos e despesas fixas, e à validação das fórmulas; enquanto houver dados necessários ausentes, o resultado permanece indisponível, nunca zero.
+
+
+## D15 — critérios combinados de rateio das despesas fixas (aprovação da proprietária, 2026-12-03)
+- A empresa poderá utilizar os **três critérios** de rateio: por unidade produzida, por hora de produção e por percentual da receita.
+- O critério será escolhido **para cada despesa fixa**, conforme a natureza e o direcionador mais representativo daquela despesa; não se aplicam os três critérios simultaneamente à mesma despesa.
+- Cada despesa será alocada uma única vez. Despesas já incluídas no custo direto ou de produção ficam excluídas do rateio para evitar dupla contagem.
+- Se faltar a base necessária do critério escolhido (unidades/mês, horas produtivas/tempo do produto ou receita), a parcela correspondente fica indisponível e sinalizada; nunca é substituída por zero nem redistribuída silenciosamente pelos outros critérios.
+- **Estado:** regra de negócio aprovada. A implementação atual de ratearDespesasFixas recebe um critério por chamada; precisa ser ampliada para ratear despesas individualmente e consolidar os resultados sem duplicidade.
