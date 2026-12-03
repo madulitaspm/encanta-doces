@@ -22,6 +22,59 @@ export function registrarRotasConclusao(
   const u = (c: C) => c.get('usuario');
   const db = (c: C) => c.env.DB;
 
+  /**
+   * Relatório financeiro do período (caixa e saldos em aberto), TODO calculado aqui em SQL sobre
+   * os registros aprovados. Transferências entre contas não são receita nem despesa. Datas
+   * `de`/`ate` (AAAA-MM-DD, opcionais) filtram a data de caixa dos movimentos. Só `financeiro:ler`.
+   */
+  app.get('/api/financeiro/relatorio', autenticado, permissao('financeiro:ler'), async (c) => {
+    const data = /^\d{4}-[01]\d-[0-3]\d$/;
+    const de = c.req.query('de') ?? null;
+    const ate = c.req.query('ate') ?? null;
+    if ((de !== null && !data.test(de)) || (ate !== null && !data.test(ate)))
+      throw new ErroCentral(422, 'periodo_invalido', 'Use datas no formato AAAA-MM-DD.');
+    const e = u(c).empresaId;
+    const porTipo = await db(c)
+      .prepare(
+        `SELECT tipo, COUNT(*) AS quantidade, COALESCE(SUM(delta_centavos), 0) AS delta_centavos
+           FROM movimentos_financeiros
+          WHERE empresa_id = ? AND (? IS NULL OR data_caixa >= ?) AND (? IS NULL OR data_caixa <= ?)
+          GROUP BY tipo ORDER BY tipo`,
+      )
+      .bind(e, de, de, ate, ate)
+      .all<{ tipo: string; quantidade: number; delta_centavos: number }>();
+    const abertos = await db(c)
+      .prepare(
+        `SELECT t.natureza AS natureza, COUNT(*) AS titulos,
+                COALESCE(SUM(
+                  (SELECT COALESCE(SUM(pa.valor_centavos), 0) FROM parcelas pa WHERE pa.empresa_id = t.empresa_id AND pa.titulo_id = t.id)
+                  + (SELECT COALESCE(SUM(aj.valor_centavos), 0) FROM parcela_ajustes aj JOIN parcelas p2 ON p2.id = aj.parcela_id AND p2.empresa_id = aj.empresa_id WHERE aj.empresa_id = t.empresa_id AND p2.titulo_id = t.id)
+                  - (SELECT COALESCE(SUM(al.valor_centavos), 0) FROM alocacoes al JOIN parcelas p3 ON p3.id = al.parcela_id AND p3.empresa_id = al.empresa_id WHERE al.empresa_id = t.empresa_id AND p3.titulo_id = t.id)
+                ), 0) AS em_aberto_centavos
+           FROM titulos t WHERE t.empresa_id = ? GROUP BY t.natureza ORDER BY t.natureza`,
+      )
+      .bind(e)
+      .all<{ natureza: string; titulos: number; em_aberto_centavos: number }>();
+    const neutro = (t: string) => t.startsWith('transferencia');
+    let entradas = 0;
+    let saidas = 0;
+    for (const m of porTipo.results) {
+      if (neutro(m.tipo)) continue;
+      if (m.delta_centavos > 0) entradas += m.delta_centavos;
+      else saidas += -m.delta_centavos;
+    }
+    return c.json({
+      periodo: { de, ate },
+      entradas_centavos: entradas,
+      saidas_centavos: saidas,
+      resultado_centavos: entradas - saidas,
+      por_tipo: porTipo.results,
+      titulos_em_aberto: abertos.results,
+      observacao:
+        'Resultado de caixa do período (sem transferências entre contas). Valores em aberto = parcelas + ajustes − alocações.',
+    });
+  });
+
   app.get('/api/conteudos', autenticado, permissao('conteudo:ler'), async (c) => {
     const r = await db(c)
       .prepare(

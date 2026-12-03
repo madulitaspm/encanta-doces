@@ -4,6 +4,7 @@ import {
   criarValidadorPedido,
   criarValidadorPedidos,
   validarContas,
+  validarMovimentosFinanceiros,
   validarInsumos,
   validarReceitas,
   type PedidoDetalhe,
@@ -13,7 +14,8 @@ import { validarClientes, validarConteudos, validarMetas } from '../../api/valid
 import { veDadosDeCliente } from '../../seguranca';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
-import { idCurto, rotuloEstadoPedido } from '../comum/rotulos03c';
+import { formatarCentavos } from '../../formato/centavos';
+import { idCurto, rotuloEstadoPedido, rotuloTipoMovimento } from '../comum/rotulos03c';
 import { formatarData } from '../minha-empresa/periodo';
 import type { ContextoMontagem, OpcaoCampo, TipoCampo } from './formularios';
 
@@ -32,7 +34,8 @@ export type TipoDeLista =
   | 'pedido'
   | 'cliente'
   | 'conteudoItem'
-  | 'meta';
+  | 'meta'
+  | 'movimento';
 export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'receita',
   'produto',
@@ -43,6 +46,7 @@ export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'cliente',
   'conteudoItem',
   'meta',
+  'movimento',
 ];
 
 export interface EstadoDeLista {
@@ -105,6 +109,10 @@ export function ProvedorDeOpcoes({
   const conteudos = useConsulta(
     caminho('conteudoItem', '/api/conteudos', 'conteudo:ler'),
     validarConteudos,
+  );
+  const movimentos = useConsulta(
+    caminho('movimento', '/api/financeiro/movimentos', 'financeiro:ler'),
+    validarMovimentosFinanceiros,
   );
   const metas = useConsulta(caminho('meta', '/api/metas', 'financeiro:ler'), validarMetas);
 
@@ -172,6 +180,12 @@ export function ProvedorDeOpcoes({
       meta: montar('meta', metas, 'financeiro:ler', () =>
         (ok(metas)?.metas ?? []).map((m) => ({ valor: `${m.id}@${m.versao}`, rotulo: m.nome })),
       ),
+      movimento: montar('movimento', movimentos, 'financeiro:ler', () =>
+        (ok(movimentos) ?? []).map((m) => ({
+          valor: m.id,
+          rotulo: `${formatarData(m.dataCaixa)} · ${rotuloTipoMovimento(m.tipo)} · ${formatarCentavos(m.valorCentavos)}${m.contraparte ? ` · ${m.contraparte}` : ''} (#${idCurto(m.id)})`,
+        })),
+      ),
       pedido: montar('pedido', pedidos, 'pedidos:ler', () =>
         (ok(pedidos) ?? []).map((p) => ({
           valor: p.id,
@@ -194,6 +208,7 @@ export function ProvedorDeOpcoes({
     clientes,
     conteudos,
     metas,
+    movimentos,
   ]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

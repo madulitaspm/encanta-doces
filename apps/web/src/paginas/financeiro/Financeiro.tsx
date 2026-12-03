@@ -20,7 +20,13 @@ import {
   rotuloTipoConta,
   rotuloTipoMovimento,
 } from '../comum/rotulos03c';
-import { formatarData } from '../minha-empresa/periodo';
+import { formatarData, inicioDoMes, validarPeriodo } from '../minha-empresa/periodo';
+import { dataNoFuso } from '../minha-empresa/periodo';
+import { useAgora } from '../../app/relogio';
+import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { validarRelatorioFinanceiro } from '../../api/validadoresConclusao';
+import { Botao } from '../../componentes/Botao';
+import { Campo } from '../../componentes/Campo';
 
 /** Saldo: desconhecido NUNCA vira zero. */
 export const SaldoTexto = ({ s }: { s: SaldoConta }) =>
@@ -183,7 +189,97 @@ function Movimentos() {
   );
 }
 
-type Aba = 'contas' | 'titulos' | 'movimentos';
+function Relatorio() {
+  const { sessao } = useSessaoAtiva();
+  const agora = useAgora();
+  const [hoje] = useState(() => dataNoFuso(agora(), sessao.fuso));
+  const [inicio, setInicio] = useState(() => inicioDoMes(hoje));
+  const [fim, setFim] = useState(hoje);
+  const [aplicado, setAplicado] = useState({ de: inicioDoMes(hoje), ate: hoje });
+  const erroPeriodo = validarPeriodo(inicio, fim);
+  const { estado, recarregar } = useConsulta(
+    `/api/financeiro/relatorio?de=${aplicado.de}&ate=${aplicado.ate}`,
+    validarRelatorioFinanceiro,
+  );
+  return (
+    <>
+      <form
+        className="periodo"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!erroPeriodo) setAplicado({ de: inicio, ate: fim });
+        }}
+      >
+        <Campo rotulo="De" type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+        <Campo rotulo="Até" type="date" value={fim} onChange={(e) => setFim(e.target.value)} />
+        <Botao variante="secundario" type="submit">
+          Atualizar relatório
+        </Botao>
+      </form>
+      {erroPeriodo ? <p role="alert">{erroPeriodo}</p> : null}
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando o relatório">
+        {(r) => (
+          <>
+            <Tabela
+              legenda="Resultado de caixa do período"
+              linhas={[
+                { id: 'e', nome: 'Entradas', valor: r.entradasCentavos },
+                { id: 's', nome: 'Saídas', valor: r.saidasCentavos },
+                { id: 'r', nome: 'Resultado do caixa', valor: r.resultadoCentavos },
+              ]}
+              chave={(l) => l.id}
+              colunas={[
+                { id: 'n', titulo: 'Item', celula: (l) => l.nome },
+                {
+                  id: 'v',
+                  titulo: 'Valor',
+                  numerica: true,
+                  celula: (l) => formatarCentavos(l.valor),
+                },
+              ]}
+            />
+            <Tabela
+              legenda="Movimentos por tipo"
+              linhas={r.porTipo}
+              chave={(l) => l.tipo}
+              colunas={[
+                { id: 't', titulo: 'Tipo', celula: (l) => rotuloTipoMovimento(l.tipo) },
+                { id: 'q', titulo: 'Quantidade', numerica: true, celula: (l) => l.quantidade },
+                {
+                  id: 'v',
+                  titulo: 'Efeito no caixa',
+                  numerica: true,
+                  celula: (l) => formatarCentavos(l.deltaCentavos),
+                },
+              ]}
+            />
+            <Tabela
+              legenda="Títulos em aberto (hoje)"
+              linhas={r.emAberto}
+              chave={(l) => l.natureza}
+              colunas={[
+                { id: 'n', titulo: 'Natureza', celula: (l) => rotuloNaturezaTitulo(l.natureza) },
+                { id: 'q', titulo: 'Títulos', numerica: true, celula: (l) => l.titulos },
+                {
+                  id: 'v',
+                  titulo: 'Em aberto',
+                  numerica: true,
+                  celula: (l) => formatarCentavos(l.emAbertoCentavos),
+                },
+              ]}
+            />
+            <p className="nota">
+              Calculado pelo servidor sobre registros aprovados. Transferências entre contas não
+              entram como receita nem despesa.
+            </p>
+          </>
+        )}
+      </Carga>
+    </>
+  );
+}
+
+type Aba = 'contas' | 'titulos' | 'movimentos' | 'relatorio';
 
 /** Financeiro (03C), só para quem tem `financeiro:ler`. Somente leitura; escritas pela Central. */
 export function Financeiro() {
@@ -195,6 +291,20 @@ export function Financeiro() {
         Contas empresariais, títulos e movimentos de caixa. Somente leitura: lançamentos nascem pela
         Central de aprovações. Saldo desconhecido não é mostrado como zero.
       </p>
+      <p>
+        {[
+          ['titulo', 'Nova conta a pagar ou a receber'],
+          ['saldo_inicial', 'Saldo inicial de conta'],
+          ['transferencia', 'Transferência entre contas'],
+          ['conta_financeira', 'Nova conta da empresa'],
+        ].map(([id, rotulo]) => (
+          <span key={id}>
+            <Link className="link-alvo" para={`/informar?form=${id}`}>
+              {rotulo}
+            </Link>{' '}
+          </span>
+        ))}
+      </p>
       <Abas
         rotulo="Áreas do financeiro"
         ativa={aba}
@@ -203,9 +313,18 @@ export function Financeiro() {
           { id: 'contas', titulo: 'Contas' },
           { id: 'titulos', titulo: 'Títulos' },
           { id: 'movimentos', titulo: 'Movimentos' },
+          { id: 'relatorio', titulo: 'Relatório' },
         ]}
       />
-      {aba === 'contas' ? <Contas /> : aba === 'titulos' ? <Titulos /> : <Movimentos />}
+      {aba === 'contas' ? (
+        <Contas />
+      ) : aba === 'titulos' ? (
+        <Titulos />
+      ) : aba === 'movimentos' ? (
+        <Movimentos />
+      ) : (
+        <Relatorio />
+      )}
     </>
   );
 }

@@ -191,6 +191,7 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Saldo inicial de uma conta',
       'Conta a pagar ou a receber',
       'Transferência entre contas',
+      'Conciliar movimento com parcela',
       'Propor novo preço de venda',
       'Parâmetros de custo e lucro',
     ]);

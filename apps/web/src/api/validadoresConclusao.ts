@@ -138,3 +138,35 @@ export const validarAtendimentos = (bruto: unknown): AtendimentoItem[] =>
       versao: inteiro(x.versao),
     };
   });
+
+export interface RelatorioFinanceiro {
+  entradasCentavos: number;
+  saidasCentavos: number;
+  resultadoCentavos: number;
+  porTipo: { tipo: string; quantidade: number; deltaCentavos: number }[];
+  emAberto: { natureza: string; titulos: number; emAbertoCentavos: number }[];
+}
+export const validarRelatorioFinanceiro = (bruto: unknown): RelatorioFinanceiro => {
+  const o = obj(bruto);
+  return {
+    entradasCentavos: inteiro(o.entradas_centavos),
+    saidasCentavos: inteiro(o.saidas_centavos),
+    resultadoCentavos: inteiro(o.resultado_centavos),
+    porTipo: lista(o.por_tipo).map((t) => {
+      const x = obj(t);
+      return {
+        tipo: texto(x.tipo),
+        quantidade: inteiro(x.quantidade),
+        deltaCentavos: inteiro(x.delta_centavos),
+      };
+    }),
+    emAberto: lista(o.titulos_em_aberto).map((t) => {
+      const x = obj(t);
+      return {
+        natureza: texto(x.natureza),
+        titulos: inteiro(x.titulos),
+        emAbertoCentavos: inteiro(x.em_aberto_centavos),
+      };
+    }),
+  };
+};

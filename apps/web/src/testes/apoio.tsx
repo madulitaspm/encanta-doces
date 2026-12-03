@@ -290,6 +290,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
+  '/api/financeiro/relatorio': 'financeiro:ler',
   '/api/clientes': 'clientes:ler',
   '/api/simulacoes/promocao': 'indicadores:ler',
   '/api/tabula/rodadas': 'entradas:ler',
@@ -492,6 +493,16 @@ export function criarApiFalsa(): ApiFalsa {
         versao: 1,
       },
     ],
+  });
+  respostas.set('/api/financeiro/relatorio', {
+    entradas_centavos: 150000,
+    saidas_centavos: 40000,
+    resultado_centavos: 110000,
+    por_tipo: [
+      { tipo: 'recebimento', quantidade: 3, delta_centavos: 150000 },
+      { tipo: 'pagamento', quantidade: 2, delta_centavos: -40000 },
+    ],
+    titulos_em_aberto: [{ natureza: 'pagar', titulos: 1, em_aberto_centavos: 25000 }],
   });
   respostas.set('/api/metas', {
     calculado_sem_ia: true,

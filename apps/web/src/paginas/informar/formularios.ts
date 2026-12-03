@@ -31,6 +31,7 @@ export type TipoCampo =
   | 'cliente'
   | 'conteudoItem'
   | 'meta'
+  | 'movimento'
   | 'pedidoItem'
   /** Grupo repetível de linhas (itens do pedido, da compra, consumos da produção...). */
   | 'itens';
@@ -1394,6 +1395,36 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       data: v.data,
       valor_centavos: centavosDeReais(v.valor),
       evidencia: v.evidencia?.trim(),
+    }),
+  },
+  {
+    id: 'conciliacao',
+    titulo: 'Conciliar movimento com parcela',
+    resumo:
+      'Liga um movimento de caixa a uma parcela de título (pagamento ou recebimento). Use o botão "Conciliar" na tela do título: ele já traz a parcela. O servidor confere os valores.',
+    exige: ['financeiro:ler'],
+    campos: [
+      {
+        id: 'parcela_id',
+        rotulo: 'Código da parcela (vem do botão Conciliar)',
+        tipo: 'texto',
+        obrigatorio: true,
+        minimo: 8,
+        maximo: 64,
+      },
+      {
+        id: 'movimento_id',
+        rotulo: 'Movimento de caixa',
+        tipo: 'movimento',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhum movimento de caixa registrado ainda.',
+      },
+      { id: 'valor', rotulo: 'Valor alocado (R$)', tipo: 'dinheiro', obrigatorio: true },
+    ],
+    montar: (v) => ({
+      tipo: 'conciliacao',
+      movimento_id: v.movimento_id,
+      alocar: [{ parcela_id: v.parcela_id?.trim(), valor_centavos: centavosDeReais(v.valor) }],
     }),
   },
   {

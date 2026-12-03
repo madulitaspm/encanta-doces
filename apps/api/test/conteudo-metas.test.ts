@@ -300,3 +300,17 @@ describe('Tábula: registro persistente da rodada', () => {
     expect((await abrir('dev-marketing', ['conteudo', 'vendas'])).status).toBe(403);
   });
 });
+
+describe('Relatório financeiro', () => {
+  it('só a proprietária lê; período inválido é recusado; sem dados devolve zeros', async () => {
+    expect((await m.req('GET', '/api/financeiro/relatorio', 'dev-producao')).status).toBe(403);
+    expect((await m.req('GET', '/api/financeiro/relatorio?de=ontem', 'dona')).status).toBe(422);
+    const r = await m.json<{
+      entradas_centavos: number;
+      saidas_centavos: number;
+      resultado_centavos: number;
+    }>('GET', '/api/financeiro/relatorio?de=2020-01-01&ate=2020-01-31', 'dona');
+    expect(r.status).toBe(200);
+    expect(r.corpo.resultado_centavos).toBe(r.corpo.entradas_centavos - r.corpo.saidas_centavos);
+  });
+});

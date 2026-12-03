@@ -191,6 +191,15 @@ export function TituloDetalhe({ id }: { id: string }) {
                     numerica: true,
                     celula: (p) => dinheiro(p.alocadoCentavos),
                   },
+                  {
+                    id: 'c',
+                    titulo: 'Ação',
+                    celula: (p) => (
+                      <Link className="link-alvo" para={`/informar?form=conciliacao&alvo=${p.id}`}>
+                        Conciliar
+                      </Link>
+                    ),
+                  },
                 ]}
               />
               {d.ajustes > 0 ? (

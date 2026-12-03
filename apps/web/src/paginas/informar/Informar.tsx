@@ -258,7 +258,8 @@ export function Informar() {
             inicial={
               pre.alvo &&
               formulario.id === pre.form &&
-              ['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '')
+              (['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '') ||
+                formulario.id === 'conciliacao')
                 ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
                 : {}
             }
