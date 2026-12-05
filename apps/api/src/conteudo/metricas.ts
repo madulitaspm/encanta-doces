@@ -46,44 +46,11 @@ export interface Filtro {
   ate?: string | null;
 }
 
-export async function registrosDeMetricas(
-  db: D1Database,
-  empresaId: string,
-  f: Filtro,
-): Promise<RegistroMetrica[]> {
-  const r = await db
-    .prepare(
-      `SELECT m.id, m.conteudo_id, c.titulo,
-              CASE WHEN c.categoria = 'campanha' THEN c.id ELSE c.campanha_id END AS campanha_id,
-              m.plataforma, m.periodo_inicio, m.periodo_fim, m.evidencia, m.evidencia_conversoes, m.criado_em,
-              m.alcance, m.visualizacoes, m.curtidas, m.comentarios, m.compartilhamentos, m.conversoes
-         FROM metricas_conteudo m
-         JOIN conteudos c ON c.empresa_id = m.empresa_id AND c.id = m.conteudo_id
-        WHERE m.empresa_id = ?
-          AND NOT EXISTS (SELECT 1 FROM metricas_conteudo s WHERE s.empresa_id = m.empresa_id AND s.substitui_id = m.id)
-          AND (? IS NULL OR m.conteudo_id = ?)
-          AND (? IS NULL OR (CASE WHEN c.categoria = 'campanha' THEN c.id ELSE c.campanha_id END) = ?)
-          AND (? IS NULL OR lower(m.plataforma) = lower(?))
-          AND (? IS NULL OR m.periodo_inicio >= ?)
-          AND (? IS NULL OR m.periodo_fim <= ?)
-        ORDER BY m.periodo_inicio DESC, m.criado_em DESC LIMIT 1000`,
-    )
-    .bind(
-      empresaId,
-      f.conteudoId ?? null,
-      f.conteudoId ?? null,
-      f.campanhaId ?? null,
-      f.campanhaId ?? null,
-      f.plataforma ?? null,
-      f.plataforma ?? null,
-      f.de ?? null,
-      f.de ?? null,
-      f.ate ?? null,
-      f.ate ?? null,
-    )
-    .all<RegistroMetrica>();
-  return r.results;
-}
+export const CAMPANHA_DA_METRICA = `CASE WHEN c.categoria = 'campanha' THEN c.id ELSE c.campanha_id END`;
+export const METRICA_VIGENTE = `NOT EXISTS (
+  SELECT 1 FROM metricas_conteudo s WHERE s.empresa_id = m.empresa_id AND s.substitui_id = m.id
+)`;
+export const CONVERSAO_COM_EVIDENCIA = `CASE WHEN length(trim(m.evidencia_conversoes)) > 0 THEN m.conversoes END`;
 
 export interface Totais {
   quantidade: number;
@@ -91,31 +58,82 @@ export interface Totais {
   informado_em: Record<CampoMetrica, number>;
 }
 
-export function somar(regs: readonly RegistroMetrica[]): Totais {
-  const total = {} as Record<CampoMetrica, number | null>;
-  const informado = {} as Record<CampoMetrica, number>;
-  for (const campo of CAMPOS_METRICA) {
-    const com = regs.filter((r) => r[campo] !== null);
-    informado[campo] = com.length;
-    total[campo] = com.length === 0 ? null : com.reduce((s, r) => s + (r[campo] as number), 0);
-  }
-  return { quantidade: regs.length, total, informado_em: informado };
+const AGRUPAR: Record<Agrupamento, { chave: string; rotulo: string }> = {
+  conteudo: { chave: 'conteudo_id', rotulo: 'titulo' },
+  campanha: { chave: "COALESCE(campanha_id, 'sem_campanha')", rotulo: 'chave' },
+  plataforma: { chave: 'lower(plataforma)', rotulo: 'chave' },
+  periodo: { chave: "periodo_inicio || '/' || periodo_fim", rotulo: 'chave' },
+};
+const LINHAS_POR_CONSULTA = 1000;
+type LinhaTotal = { quantidade: number } & Partial<Record<CampoMetrica, number | null>> &
+  Partial<Record<`n_${CampoMetrica}`, number>>;
+function totais(r?: LinhaTotal): Totais {
+  return {
+    quantidade: r?.quantidade ?? 0,
+    total: Object.fromEntries(CAMPOS_METRICA.map((c) => [c, r?.[c] ?? null])) as Totais['total'],
+    informado_em: Object.fromEntries(
+      CAMPOS_METRICA.map((c) => [c, r?.[`n_${c}`] ?? 0]),
+    ) as Totais['informado_em'],
+  };
 }
 
-export function agrupar(regs: readonly RegistroMetrica[], por: Agrupamento) {
-  const chave = (r: RegistroMetrica): string =>
-    por === 'conteudo'
-      ? r.conteudo_id
-      : por === 'campanha'
-        ? (r.campanha_id ?? 'sem_campanha')
-        : por === 'plataforma'
-          ? r.plataforma.toLowerCase()
-          : `${r.periodo_inicio}/${r.periodo_fim}`;
-  const grupos = new Map<string, RegistroMetrica[]>();
-  for (const r of regs) grupos.set(chave(r), [...(grupos.get(chave(r)) ?? []), r]);
-  return [...grupos.entries()].map(([k, v]) => ({
-    chave: k,
-    rotulo: por === 'conteudo' ? v[0]!.titulo : k,
-    ...somar(v),
-  }));
+/** O detalhamento tem limite. Os totais correspondem a todos os registros vigentes no filtro. */
+export async function consultarMetricas(
+  db: D1Database,
+  empresaId: string,
+  f: Filtro,
+  por: Agrupamento | null,
+) {
+  const cte = `WITH filtradas AS (
+    SELECT m.id, m.conteudo_id, c.titulo, ${CAMPANHA_DA_METRICA} AS campanha_id,
+      m.plataforma, m.periodo_inicio, m.periodo_fim, m.evidencia, m.evidencia_conversoes, m.criado_em,
+      m.alcance, m.visualizacoes, m.curtidas, m.comentarios, m.compartilhamentos,
+      ${CONVERSAO_COM_EVIDENCIA} AS conversoes
+     FROM metricas_conteudo m
+     JOIN conteudos c ON c.empresa_id = m.empresa_id AND c.id = m.conteudo_id
+    WHERE m.empresa_id = ?1 AND ${METRICA_VIGENTE}
+      AND (?2 IS NULL OR m.conteudo_id = ?2)
+      AND (?3 IS NULL OR (${CAMPANHA_DA_METRICA}) = ?3)
+      AND (?4 IS NULL OR lower(m.plataforma) = lower(?4))
+      AND (?5 IS NULL OR m.periodo_inicio >= ?5) AND (?6 IS NULL OR m.periodo_fim <= ?6)
+  )`;
+  const soma = `COUNT(*) AS quantidade, ${CAMPOS_METRICA.map((c) => `SUM(${c}) AS ${c}, COUNT(${c}) AS n_${c}`).join(', ')}`;
+  const params = [
+    empresaId,
+    f.conteudoId ?? null,
+    f.campanhaId ?? null,
+    f.plataforma ?? null,
+    f.de ?? null,
+    f.ate ?? null,
+  ];
+  const agrupar = por ? AGRUPAR[por] : null;
+  const consultas = [
+    db
+      .prepare(
+        `${cte} SELECT * FROM filtradas ORDER BY periodo_inicio DESC, criado_em DESC, id LIMIT ${LINHAS_POR_CONSULTA}`,
+      )
+      .bind(...params),
+    db.prepare(`${cte} SELECT ${soma} FROM filtradas`).bind(...params),
+  ];
+  if (agrupar) {
+    consultas.push(
+      db
+        .prepare(
+          `${cte} SELECT chave, ${agrupar.rotulo} AS rotulo, ${soma}
+      FROM (SELECT *, ${agrupar.chave} AS chave FROM filtradas)
+      GROUP BY chave ORDER BY MAX(periodo_inicio) DESC, MAX(criado_em) DESC, chave`,
+        )
+        .bind(...params),
+    );
+  }
+  const [registros, apuracao, grupos] = await db.batch(consultas);
+  const total = totais(apuracao?.results[0] as LinhaTotal);
+  return {
+    registros: registros?.results as RegistroMetrica[],
+    ...total,
+    registros_truncados: total.quantidade > LINHAS_POR_CONSULTA,
+    grupos: (
+      grupos?.results as (LinhaTotal & { chave: string; rotulo: string })[] | undefined
+    )?.map((g) => ({ chave: g.chave, rotulo: g.rotulo, ...totais(g) })),
+  };
 }

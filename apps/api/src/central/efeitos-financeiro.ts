@@ -3,6 +3,7 @@ import { auditoria } from './auditar';
 import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
 import type { EfeitoBanco } from './tipos';
 import { sqlCanonico } from '../indicadores/consultas';
+import { sqlMetasParaFechamento } from '../metas/servico';
 
 /**
  * Efeitos da Fase 02C-2 (financeiro empresarial): contas, saldo inicial versionado, movimentos
@@ -470,6 +471,10 @@ export function instrucoesFinanceiro(
     case 'fechamento.registrar': {
       // Identificação canônica dos fatos e versões usados: idêntica à do preparo (B4; Auditoria 012).
       const can = sqlCanonico(emp, d.inicio as string, d.fim as string);
+      const metas =
+        typeof d.metasLimitesProducao === 'string'
+          ? sqlMetasParaFechamento(emp, d.inicio as string, d.fim as string, d.metasLimitesProducao)
+          : null;
       return {
         guardas: [
           g(
@@ -486,18 +491,27 @@ export function instrucoesFinanceiro(
             d.inicio,
             (d.numero as number) - 1,
           ),
-          // D14: as metas lidas no preparo continuam as mesmas (definições e resultados registrados).
-          ...(typeof d.metasMarca === 'string'
+          ...(metas
             ? [
                 g(
                   'fechamento_metas_identicas',
-                  `SELECT 1 WHERE (SELECT COUNT(*) || ':' || COALESCE(MAX(atualizado_em), 0) || ':' || COALESCE(SUM(fora_do_fechamento), 0) FROM metas WHERE empresa_id = ?2)
-                     || '|' || (SELECT COUNT(*) || ':' || COALESCE(MAX(criado_em), 0) FROM meta_registros WHERE empresa_id = ?2) = ?3`,
-                  emp,
+                  `SELECT 1 WHERE (${metas.sql}) = ?`,
+                  ...metas.params,
                   d.metasMarca,
                 ),
               ]
-            : []),
+            : typeof d.metasMarca === 'string'
+              ? [
+                  // Propostas persistidas antes da guarda por período ainda usam a marca legada.
+                  g(
+                    'fechamento_metas_identicas',
+                    `SELECT 1 WHERE (SELECT COUNT(*) || ':' || COALESCE(MAX(atualizado_em), 0) || ':' || COALESCE(SUM(fora_do_fechamento), 0) FROM metas WHERE empresa_id = ?2)
+                 || '|' || (SELECT COUNT(*) || ':' || COALESCE(MAX(criado_em), 0) FROM meta_registros WHERE empresa_id = ?2) = ?3`,
+                    emp,
+                    d.metasMarca,
+                  ),
+                ]
+              : []),
         ],
         escritas: [
           db

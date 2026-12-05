@@ -1,5 +1,7 @@
 import {
   POLITICA_PROVISORIA,
+  arredondarNumero,
+  somar,
   conhecido,
   desconhecido,
   fracao,
@@ -25,9 +27,10 @@ interface Linha {
 
 const frac = (t: string | null): Fracao | null => {
   if (!t) return null;
-  const [n, d] = t.split('/');
+  if (!/^\d+(?:\/\d+)?$/.test(t)) return null;
+  const [n, d = '1'] = t.split('/');
   try {
-    return fracao(BigInt(n ?? ''), BigInt(d ?? '1'));
+    return fracao(BigInt(n!), BigInt(d));
   } catch {
     return null;
   }
@@ -36,20 +39,23 @@ const frac = (t: string | null): Fracao | null => {
 export async function rankingRentabilidadeHistorica(db: D1Database, empresaId: string) {
   const r = await db
     .prepare(
-      `SELECT h.produto_id, p.nome, ei.quantidade, ei.valor_centavos, h.custo_unitario_exato AS custo
-         FROM custo_venda_historico h
-         JOIN entrega_itens ei ON ei.id = h.entrega_item_id AND ei.empresa_id = h.empresa_id
-         JOIN produtos p ON p.id = h.produto_id AND p.empresa_id = h.empresa_id
-        WHERE h.empresa_id = ? LIMIT 5000`,
+      `SELECT p.id AS produto_id, p.nome, SUM(ei.quantidade) AS quantidade,
+              SUM(ei.valor_centavos) AS valor_centavos, h.custo_unitario_exato AS custo
+         FROM entrega_itens ei
+         JOIN pedido_itens pi ON pi.id = ei.pedido_item_id AND pi.empresa_id = ei.empresa_id
+         JOIN produtos p ON p.id = pi.produto_id AND p.empresa_id = pi.empresa_id
+         LEFT JOIN custo_venda_historico h ON h.entrega_item_id = ei.id AND h.empresa_id = ei.empresa_id
+        WHERE ei.empresa_id = ?
+        GROUP BY p.id, p.nome, h.custo_unitario_exato
+        ORDER BY p.id, h.custo_unitario_exato`,
     )
     .bind(empresaId)
-    .all();
-  const linhas = (r.results ?? []) as unknown as Linha[];
+    .all<Linha>();
   const nomes = new Map<string, string>();
   const receita = new Map<string, number>();
   const custo = new Map<string, Fracao>();
   const semCusto = new Set<string>();
-  for (const l of linhas) {
+  for (const l of r.results) {
     nomes.set(l.produto_id, l.nome);
     receita.set(l.produto_id, (receita.get(l.produto_id) ?? 0) + l.valor_centavos);
     const c = frac(l.custo);
@@ -59,14 +65,14 @@ export async function rankingRentabilidadeHistorica(db: D1Database, empresaId: s
     }
     const acc = custo.get(l.produto_id) ?? fracao(0);
     const parcela = multiplicar(c, fracao(l.quantidade));
-    custo.set(l.produto_id, fracao(acc.n * parcela.d + parcela.n * acc.d, acc.d * parcela.d));
+    custo.set(l.produto_id, somar(acc, parcela));
   }
   const entradas: EntradaRentabilidade[] = [...nomes.keys()].map((id) => {
     const c = custo.get(id);
     const custoValor: Valor<number> =
       semCusto.has(id) || !c
         ? desconhecido('entrega sem custo registrado (ficha técnica não calculada na época)')
-        : conhecido(Number((c.n + c.d / 2n) / c.d));
+        : conhecido(arredondarNumero(c, POLITICA_PROVISORIA.monetario));
     return {
       produtoId: id,
       receitaCentavos: conhecido(receita.get(id) ?? 0),

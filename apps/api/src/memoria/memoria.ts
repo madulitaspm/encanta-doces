@@ -1,5 +1,11 @@
 import { GUARDIOES, type EscopoLeitura, type IdGuardiao } from '@encanta/guardians';
-import { normalizarNome, type Qualidade } from '@encanta/domain';
+import {
+  fracao,
+  normalizarNome,
+  POLITICA_PROVISORIA,
+  variacaoCustoPb,
+  type Qualidade,
+} from '@encanta/domain';
 import type { Perfil } from '../auth/rbac';
 import {
   escopoPermitidoAoPerfil,
@@ -45,6 +51,11 @@ export interface PrecoInsumoMemoria {
   qualidade: Qualidade;
   fornecedor_texto: string | null;
   registrado_em: number;
+}
+
+interface PrecoComFornecedor extends PrecoInsumoMemoria {
+  fornecedor_id: string | null;
+  fornecedor_nome: string | null;
 }
 
 export interface VersaoMemoria {
@@ -255,18 +266,43 @@ export class MemoriaEmpresa {
   }
 
   // ---------- custos (escopo: custos) ----------
-  async historicoPrecos(insumoId: string): Promise<PrecoInsumoMemoria[]> {
+  async historicoPrecos(insumoId: string) {
     this.exigir('custos');
     const r = await this.db
       .prepare(
-        `SELECT id, insumo_id, preco_centavos, conteudo_milesimos, dimensao, data_referencia, qualidade,
-                fornecedor_texto, registrado_em
-           FROM precos_insumo WHERE empresa_id = ? AND insumo_id = ?
-          ORDER BY data_referencia DESC, registrado_em DESC, id DESC`,
+        `SELECT p.id, p.insumo_id, p.preco_centavos, p.conteudo_milesimos, p.dimensao,
+                p.data_referencia, p.qualidade, p.fornecedor_texto, p.registrado_em,
+                f.id AS fornecedor_id, f.nome AS fornecedor_nome
+           FROM precos_insumo p
+           LEFT JOIN compra_itens i ON i.empresa_id = p.empresa_id AND i.id = p.compra_item_id
+           LEFT JOIN compras c ON c.empresa_id = i.empresa_id AND c.id = i.compra_id
+           LEFT JOIN fornecedores f ON f.empresa_id = c.empresa_id AND f.id = c.fornecedor_id
+          WHERE p.empresa_id = ? AND p.insumo_id = ?
+          ORDER BY p.data_referencia, p.registrado_em, p.id`,
       )
       .bind(this.empresaId, insumoId)
-      .all<PrecoInsumoMemoria>();
-    return r.results;
+      .all<PrecoComFornecedor>();
+    const anterior = new Map<string, PrecoComFornecedor>();
+    return r.results
+      .map((preco) => {
+        // Uma referência manual não identifica um fornecedor cadastrado. Compare somente compras
+        // confirmadas do mesmo fornecedor e na mesma dimensão, mesmo se o tamanho do pacote variar.
+        const chave =
+          preco.fornecedor_id && preco.qualidade === 'confirmado'
+            ? JSON.stringify([preco.fornecedor_id, preco.dimensao])
+            : null;
+        const base = chave === null ? undefined : anterior.get(chave);
+        if (chave !== null) anterior.set(chave, preco);
+        const variacao_pb = base
+          ? variacaoCustoPb(
+              fracao(base.preco_centavos, base.conteudo_milesimos),
+              fracao(preco.preco_centavos, preco.conteudo_milesimos),
+              POLITICA_PROVISORIA,
+            )
+          : null;
+        return { ...preco, variacao_pb };
+      })
+      .reverse();
   }
 
   /**

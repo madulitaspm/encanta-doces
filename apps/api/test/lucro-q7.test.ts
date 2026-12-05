@@ -21,6 +21,7 @@ interface Medida {
 interface Produto {
   nome: string;
   preco_venda_centavos: number;
+  ponto_equilibrio: { disponivel: boolean; motivo?: string };
   custo_producao_medio: Medida;
   margem_contribuicao: Medida;
   lucro_estimado: Medida;
@@ -48,6 +49,11 @@ async function precos() {
 
 interface Resp {
   limite_alerta_pb: number;
+  ranking_rentabilidade: {
+    nao_e_lucro_liquido: boolean;
+    ranking: { produto_id: string }[];
+    sem_informacao: { produto_id: string; motivo: string }[];
+  };
   produtos: Produto[];
   alertas_aumento_de_custo: { nome: string; variacao_pb: number }[];
 }
@@ -209,5 +215,11 @@ describe('Q7 — histórico preservado', () => {
       false,
     );
     expect(await tenta(m, `DELETE FROM custo_venda_historico`)).toBe(false);
+    // Fixture de entrega anterior à migração, sem registro de custo histórico.
+    await m.db.prepare('DROP TRIGGER custo_venda_historico_sem_delete').run();
+    await m.db.prepare('DELETE FROM custo_venda_historico').run();
+    const ranking = (await ler()).ranking_rentabilidade;
+    expect(ranking.ranking).toEqual([]);
+    expect(ranking.sem_informacao).toMatchObject([{ produto_id: x.produto }]);
   });
 });

@@ -4,6 +4,7 @@ import type { Configuracao, Env } from '../config';
 import type { Permissao, PrincipalUsuario } from '../auth/rbac';
 import { pode } from '../auth/rbac';
 import { fusoDaEmpresa } from '../central/consultas';
+import { SQL_LOTE_LIBERADO } from '../central/efeitos-estoque';
 import { ErroCentral } from '../central/tipos';
 import { CATEGORIAS_MATERIAL } from '@encanta/schemas';
 import {
@@ -18,7 +19,7 @@ import { prepararMensagem } from '../clientes/modelos';
 import { apurarDivergencias } from '../inventario/calculo';
 import { montarConfiguracao, type ParametrosLeitura } from '../empresa/configuracao';
 import { apurarMetas } from '../metas/servico';
-import { agrupar, registrosDeMetricas, somar, type Agrupamento } from '../conteudo/metricas';
+import { consultarMetricas, type Agrupamento } from '../conteudo/metricas';
 
 /**
  * Rotas de LEITURA de conteúdo (calendário editorial, campanhas, histórico) e metas/conquistas.
@@ -124,27 +125,35 @@ export function registrarRotasConclusao(
       )
       .bind(u(c).empresaId)
       .all<{ produto_id: string | null }>();
-    // D01/D09: situação do produto divulgado. Só para quem já pode ver estoque (sem ampliar permissão).
-    const hoje = new Date(relogio()).toISOString().slice(0, 10);
+    // A mesma política de liberação aplicada a pedidos; a consulta é de estoque atual.
     const comEstoque = pode(u(c), 'estoque:ler');
-    const ids = [...new Set(r.results.map((x) => x.produto_id).filter((x): x is string => !!x))];
-    const situacao = new Map<string, string>();
-    if (comEstoque)
-      for (const pid of ids) {
-        const l = await db(c)
-          .prepare(
-            `SELECT COUNT(*) AS n FROM lotes WHERE empresa_id = ? AND produto_id = ? AND item_tipo = 'produto'
-               AND estado = 'disponivel' AND saldo_milesimos > reservado_milesimos
-               AND (validade IS NULL OR validade >= ?)`,
-          )
-          .bind(u(c).empresaId, pid, hoje)
-          .first<{ n: number }>();
-        situacao.set(pid, (l?.n ?? 0) > 0 ? 'disponivel' : 'sem_estoque');
-      }
+    const ids = [...new Set(r.results.flatMap((x) => (x.produto_id ? [x.produto_id] : [])))];
+    const disponiveis = new Set<string>();
+    if (comEstoque && ids.length > 0) {
+      const empresa = u(c).empresaId;
+      const hoje = dataLocal(relogio(), await fusoDaEmpresa(db(c), empresa));
+      const lotes = await db(c)
+        .prepare(
+          `SELECT DISTINCT produto_id FROM lotes
+            WHERE empresa_id = ? AND item_tipo = 'produto'
+              AND produto_id IN (SELECT value FROM json_each(?))
+              AND saldo_milesimos - reservado_milesimos >= 1000
+              AND (fabricado_em IS NULL OR fabricado_em <= ?)
+              AND ${SQL_LOTE_LIBERADO}`,
+        )
+        .bind(empresa, JSON.stringify(ids), hoje, hoje)
+        .all<{ produto_id: string }>();
+      for (const lote of lotes.results) disponiveis.add(lote.produto_id);
+    }
     return c.json({
       conteudos: r.results.map((x) => ({
         ...x,
-        estoque_produto: x.produto_id && comEstoque ? (situacao.get(x.produto_id) ?? null) : null,
+        estoque_produto:
+          x.produto_id && comEstoque
+            ? disponiveis.has(x.produto_id)
+              ? 'disponivel'
+              : 'sem_estoque'
+            : null,
       })),
     });
   });
@@ -429,18 +438,21 @@ export function registrarRotasConclusao(
     const por = q('agrupar');
     if (por && !['conteudo', 'campanha', 'plataforma', 'periodo'].includes(por))
       throw new ErroCentral(422, 'agrupamento_invalido');
-    const regs = await registrosDeMetricas(db(c), u(c).empresaId, {
-      conteudoId: q('conteudo_id'),
-      campanhaId: q('campanha_id'),
-      plataforma: q('plataforma'),
-      de,
-      ate,
-    });
+    const resultado = await consultarMetricas(
+      db(c),
+      u(c).empresaId,
+      {
+        conteudoId: q('conteudo_id'),
+        campanhaId: q('campanha_id'),
+        plataforma: q('plataforma'),
+        de,
+        ate,
+      },
+      por as Agrupamento | null,
+    );
     return c.json({
       calculado_sem_ia: true,
-      registros: regs,
-      ...somar(regs),
-      grupos: por ? agrupar(regs, por as Agrupamento) : undefined,
+      ...resultado,
       aviso:
         'Números informados à mão pela proprietária. Campo vazio = não informado (não é zero). Conversões só com a evidência registrada.',
     });

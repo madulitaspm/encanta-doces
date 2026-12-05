@@ -23,7 +23,7 @@ Atualizado em 03/12/2026. Sem IA para calcular: tudo é SQL e código determiní
 ## Funcionalidades existentes ainda NÃO integradas ao fechamento
 | Funcionalidade | Situação |
 |---|---|
-| Metas e conquistas | A tela oferece atalho ao progresso atual, restrito à permissão financeira, sem gravá-lo no fechamento. Está pendente a decisão sobre como uma versão aprovada registrará as metas. |
+| Metas e conquistas | Desde D14, o fechamento inclui as metas elegíveis no corte do período. Alterações relevantes geram nova revisão. O atalho mostra o progresso atual separado do snapshot aprovado. |
 | Conteúdo/campanhas e Atendimento/clientes | Não entram (sem modelo numérico aprovado) |
 | Precificação / custo e lucro por produto (Q7) | Fora até a decisão dos parâmetros e do lucro líquido |
 | Produção e estoque dentro do snapshot imutável | Hoje são complemento sob demanda. Para entrarem no snapshot é preciso decidir mudar a identificação canônica (afeta revisões automáticas) |
@@ -33,8 +33,7 @@ Atualizado em 03/12/2026. Sem IA para calcular: tudo é SQL e código determiní
 
 ## Decisões pendentes da proprietária
 1. Produção/estoque dentro do snapshot aprovado.
-2. Critério e data de corte das metas em uma versão aprovada e revisada.
-3. Q7: valores dos parâmetros de custo, taxas, impostos e despesas fixas, além da validação das fórmulas. A regra do lucro líquido por competência (com caixa separado) já foi aprovada em 03/12/2026.
+2. Q7: valores dos parâmetros de custo, taxas, impostos e despesas fixas, além da validação das fórmulas. A regra do lucro líquido por competência (com caixa separado) já foi aprovada em 03/12/2026.
 
 ## Arquivos desta frente
 - Servidor: `apps/api/src/fechamentos/operacao.ts` (novo), `apps/api/src/http/rotas-02c3.ts`, `apps/api/src/protecao/inventario.ts`.

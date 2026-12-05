@@ -545,6 +545,54 @@ describe('D14: metas no snapshot do fechamento', () => {
     ).results.map((v) => ({ numero: v.numero, snap: JSON.parse(v.snapshot) }));
   };
 
+  it('prepara e aprova um período com metas registradas e sem fatos financeiros', async () => {
+    await aprovarGrupo(m, await enviarEProcessar(m, meta({ status: 'encerrada' })));
+    const r = await semanal();
+    expect(r).toHaveLength(1);
+    expect(r[0]!.snap.metas).toMatchObject([
+      { status: 'encerrada', progresso: null, resultados_considerados: 0 },
+    ]);
+  });
+
+  it('invalida preparo obsoleto e conserva o corte local para metas de produção', async () => {
+    const x = await cenarioProduto(m);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, meta({ categoria: 'producao', alvo: 100, unidade: undefined })),
+    );
+    await prepararFechamentos(m.db, m.relogio.agora);
+    const abertoId = (await gruposFechamento())[0]!.id;
+    const aberto = await grupo(abertoId);
+    // 01h UTC ainda pertence a 10/01 para a empresa. A produção do cenário em 15/01 fica fora.
+    const agora = m.relogio.agora;
+    m.relogio.agora = Date.UTC(2027, 0, 11, 1);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'producao_realizada',
+        receita_id: x.receita,
+        unidades_produzidas: 2,
+        data_fabricacao: '2027-01-10',
+        validade: '2027-01-25',
+        conservacao_adequada: true,
+        evidencia: 'Produção fictícia da semana',
+        consumos: [{ insumo_id: x.mistura, quantidade: '100', unidade: 'g' }],
+      }),
+    );
+    m.relogio.agora = agora;
+    const tentativa = await decidirLote(m, aberto);
+    expect(tentativa.status).toBe(409);
+    await prepararFechamentos(m.db, m.relogio.agora);
+    const alternativas = await gruposFechamento();
+    const nova = await grupo(alternativas.find((g) => g.id !== abertoId)!.id);
+    await aprovarGrupo(m, nova);
+    const { snapshot } = await um<{ snapshot: string }>(
+      m,
+      "SELECT snapshot FROM fechamentos WHERE periodicidade = 'semanal'",
+    );
+    expect(JSON.parse(snapshot).metas).toMatchObject([{ progresso: 2 }]);
+  });
+
   it('sem metas, o snapshot não ganha seção de metas (histórico idêntico); com meta, entra com corte no último dia e "sem resultado" ≠ zero', async () => {
     await cenarioSemana();
     await vendaNaSemana(1);

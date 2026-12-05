@@ -33,5 +33,5 @@ Obrigação MIT: se algum dia código for copiado, preservar o aviso de copyrigh
 ## Ainda não feito / depende da proprietária
 - Telas web de ranking, equilíbrio e receitas compostas; cadastro de sub-receita na ficha técnica (hoje só o motor de domínio).
 - Critério de equilíbrio (por produto × mix), valor da hora, taxas, impostos, despesas fixas e bases de rateio.
-- Histórico de preço por fornecedor com variação por fornecedor (existe `precos_insumo`; falta a visão por fornecedor).
+- Entregue em 05/12/2026: histórico de preço por fornecedor em Precificação. A variação compara compras confirmadas do mesmo fornecedor e dimensão pelo preço por quantidade. Referências manuais conservam a origem e não são atribuídas por nome.
 - Testes finais e auditoria independente — **D15 não está declarado validado**.

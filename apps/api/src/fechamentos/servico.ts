@@ -58,7 +58,7 @@ export async function rascunhoFechamento(
   fuso: string,
 ): Promise<{
   rascunho: PropostaRascunho | null;
-  motivo?: 'SEM_FATOS' | 'JA_REFLETIDO';
+  motivo?: 'SEM_FATOS' | 'JA_REFLETIDO' | 'METAS_ALTERADAS';
   impressao?: string;
   numero?: number;
 }> {
@@ -75,14 +75,17 @@ export async function rascunhoFechamento(
   const { canonico, apuracao } = await lerPeriodo(db, empresaId, p.inicio, p.fim);
   // D14: metas do período no corte (último dia). Sem metas, a identificação fica IGUAL à anterior
   // (nenhuma revisão espúria nos fechamentos já aprovados).
-  const { metas, marca } = await metasParaFechamento(db, empresaId, fuso, p.inicio, p.fim);
+  const apuracaoMetas = await metasParaFechamento(db, empresaId, fuso, p.inicio, p.fim);
+  if (!apuracaoMetas) return { rascunho: null, motivo: 'METAS_ALTERADAS' };
+  const { metas, marca, limitesProducao } = apuracaoMetas;
   if (metas.length > 0) apuracao.metas = metas;
   const impressao = await impressaoCanonica(
     metas.length > 0 ? `${canonico}\n#metas:${JSON.stringify(metas)}` : canonico,
   );
   if (ultimo && ultimo.impressao === impressao)
     return { rascunho: null, motivo: 'JA_REFLETIDO', impressao };
-  if (!ultimo && semFatos(apuracao)) return { rascunho: null, motivo: 'SEM_FATOS', impressao };
+  if (!ultimo && metas.length === 0 && semFatos(apuracao))
+    return { rascunho: null, motivo: 'SEM_FATOS', impressao };
   const numero = (ultimo?.numero ?? 0) + 1;
   const id = crypto.randomUUID();
   const dados = {
@@ -96,7 +99,8 @@ export async function rascunhoFechamento(
     revisaId: ultimo?.id ?? null,
     impressao,
     canonico,
-    metasMarca: metas.length > 0 ? marca : null,
+    metasMarca: marca,
+    metasLimitesProducao: limitesProducao,
     snapshot: apuracao,
     pendencias: apuracao.pendencias,
     completo: apuracao.completo,

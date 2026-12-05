@@ -15,6 +15,49 @@ beforeEach(async () => {
 afterEach(async () => m.fechar());
 
 describe('GET /api/memoria/insumos/:id', () => {
+  it('variação compara preços por quantidade somente dentro do fornecedor da compra', async () => {
+    await aprovarGrupo(m, await enviarEProcessar(m, receitaFicticia()));
+    for (const [n, fornecedor, quantidade, valor] of [
+      ['1', 'Fornecedor A fictício', '2', 2000],
+      ['2', 'Fornecedor B fictício', '2', 9900],
+      ['3', 'Fornecedor A fictício', '1', 1200],
+    ] as const) {
+      await aprovarGrupo(
+        m,
+        await enviarEProcessar(m, {
+          tipo: 'compra',
+          fornecedor,
+          novo_fornecedor_confirmado: true,
+          numero: n,
+          serie: '1',
+          data_compra: `2027-01-1${n}`,
+          itens: [
+            {
+              insumo: 'Mistura fictícia',
+              quantidade,
+              unidade: 'kg',
+              preco_total_centavos: valor,
+              validade: '2027-03-01',
+              conservacao_adequada: true,
+            },
+          ],
+        }),
+      );
+    }
+    const id = (await m.db
+      .prepare("SELECT id FROM insumos WHERE nome = 'Mistura fictícia'")
+      .first<{ id: string }>())!.id;
+    const { corpo } = await m.json<{ historico_precos: unknown[] }>(
+      'GET',
+      `/api/memoria/insumos/${id}`,
+    );
+    expect(corpo.historico_precos).toMatchObject([
+      { fornecedor_nome: 'Fornecedor A fictício', variacao_pb: 2000 },
+      { fornecedor_nome: 'Fornecedor B fictício', variacao_pb: null },
+      { fornecedor_nome: 'Fornecedor A fictício', variacao_pb: null },
+    ]);
+  });
+
   it('a proprietária vê o histórico; Produção, Atendimento e Marketing não recebem a chave', async () => {
     await aprovarGrupo(m, await enviarEProcessar(m, receitaFicticia()));
     await aprovarGrupo(

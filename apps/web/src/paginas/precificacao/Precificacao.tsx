@@ -12,6 +12,7 @@ import { Secao } from '../../componentes/Secao';
 import { EstadoVazio, SemInformacao } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { formatarCentavos, formatarPontosBase as pct } from '../../formato/centavos';
+import { HistoricoPrecosInsumo } from './HistoricoPrecosInsumo';
 
 /** Medida do servidor: indisponível mostra o que falta; nunca zero. */
 function Valor({ m, formatar }: { m: MedidaLucro; formatar: (n: number) => string }) {
@@ -246,6 +247,7 @@ export function Precificacao() {
             )}
           </Secao>
           <SimuladorDePromocao produtos={l.produtos} />
+          <HistoricoPrecosInsumo />
         </>
       )}
     </Carga>
