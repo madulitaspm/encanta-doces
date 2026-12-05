@@ -28,15 +28,24 @@ interface Fala {
 }
 
 export async function falasDaRodada(db: D1Database, empresa: string, rodada: string) {
-  return (
-    await db
-      .prepare(
-        `SELECT ordem, sala, sintese, estado, texto, conversa_id, mensagem_id
-    FROM tabula_falas WHERE empresa_id = ? AND rodada_id = ? ORDER BY ordem`,
-      )
-      .bind(empresa, rodada)
-      .all<Fala>()
-  ).results;
+  const r = await db
+    .prepare(
+      `SELECT f.ordem, f.sala, f.sintese, f.estado, f.texto, f.conversa_id,
+      f.mensagem_id, a.fontes,
+      EXISTS (SELECT 1 FROM agente_chamadas ac WHERE ac.empresa_id = a.empresa_id
+        AND ac.resposta_id = a.id AND ac.tipo = 'proposta' AND ac.estado = 'ok') AS proposta_encaminhada
+    FROM tabula_falas f
+    LEFT JOIN agente_respostas a ON a.empresa_id = f.empresa_id AND a.conversa_id = f.conversa_id
+      AND a.mensagem_id = f.mensagem_id AND a.guardiao = f.sala
+    WHERE f.empresa_id = ? AND f.rodada_id = ? ORDER BY f.ordem`,
+    )
+    .bind(empresa, rodada)
+    .all<Fala & { fontes: string | null; proposta_encaminhada: number }>();
+  return r.results.map((f) => ({
+    ...f,
+    fontes: f.fontes ? (JSON.parse(f.fontes) as { tipo: string; detalhe: string }[]) : [],
+    proposta_encaminhada: f.proposta_encaminhada === 1,
+  }));
 }
 
 type Etapa = { sala: string; sintese: number };

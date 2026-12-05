@@ -8,6 +8,7 @@ import { Botao } from '../../componentes/Botao';
 import { Carga } from '../../componentes/Carga';
 import { Secao } from '../../componentes/Secao';
 import { EstadoVazio } from '../../componentes/estados';
+import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { nomeDoGuardiao } from '../central/rotulos';
 
@@ -58,6 +59,8 @@ interface FalaGuardada {
   sintese: boolean;
   estado: string;
   texto: string | null;
+  fontes: { tipo: string; detalhe: string }[];
+  propostaEncaminhada: boolean;
 }
 const validarFalas = (b: unknown): FalaGuardada[] =>
   lista(obj(b).falas).map((f, i) => {
@@ -68,6 +71,11 @@ const validarFalas = (b: unknown): FalaGuardada[] =>
       sintese: x.sintese === 1 || x.sintese === true,
       estado: texto(x.estado),
       texto: textoOuNulo(x.texto ?? null),
+      fontes: lista(x.fontes ?? []).map((fonte) => {
+        const f = obj(fonte);
+        return { tipo: texto(f.tipo), detalhe: texto(f.detalhe) };
+      }),
+      propostaEncaminhada: x.proposta_encaminhada === true,
     };
   });
 const validarAvanco = (b: unknown) => ({
@@ -77,6 +85,7 @@ const validarAvanco = (b: unknown) => ({
 });
 
 function ListaFalas({ falas, rotulo }: { falas: FalaGuardada[]; rotulo: string }) {
+  const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
   if (falas.length === 0) return <EstadoVazio>Nenhum parecer registrado ainda.</EstadoVazio>;
   return (
     <ol aria-label={rotulo} className="lista-cartoes">
@@ -84,6 +93,21 @@ function ListaFalas({ falas, rotulo }: { falas: FalaGuardada[]; rotulo: string }
         <li key={f.ordem} className="cartao">
           <strong>{f.sintese ? 'Síntese (Sábio)' : nomeDoGuardiao(f.sala)}</strong>
           <p className="texto-livre">{f.texto ?? f.estado.replaceAll('_', ' ')}</p>
+          {f.fontes.length > 0 ? (
+            <details className="verificavel">
+              <summary>Fontes do parecer</summary>
+              <ul className="lista-simples">
+                {f.fontes.map((fonte, i) => (
+                  <li key={i}>
+                    {fonte.tipo.replaceAll('_', ' ')} · {fonte.detalhe}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+          {f.propostaEncaminhada && veCentral ? (
+            <Link para="/central">Consultar proposta na Central</Link>
+          ) : null}
         </li>
       ))}
     </ol>

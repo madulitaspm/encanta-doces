@@ -777,7 +777,7 @@ describe('B05 — a consulta externa nunca fica nos registros e ninguém pesquis
 describe('evolução dos Guardiões: continuidade, menor privilégio e feedback', () => {
   it('reabre a Tábula pelo mesmo passo, retoma falha sem repetir parecer concluído e conclui a síntese', async () => {
     const { modelo } = await mundo([
-      responder('Parecer do financeiro'),
+      responder('Parecer do financeiro', [{ tipo: 'hipotese', detalhe: 'cenário fictício' }]),
       new ErroModelo('INDISPONIVEL', 'falha fictícia'),
       responder('Parecer de produção'),
       responder('Síntese com fontes separadas'),
@@ -799,7 +799,9 @@ describe('evolução dos Guardiões: continuidade, menor privilégio e feedback'
     await m!.cron(4);
     const interrompida = await j('dona', 'GET', `${base}/${id}`);
     expect(interrompida.estado).toBe('interrompida');
-    expect(interrompida.falas).toMatchObject([{ sala: 'financeiro' }]);
+    expect(interrompida.falas).toMatchObject([
+      { sala: 'financeiro', fontes: [{ tipo: 'hipotese', detalhe: 'cenário fictício' }] },
+    ]);
     expect((await avancar(true)).estado).toBe('aguardando');
     await m!.cron(4);
     const final = await j('dona', 'GET', `${base}/${id}`);

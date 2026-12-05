@@ -241,7 +241,15 @@ export function registrarRotasTabula(
       falas: falas.map((x) =>
         podeNaSala(u(c).perfil, x.sala)
           ? x
-          : { ...x, texto: null, conversa_id: null, mensagem_id: null, estado: 'oculta' },
+          : {
+              ...x,
+              texto: null,
+              conversa_id: null,
+              mensagem_id: null,
+              estado: 'oculta',
+              fontes: [],
+              proposta_encaminhada: false,
+            },
       ),
     });
   });
