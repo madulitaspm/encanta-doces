@@ -256,3 +256,15 @@ Desenvolvimento independente concluído. Restam apenas itens que dependem da pro
 
 ### Conferência de fechamento da rodada (03/12/2026, noite)
 Branch conferida (sem alterações de outra sessão). D15 recebeu o motor de receitas compostas, ponto de equilíbrio e ranking de rentabilidade (`D15_REPOSITORIOS_OPEN_SOURCE.md`). Nada mais independente está desbloqueado; telas de equilíbrio/ranking e cadastro de sub-receita aguardam sua autorização e parâmetros. Próxima etapa, só com seu sinal: bateria final e auditoria independente.
+
+
+### Retomada de 05/12/2026
+
+Base remota conferida na branch autorizada em `fee302f`. O histórico contém o relatório IA 004, o relatório de autenticação remota e os arquivos de identidade. O objeto `962c446`, citado na tarefa 1.2, não foi localizado no checkout nem pela API do repositório, de modo que a comparação com esse objeto permanece sem evidência.
+
+- D01/D04/D09: disponibilidade conforme a regra alimentar e totais de campanha/métricas sobre todos os registros vigentes.
+- D14/D15: guarda do snapshot com resultados de metas, custo histórico ausente explícito e visão de variação por fornecedor.
+- G01–G11: implementações e limites registrados na [matriz de capacidades](MATRIZ_CAPACIDADES_GUARDIOES.md). A Tábula avança no Cron e retoma pelo primeiro parecer faltante.
+- Verificação intermediária dirigida ao código tocado. A Fase 8 permanece reservada para o encerramento e para a auditoria independente. As decisões da proprietária estão agrupadas em [pendências](DECISOES_PENDENTES_PROPRIETARIA.md).
+
+Commits desta rodada: `b96f872` (continuidade D01–D16) e `837a838` (evolução dos Guardiões).

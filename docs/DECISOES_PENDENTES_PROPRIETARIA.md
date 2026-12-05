@@ -1,6 +1,6 @@
 # Decisões e materiais que dependem da proprietária (03/12/2026)
 
-Tudo o que não está aqui está desenvolvido e **não** depende de você. Nada abaixo foi preenchido com valor inventado.
+Esta lista reúne decisões, dados e materiais que precisam da proprietária. A verificação técnica e as lacunas de implementação aparecem na [matriz de conclusão](MATRIZ_CONCLUSAO.md) e na [matriz dos Guardiões](MATRIZ_CAPACIDADES_GUARDIOES.md).
 
 ## 1. D14 — metas dentro do fechamento
 
@@ -29,7 +29,7 @@ O motor financeiro já possui cálculos determinísticos por produto. Sem os par
 | Taxas de pagamento | Percentual por venda e/ou tarifa fixa por venda, discriminadas por meio de pagamento (cartão, Pix etc.). | Resultado sem a taxa correspondente. |
 | Impostos | Percentual sobre a venda ou declaração explícita de "sem imposto", conforme o regime aplicável. | Lucro sem imposto; resultado incompleto. |
 | Despesas fixas | Lista com nome, valor mensal e indicação se já está incluída em outro custo. | Rateio indisponível. |
-| Critério de rateio | **Aprovado: os três métodos** (por unidade, por hora e por percentual da receita), escolhidos individualmente para cada despesa fixa. Cada despesa entra uma única vez; sem base para o método escolhido, fica indisponível. | Falta implementar o rateio por despesa e informar as bases mensais necessárias. |
+| Critério de rateio | **Aprovado: os três métodos** (por unidade, por hora e por percentual da receita), escolhidos individualmente para cada despesa fixa. Cada despesa entra uma única vez; sem base para o método escolhido, fica indisponível. | Rateio por despesa implementado. Faltam as bases mensais. |
 | Alerta de variação de custo | Já aprovado: 5%. Só alterar se a proprietária solicitar. | — |
 | Lucro líquido do período | **Aprovado: regime de competência**, mantendo o demonstrativo de caixa separado. Despesas pessoais não entram (B1); faturamento gerencial segue reconhecimento na entrega confirmada (Q9). | A regra está definida; o valor continua indisponível enquanto faltarem parâmetros ou dados necessários. |
 | Ponto de equilíbrio | Definir se será calculado por produto ou para o mix de vendas; se for pelo mix, informar a composição/critério do mix. | Ponto de equilíbrio não calculado. |
@@ -83,3 +83,14 @@ Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entreg
 - Critério do ponto de equilíbrio: por produto ou pelo mix? (hoje só o cálculo hipotético "só este produto", bloqueado sem parâmetros).
 - Autorizar cadastro de sub-receitas na ficha técnica (motor pronto; falta a interface e a migração aditiva).
 - Parâmetros ainda por informar: valor da hora, taxas, impostos, despesas fixas e base de cada rateio.
+
+
+## Atualização de 05/12/2026
+
+- **D03/D16:** confirmar o acervo oficial, as artes individuais e a hierarquia dos logotipos. Se quiser que a biblioteca também armazene arquivos ou exija um briefing estruturado, definir campos e fluxo antes de ampliar o catálogo atual de referências, originais e hashes.
+- **D11:** definir alguma tolerância expressa para divergências quando desejada. A contagem atual encaminha divergências à Central.
+- **D13:** decidir se produção, estoque e compras devem integrar o snapshot aprovado. A consulta operacional ao vivo já existe. Esta decisão é independente de D14, cujas metas já integram o snapshot.
+- **D15/Q7:** a orientação de adiar valores continua vigente. Para avançar no recorte financeiro condicionado, informar os valores, definir ponto de equilíbrio por produto ou mix e composição do mix, decidir sobre telas de equilíbrio e ranking e autorizar o cadastro de sub-receitas na ficha. A decisão de competência e os critérios de rateio por despesa já foram aprovados.
+- **G01/G08:** notas e feedback ficam no D1. Se a proprietária desejar uma taxonomia aberta de conhecimento compartilhado, deve definir quem publica e quais categorias e prazos valem além das fontes empresariais já aprovadas. Uma autorização distinta é necessária para qualquer transferência de memória privada a um provedor.
+- **G09:** políticas novas de risco de caixa, queda de margem, desvio de vendas, metas em risco e notificações devem indicar as bases e limiares a usar. O Conselho já reúne os sinais calculáveis a partir dos registros vigentes.
+- **Etapa final:** IA real, Tavily, D1 remoto, produção e auditoria seguem seus próprios critérios e autorizações. A decisão sobre Tavily continua limitada aos Guardiões autorizados, ao plano gratuito e à configuração segura.

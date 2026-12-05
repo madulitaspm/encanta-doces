@@ -133,3 +133,12 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - A proprietária decidiu **não definir os valores financeiros nesta etapa**. Pretende retomá-los posteriormente em conjunto com os Guardiões.
 - Até essa revisão, valor da hora, taxas, impostos, despesas fixas e bases mensais de rateio permanecem **não configurados/indisponíveis**. Nenhum valor padrão será presumido e nenhum campo ausente será tratado como zero.
 - Quando a proprietária retomar o assunto com os Guardiões, eles poderão ajudar a analisar e preparar propostas. A alteração continuará seguindo o fluxo existente de Informar, aprovação explícita da proprietária e versionamento; os Guardiões não efetivam parâmetros por conta própria.
+
+
+## Evolução dos sete Guardiões — decisões técnicas de 05/12/2026
+
+- A proprietária autorizou a leitura dos cinco repositórios listados na [revisão open-source](APROVEITAMENTO_OPEN_SOURCE_GUARDIOES.md). A implementação usa código próprio e não adiciona dependências, serviços, permissões ou um oitavo Guardião.
+- A busca de notas usa FTS5 em D1. Correção ou exclusão retira o conteúdo dos índices pesquisáveis e avança o corte da recuperação conversacional na mesma sala. O histórico privado original segue as regras de guarda vigentes. Estratégias anotadas e hipóteses privadas não se tornam fatos empresariais.
+- A Tábula usa a fila D1 e guarda as etapas por rodada, ordem e tentativa. A síntese é de leitura. A Central segue como o único fluxo de decisão. As consultas delegadas usam a mesma identidade e o executor aceita só leitura e cálculo.
+- D14 usa a mesma consulta de metas no preparo e na guarda. O fechamento pode conter apenas metas, com resultado ausente em nulo. Q7 usa rateio por despesa, implementado em `433ab3a`–`90edf39`. Lucro líquido por competência continua condicionado aos dados e parâmetros já registrados como pendentes.
+- As migrações foram exercitadas localmente. Produção, IA real, Tavily, migração remota, custos e auditoria final seguem fora desta rodada.

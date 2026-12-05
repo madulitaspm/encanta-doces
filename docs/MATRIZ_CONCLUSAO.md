@@ -266,3 +266,27 @@ Sem redesenhar nem instalar arte: estilo único para filtros/seletores (`.grupo-
 
 ## D14 — metas no snapshot do fechamento (implementado, local)
 Regras aprovadas em 03/12/2026 aplicadas: todas as metas do período (ativas, encerradas e canceladas, com a situação) entram em `snapshot.metas`; corte = último dia do período no fuso da empresa; exclusão por meta (`fora_do_fechamento`, migração 0034); sem resultado registrado = `null`; mudança posterior = nova revisão, snapshot anterior intacto; guarda de execução `fechamento_metas_identicas`. Tela: seção "Metas no corte do fechamento". Guardião de Vendas lê a seção `metas` (sem ampliar permissão). Testes: `fluxos-02c3.test.ts` (2), `fechamentos.test.tsx`.
+
+
+## Estado atualizado das frentes D01–D16 em 05/12/2026
+
+| Frente | Estado neste checkout | Evidência ou dependência |
+|---|---|---|
+| D01 · Conteúdo e produto | Aprimorada | Vínculo e sinal de disponibilidade usam fuso da empresa, saldo livre e a regra de liberação já aprovada. Capacidade e margem seguem as consultas permitidas aos especialistas. |
+| D02 · Situações editoriais | Implementada localmente | Conversão preserva histórico. Programação e publicação são registros manuais. |
+| D03 · Materiais | Implementada para catálogo | Busca, vínculo, versões e integridade. Arquivos oficiais dependem da proprietária. |
+| D04 · Métricas | Aprimorada | Totais por filtro usam a base íntegra de registros vigentes. Só entram conversões com evidência. |
+| D05 · Clientes e pedidos | Implementada localmente | Vínculo explícito, histórico, RFM e referências determinísticas de recompra. |
+| D06 · Canais e respostas | Implementada localmente | Canais e modelos versionados, rascunho manual. Envio externo depende de autorização. |
+| D07 · Troca, desconto e reembolso | Implementada no fluxo aprovado | Operações pela Central com proteção de excedente e duplicidade. |
+| D08 · Governança | Aprimorada | Dados de ferramenta, histórico e pareceres tratados como dados. Rastro novo sem argumentos brutos. |
+| D09 · Campanhas e metas | Aprimorada | Conferência agrega todos os registros das campanhas retornadas. Mantém desconhecidos e ausência de atribuição automática. |
+| D10 · Configuração | Implementada localmente | Identificação, comunicação e horários por versão. Fontes aprovadas consultáveis dentro do escopo. |
+| D11 · Inventário | Implementada localmente | Contagem, recontagem e ajuste por proposta. Tolerâncias dependem da proprietária. |
+| D12 · Pesquisa externa | Desligada | Código local de guarda, cota, cache e fontes. Ativação e Guardiões permitidos dependem de autorização. |
+| D13 · Fechamentos | Implementada localmente | Histórico, comparação e projeções do complemento operacional. Inclusão dos dados operacionais no snapshot depende de decisão. |
+| D14 · Metas no fechamento | Aprimorada | Guarda por metas e resultados do período, com corte local, revisão imutável e período com metas mesmo sem fato financeiro. |
+| D15 · Precificação e lucro | Aprimorada em recorte independente | Histórico por fornecedor, variação unitária comparável e ranking que identifica entregas legadas sem custo. Parâmetros, critério do equilíbrio, suas telas e cadastro de sub-receitas dependem da proprietária. |
+| D16 · Identidade | Parcial | Identidade existente e sete Guardiões preservados. Arquivos finais oficiais dependem da proprietária. |
+
+G01–G11 são acompanhadas na [matriz de capacidades dos Guardiões](MATRIZ_CAPACIDADES_GUARDIOES.md). As mudanças locais não alteram os critérios de aceite final das frentes.
