@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 80 rotas.
+Total: 100 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -12,11 +12,13 @@ Total: 80 rotas.
 | POST | `/api/tarefas` | `tarefas:enfileirar` | — |  |
 | POST | `/api/entradas` | `entradas:criar` | — | Resposta só com ids; o conteúdo enviado não é devolvido. |
 | GET | `/api/entradas/:id` | `entradas:ler` | cliente, texto_livre | Título e perguntas do grupo (texto de guardião); só entradas da própria autora/autor sem financeiro:ler. |
+| GET | `/api/conselho/sinais` | `entradas:ler` | — | Contagens pelos escopos das salas e permissões de cada módulo; no-store. |
 | GET | `/api/conselho/salas` | `entradas:ler` | — | Salas permitidas ao perfil (D1); no-store. |
 | POST | `/api/conversas` | `entradas:criar` | — | Cria conversa própria; sala fora do perfil = 404 uniforme. |
 | GET | `/api/tabula/rodadas` | `entradas:ler` | texto_livre | Só as rodadas da própria pessoa; no-store. |
 | GET | `/api/tabula/rodadas/:id` | `entradas:ler` | texto_livre | Só da própria pessoa (404 uniforme); no-store. |
 | POST | `/api/tabula/rodadas` | `entradas:criar` | — |  |
+| POST | `/api/tabula/rodadas/:id/avancar` | `entradas:criar` | texto_livre | Etapa idempotente, só para autor e salas do perfil; no-store. |
 | POST | `/api/tabula/rodadas/:id/falas` | `entradas:criar` | — |  |
 | POST | `/api/tabula/rodadas/:id/concluir` | `entradas:criar` | — |  |
 | GET | `/api/conversas` | `entradas:ler` | — | Só as conversas da própria pessoa; no-store. |
@@ -24,6 +26,7 @@ Total: 80 rotas.
 | GET | `/api/agentes/consumo` | `auditoria:ler` | — | Consumo do dia contra os limites; só a proprietária. |
 | GET | `/api/conversas/:id` | `entradas:ler` | texto_livre | Texto da PRÓPRIA autora/autor e situação da entrada; terceiros = 404 (C5/C7); no-store. |
 | POST | `/api/conversas/:id/mensagens` | `entradas:criar` | — | Só a autora/o autor; texto vira entrada simulada; no-store. |
+| POST | `/api/conversas/:id/retomar/:resposta` | `entradas:criar` | — | Reenfileira só tarefa interrompida da própria pessoa. |
 | GET | `/api/auditoria/leituras` | `auditoria:ler` | — | Trilha de leitura (C6): só ids; exclusiva da proprietária. |
 | GET | `/api/memoria/insumos` | `memoria:ler` | — |  |
 | GET | `/api/memoria/insumos/:id` | `memoria:ler` | — |  |
@@ -71,6 +74,8 @@ Total: 80 rotas.
 | GET | `/api/financeiro/titulos/:id` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/financeiro/movimentos` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/minha-memoria` | `sessao:ler` | texto_livre | Só as notas da própria pessoa. |
+| POST | `/api/minha-memoria` | `sessao:ler` | — | Feedback privado vinculado a uma sala permitida. |
+| POST | `/api/minha-memoria/:id/corrigir` | `sessao:ler` | — | Só nota própria e versão atual. |
 | POST | `/api/minha-memoria/:id/esquecer` | `sessao:ler` | — | Apaga só nota da própria pessoa; outra = 404. |
 | GET | `/api/financeiro/relatorio` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/indicadores` | `indicadores:ler` | — |  |
@@ -78,26 +83,26 @@ Total: 80 rotas.
 | GET | `/api/conteudos` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/conteudos/:id/historico` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/metricas-conteudo` | `conteudo:ler` | texto_livre |  |
+| GET | `/api/materiais` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/estoque/lotes/:id/rastreio` | `estoque:ler` | texto_livre |  |
 | GET | `/api/canais` | `clientes:ler` | texto_livre |  |
-| GET | `/api/respostas-rapidas` | `clientes:ler` | texto_livre | Modelos de mensagem |
-| GET | `/api/respostas-rapidas/:id/preparar` | `clientes:ler` | cliente, texto_livre | Preenche variáveis autorizadas; nunca envia |
+| GET | `/api/respostas-rapidas` | `clientes:ler` | texto_livre |  |
+| GET | `/api/respostas-rapidas/:id/preparar` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/estoque/inventarios` | `estoque:ler` | — |  |
-| GET | `/api/estoque/inventarios/:id` | `estoque:ler` | texto_livre | Retrato, contagens e divergências |
-| GET | `/api/empresa/configuracao` | `sessao:ler` | texto_livre | Domínio financeiro só com `financeiro:ler` |
+| GET | `/api/estoque/inventarios/:id` | `estoque:ler` | texto_livre |  |
+| GET | `/api/empresa/configuracao` | `sessao:ler` | texto_livre |  |
 | GET | `/api/clientes/analise` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/clientes/:id/historico` | `clientes:ler` | cliente, texto_livre |  |
-| GET | `/api/materiais` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/materiais/:id` | `conteudo:ler` | texto_livre |  |
 | GET | `/api/clientes` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/atendimentos` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/metas` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/fechamentos` | `indicadores:ler` | — |  |
-| GET | `/api/campanhas/conferencia` | `conteudo:ler` | — | D09: sinais por campanha (meta, período, resultados, evidência); não atribui vendas |
-| GET | `/api/fechamentos-comparar` | `indicadores:ler` (vendas: `pedidos:valores`/`financeiro:ler`; financeiro: `financeiro:ler`) | — | D13/D14: comparação determinística entre 2 fechamentos aprovados; ausente ≠ zero |
+| GET | `/api/campanhas/conferencia` | `conteudo:ler` | — |  |
+| GET | `/api/fechamentos-comparar` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id` | `indicadores:ler` | — |  |
-| GET | `/api/fechamentos/:id/operacao` | `indicadores:ler` (seções por `producao:ler`, `estoque:ler`, `compras:ler`) | — | Complemento operacional calculado sob demanda; fora do snapshot |
+| GET | `/api/fechamentos/:id/operacao` | `indicadores:ler` | — |  |
 | GET | `/api/compromissos` | `alertas:ler` | texto_livre |  |
 | GET | `/api/alertas/prazos` | `alertas:ler` | texto_livre |  |
 | POST | `/api/simulacoes/promocao` | `indicadores:ler` | — | Simulação sobre dados da empresa; sem texto livre. |

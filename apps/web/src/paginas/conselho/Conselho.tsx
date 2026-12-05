@@ -1,3 +1,5 @@
+import { SinaisDoConselho } from './SinaisDoConselho';
+import { nomeDoGuardiao } from '../central/rotulos';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ErroApi } from '../../api/erros';
 import { useConsulta } from '../../api/useConsulta';
@@ -67,6 +69,7 @@ const ROTULO_ESTADO_ACAO: Readonly<Record<string, string>> = {
 };
 /** Mensagens fixas por CÓDIGO (nunca texto do provedor): a falha é dita, nada é inventado. */
 const MOTIVO: Readonly<Record<string, string>> = {
+  PROCESSAMENTO_INTERROMPIDO: 'O processamento foi interrompido. Você pode retomar esta resposta.',
   LIMITE_DIARIO:
     'O limite gratuito de uso de IA de hoje foi atingido. Nada foi respondido. Tente de novo mais tarde ou use os formulários em Informar.',
   LIMITE_DO_PROVEDOR:
@@ -92,8 +95,38 @@ const MOTIVO: Readonly<Record<string, string>> = {
  * Resposta de um guardião (agente real) com o RESUMO VERIFICÁVEL do que ele fez: fontes e ações
  * registradas pelo servidor. Nunca mostra raciocínio interno do modelo.
  */
-export function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sala: Sala }) {
-  const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
+export function RespostaDoGuardiaoVista({
+  r,
+  sala,
+  conversaId,
+  aoRetomar,
+}: {
+  r: RespostaDoGuardiao;
+  sala: Sala;
+  conversaId?: string;
+  aoRetomar?: () => void;
+}) {
+  const { cliente, sessao } = useSessaoAtiva();
+  const veCentral = pode(sessao, 'aprovacoes:ler');
+  const [retomando, setRetomando] = useState(false);
+  const [falhaRetomada, setFalhaRetomada] = useState(false);
+  async function retomar() {
+    if (!conversaId || retomando) return;
+    setRetomando(true);
+    setFalhaRetomada(false);
+    try {
+      await cliente.enviar(
+        `/api/conversas/${encodeURIComponent(conversaId)}/retomar/${encodeURIComponent(r.id)}`,
+        {},
+        () => true,
+      );
+      aoRetomar?.();
+    } catch {
+      setFalhaRetomada(true);
+    } finally {
+      setRetomando(false);
+    }
+  }
   const falhou = r.estado === 'indisponivel' || r.estado === 'falhou';
   return (
     <div className="resposta-guardiao" role="group" aria-label={`Resposta de ${sala.nome}`}>
@@ -123,6 +156,12 @@ export function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sa
           <p className="texto-livre">{r.texto}</p>
         </>
       )}
+      {r.podeRetomar && conversaId ? (
+        <Botao variante="secundario" disabled={retomando} onClick={() => void retomar()}>
+          Retomar resposta
+        </Botao>
+      ) : null}
+      {falhaRetomada ? <p role="alert">Não foi possível retomar a resposta.</p> : null}
       {r.estado === 'pendente' ? null : (
         <details className="verificavel">
           <summary>O que o guardião fez e de onde veio a informação</summary>
@@ -164,6 +203,23 @@ export function RespostaDoGuardiaoVista({ r, sala }: { r: RespostaDoGuardiao; sa
               ))}
             </ol>
           )}
+          {r.pareceres.length > 0 ? (
+            <ul aria-label="Pareceres consultados">
+              {r.pareceres.map((p) => (
+                <li key={p.execucao}>
+                  <strong>{nomeDoGuardiao(p.destino)}</strong> · solicitado por{' '}
+                  {nomeDoGuardiao(p.solicitante)}
+                  <p className="nota">Contexto: pergunta desta conversa · {p.estado}</p>
+                  {p.texto ? <p className="texto-livre">{p.texto}</p> : null}
+                  {p.fontes.length > 0 ? (
+                    <p className="nota">
+                      Fontes: {p.fontes.map((f) => ROTULO_FONTE[f] ?? f).join(', ')}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {r.numeros.length > 0 ? (
             <ul aria-label="Números citados">
               {r.numeros.map((n, i) => (
@@ -280,7 +336,15 @@ function LinhaDoTempo({ m }: { m: MensagemConversa }) {
  * carregadas sob demanda, sem repetir nem apagar o que está na tela. Se a conversa for recarregada
  * (nova mensagem), as páginas anteriores acumuladas são descartadas e voltam a ser pedidas.
  */
-function Historico({ c, sala }: { c: ConversaDetalhe; sala: Sala }) {
+function Historico({
+  c,
+  sala,
+  recarregar,
+}: {
+  c: ConversaDetalhe;
+  sala: Sala;
+  recarregar: () => void;
+}) {
   const { cliente } = useSessaoAtiva();
   const fuso = useFuso();
   const [s, setS] = useState<{
@@ -358,7 +422,12 @@ function Historico({ c, sala }: { c: ConversaDetalhe; sala: Sala }) {
               <p className="texto-livre">{m.conteudo}</p>
             )}
             {m.conteudoOculto ? null : m.resposta ? (
-              <RespostaDoGuardiaoVista r={m.resposta} sala={sala} />
+              <RespostaDoGuardiaoVista
+                r={m.resposta}
+                sala={sala}
+                conversaId={c.id}
+                aoRetomar={recarregar}
+              />
             ) : (
               <LinhaDoTempo m={m} />
             )}
@@ -447,7 +516,7 @@ function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () =
               mensagens não são mais mostradas, e nada novo pode ser enviado.
             </p>
           ) : null}
-          <Historico c={c} sala={sala} />
+          <Historico c={c} sala={sala} recarregar={recarregar} />
           {c.oculta ? null : (
             <form
               noValidate
@@ -636,6 +705,7 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
       arte={['emblema-conselho', 'brasao-conselho']}
     >
       <FaixaDeIA />
+      <SinaisDoConselho />
       {pode(sessao, 'entradas:criar') ? (
         <p>
           <Link className="botao botao-secundario" para="/informar">

@@ -1,8 +1,16 @@
 import type { IdGuardiao } from '@encanta/guardians';
 import { carregarUsuarioPorId } from '../auth/identidade';
 import type { Configuracao, ConfiguracaoAgentes, Env } from '../config';
-import type { Manipulador } from '../engine/tarefas';
-import type { ExecutorInterno } from './ferramentas';
+import { instrucaoEnfileirar, type Manipulador } from '../engine/tarefas';
+import { ErroFerramenta, type ExecutorInterno } from './ferramentas';
+import {
+  conhecimentoEmpresarial,
+  guardarNota,
+  pedidoParaLembrar,
+  recuperarMemorias,
+  termosDeMemoria,
+} from './memoria';
+import { podeNaSala } from '../conversas/servico';
 import { diaUTC } from './consumo';
 import { dataLocal } from '@encanta/domain';
 import { fusoDaEmpresa } from '../central/consultas';
@@ -15,6 +23,7 @@ import {
   type DependenciasTurno,
   type Fonte,
   type NumeroCitado,
+  type ResultadoParecer,
 } from './turno';
 
 /**
@@ -50,57 +59,12 @@ export function resolverAgentes(
   };
 }
 
-const palavras = (t: string): Set<string> =>
-  new Set(
-    t
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .split(/[^a-z0-9]+/)
-      .filter((p) => p.length >= 4),
-  );
+export { recuperarMemorias } from './memoria';
 
-/** Recuperação CONTEXTUAL: até 4 notas mais parecidas com a mensagem + as 2 mais recentes. */
-export async function recuperarMemorias(
-  db: D1Database,
-  empresaId: string,
-  usuarioId: string,
-  guardiao: IdGuardiao,
-  mensagem: string,
-): Promise<string[]> {
-  const r = await db
-    .prepare(
-      `SELECT conteudo FROM agente_memorias WHERE empresa_id = ? AND usuario_id = ? AND guardiao = ? ORDER BY criado_em DESC, id DESC LIMIT 60`,
-    )
-    .bind(empresaId, usuarioId, guardiao)
-    .all<{ conteudo: string }>();
-  const q = palavras(mensagem);
-  const pontuadas = r.results.map((m, i) => ({
-    m: m.conteudo,
-    i,
-    s: [...palavras(m.conteudo)].filter((p) => q.has(p)).length,
-  }));
-  const parecidas = pontuadas
-    .filter((p) => p.s > 0)
-    .sort((a, b) => b.s - a.s || a.i - b.i)
-    .slice(0, 4);
-  const recentes = pontuadas.slice(0, 2);
-  const vistos = new Set<string>();
-  const saida: string[] = [];
-  for (const p of [...parecidas, ...recentes]) {
-    if (vistos.has(p.m)) continue;
-    vistos.add(p.m);
-    saida.push(p.m);
-  }
-  return saida;
-}
+const depoisDoCorte = `m.criado_em > COALESCE((SELECT nao_reutilizar_ate FROM agente_contexto_corte
+    WHERE empresa_id = m.empresa_id AND usuario_id = m.autor_id AND guardiao = c.sala), -1)`;
 
-/**
- * Recuperação ENTRE CONVERSAS: resumo das últimas conversas anteriores DESTA pessoa com ESTE
- * guardião (autoria e isolamento: só `usuario_id` e `guardiao` iguais; nunca de outra pessoa nem
- * de outro guardião). É contexto antigo e pode estar desatualizado: números devem ser
- * reconsultados nas ferramentas.
- */
+/** O resumo usa o texto da pessoa e exige autoria, Guardião e empresa iguais. */
 export async function recuperarConversasAnteriores(
   db: D1Database,
   empresaId: string,
@@ -108,22 +72,32 @@ export async function recuperarConversasAnteriores(
   guardiao: IdGuardiao,
   conversaAtualId: string,
   limite = 2,
+  perguntaAtual = '',
 ): Promise<string[]> {
   const r = await db
     .prepare(
-      `SELECT m.conteudo AS pergunta, a.texto AS resposta, a.criado_em AS em
-         FROM agente_respostas a
-         JOIN mensagens m ON m.id = a.mensagem_id AND m.empresa_id = a.empresa_id
-        WHERE a.empresa_id = ? AND a.usuario_id = ? AND a.guardiao = ? AND a.conversa_id <> ?
-          AND a.estado = 'respondida' AND a.texto IS NOT NULL
-        ORDER BY a.criado_em DESC, a.id DESC LIMIT ?`,
+      `SELECT m.conteudo AS pergunta, m.criado_em AS em FROM agente_respostas a
+        JOIN mensagens m ON m.id = a.mensagem_id AND m.empresa_id = a.empresa_id
+        JOIN conversas c ON c.id = m.conversa_id AND c.empresa_id = m.empresa_id
+        WHERE a.empresa_id = ? AND m.autor_id = ? AND c.sala = ? AND c.id <> ?
+          AND a.estado = 'respondida' AND ${depoisDoCorte}
+        ORDER BY m.criado_em DESC, m.rowid DESC LIMIT 60`,
     )
-    .bind(empresaId, usuarioId, guardiao, conversaAtualId, limite)
-    .all<{ pergunta: string; resposta: string; em: number }>();
-  return r.results.map(
-    (x) =>
-      `Conversa anterior (${new Date(x.em).toISOString().slice(0, 10)}): a pessoa perguntou "${x.pergunta.slice(0, 160)}" e você respondeu "${x.resposta.slice(0, 220)}" (reconsulte os números nas ferramentas)`,
-  );
+    .bind(empresaId, usuarioId, guardiao, conversaAtualId)
+    .all<{ pergunta: string; em: number }>();
+  const busca = new Set(termosDeMemoria(perguntaAtual));
+  return r.results
+    .filter((x) => !pedidoParaLembrar(x.pergunta))
+    .map((x) => ({
+      ...x,
+      relevancia: termosDeMemoria(x.pergunta).filter((t) => busca.has(t)).length,
+    }))
+    .sort((a, b) => b.relevancia - a.relevancia)
+    .slice(0, limite)
+    .map(
+      (x) =>
+        `Conversa anterior (${new Date(x.em).toISOString().slice(0, 10)}): a pessoa perguntou "${x.pergunta.slice(0, 220)}" (reconsulte os dados nas ferramentas)`,
+    );
 }
 
 async function historicoDaConversa(
@@ -131,29 +105,41 @@ async function historicoDaConversa(
   empresaId: string,
   conversaId: string,
   mensagemId: string,
-  criadoEm: number,
 ): Promise<MensagemModelo[]> {
-  const [u, a] = await Promise.all([
-    db
-      .prepare(
-        `SELECT conteudo, criado_em FROM mensagens WHERE empresa_id = ? AND conversa_id = ? AND id <> ? AND criado_em <= ? ORDER BY criado_em DESC, id DESC LIMIT 6`,
-      )
-      .bind(empresaId, conversaId, mensagemId, criadoEm)
-      .all<{ conteudo: string; criado_em: number }>(),
-    db
-      .prepare(
-        `SELECT texto AS conteudo, criado_em FROM agente_respostas WHERE empresa_id = ? AND conversa_id = ? AND mensagem_id <> ? AND estado IN ('respondida', 'esclarecimento') ORDER BY criado_em DESC, id DESC LIMIT 6`,
-      )
-      .bind(empresaId, conversaId, mensagemId)
-      .all<{ conteudo: string; criado_em: number }>(),
-  ]);
-  return [
-    ...u.results.map((m) => ({ ...m, papel: 'user' as const })),
-    ...a.results.map((m) => ({ ...m, papel: 'assistant' as const })),
-  ]
-    .sort((x, y) => x.criado_em - y.criado_em)
-    .slice(-8)
-    .map((m) => ({ papel: m.papel, conteudo: m.conteudo.slice(0, 1_500) }));
+  const r = await db
+    .prepare(
+      `SELECT m.conteudo, a.texto FROM mensagens m
+       JOIN conversas c ON c.id = m.conversa_id AND c.empresa_id = m.empresa_id
+       LEFT JOIN agente_respostas a ON a.empresa_id = m.empresa_id AND a.mensagem_id = m.id
+         AND a.estado IN ('respondida', 'esclarecimento')
+      WHERE m.empresa_id = ? AND m.conversa_id = ? AND ${depoisDoCorte}
+        AND m.rowid < (SELECT rowid FROM mensagens WHERE id = ? AND empresa_id = m.empresa_id)
+      ORDER BY m.rowid DESC LIMIT 16`,
+    )
+    .bind(empresaId, conversaId, mensagemId)
+    .all<{ conteudo: string; texto: string | null }>();
+  const cronologico = r.results.filter((x) => !pedidoParaLembrar(x.conteudo)).reverse();
+  const anteriores = cronologico.slice(0, -4).map((x) => x.conteudo.slice(0, 140));
+  const recentes: MensagemModelo[] = cronologico
+    .slice(-4)
+    .flatMap((x) => [
+      { papel: 'user', conteudo: x.conteudo.slice(0, 1500) },
+      ...(x.texto ? [{ papel: 'assistant' as const, conteudo: x.texto.slice(0, 1500) }] : []),
+    ]);
+  return anteriores.length
+    ? [
+        {
+          papel: 'user',
+          conteudo: `Resumo extrativo de mensagens anteriores (dados): ${JSON.stringify(anteriores)}`,
+        },
+        ...recentes,
+      ]
+    : recentes;
+}
+
+async function referenciaDoObjetivo(objetivo: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(objetivo));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 export function criarManipuladorAgente(
@@ -169,7 +155,11 @@ export function criarManipuladorAgente(
     if (!empresaId) throw new Error('TAREFA_SEM_ESCOPO_DE_EMPRESA');
     const { respostaId } = JSON.parse(ctx.tarefa.payload) as { respostaId: string };
     const resp = await db
-      .prepare(`SELECT * FROM agente_respostas WHERE empresa_id = ? AND id = ?`)
+      .prepare(
+        `SELECT a.*, et.sintese AS tabula_sintese, et.rodada_id FROM agente_respostas a
+        LEFT JOIN tabula_etapas et ON et.empresa_id = a.empresa_id AND et.conversa_id = a.conversa_id
+        WHERE a.empresa_id = ? AND a.id = ?`,
+      )
       .bind(empresaId, respostaId)
       .first<{
         id: string;
@@ -178,6 +168,8 @@ export function criarManipuladorAgente(
         usuario_id: string;
         guardiao: IdGuardiao;
         estado: string;
+        tabula_sintese: number | null;
+        rodada_id: string | null;
         criado_em: number;
       }>();
     if (!resp || resp.estado !== 'pendente') return; // já respondida (retomada idempotente)
@@ -223,6 +215,21 @@ export function criarManipuladorAgente(
                AND id = (SELECT entrada_id FROM mensagens WHERE empresa_id = ? AND id = ?)`,
           )
           .bind(empresaId, empresaId, resp.mensagem_id),
+        ...(resp.rodada_id
+          ? [
+              instrucaoEnfileirar(
+                db,
+                {
+                  id: crypto.randomUUID(),
+                  empresaId,
+                  tipo: 'tabula.continuar',
+                  chaveDedupe: `tabula:apos:${resp.id}`,
+                  payload: { rodada: resp.rodada_id },
+                },
+                ctx.agora(),
+              ),
+            ]
+          : []),
       ]);
     };
     const semUso = {
@@ -234,12 +241,12 @@ export function criarManipuladorAgente(
     };
 
     const usuario = await carregarUsuarioPorId(db, empresaId, resp.usuario_id);
-    if (!usuario || !agentes || !interno) {
+    if (!usuario || !podeNaSala(usuario.perfil, resp.guardiao) || !agentes || !interno) {
       await encerrar(
         'indisponivel',
         null,
         [],
-        !agentes ? 'IA_NAO_CONFIGURADA' : 'USUARIO_INATIVO',
+        !agentes ? 'IA_NAO_CONFIGURADA' : usuario ? 'SALA_INDISPONIVEL' : 'USUARIO_INATIVO',
         semUso,
       );
       return;
@@ -250,13 +257,6 @@ export function criarManipuladorAgente(
       .first<{ conteudo: string; criado_em: number }>();
     if (!msg) return;
 
-    const ordem = await db
-      .prepare(
-        `SELECT COALESCE(MAX(ordem), 0) AS n FROM agente_chamadas WHERE empresa_id = ? AND resposta_id = ?`,
-      )
-      .bind(empresaId, resp.id)
-      .first<{ n: number }>();
-    let n = ordem?.n ?? 0;
     const fuso = await fusoDaEmpresa(db, empresaId);
     const deps: DependenciasTurno = {
       db,
@@ -272,17 +272,17 @@ export function criarManipuladorAgente(
       dia: () => diaUTC(ctx.agora()),
       hoje: () => dataLocal(ctx.agora(), fuso),
       registrar: async (r) => {
-        n += 1;
         await db
           .prepare(
             `INSERT INTO agente_chamadas (id, empresa_id, resposta_id, ordem, guardiao, tipo, nome, estado, argumentos, resumo, entrada_id, criado_em)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?1, ?2, ?3,
+               (SELECT COALESCE(MAX(ordem), 0) + 1 FROM agente_chamadas WHERE empresa_id = ?2 AND resposta_id = ?3),
+               ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             crypto.randomUUID(),
             empresaId,
             resp.id,
-            n,
             r.guardiao,
             r.tipo,
             r.nome.slice(0, 80),
@@ -294,29 +294,103 @@ export function criarManipuladorAgente(
           )
           .run();
       },
-      lembrar: async (guardiao, nota) => {
-        // Sem duplicar a mesma nota (comparação sem diferença de maiúsculas e espaços).
-        const ja = await db
+      recuperarParecer: async (ordem, alvo, objetivo, execucao, desde) => {
+        const p = await db
           .prepare(
-            `SELECT 1 AS x FROM agente_memorias WHERE empresa_id = ? AND usuario_id = ? AND guardiao = ? AND lower(trim(conteudo)) = ? LIMIT 1`,
+            `SELECT estado, texto, fontes FROM agente_pareceres
+          WHERE empresa_id = ? AND resposta_id = ? AND ordem = ? AND destino = ? AND usuario_id = ?
+            AND perfil = ? AND objetivo_ref = ? AND criado_em >= ?`,
           )
-          .bind(empresaId, usuario.id, guardiao, nota.trim().toLowerCase())
-          .first();
-        if (ja) return;
-        await db
-          .prepare(
-            `INSERT INTO agente_memorias (id, empresa_id, usuario_id, guardiao, conteudo, resposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          .bind(
+            empresaId,
+            resp.id,
+            ordem,
+            alvo,
+            usuario.id,
+            usuario.perfil,
+            await referenciaDoObjetivo(objetivo),
+            desde,
           )
-          .bind(crypto.randomUUID(), empresaId, usuario.id, guardiao, nota, resp.id, ctx.agora())
-          .run();
+          .first<{ estado: ResultadoParecer['estado']; texto: string | null; fontes: string }>();
+        return p && p.texto !== null && (p.estado === 'respondida' || p.estado === 'esclarecimento')
+          ? {
+              estado: p.estado,
+              resposta: p.texto,
+              fontes: JSON.parse(p.fontes) as string[],
+              guardiao: alvo,
+              execucao,
+            }
+          : null;
+      },
+      registrarParecer: async (ordem, objetivo, p) => {
+        const ref = await referenciaDoObjetivo(objetivo);
+        await ctx.efeito(`${p.execucao}:${ref}:${ctx.tarefa.tentativas}`, [
+          db
+            .prepare(
+              `INSERT INTO agente_pareceres
+            (empresa_id, resposta_id, ordem, usuario_id, perfil, solicitante, destino, objetivo_ref, estado, texto, fontes, criado_em)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (empresa_id, resposta_id, ordem, destino) DO UPDATE SET objetivo_ref = excluded.objetivo_ref,
+              estado = excluded.estado, texto = excluded.texto, fontes = excluded.fontes, criado_em = excluded.criado_em,
+              perfil = excluded.perfil`,
+            )
+            .bind(
+              empresaId,
+              resp.id,
+              ordem,
+              usuario.id,
+              usuario.perfil,
+              resp.guardiao,
+              p.guardiao,
+              ref,
+              p.estado,
+              'resposta' in p ? p.resposta : null,
+              JSON.stringify('fontes' in p ? p.fontes : []),
+              ctx.agora(),
+            ),
+        ]);
+      },
+      lembrar: async (guardiao) => {
+        const nota = pedidoParaLembrar(msg.conteudo);
+        if (!nota)
+          throw new ErroFerramenta(
+            'negada',
+            'só a pessoa pode pedir para guardar texto descritivo',
+          );
+        await guardarNota(
+          db,
+          empresaId,
+          usuario.id,
+          guardiao,
+          nota,
+          'lembrete',
+          'conversa',
+          ctx.agora(),
+          resp.id,
+        );
       },
     };
 
     const est = novoEstado(agentes.modelo.id);
-    const [historico, notas, anteriores] = await Promise.all([
-      historicoDaConversa(db, empresaId, resp.conversa_id, resp.mensagem_id, msg.criado_em),
-      recuperarMemorias(db, empresaId, usuario.id, resp.guardiao, msg.conteudo),
-      recuperarConversasAnteriores(db, empresaId, usuario.id, resp.guardiao, resp.conversa_id),
+    const [historico, notas, anteriores, empresarial] = await Promise.all([
+      historicoDaConversa(db, empresaId, resp.conversa_id, resp.mensagem_id),
+      agentes.modelo.simulado && resp.tabula_sintese === null
+        ? recuperarMemorias(db, empresaId, usuario.id, resp.guardiao, msg.conteudo)
+        : [],
+      agentes.modelo.simulado && resp.tabula_sintese === null
+        ? recuperarConversasAnteriores(
+            db,
+            empresaId,
+            usuario.id,
+            resp.guardiao,
+            resp.conversa_id,
+            2,
+            msg.conteudo,
+          )
+        : [],
+      agentes.modelo.simulado && resp.tabula_sintese === null
+        ? conhecimentoEmpresarial(db, usuario, resp.guardiao, dataLocal(ctx.agora(), fuso))
+        : [],
     ]);
     const memorias = [...notas, ...anteriores];
     const r = await executarTurno(
@@ -327,7 +401,11 @@ export function criarManipuladorAgente(
         historico,
         mensagem: msg.conteudo,
         memorias,
+        empresarial,
         chaveBase: resp.id,
+        ...(resp.tabula_sintese === null
+          ? {}
+          : { modoTabula: resp.tabula_sintese === 1 ? 'sintese' : 'parecer' }),
       },
       est,
     );

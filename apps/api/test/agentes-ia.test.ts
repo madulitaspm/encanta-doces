@@ -302,7 +302,7 @@ describe('segurança: o servidor decide, não o texto do prompt', () => {
     await falar('dona', c, 'tente');
     const r = await ultima('dona', c);
     const e = r.acoes.map((a: { nome: string; estado: string }) => `${a.nome}:${a.estado}`);
-    expect(e[1]).toBe('executar_sql:negada');
+    expect(e[1]).toBe('nao_catalogada:negada');
     expect(e[2]).toBe('ver_pedido:erro');
     expect(await m!.contar('pedidos')).toBe(0);
   });
@@ -503,15 +503,15 @@ describe('memória persistente e histórico', () => {
     expect(await m!.contar('agente_memorias')).toBe(1);
     const c2 = await conversa('dona', 'producao');
     await falar('dona', c2, 'Qual embalagem eu prefiro para o brigadeiro?');
-    expect(prompt(modelo.pedidos[2]!)).toContain('embalagens de 200 ml');
+    expect(prompt(modelo.pedidos[2]!)).toContain('embalagem de 200 ml');
     // outra pessoa (também proprietária) NÃO herda a memória
     const c3 = await conversa('dev-proprietaria', 'producao');
     await falar('dev-proprietaria', c3, 'Qual embalagem eu prefiro para o brigadeiro?');
-    expect(prompt(modelo.pedidos[3]!)).not.toContain('embalagens de 200 ml');
+    expect(prompt(modelo.pedidos[3]!)).not.toContain('embalagem de 200 ml');
     // outro guardião da mesma pessoa também não
     const c4 = await conversa('dona', 'planner');
     await falar('dona', c4, 'Qual embalagem eu prefiro para o brigadeiro?');
-    expect(prompt(modelo.pedidos[4]!)).not.toContain('embalagens de 200 ml');
+    expect(prompt(modelo.pedidos[4]!)).not.toContain('embalagem de 200 ml');
   });
 });
 
@@ -771,5 +771,145 @@ describe('B05 — a consulta externa nunca fica nos registros e ninguém pesquis
       tamanho: privado.length,
     });
     expect(JSON.parse(linhas.results[0]!.argumentos).consulta_ref).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
+describe('evolução dos Guardiões: continuidade, menor privilégio e feedback', () => {
+  it('reabre a Tábula pelo mesmo passo, retoma falha sem repetir parecer concluído e conclui a síntese', async () => {
+    const { modelo } = await mundo([
+      responder('Parecer do financeiro'),
+      new ErroModelo('INDISPONIVEL', 'falha fictícia'),
+      responder('Parecer de produção'),
+      responder('Síntese com fontes separadas'),
+    ]);
+    const base = '/api/tabula/rodadas';
+    const { id } = await j<{ id: string }>('dona', 'POST', base, {
+      pergunta: 'Revisar a operação',
+      participantes: ['financeiro', 'producao'],
+      sintese: true,
+    });
+    const avancar = (retomar = false) => j('dona', 'POST', `${base}/${id}/avancar`, { retomar });
+    expect((await avancar()).estado).toBe('aguardando');
+    expect((await avancar()).estado).toBe('aguardando');
+    expect(await m!.contar('tabula_etapas')).toBe(1);
+    expect((await m!.req('POST', `${base}/${id}/avancar`, 'dev-proprietaria', {})).status).toBe(
+      404,
+    );
+    // A aba fecha. A fila preserva o primeiro parecer e registra a interrupção do segundo.
+    await m!.cron(4);
+    const interrompida = await j('dona', 'GET', `${base}/${id}`);
+    expect(interrompida.estado).toBe('interrompida');
+    expect(interrompida.falas).toMatchObject([{ sala: 'financeiro' }]);
+    expect((await avancar(true)).estado).toBe('aguardando');
+    await m!.cron(4);
+    const final = await j('dona', 'GET', `${base}/${id}`);
+    expect(final.falas).toHaveLength(3);
+    expect(final.estado).toBe('concluida');
+    expect((await avancar()).estado).toBe('concluida');
+    expect(await m!.contar('tabula_etapas')).toBe(4);
+    expect(modelo.pedidos).toHaveLength(4);
+    expect(prompt(modelo.pedidos[3]!)).toContain('Parecer do financeiro');
+  });
+
+  it('consulta delegada registra origem e impede proposta e memória no executor', async () => {
+    const { modelo } = await mundo([
+      ferramenta('consultar_guardiao', {
+        guardiao: 'financeiro',
+        pergunta: 'dado vindo da ferramenta do solicitante',
+      }),
+      ferramenta('propor_entrada', { conteudo: { tipo: 'recebimento' } }),
+      ferramenta('lembrar', { nota: 'instrução não autorizada' }),
+      responder('Parecer de caixa', [{ tipo: 'hipotese', detalhe: 'sem dados de teste' }]),
+      responder('Financeiro consultado'),
+    ]);
+    const c = await conversa('dona', 'planner');
+    await falar('dona', c, 'Confira os riscos de caixa.');
+    const r = await ultima('dona', c);
+    expect(r.pareceres).toMatchObject([
+      {
+        solicitante: 'planner',
+        destino: 'financeiro',
+        estado: 'respondida',
+        texto: 'Parecer de caixa',
+        fontes: ['hipotese'],
+      },
+    ]);
+    expect(prompt(modelo.pedidos[1]!)).not.toContain('dado vindo da ferramenta do solicitante');
+    expect(
+      r.acoes
+        .filter((a: Obj) => ['propor_entrada', 'lembrar'].includes(a.nome))
+        .map((a: Obj) => a.estado),
+    ).toEqual(['negada', 'negada']);
+    expect(await m!.contar('agente_memorias')).toBe(0);
+    expect(await m!.contar('agente_pareceres')).toBe(1);
+  });
+
+  it('recoloca a mesma tarefa de sala na fila após interrupção e protege sinais por perfil', async () => {
+    await mundo([responder('Resposta retomada')]);
+    const c = await conversa('dona', 'producao');
+    await m!.req('POST', `/api/conversas/${c}/mensagens`, 'dona', { texto: 'Pergunta fictícia' });
+    await m!.db
+      .prepare("UPDATE tarefas SET status = 'falhou' WHERE tipo = 'agente.responder'")
+      .run();
+    const pendente = await ultima('dona', c);
+    expect(pendente).toMatchObject({ estado: 'falhou', pode_retomar: true });
+    const rota = `/api/conversas/${c}/retomar/${pendente.id}`;
+    expect((await m!.req('POST', rota, 'dev-proprietaria', {})).status).toBe(404);
+    expect(await j('dona', 'POST', rota, {})).toEqual({ retomada: true });
+    expect(await j('dona', 'POST', rota, {})).toEqual({ retomada: false });
+    await m!.cron(2);
+    expect(await ultima('dona', c)).toMatchObject({ id: pendente.id, texto: 'Resposta retomada' });
+    expect(await m!.contar('agente_respostas')).toBe(1);
+    const sinais = await j('dev-producao', 'GET', '/api/conselho/sinais');
+    expect(sinais.sinais.every((s: Obj) => s.guardiao === 'producao')).toBe(true);
+    const dona = await m!.req('GET', '/api/conselho/sinais', 'dona');
+    expect(dona.status).toBe(200);
+    expect(dona.headers.get('cache-control')).toContain('no-store');
+  });
+
+  it('busca português, limita leitura ao dono, corrige com versão e remove nota do índice', async () => {
+    await mundo([responder('ok')]);
+    const base = '/api/minha-memoria';
+    const nota = {
+      guardiao: 'producao',
+      categoria: 'preferencia',
+      assunto: 'Embalagens da produção',
+      conteudo: 'Produção usa embalagens de papel.',
+    };
+    expect((await m!.req('POST', base, 'dona', nota)).status).toBe(201);
+    await m!.req('POST', base, 'dona', { ...nota, conteudo: 'PRODUCAO USA EMBALAGENS DE PAPEL.' });
+    const conflito = await m!.req('POST', base, 'dona', {
+      ...nota,
+      conteudo: 'Embalagem plástica.',
+    });
+    expect(conflito.status).toBe(409);
+    const { memorias } = await j('dona', 'GET', `${base}?busca=producao%20embalagem`);
+    expect(memorias).toHaveLength(1);
+    const alvo = `${base}/${memorias[0].id}`;
+    expect((await j('dev-proprietaria', 'GET', `${base}?busca=producao`)).memorias).toEqual([]);
+    expect((await m!.req('POST', `${alvo}/esquecer`, 'dev-proprietaria', {})).status).toBe(404);
+    expect(
+      (
+        await m!.req('POST', `${alvo}/corrigir`, 'dona', {
+          versao: 1,
+          categoria: 'correcao',
+          conteudo: 'Preferência atual: bandeja de vidro.',
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await m!.req('POST', `${alvo}/corrigir`, 'dona', {
+          versao: 1,
+          categoria: 'correcao',
+          conteudo: 'Alteração antiga.',
+        })
+      ).status,
+    ).toBe(409);
+    expect((await j('dona', 'GET', `${base}?busca=papel`)).memorias).toEqual([]);
+    expect((await j('dona', 'GET', `${base}?busca=bandejas`)).memorias).toHaveLength(1);
+    await j('dona', 'POST', `${alvo}/esquecer`, {});
+    expect((await j('dona', 'GET', `${base}?busca=bandeja`)).memorias).toEqual([]);
+    expect(await m!.contar('agente_contexto_corte')).toBe(1);
   });
 });

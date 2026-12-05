@@ -8,6 +8,12 @@ import {
   type IndicadoresPeriodo,
 } from './validadores';
 
+function decimalOuNulo(valor: unknown): number | null {
+  if (valor === null || valor === undefined) return null;
+  if (typeof valor !== 'number' || !Number.isFinite(valor)) throw new Error('forma inesperada');
+  return valor;
+}
+
 export interface ConteudoItem {
   id: string;
   categoria: 'publicacao' | 'campanha';
@@ -213,6 +219,10 @@ export interface NotaDeMemoria {
   id: string;
   guardiao: string;
   conteudo: string;
+  origem: string;
+  categoria: string;
+  assunto: string | null;
+  versao: number;
   criadoEm: number;
 }
 export const validarMemorias = (bruto: unknown): NotaDeMemoria[] =>
@@ -222,6 +232,10 @@ export const validarMemorias = (bruto: unknown): NotaDeMemoria[] =>
       id: texto(x.id),
       guardiao: texto(x.guardiao),
       conteudo: texto(x.conteudo),
+      origem: texto(x.origem ?? 'legada'),
+      categoria: texto(x.categoria ?? 'lembrete'),
+      assunto: textoOuNulo(x.assunto ?? null),
+      versao: inteiro(x.versao ?? 1),
       criadoEm: inteiro(x.criado_em),
     };
   });
@@ -506,10 +520,7 @@ export const validarAnaliseClientes = (bruto: unknown): PainelClientes => {
         nome: texto(x.nome),
         pedidos: inteiro(x.pedidos),
         ultimoPedido: textoOuNulo(x.ultimo_pedido ?? null),
-        intervaloMedioDias:
-          x.intervalo_medio_dias === null || x.intervalo_medio_dias === undefined
-            ? null
-            : Number(x.intervalo_medio_dias),
+        intervaloMedioDias: decimalOuNulo(x.intervalo_medio_dias),
         diasDesdeUltimo: numOuNulo(x.dias_desde_ultimo),
         recompraEsperadaEm: textoOuNulo(x.recompra_esperada_em ?? null),
         recompraEmAtraso: typeof x.recompra_em_atraso === 'boolean' ? x.recompra_em_atraso : null,
@@ -739,7 +750,9 @@ export const validarInventario = (bruto: unknown): DetalheInventario => {
     divergencias:
       inv.estado === 'encerrado' ? registradas.length : lista(obj(o.apuracao).divergencias).length,
     divergenciasRegistradas: registradas.length,
-    ajustesAplicados: registradas.filter((d) => Number(d.ajuste_aplicado) === 1).length,
+    ajustesAplicados: registradas.filter(
+      (d) => d.ajuste_aplicado === 1 || d.ajuste_aplicado === '1' || d.ajuste_aplicado === true,
+    ).length,
   };
 };
 
@@ -769,7 +782,7 @@ export const validarRespostasRapidas = (bruto: unknown): RespostaRapida[] =>
       titulo: texto(x.titulo),
       texto: texto(x.texto),
       canal: textoOuNulo(x.canal ?? null),
-      ativa: Number(x.ativa) === 1,
+      ativa: x.ativa === 1 || x.ativa === '1' || x.ativa === true,
       versao: inteiro(x.versao),
     };
   });
@@ -802,7 +815,7 @@ export const validarComparacaoFechamentos = (bruto: unknown): ComparacaoFechamen
         base: numeroOuNulo(x.base),
         atual: numeroOuNulo(x.atual),
         diferenca: numeroOuNulo(x.diferenca),
-        variacaoPercentual: x.variacao_percentual == null ? null : Number(x.variacao_percentual),
+        variacaoPercentual: decimalOuNulo(x.variacao_percentual),
         sentido:
           sentido === 'subiu' || sentido === 'caiu' || sentido === 'igual'
             ? sentido

@@ -90,6 +90,7 @@ export async function apurarLucro(
   empresaId: string,
   hoje: string,
   param: ParametrosMemoria | null,
+  incluirRanking = true,
 ) {
   const [produtos, itens, lotes, precos, fat] = await db.batch([
     db
@@ -447,7 +448,9 @@ export async function apurarLucro(
       : null,
     produtos: produtosSaida,
     alertas_aumento_de_custo: alertas,
-    ranking_rentabilidade: await rankingRentabilidadeHistorica(db, empresaId),
+    ranking_rentabilidade: incluirRanking
+      ? await rankingRentabilidadeHistorica(db, empresaId)
+      : null,
   };
 }
 

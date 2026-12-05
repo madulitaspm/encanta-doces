@@ -453,12 +453,17 @@ export interface DetalheProposta {
   proposta: PropostaCompleta;
   efeitos: Efeito[];
   decisoes: RegistroDecisao[];
+  consultasAnteriores: { nome: string; tipo: string }[];
 }
 
 export function validarDetalheProposta(bruto: unknown): DetalheProposta {
   const o = obj(bruto);
   return {
     proposta: proposta(o.proposta),
+    consultasAnteriores: lista(o.consultas_anteriores ?? []).map((c) => {
+      const x = obj(c);
+      return { nome: texto(x.nome), tipo: texto(x.tipo) };
+    }),
     efeitos: lista(o.efeitos).map((e) => {
       const x = obj(e);
       const estado = texto(x.estado);

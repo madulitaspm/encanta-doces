@@ -32,6 +32,51 @@ describe('Precificação (Q7)', () => {
     expect(screen.getByText('Leite condensado').closest('li')).toHaveTextContent('12,5% acima');
   });
 
+  it('filtra o histórico pelo fornecedor do insumo e mantém variação indisponível', async () => {
+    document.documentElement.lang = 'pt-BR';
+    irPara('/precificacao');
+    const api = criarApiFalsa();
+    api.definir('/api/memoria/insumos', {
+      insumos: [
+        { id: 'ins-teste', nome: 'Cacau fictício', tipo: 'ingrediente', dimensao: 'massa' },
+      ],
+    });
+    const preco = {
+      data_referencia: '2027-01-02',
+      conteudo_milesimos: 1000,
+      dimensao: 'massa',
+      preco_centavos: 100,
+      qualidade: 'confirmado',
+    };
+    api.definir('/api/memoria/insumos/ins-teste', {
+      historico_precos: [
+        {
+          ...preco,
+          id: 'p-1',
+          fornecedor_id: 'f-1',
+          fornecedor_nome: 'Fornecedor A',
+          variacao_pb: 2000,
+        },
+        {
+          ...preco,
+          id: 'p-2',
+          fornecedor_id: 'f-2',
+          fornecedor_nome: 'Fornecedor B',
+          variacao_pb: null,
+        },
+      ],
+    });
+    renderizarApp(api);
+    await entrar('dev-proprietaria');
+    await userEvent.selectOptions(await screen.findByLabelText('Insumo do histórico'), 'ins-teste');
+    const tabela = await screen.findByRole('table', { name: 'Histórico de preços do insumo' });
+    expect(tabela).toHaveTextContent('Fornecedor A');
+    expect(tabela).toHaveTextContent('Fornecedor B');
+    await userEvent.selectOptions(screen.getByLabelText('Fornecedor do histórico'), 'f-2');
+    expect(tabela).not.toHaveTextContent('Fornecedor A');
+    expect(tabela).toHaveTextContent('Sem informação');
+  });
+
   it('Produção não vê a tela nem faz a requisição (dado protegido)', async () => {
     const api = await abrir('dev-producao');
     expect((await screen.findAllByText(/Sem permissão/i)).length).toBeGreaterThan(0);

@@ -4,10 +4,8 @@ import { ErroApi, extrairExtraErro, tipoPorStatus } from './erros';
  * Cliente tipado da API.
  *
  *  - `obter` (GET): leitura, usada em todas as telas.
- *  - `enviar` (POST): EXCLUSIVO das decisões da Central de Aprovações (03B), do registro de
- *    entradas estruturadas (03D, `/api/entradas`) e da correção de um grupo (03D). O caminho precisa
- *    estar na lista fechada `ROTAS_DE_ESCRITA`; qualquer outro é recusado ANTES de sair do
- *    navegador. Não há PUT, PATCH nem DELETE.
+ *  - `enviar` (POST): só aceita caminhos da lista fechada `ROTAS_DE_ESCRITA`, que inclui
+ *    a Central, Informar, Conselho, Tábula, Memória e gestão de acesso. Não há PUT, PATCH nem DELETE.
  *
  * Cada resposta passa por um validador que devolve só os campos permitidos (fail-closed: forma
  * inesperada → ErroApi 'resposta-invalida'). O servidor continua sendo a autoridade: este cliente
@@ -32,6 +30,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/entradas$/,
   /^\/api\/conversas$/,
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/mensagens$/,
+  /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/retomar\/[A-Za-z0-9-]{1,64}$/,
   // Gerenciamento de aparelhos e sessões da PRÓPRIA pessoa (ambiente remoto de testes, passkey).
   /^\/api\/acesso\/(sair|sair-todos|convites)$/,
   /^\/api\/acesso\/sessoes\/[A-Za-z0-9-]{1,64}\/revogar$/,
@@ -39,11 +38,12 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   // Gestão de usuários (só a proprietária; o servidor confere) e registro persistente da Tábula.
   /^\/api\/acesso\/usuarios\/[A-Za-z0-9._@-]{1,64}\/revogar-tudo$/,
   /^\/api\/tabula\/rodadas$/,
-  // Apagar uma nota da PRÓPRIA memória dos Guardiões (o servidor só apaga as da própria pessoa).
-  /^\/api\/minha-memoria\/[A-Za-z0-9-]{1,64}\/esquecer$/,
+  // Feedback e gestão das notas privadas, com autoria e versão verificadas no servidor.
+  /^\/api\/minha-memoria$/,
+  /^\/api\/minha-memoria\/[A-Za-z0-9-]{1,64}\/(corrigir|esquecer)$/,
   // Simulação de promoção: calcula no servidor e NÃO grava nada.
   /^\/api\/simulacoes\/promocao$/,
-  /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/(falas|concluir)$/,
+  /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/(avancar|falas|concluir)$/,
 ];
 
 /**

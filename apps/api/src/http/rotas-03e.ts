@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { GUARDIOES } from '@encanta/guardians';
 import type { Permissao } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
-import { registrarEntrada } from '../entradas/servico';
+import { enviarMensagemConversa } from '../conversas/mensagens';
 import { resolverAgentes } from '../agentes/manipulador';
-import { instrucaoEnfileirar } from '../engine/tarefas';
 import { consumoDoDia, diaUTC } from '../agentes/consumo';
+import { sinaisDoConselho } from '../agentes/sinais';
 import {
   liberarLeituraDeTerceiros,
   naoEncontrado,
@@ -90,6 +90,11 @@ export function registrarRotas03E(
     return c.json({
       salas: salasDoPerfil(u(c).perfil).map((id) => ({ id, nome: GUARDIOES[id].titulo })),
     });
+  });
+
+  app.get('/api/conselho/sinais', autenticado, permissao('entradas:ler'), async (c) => {
+    privado(c);
+    return c.json({ sinais: await sinaisDoConselho(db(c), u(c), relogio()) });
   });
 
   app.post('/api/conversas', autenticado, permissao('entradas:criar'), async (c) => {
@@ -184,7 +189,12 @@ export function registrarRotas03E(
       const marcas = ids.map(() => '?').join(',');
       const rs = await db(c)
         .prepare(
-          `SELECT id, mensagem_id, guardiao, estado, texto, fontes, numeros, erro, modelo, criado_em FROM agente_respostas WHERE empresa_id = ? AND mensagem_id IN (${marcas})`,
+          `SELECT a.id, a.mensagem_id, a.guardiao, a.estado, a.texto, a.fontes, a.numeros, a.erro, a.modelo, a.criado_em,
+                  CASE WHEN a.estado = 'pendente' AND t.status = 'falhou' THEN 1 ELSE 0 END AS pode_retomar,
+                  EXISTS (SELECT 1 FROM tabula_etapas et WHERE et.empresa_id = a.empresa_id AND et.conversa_id = a.conversa_id) AS conversa_tabula
+             FROM agente_respostas a
+             LEFT JOIN tarefas t ON t.empresa_id = a.empresa_id AND t.chave_dedupe = 'agente:' || a.id
+            WHERE a.empresa_id = ? AND a.mensagem_id IN (${marcas})`,
         )
         .bind(u(c).empresaId, ...ids)
         .all<{
@@ -198,6 +208,8 @@ export function registrarRotas03E(
           erro: string | null;
           modelo: string | null;
           criado_em: number;
+          pode_retomar: number;
+          conversa_tabula: number;
         }>();
       const ch = rs.results.length
         ? await db(c)
@@ -216,6 +228,33 @@ export function registrarRotas03E(
               entrada_id: string | null;
             }>()
         : { results: [] };
+      const pareceres =
+        rs.results.length && conv.autor_id === u(c).id
+          ? (
+              await db(c)
+                .prepare(
+                  `SELECT resposta_id, ordem, solicitante, destino, estado, texto, fontes, criado_em
+            FROM agente_pareceres WHERE empresa_id = ? AND usuario_id = ? AND perfil = ?
+              AND resposta_id IN (SELECT value FROM json_each(?)) ORDER BY ordem, criado_em`,
+                )
+                .bind(
+                  u(c).empresaId,
+                  u(c).id,
+                  u(c).perfil,
+                  JSON.stringify(rs.results.map((r) => r.id)),
+                )
+                .all<{
+                  resposta_id: string;
+                  ordem: number;
+                  solicitante: string;
+                  destino: string;
+                  estado: string;
+                  texto: string | null;
+                  fontes: string;
+                  criado_em: number;
+                }>()
+            ).results
+          : [];
       // Situação das propostas geradas (enviada ≠ aprovada ≠ executada), uma vez por entrada.
       const situacoes = new Map<string, string>();
       for (const x of ch.results)
@@ -228,13 +267,26 @@ export function registrarRotas03E(
         respostas.set(r.mensagem_id, {
           id: r.id,
           guardiao: r.guardiao,
-          estado: r.estado,
+          estado: r.pode_retomar === 1 ? 'falhou' : r.estado,
+          pode_retomar:
+            r.pode_retomar === 1 && conv.autor_id === u(c).id && r.conversa_tabula === 0,
           texto: r.texto,
           fontes: JSON.parse(r.fontes) as unknown,
           numeros: JSON.parse(r.numeros) as unknown,
-          erro: r.erro,
+          erro: r.pode_retomar === 1 ? 'PROCESSAMENTO_INTERROMPIDO' : r.erro,
           modelo: r.modelo,
           criado_em: r.criado_em,
+          pareceres: pareceres
+            .filter((p) => p.resposta_id === r.id && podeNaSala(u(c).perfil, p.destino))
+            .map((p) => ({
+              execucao: `${p.resposta_id}:parecer:${p.ordem}:${p.destino}`,
+              solicitante: p.solicitante,
+              destino: p.destino,
+              estado: p.estado,
+              texto: p.texto,
+              fontes: JSON.parse(p.fontes) as unknown,
+              criado_em: p.criado_em,
+            })),
           acoes: ch.results
             .filter((x) => x.resposta_id === r.id)
             .map((x) => ({
@@ -284,99 +336,58 @@ export function registrarRotas03E(
     // Só a autora/o autor escreve; sala fora do perfil também é 404 (uniforme).
     if (!conv || conv.autor_id !== u(c).id || !podeNaSala(u(c).perfil, conv.sala))
       throw naoEncontrado();
-    const agora = relogio();
-    const idMsg = crypto.randomUUID();
-    // Agente real ativo (configuração liberada ou modelo injetado em teste)?
-    const agentes = resolverAgentes(c.env, c.get('config'), opcoes.agentes);
-    const respostaId = crypto.randomUUID();
-    const agente = (): D1PreparedStatement[] =>
-      agentes
-        ? [
-            db(c)
-              .prepare(
-                `INSERT INTO agente_respostas (id, empresa_id, conversa_id, mensagem_id, usuario_id, guardiao, estado, criado_em, atualizado_em)
-                 VALUES (?, ?, ?, ?, ?, ?, 'pendente', ?, ?)`,
-              )
-              .bind(respostaId, u(c).empresaId, conv.id, idMsg, u(c).id, conv.sala, agora, agora),
-            instrucaoEnfileirar(
-              db(c),
-              {
-                id: crypto.randomUUID(),
-                tipo: 'agente.responder',
-                payload: { respostaId },
-                chaveDedupe: `agente:${respostaId}`,
-                empresaId: u(c).empresaId,
-              },
-              agora,
-            ),
-          ]
-        : [];
-    const inserir = (entradaId: string) =>
-      db(c)
-        .prepare(
-          `INSERT INTO mensagens (id, empresa_id, conversa_id, autor_id, conteudo, entrada_id, chave_idempotencia, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .bind(
-          idMsg,
-          u(c).empresaId,
-          conv.id,
-          u(c).id,
-          b.texto,
-          entradaId,
-          b.chave_idempotencia ?? null,
-          agora,
-        );
-    // A018-03: a ENTRADA e a MENSAGEM são gravadas na MESMA transação (nada de entrada órfã) e a
-    // chave de repetição vale para o par. Duas requisições simultâneas com a mesma chave: uma
-    // grava, a outra é reconhecida como reenvio (e recupera a mensagem se ela faltasse).
-    let e: Awaited<ReturnType<typeof registrarEntrada>> | null = null;
-    for (let tentativa = 0; tentativa < 3 && e === null; tentativa++) {
-      try {
-        e = await registrarEntrada(
-          db(c),
-          u(c),
-          {
-            tipo: 'texto',
-            texto: b.texto,
-            ...(agentes ? { semInterpretar: true } : {}),
-            ...(b.chave_idempotencia
-              ? { chave_idempotencia: `${conv.id}:${b.chave_idempotencia}` }
-              : {}),
-          },
-          agora,
-          (entradaId) => [inserir(entradaId), ...agente()],
-        );
-      } catch (x) {
-        if (!(x instanceof ErroCentral) || x.codigo !== 'CONCORRENCIA' || tentativa === 2) throw x;
-      }
-    }
-    if (e === null) throw new ErroCentral(409, 'CONCORRENCIA');
-    if (e.reenvio) {
-      // Mesma chave: a mensagem já existe (ou é recuperada agora, sem duplicar).
+    if (
       await db(c)
-        .prepare(
-          `INSERT OR IGNORE INTO mensagens (id, empresa_id, conversa_id, autor_id, conteudo, entrada_id, chave_idempotencia, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .bind(
-          idMsg,
-          u(c).empresaId,
-          conv.id,
-          u(c).id,
-          b.texto,
-          e.entrada_id,
-          b.chave_idempotencia ?? null,
-          agora,
-        )
-        .run();
-      const m = await db(c)
-        .prepare(`SELECT id FROM mensagens WHERE empresa_id = ? AND entrada_id = ?`)
-        .bind(u(c).empresaId, e.entrada_id)
-        .first<{ id: string }>();
-      if (!m) throw new ErroCentral(409, 'CONCORRENCIA');
-      return c.json({ mensagem_id: m.id, entrada_id: e.entrada_id, reenvio: true }, 200);
-    }
-    return c.json({ mensagem_id: idMsg, entrada_id: e.entrada_id, reenvio: false }, 202);
+        .prepare('SELECT 1 FROM tabula_etapas WHERE empresa_id = ? AND conversa_id = ?')
+        .bind(u(c).empresaId, conv.id)
+        .first()
+    )
+      throw new ErroCentral(409, 'CONVERSA_DA_TABULA');
+    const agora = relogio();
+    const r = await enviarMensagemConversa(
+      db(c),
+      u(c),
+      conv,
+      b,
+      resolverAgentes(c.env, c.get('config'), opcoes.agentes) !== null,
+      agora,
+    );
+    return c.json(r, r.reenvio ? 200 : 202);
   });
+
+  app.post(
+    '/api/conversas/:id/retomar/:resposta',
+    autenticado,
+    permissao('entradas:criar'),
+    async (c) => {
+      privado(c);
+      const { empresaId, id, perfil } = u(c);
+      const conversa = c.req.param('id');
+      const resposta = c.req.param('resposta');
+      const a = await db(c)
+        .prepare(
+          `SELECT a.guardiao FROM agente_respostas a
+      JOIN conversas cv ON cv.empresa_id = a.empresa_id AND cv.id = a.conversa_id
+      WHERE a.empresa_id = ? AND cv.autor_id = ? AND cv.id = ? AND a.id = ?
+        AND NOT EXISTS (SELECT 1 FROM tabula_etapas et WHERE et.empresa_id = cv.empresa_id AND et.conversa_id = cv.id)`,
+        )
+        .bind(empresaId, id, conversa, resposta)
+        .first<{ guardiao: string }>();
+      if (!a || !podeNaSala(perfil, a.guardiao)) throw naoEncontrado();
+      const agora = relogio();
+      const alterada = await db(c)
+        .prepare(
+          `UPDATE tarefas SET status = 'pendente', tentativas = 0,
+        proxima_tentativa_em = ?, atualizado_em = ?, ultimo_erro = NULL
+      WHERE empresa_id = ? AND chave_dedupe = ? AND tipo = 'agente.responder' AND status = 'falhou'
+        AND EXISTS (SELECT 1 FROM agente_respostas a WHERE a.empresa_id = tarefas.empresa_id
+          AND a.id = ? AND a.estado = 'pendente')`,
+        )
+        .bind(agora, agora, empresaId, `agente:${resposta}`, resposta)
+        .run();
+      return c.json({ retomada: alterada.meta.changes === 1 });
+    },
+  );
 
   // C6: revisão da trilha de leitura pela proprietária (só ids; nunca o conteúdo lido).
   app.get('/api/auditoria/leituras', autenticado, permissao('auditoria:ler'), async (c) => {

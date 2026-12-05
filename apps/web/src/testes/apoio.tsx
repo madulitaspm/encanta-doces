@@ -287,6 +287,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/compras': 'compras:ler',
   '/api/compras/cmp-1': 'compras:ler',
   '/api/memoria/produtos': 'cardapio:ler',
+  '/api/memoria/insumos': 'memoria:ler',
   '/api/ocorrencias-entrega': 'pedidos:ler',
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
@@ -420,6 +421,7 @@ export function criarApiFalsa(): ApiFalsa {
   });
   respostas.set('/api/producoes', { producoes: [PRODUCAO_DE_HOJE] });
   respostas.set('/api/precificacao/lucro', LUCRO_PADRAO);
+  respostas.set('/api/memoria/insumos', { insumos: [] });
   respostas.set('/api/ocorrencias-entrega', { ocorrencias: [] });
   const MATERIAL = {
     id: 'mat-1',
@@ -895,7 +897,9 @@ export function criarApiFalsa(): ApiFalsa {
 
     const perfil = usuario ? USUARIOS_DEV[usuario] : undefined;
     if (!perfil) return json({ erro: 'NAO_AUTENTICADO' }, 401);
-    const exige = EXIGE[url.pathname];
+    const exige =
+      EXIGE[url.pathname] ??
+      (/^\/api\/memoria\/insumos\/[^/]+$/.test(url.pathname) ? 'memoria:ler' : undefined);
     if (!exige) return json({ erro: 'NAO_ENCONTRADO' }, 404);
     const permissoes = FIXTURE_PERFIS[perfil];
     if (!permissoes.includes(exige)) return json({ erro: 'SEM_PERMISSAO', permissao: exige }, 403);

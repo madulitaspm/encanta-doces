@@ -160,6 +160,16 @@ function Corpo({
         </p>
       ) : null}
 
+      {d.consultasAnteriores.length > 0 ? (
+        <section className="secao" aria-labelledby="sec-consultas-proposta">
+          <h3 id="sec-consultas-proposta">Consultas registradas antes da proposta</h3>
+          <ul className="lista-simples">
+            {d.consultasAnteriores.map((c) => (
+              <li key={`${c.tipo}:${c.nome}`}>{c.nome.replaceAll('_', ' ')}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-labelledby="sec-antes-depois" className="secao">
         <h3 id="sec-antes-depois">Antes e depois</h3>
         <div className="antes-depois">

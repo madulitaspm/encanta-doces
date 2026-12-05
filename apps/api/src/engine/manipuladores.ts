@@ -4,6 +4,7 @@ import { criarManipuladorExecucao } from '../central/execucao';
 import { criarManipuladorEntrada } from '../entradas/servico';
 import { criarManipuladorRecalculo } from '../fichas/recalculo';
 import { criarManipuladorAgente, type DependenciasAgentes } from '../agentes/manipulador';
+import { criarManipuladorTabula } from '../conversas/tabula';
 import type { ExecutorInterno } from '../agentes/ferramentas';
 
 /**
@@ -31,6 +32,10 @@ export function criarManipuladores(
     ...(config ? { 'entrada.interpretar': criarManipuladorEntrada(db, config) } : {}),
     ...(config
       ? {
+          'tabula.continuar': criarManipuladorTabula(
+            db,
+            !!agentes?.dependencias && !!agentes.interno,
+          ),
           'agente.responder': criarManipuladorAgente(
             db,
             config,

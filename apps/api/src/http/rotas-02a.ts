@@ -289,6 +289,20 @@ export function registrarRotas02A(
     )
       .bind(emp, p.id)
       .all();
+    const consultas = await c.env.DB.prepare(
+      `SELECT DISTINCT consulta.nome, consulta.tipo
+        FROM propostas alvo
+        JOIN grupos_aprovacao grupo ON grupo.id = alvo.grupo_id AND grupo.empresa_id = alvo.empresa_id
+        JOIN agente_chamadas envio ON envio.empresa_id = grupo.empresa_id AND envio.entrada_id = grupo.entrada_id
+          AND envio.tipo = 'proposta' AND envio.estado = 'ok'
+        JOIN agente_chamadas consulta ON consulta.empresa_id = envio.empresa_id
+          AND consulta.resposta_id = envio.resposta_id AND consulta.ordem < envio.ordem
+        WHERE alvo.empresa_id = ? AND alvo.id = ? AND consulta.estado = 'ok'
+          AND consulta.tipo IN ('ferramenta', 'guardiao')
+        ORDER BY consulta.tipo, consulta.nome LIMIT 20`,
+    )
+      .bind(emp, p.id)
+      .all<{ nome: string; tipo: string }>();
     return c.json({
       proposta: {
         ...p,
@@ -299,6 +313,7 @@ export function registrarRotas02A(
         faltantes: parse(p.faltantes),
       },
       efeitos: efeitos.results,
+      consultas_anteriores: consultas.results,
       decisoes: decisoes.results,
     });
   });

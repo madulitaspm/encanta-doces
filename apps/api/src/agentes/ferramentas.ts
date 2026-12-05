@@ -45,7 +45,17 @@ export interface ContextoFerramenta {
   /** Chave estável para idempotência de propostas (resposta + ordem da chamada). */
   chaveBase: string;
   lembrar: (nota: string) => Promise<void>;
-  consultarGuardiao: (alvo: IdGuardiao, pergunta: string) => Promise<string>;
+  consultarGuardiao: (alvo: IdGuardiao, pergunta: string) => Promise<string | ParecerDelegado>;
+  somenteLeitura?: boolean;
+  bloquearConsulta?: boolean;
+}
+
+export interface ParecerDelegado {
+  guardiao: IdGuardiao;
+  execucao: string;
+  estado: 'respondida' | 'esclarecimento';
+  resposta: string;
+  fontes: string[];
 }
 
 export interface DefinicaoFerramenta {
@@ -570,14 +580,15 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     executar: async (ctx, a: { guardiao: IdGuardiao; pergunta: string }) => {
       if (a.guardiao === ctx.guardiao)
         throw new ErroFerramenta('negada', 'não consulte a si mesmo');
-      return { resposta: await ctx.consultarGuardiao(a.guardiao, a.pergunta) };
+      const parecer = await ctx.consultarGuardiao(a.guardiao, a.pergunta);
+      return typeof parecer === 'string' ? { resposta: parecer } : parecer;
     },
   },
   {
     nome: 'lembrar',
     tipo: 'memoria',
     descricao:
-      'Guarda uma nota curta na SUA memória persistente (só desta pessoa), para conversas futuras. Use quando a pessoa pedir para lembrar de algo ou informar uma preferência.',
+      'Guarda uma nota curta na SUA memória persistente (só desta pessoa), para conversas futuras. Use quando a pessoa pedir explicitamente para guardar uma nota descritiva.',
     escopos: null,
     parametros: z.object({ nota: z.string().trim().min(3).max(500) }).strict(),
     forma: '{"nota": texto curto}',
@@ -631,14 +642,20 @@ export const GUARDIOES_COM_PESQUISA: readonly IdGuardiao[] = [];
  * (pode conter dado privado, mesmo recusada): só tamanho e hash curto, em qualquer estado.
  */
 export async function argumentosParaRegistro(nome: string, args: unknown): Promise<unknown> {
-  if (nome !== 'pesquisar_web') return args;
-  const q =
-    typeof args === 'object' && args !== null
-      ? (args as Record<string, unknown>)['consulta']
-      : null;
-  return typeof q === 'string'
-    ? { consulta_ref: await resumoCurto(q), tamanho: q.length }
-    : { consulta_ref: null };
+  if (nome === 'pesquisar_web') {
+    const q =
+      args && typeof args === 'object' ? (args as Record<string, unknown>)['consulta'] : null;
+    return typeof q === 'string'
+      ? { consulta_ref: await resumoCurto(q), tamanho: q.length }
+      : { consulta_ref: null };
+  }
+  if (nome === 'consultar_guardiao' && args && typeof args === 'object') {
+    const a = args as Record<string, unknown>;
+    const destino = Object.keys(GUARDIOES).find((id) => id === a.guardiao) ?? null;
+    return { destino };
+  }
+  // Argumentos de ferramentas podem conter notas excluíveis, PII, segredos ou texto de propostas.
+  return undefined;
 }
 
 /** Ferramentas que o guardião pode usar PARA ESTA PESSOA (guardião ∩ perfil, C1). */
@@ -867,11 +884,15 @@ export async function executarFerramenta(
     ctx.guardioesComPesquisa,
   );
   const def = disponiveis.find((f) => f.nome === nome);
-  if (!def)
+  if (
+    !def ||
+    (ctx.somenteLeitura && def.tipo !== 'leitura' && def.tipo !== 'calculo') ||
+    (ctx.bloquearConsulta && def.tipo === 'guardiao')
+  )
     return {
       estado: 'negada',
       dados: { erro: 'ferramenta inexistente ou não autorizada para este guardião e esta pessoa' },
-      resumo: `Tentativa negada: ${nome.slice(0, 60)}`,
+      resumo: def ? `Tentativa negada: ${def.nome}` : 'Ferramenta não catalogada.',
     };
   const a = def.parametros.safeParse(argsBrutos ?? {});
   if (!a.success)
@@ -940,5 +961,7 @@ const resumoDe = (f: DefinicaoFerramenta, a: unknown): string => {
     memoria: 'Guardou na memória',
     pesquisa: 'Pesquisou',
   }[f.tipo];
-  return `${base}: ${f.nome}${a && typeof a === 'object' && Object.keys(a).length ? ` ${JSON.stringify(a).slice(0, 120)}` : ''}`;
+  if (f.tipo === 'guardiao' && a && typeof a === 'object' && 'guardiao' in a)
+    return `${base}: ${GUARDIOES[a.guardiao as IdGuardiao].titulo}`;
+  return `${base}: ${f.nome}`;
 };

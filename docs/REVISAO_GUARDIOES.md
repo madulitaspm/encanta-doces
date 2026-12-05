@@ -4,10 +4,11 @@ GERADO automaticamente pelo teste `apps/api/test/revisao-guardioes.test.ts` a pa
 
 ## Regras comuns a todos
 
-- **Memória individual:** notas curtas (`lembrar`) ficam POR PESSOA e POR GUARDIÃO (`agente_memorias`); sem duplicar a mesma nota. Na conversa seguinte voltam até 4 notas parecidas com a pergunta + as 2 mais recentes, e um resumo das 2 últimas conversas da MESMA pessoa com o MESMO guardião (marcado como possivelmente desatualizado; números são reconsultados). Nada atravessa pessoas nem guardiões. A pessoa vê e apaga as suas notas em `/memoria`.
-- **Informação ausente:** consultar primeiro as ferramentas; dizer o que o sistema mostra e o que falta (nunca zero); pedir o que falta de uma vez; "indisponível" não é zero; lucro líquido do período e Q7 não são calculados.
-- **Interação:** só por `consultar_guardiao` (opinião curta, sem encadeamento, no máximo uma ou duas por conversa), executada COMO A MESMA PESSOA: o guardião consultado só vê o que o perfil dela permite, e só se consultam salas a que o perfil tem acesso. Ninguém grava nada direto: propostas vão à Central.
-- **Tábula dos Sete:** cada guardião fala na sua sala, com as mesmas permissões, memória e limites; o texto é copiado pelo servidor; a síntese é do Planner. A pauta pode vir de um fechamento (`/tabula?tipo=…&periodo=…`), preenchendo só a pergunta.
+- **Memória individual:** notas FTS5 isoladas por empresa, pessoa e Guardião. A pessoa pode consultar, corrigir ou excluir em `/memoria`. Correção e exclusão atualizam o índice e retiram o contexto anterior da recuperação. Resumos entre salas continuam privados e sem envio automático ao provedor remoto.
+- **Informação ausente:** consultar as ferramentas, indicar o que falta e separar estimativas de fatos verificados. Lucro líquido gerencial segue competência, com dados e parâmetros pendentes.
+- **Interação:** `consultar_guardiao` usa a mesma pessoa, permite só leitura e cálculo no subturno e aceita até duas consultas por turno. O histórico privado registra solicitante, destino, parecer e fontes. Propostas seguem para a Central.
+- **Tábula dos Sete:** a pessoa pode escolher uma especialidade, pedir sugestões ou convocar os sete. A fila grava cada etapa e retoma a partir do parecer faltante. O Sábio pode sintetizar os pareceres em modo de leitura. Uma pauta vinda de fechamento preenche apenas a pergunta.
+- **Evolução local e pendências:** [Matriz de capacidades](MATRIZ_CAPACIDADES_GUARDIOES.md) e [Evolução dos sete Guardiões](EVOLUCAO_SETE_GUARDIOES.md).
 
 ## G-01 · Alquimista do Lucro — Precificação e Margem
 

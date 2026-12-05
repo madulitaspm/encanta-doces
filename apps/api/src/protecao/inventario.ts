@@ -49,6 +49,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     ['cliente', 'texto_livre'],
     'Título e perguntas do grupo (texto de guardião); só entradas da própria autora/autor sem financeiro:ler.',
   ),
+  G(
+    '/api/conselho/sinais',
+    'entradas:ler',
+    [],
+    'Contagens pelos escopos das salas e permissões de cada módulo; no-store.',
+  ),
   G('/api/conselho/salas', 'entradas:ler', [], 'Salas permitidas ao perfil (D1); no-store.'),
   P(
     '/api/conversas',
@@ -69,6 +75,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     'Só da própria pessoa (404 uniforme); no-store.',
   ),
   P('/api/tabula/rodadas', 'entradas:criar'),
+  P(
+    '/api/tabula/rodadas/:id/avancar',
+    'entradas:criar',
+    ['texto_livre'],
+    'Etapa idempotente, só para autor e salas do perfil; no-store.',
+  ),
   P('/api/tabula/rodadas/:id/falas', 'entradas:criar'),
   P('/api/tabula/rodadas/:id/concluir', 'entradas:criar'),
   G('/api/conversas', 'entradas:ler', [], 'Só as conversas da própria pessoa; no-store.'),
@@ -90,6 +102,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     'entradas:criar',
     [],
     'Só a autora/o autor; texto vira entrada simulada; no-store.',
+  ),
+  P(
+    '/api/conversas/:id/retomar/:resposta',
+    'entradas:criar',
+    [],
+    'Reenfileira só tarefa interrompida da própria pessoa.',
   ),
   G(
     '/api/auditoria/leituras',
@@ -244,6 +262,8 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   G('/api/financeiro/titulos/:id', 'financeiro:ler', ['texto_livre']),
   G('/api/financeiro/movimentos', 'financeiro:ler', ['texto_livre']),
   G('/api/minha-memoria', 'sessao:ler', ['texto_livre'], 'Só as notas da própria pessoa.'),
+  P('/api/minha-memoria', 'sessao:ler', [], 'Feedback privado vinculado a uma sala permitida.'),
+  P('/api/minha-memoria/:id/corrigir', 'sessao:ler', [], 'Só nota própria e versão atual.'),
   P(
     '/api/minha-memoria/:id/esquecer',
     'sessao:ler',

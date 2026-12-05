@@ -23,4 +23,26 @@ describe('Memória dos Guardiões', () => {
     expect(screen.queryByRole('button', { name: 'Apagar de vez' })).toBeNull();
     expect(await violacoesAxe(document.body)).toEqual([]);
   });
+  it('registra feedback para a sala autorizada pelo formulário', async () => {
+    irPara('/memoria');
+    const api = criarApiFalsa();
+    api.definir('/api/conselho/salas', {
+      salas: [{ id: 'financeiro', nome: 'Protetor do Tesouro' }],
+    });
+    api.definir('/api/minha-memoria', { memorias: [], guardada: true });
+    renderizarApp(api);
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
+    );
+    await userEvent.selectOptions(await screen.findByLabelText('Guardião da nota'), 'financeiro');
+    await userEvent.selectOptions(screen.getByLabelText('Tipo de nota'), 'preferencia');
+    await userEvent.type(screen.getByLabelText('Assunto (opcional)'), 'Relatório');
+    await userEvent.type(screen.getByLabelText('Texto da nota'), 'Prefiro resumo semanal.');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar nota' }));
+    expect(await screen.findByText('Nota guardada.')).toBeInTheDocument();
+    expect(
+      api.chamadas.some((c) => c.metodo === 'POST' && c.caminho === '/api/minha-memoria'),
+    ).toBe(true);
+  });
 });

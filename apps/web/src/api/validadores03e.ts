@@ -73,6 +73,15 @@ export interface RespostaDoGuardiao {
   /** Código do motivo (indisponibilidade ou falha); nunca texto do provedor. */
   erro: string | null;
   modelo: string | null;
+  pareceres: {
+    execucao: string;
+    solicitante: string;
+    destino: string;
+    estado: string;
+    texto: string | null;
+    fontes: string[];
+  }[];
+  podeRetomar: boolean;
   acoes: AcaoDoGuardiao[];
 }
 const TIPOS_FONTE = ['banco', 'pesquisa_externa', 'conhecimento_geral', 'hipotese'] as const;
@@ -114,6 +123,18 @@ function respostaDe(bruto: unknown): RespostaDoGuardiao | null {
     }),
     erro: textoOuNulo(x.erro),
     modelo: textoOuNulo(x.modelo),
+    podeRetomar: x.pode_retomar === true,
+    pareceres: lista(x.pareceres ?? []).map((p) => {
+      const o = obj(p);
+      return {
+        execucao: texto(o.execucao),
+        solicitante: texto(o.solicitante),
+        destino: texto(o.destino),
+        estado: texto(o.estado),
+        texto: textoOuNulo(o.texto),
+        fontes: lista(o.fontes).map(texto),
+      };
+    }),
     acoes: (x.acoes === undefined ? [] : lista(x.acoes)).map((a) => {
       const o = obj(a);
       return {

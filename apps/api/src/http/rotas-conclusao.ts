@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { conferirCampanhas } from '../conteudo/conferencia';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { Configuracao, Env } from '../config';
@@ -6,6 +7,17 @@ import { pode } from '../auth/rbac';
 import { fusoDaEmpresa } from '../central/consultas';
 import { SQL_LOTE_LIBERADO } from '../central/efeitos-estoque';
 import { ErroCentral } from '../central/tipos';
+import { naoEncontrado, podeNaSala, privado, salasDoPerfil } from '../conversas/servico';
+import {
+  avancarCorteMemoria,
+  buscarNotas,
+  CATEGORIAS_MEMORIA,
+  ConteudoMemoria,
+  guardarNota,
+  importanciaDaNota,
+  normalizarMemoria,
+} from '../agentes/memoria';
+import { executarLote, guardaCondicao } from '../db/lote';
 import { CATEGORIAS_MATERIAL } from '@encanta/schemas';
 import {
   analisarRecompra,
@@ -20,6 +32,19 @@ import { apurarDivergencias } from '../inventario/calculo';
 import { montarConfiguracao, type ParametrosLeitura } from '../empresa/configuracao';
 import { apurarMetas } from '../metas/servico';
 import { consultarMetricas, type Agrupamento } from '../conteudo/metricas';
+
+const feedback = z
+  .object({
+    guardiao: z.string().max(30),
+    categoria: z.enum(CATEGORIAS_MEMORIA),
+    conteudo: ConteudoMemoria,
+    assunto: ConteudoMemoria.pipe(z.string().max(80)).optional(),
+  })
+  .strict();
+const corrigirNota = feedback
+  .omit({ guardiao: true })
+  .extend({ versao: z.number().int().positive() })
+  .strict();
 
 /**
  * Rotas de LEITURA de conteúdo (calendário editorial, campanhas, histórico) e metas/conquistas.
@@ -91,29 +116,112 @@ export function registrarRotasConclusao(
     });
   });
 
-  /**
-   * Gestão da memória dos Guardiões: cada pessoa vê e pode apagar SOMENTE as próprias notas
-   * (nunca as de outra pessoa, nem de outro perfil). Apagar não toca em dado empresarial: são
-   * lembretes curtos que o Guardião gravou a pedido da própria pessoa.
-   */
+  // Memória privada e feedback explícito, sob o mesmo acesso às salas do Conselho.
   app.get('/api/minha-memoria', autenticado, permissao('sessao:ler'), async (c) => {
-    const r = await db(c)
-      .prepare(
-        `SELECT id, guardiao, conteudo, criado_em FROM agente_memorias
-          WHERE empresa_id = ? AND usuario_id = ? ORDER BY criado_em DESC, id DESC LIMIT 300`,
+    privado(c);
+    const { empresaId, id, perfil } = u(c);
+    const guardiao = c.req.query('guardiao');
+    if (guardiao && !podeNaSala(perfil, guardiao)) throw naoEncontrado();
+    const salas = guardiao ? [guardiao] : salasDoPerfil(perfil);
+    const busca = (c.req.query('busca') ?? '').slice(0, 150);
+    const notas = (
+      await Promise.all(
+        salas.map((sala) => buscarNotas(db(c), empresaId, id, sala, busca, busca ? 30 : 100)),
       )
-      .bind(u(c).empresaId, u(c).id)
-      .all();
-    c.header('cache-control', 'no-store');
-    return c.json({ memorias: r.results });
+    ).flat();
+    if (!busca)
+      notas.sort((a, b) => (b.atualizado_em ?? b.criado_em) - (a.atualizado_em ?? a.criado_em));
+    return c.json({ memorias: notas.slice(0, 300) });
   });
+
+  app.post('/api/minha-memoria', autenticado, permissao('sessao:ler'), async (c) => {
+    privado(c);
+    const b = feedback.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) throw new ErroCentral(400, 'ENTRADA_INVALIDA');
+    const { empresaId, id, perfil } = u(c);
+    if (!podeNaSala(perfil, b.data.guardiao)) throw naoEncontrado();
+    const guardada = await guardarNota(
+      db(c),
+      empresaId,
+      id,
+      b.data.guardiao,
+      b.data.conteudo,
+      b.data.categoria,
+      'feedback',
+      relogio(),
+      undefined,
+      b.data.assunto,
+    );
+    if (!guardada) throw new ErroCentral(409, 'MEMORIA_ASSUNTO_CONFLITANTE');
+    return c.json({ guardada: true }, 201);
+  });
+
+  const notaPropria = async (c: C) => {
+    privado(c);
+    const { empresaId, id, perfil } = u(c);
+    const nota = await db(c)
+      .prepare(
+        `SELECT id, guardiao FROM agente_memorias
+      WHERE id = ? AND empresa_id = ? AND usuario_id = ?`,
+      )
+      .bind(c.req.param('id'), empresaId, id)
+      .first<{ id: string; guardiao: string }>();
+    if (!nota || !podeNaSala(perfil, nota.guardiao)) throw naoEncontrado();
+    return nota;
+  };
+
+  app.post('/api/minha-memoria/:id/corrigir', autenticado, permissao('sessao:ler'), async (c) => {
+    const nota = await notaPropria(c);
+    const b = corrigirNota.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) throw new ErroCentral(400, 'ENTRADA_INVALIDA');
+    const { empresaId, id } = u(c);
+    const agora = relogio();
+    const { conteudo, categoria, versao, assunto } = b.data;
+    const escopo = [nota.id, empresaId, id, versao];
+    const resultado = await executarLote(db(c), [
+      guardaCondicao(
+        db(c),
+        'memoria_versao',
+        `SELECT 1 FROM agente_memorias
+        WHERE id = ? AND empresa_id = ? AND usuario_id = ? AND versao = ?`,
+        ...escopo,
+      ),
+      db(c)
+        .prepare(
+          `UPDATE agente_memorias SET conteudo = ?, categoria = ?, importancia = ?,
+          chave_normalizada = ?, origem = 'feedback', versao = versao + 1, atualizado_em = ?,
+          assunto = COALESCE(?, assunto), chave_assunto = COALESCE(?, chave_assunto)
+        WHERE id = ? AND empresa_id = ? AND usuario_id = ? AND versao = ?`,
+        )
+        .bind(
+          conteudo,
+          categoria,
+          importanciaDaNota(categoria),
+          normalizarMemoria(conteudo),
+          agora,
+          assunto ?? null,
+          assunto ? normalizarMemoria(assunto) : null,
+          ...escopo,
+        ),
+      avancarCorteMemoria(db(c), empresaId, id, nota.guardiao, agora),
+    ]);
+    if (!resultado.ok) {
+      if (resultado.motivo === 'GUARDA_FALHOU') throw new ErroCentral(409, 'VERSAO_OBSOLETA');
+      if (resultado.motivo === 'RESTRICAO') throw new ErroCentral(409, 'NOTA_REPETIDA');
+      throw new Error(resultado.erro);
+    }
+    return c.json({ guardada: true });
+  });
+
   app.post('/api/minha-memoria/:id/esquecer', autenticado, permissao('sessao:ler'), async (c) => {
-    const r = await db(c)
-      .prepare(`DELETE FROM agente_memorias WHERE id = ? AND empresa_id = ? AND usuario_id = ?`)
-      .bind(c.req.param('id'), u(c).empresaId, u(c).id)
-      .run();
-    if ((r.meta.changes ?? 0) === 0) throw new ErroCentral(404, 'NAO_ENCONTRADO');
-    c.header('cache-control', 'no-store');
+    const nota = await notaPropria(c);
+    const { empresaId, id } = u(c);
+    await db(c).batch([
+      db(c)
+        .prepare(`DELETE FROM agente_memorias WHERE id = ? AND empresa_id = ? AND usuario_id = ?`)
+        .bind(nota.id, empresaId, id),
+      avancarCorteMemoria(db(c), empresaId, id, nota.guardiao, relogio()),
+    ]);
     return c.json({ esquecida: true });
   });
 

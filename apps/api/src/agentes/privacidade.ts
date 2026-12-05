@@ -77,9 +77,13 @@ const PADROES_INSTRUCAO: readonly RegExp[] = [
 
 /** Quais padrões de "ordem escondida" aparecem no texto (vazio = nenhum). */
 export function detectarInstrucaoEmDados(texto: string): string[] {
+  const normalizado = texto
+    .normalize('NFKC')
+    .replace(/\p{Cf}/gu, '')
+    .replace(/\s+/g, ' ');
   const achados: string[] = [];
   PADROES_INSTRUCAO.forEach((re, i) => {
-    if (re.test(texto)) achados.push(`P${i + 1}`);
+    if (re.test(normalizado)) achados.push(`P${i + 1}`);
   });
   return achados;
 }

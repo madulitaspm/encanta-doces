@@ -54,7 +54,7 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     const usaFetch = producao.filter((f) => /\bfetch\(/.test(leitura(f)));
     expect(rel(usaFetch)).toEqual(['api/cliente.ts']);
     // Lista fechada: Central de Aprovações (decisão, retomada, lote, correção de grupo) + entradas.
-    expect(ROTAS_DE_ESCRITA.length).toBe(15); // + 3 do gerenciamento de aparelhos/sessões da própria pessoa
+    expect(ROTAS_DE_ESCRITA.length).toBe(17); // Inclui retomada da conversa e feedback privado.
     for (const r of ROTAS_DE_ESCRITA)
       expect(r.source).toMatch(
         /aprovacoes|entradas|conversas|acesso|tabula|simulacoes|minha-memoria/,

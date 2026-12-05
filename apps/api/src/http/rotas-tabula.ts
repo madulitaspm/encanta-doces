@@ -2,12 +2,21 @@ import type { Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Permissao } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
-import { naoEncontrado, podeNaSala, privado, type Ambiente, type C } from '../conversas/servico';
+import {
+  naoEncontrado,
+  podeNaSala,
+  privado,
+  type Ambiente,
+  type C,
+  type OpcoesApp,
+} from '../conversas/servico';
+import { avancarTabula, falasDaRodada, type RodadaTabula } from '../conversas/tabula';
+import { resolverAgentes } from '../agentes/manipulador';
 
 /**
  * Tábula coletiva: registro PERSISTENTE de cada rodada (participantes, respostas, falhas, síntese).
  * Sem permissão nova (`entradas:criar` para registrar, `entradas:ler` para consultar). Limites
- * no servidor: 2 a 7 participantes distintos (um por Guardião), no máximo 8 falas (7 + síntese),
+ * no servidor: 1 a 7 participantes distintos (um por Guardião), no máximo 8 falas (7 + síntese),
  * 10 rodadas por pessoa por dia. Cada participante e cada fala só valem para as salas que o PERFIL
  * pode usar. O texto da fala é copiado pelo servidor de `agente_respostas` (conversa da própria
  * pessoa), nunca recebido do cliente. Rodadas são privadas: só quem as abriu as lê (404 uniforme).
@@ -18,7 +27,7 @@ const MAX_RODADAS_DIA = 10;
 const Abrir = z
   .object({
     pergunta: z.string().trim().min(1).max(1500),
-    participantes: z.array(z.string().min(1).max(40)).min(2).max(MAX_PARTICIPANTES),
+    participantes: z.array(z.string().min(1).max(40)).min(1).max(MAX_PARTICIPANTES),
     sintese: z.boolean(),
   })
   .strict();
@@ -30,6 +39,7 @@ const Fala = z
     mensagem_id: z.string().min(1).max(64).optional(),
   })
   .strict();
+const Avancar = z.object({ retomar: z.boolean().default(false) }).strict();
 const Concluir = z.object({ estado: z.enum(['concluida', 'interrompida']) }).strict();
 
 const corpo = async <T>(c: C, s: z.ZodType<T>): Promise<T> => {
@@ -44,6 +54,7 @@ export function registrarRotasTabula(
   autenticado: MiddlewareHandler<Ambiente>,
   permissao: (p: Permissao) => MiddlewareHandler<Ambiente>,
   relogio: () => number,
+  opcoes: OpcoesApp = {},
 ) {
   const u = (c: C) => c.get('usuario');
   const db = (c: C) => c.env.DB;
@@ -54,14 +65,7 @@ export function registrarRotasTabula(
         `SELECT id, pergunta, participantes, com_sintese, estado, criado_em FROM tabula_rodadas WHERE empresa_id = ? AND id = ? AND autor_id = ?`,
       )
       .bind(u(c).empresaId, c.req.param('id'), u(c).id)
-      .first<{
-        id: string;
-        pergunta: string;
-        participantes: string;
-        com_sintese: number;
-        estado: string;
-        criado_em: number;
-      }>();
+      .first<RodadaTabula>();
     if (!r) throw naoEncontrado();
     return r;
   };
@@ -101,6 +105,20 @@ export function registrarRotasTabula(
     return c.json({ id }, 201);
   });
 
+  app.post(
+    '/api/tabula/rodadas/:id/avancar',
+    autenticado,
+    permissao('entradas:criar'),
+    async (c) => {
+      privado(c);
+      const r = await minha(c);
+      const b = await corpo(c, Avancar);
+      if (!resolverAgentes(c.env, c.get('config'), opcoes.agentes))
+        throw new ErroCentral(409, 'AGENTES_DESATIVADOS');
+      return c.json(await avancarTabula(db(c), u(c), r, b.retomar === true, relogio()));
+    },
+  );
+
   app.post('/api/tabula/rodadas/:id/falas', autenticado, permissao('entradas:criar'), async (c) => {
     privado(c);
     const r = await minha(c);
@@ -112,6 +130,13 @@ export function registrarRotasTabula(
       ? r.com_sintese === 1 && b.sala === 'planner'
       : participantes.includes(b.sala);
     if (!valida || !podeNaSala(u(c).perfil, b.sala)) throw naoEncontrado();
+    if (
+      await db(c)
+        .prepare('SELECT 1 FROM tabula_etapas WHERE empresa_id = ? AND rodada_id = ? LIMIT 1')
+        .bind(u(c).empresaId, r.id)
+        .first()
+    )
+      throw new ErroCentral(409, 'RODADA_EM_PROCESSAMENTO');
     const existentes = await db(c)
       .prepare(
         `SELECT ordem, sala, sintese FROM tabula_falas WHERE empresa_id = ? AND rodada_id = ? ORDER BY ordem`,
@@ -177,6 +202,13 @@ export function registrarRotasTabula(
       const r = await minha(c);
       const b = await corpo(c, Concluir);
       if (r.estado !== 'aberta') throw new ErroCentral(409, 'RODADA_ENCERRADA');
+      if (
+        await db(c)
+          .prepare('SELECT 1 FROM tabula_etapas WHERE empresa_id = ? AND rodada_id = ? LIMIT 1')
+          .bind(u(c).empresaId, r.id)
+          .first()
+      )
+        throw new ErroCentral(409, 'RODADA_EM_PROCESSAMENTO');
       await db(c)
         .prepare(
           `UPDATE tabula_rodadas SET estado = ?, atualizado_em = ? WHERE empresa_id = ? AND id = ?`,
@@ -201,24 +233,15 @@ export function registrarRotasTabula(
   app.get('/api/tabula/rodadas/:id', autenticado, permissao('entradas:ler'), async (c) => {
     privado(c);
     const r = await minha(c);
-    const f = await db(c)
-      .prepare(
-        `SELECT ordem, sala, sintese, estado, texto FROM tabula_falas WHERE empresa_id = ? AND rodada_id = ? ORDER BY ordem`,
-      )
-      .bind(u(c).empresaId, r.id)
-      .all<{
-        ordem: number;
-        sala: string;
-        sintese: number;
-        estado: string;
-        texto: string | null;
-      }>();
+    const falas = await falasDaRodada(db(c), u(c).empresaId, r.id);
     // Falas de sala que o perfil não pode mais usar ficam ocultas (sem texto).
     return c.json({
       ...r,
       participantes: JSON.parse(r.participantes) as string[],
-      falas: f.results.map((x) =>
-        podeNaSala(u(c).perfil, x.sala) ? x : { ...x, texto: null, estado: 'oculta' },
+      falas: falas.map((x) =>
+        podeNaSala(u(c).perfil, x.sala)
+          ? x
+          : { ...x, texto: null, conversa_id: null, mensagem_id: null, estado: 'oculta' },
       ),
     });
   });
