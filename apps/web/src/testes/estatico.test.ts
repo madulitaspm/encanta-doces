@@ -57,7 +57,7 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     expect(ROTAS_DE_ESCRITA.length).toBe(19); // Inclui retomada da conversa, feedback privado e as duas rotas do WhatsApp (envio e atendimento).
     for (const r of ROTAS_DE_ESCRITA)
       expect(r.source).toMatch(
-        /aprovacoes|entradas|conversas|acesso|tabula|simulacoes|minha-memoria|social\/whatsapp/,
+        /aprovacoes|entradas|conversas|acesso|tabula|simulacoes|minha-memoria|whatsapp/,
       );
   });
 
