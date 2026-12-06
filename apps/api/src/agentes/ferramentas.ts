@@ -599,7 +599,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     descricao:
       'Método de marketing (texto, oferta, objeção, recompra). Só método; fatos vêm das consultas.',
     escopos: null,
-    soGuardioes: ['conteudo', 'vendas', 'atendimento'],
+    soGuardioes: ['conteudo', 'vendas', 'atendimento', 'planner'],
     parametros: z
       .object({
         tarefa: z.string().trim().min(3).max(200),

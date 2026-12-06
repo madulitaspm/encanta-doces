@@ -26,7 +26,8 @@ export type EspecialidadeMarketing =
   | 'pesquisa_de_clientes'
   | 'atribuicao'
   | 'retencao_e_recompra'
-  | 'ideias_de_marketing';
+  | 'ideias_de_marketing'
+  | 'marketing_de_produto';
 
 export interface CartaoMetodo {
   readonly id: EspecialidadeMarketing;
@@ -114,7 +115,7 @@ export const CARTOES: readonly CartaoMetodo[] = [
   {
     id: 'plano_de_marketing',
     titulo: 'Plano de marketing enxuto',
-    guardioes: ['vendas'],
+    guardioes: ['vendas', 'planner'],
     palavras: ['plano', 'planejar', 'trimestre', 'metas', 'orçamento', 'prioridade', 'marketing'],
     fonte: `${REPO}/skills/marketing-plan`,
     texto:
@@ -250,6 +251,26 @@ export const CARTOES: readonly CartaoMetodo[] = [
     fonte: `${REPO}/skills/marketing-ideas`,
     texto:
       'Escolha ideias pelo objetivo, orçamento e prazo, não por moda. Baixo custo e rápidas: bastidores do preparo, "monte seu kit" com enquete, mini-degustação para vizinhos, parceria com fornecedor/loja local, indicação com brinde simbólico, calendário sazonal antecipado (encomendas abertas 3–4 semanas antes), sorteio com regras claras, conteúdo de cliente com autorização. Entregue 3–5 ideias, cada uma com objetivo, esforço, o que precisa ser aprovado e como medir. Tendências externas só com pesquisa autorizada; sem ela, diga que não há dados.',
+  },
+  {
+    id: 'marketing_de_produto',
+    titulo: 'Marketing de produto e posicionamento',
+    guardioes: ['vendas', 'conteudo', 'planner'],
+    palavras: [
+      'posicionamento',
+      'diferencial',
+      'público',
+      'publico',
+      'proposta de valor',
+      'marca',
+      'produto novo',
+      'lançamento',
+      'cardápio',
+      'linha de produtos',
+    ],
+    fonte: `${REPO}/skills/product-marketing`,
+    texto:
+      'Antes de criar qualquer texto ou campanha, deixe claro o contexto da marca em poucas linhas: quem compra (festas, presentes, rotina), qual problema resolve, por que é diferente (receita, ingredientes, entrega, atendimento), prova que existe (avaliações reais, fotos, tempo de casa) e o tom de voz. Use só o que está cadastrado (produtos, ingredientes, valores) e marque como "a confirmar" o que não estiver. Para lançamento de produto: público, promessa, prova, preço e margem (confirme em ver_lucro_produtos), data, canais e como medir. Registre o contexto aprovado na memória (lembrar) para não perguntar de novo.',
   },
 ];
 
