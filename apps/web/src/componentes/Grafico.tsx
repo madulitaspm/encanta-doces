@@ -23,11 +23,14 @@ export interface SerieDoGrafico {
 export type PontoDoGrafico = { nome: string } & Record<string, string | number>;
 
 export const CORES_GRAFICO = {
-  verde: '#2f6b57',
-  rosa: '#c8475f',
-  amarelo: '#d9a441',
-  marrom: '#4b2e1f',
+  verde: 'var(--marca)',
+  rosa: 'var(--g-vendas)',
+  amarelo: 'var(--g-precificacao)',
+  marrom: 'var(--tinta)',
 } as const;
+
+const formatarValor = (v: unknown, f: (n: number) => string): string =>
+  typeof v === 'number' ? f(v) : String(v ?? '');
 
 export function GraficoDeBarras({
   titulo,
@@ -54,14 +57,14 @@ export function GraficoDeBarras({
           initialDimension={{ width: 480, height: 240 }}
         >
           <BarChart data={[...dados]} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#e7cdb3" />
-            <XAxis dataKey="nome" tick={{ fill: '#4b2e1f', fontSize: 12 }} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--contorno-sutil)" />
+            <XAxis dataKey="nome" tick={{ fill: 'var(--tinta)', fontSize: 12 }} />
             <YAxis
-              tick={{ fill: '#4b2e1f', fontSize: 12 }}
-              tickFormatter={(v) => formatar(Number(v))}
+              tick={{ fill: 'var(--tinta)', fontSize: 12 }}
+              tickFormatter={(v) => formatarValor(v, formatar)}
               width={64}
             />
-            <Tooltip formatter={(v) => formatar(Number(v))} />
+            <Tooltip formatter={(v) => formatarValor(v, formatar)} />
             <Legend />
             {series.map((s) => (
               <Bar
@@ -87,7 +90,7 @@ export function GraficoDeBarras({
               id: s.chave,
               titulo: s.rotulo,
               numerica: true,
-              celula: (l: PontoDoGrafico) => formatar(Number(l[s.chave] ?? 0)),
+              celula: (l: PontoDoGrafico) => formatarValor(l[s.chave], formatar),
             })),
           ]}
         />

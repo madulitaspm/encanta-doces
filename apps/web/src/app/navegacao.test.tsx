@@ -41,6 +41,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'atendimento',
       'conteudo',
       'materiais',
+      'comercial',
       'metas',
       'memoria',
       'usuarios',

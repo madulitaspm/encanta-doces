@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatarTamanho } from '../formato/arquivo';
 import { useDropzone, type FileRejection } from 'react-dropzone';
 import { Botao } from './Botao';
 import { Etiqueta } from './Etiqueta';
@@ -46,10 +47,7 @@ const MENSAGEM: Readonly<Record<string, string>> = {
   'too-many-files': `são aceitos no máximo ${MAXIMO_DE_ARQUIVOS} arquivos por vez`,
   'file-too-small': 'arquivo vazio',
 };
-const tamanhoLegivel = (b: number) =>
-  b >= 1048576
-    ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB`
-    : `${Math.max(1, Math.round(b / 1024))} KB`;
+const tamanhoLegivel = formatarTamanho;
 
 const lerBytes = (f: File): Promise<ArrayBuffer> =>
   typeof f.arrayBuffer === 'function'
