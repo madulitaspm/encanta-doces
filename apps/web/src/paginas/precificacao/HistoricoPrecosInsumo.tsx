@@ -23,8 +23,19 @@ function validarHistorico(bruto: unknown) {
       preco: inteiro(linha.preco_centavos),
       qualidade: texto(linha.qualidade),
       variacaoPb: inteiroOuNulo(linha.variacao_pb ?? null),
+      unitarioMilicentavos: inteiroOuNulo(linha.preco_unitario_milicentavos ?? null),
     };
   });
+}
+
+/** Milésimos de centavo por unidade-base → "R$ 0,0125/g" (4 casas; sem ponto flutuante). */
+function formatarUnitario(milicentavos: number, dimensao: string): string {
+  const base = unidadeBase[dimensao] ?? '';
+  const inteiros = Math.floor(milicentavos / 100000);
+  const frac = String(milicentavos % 100000)
+    .padStart(5, '0')
+    .slice(0, 4);
+  return `R$ ${inteiros.toLocaleString('pt-BR')},${frac}/${base}`;
 }
 
 const unidadeBase: Record<string, string> = { massa: 'g', volume: 'mL', unidade: 'un.' };
@@ -63,9 +74,15 @@ function PrecosDoInsumo({ insumo }: { insumo: string }) {
                 </select>
               </div>
             ) : null}
+            {new Set(historico.map((p) => p.dimensao)).size > 1 ? (
+              <p role="alert">
+                Este insumo tem preços em unidades incompatíveis (massa, volume ou unidade): eles
+                não são comparados entre si.
+              </p>
+            ) : null}
             <p className="nota">
-              A variação compara o preço por quantidade entre compras confirmadas do mesmo
-              fornecedor.
+              Este é o histórico de compras e preços registrados, não o custo atual da ficha. A
+              variação compara o preço por quantidade entre compras confirmadas do mesmo fornecedor.
             </p>
             <Tabela
               legenda="Histórico de preços do insumo"
@@ -95,6 +112,17 @@ function PrecosDoInsumo({ insumo }: { insumo: string }) {
                   titulo: 'Preço registrado',
                   numerica: true,
                   celula: (p) => formatarCentavos(p.preco),
+                },
+                {
+                  id: 'unitario',
+                  titulo: 'Preço por unidade-base',
+                  numerica: true,
+                  celula: (p) =>
+                    p.unitarioMilicentavos === null ? (
+                      <SemInformacao />
+                    ) : (
+                      formatarUnitario(p.unitarioMilicentavos, p.dimensao)
+                    ),
                 },
                 {
                   id: 'qualidade',

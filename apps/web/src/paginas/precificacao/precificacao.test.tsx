@@ -62,6 +62,7 @@ describe('Precificação (Q7)', () => {
           fornecedor_id: 'f-1',
           fornecedor_nome: 'Fornecedor A',
           variacao_pb: 2000,
+          preco_unitario_milicentavos: 100000,
         },
         {
           ...preco,
@@ -69,6 +70,8 @@ describe('Precificação (Q7)', () => {
           fornecedor_id: 'f-2',
           fornecedor_nome: 'Fornecedor B',
           variacao_pb: null,
+          dimensao: 'volume',
+          preco_unitario_milicentavos: 12500,
         },
       ],
     });
@@ -78,6 +81,9 @@ describe('Precificação (Q7)', () => {
     const tabela = await screen.findByRole('table', { name: 'Histórico de preços do insumo' });
     expect(tabela).toHaveTextContent('Fornecedor A');
     expect(tabela).toHaveTextContent('Fornecedor B');
+    expect(tabela).toHaveTextContent('R$ 1,0000/g');
+    expect(tabela).toHaveTextContent('R$ 0,1250/mL');
+    expect(screen.getByRole('alert')).toHaveTextContent('unidades incompatíveis');
     await userEvent.selectOptions(screen.getByLabelText('Fornecedor do histórico'), 'f-2');
     expect(tabela).not.toHaveTextContent('Fornecedor A');
     expect(tabela).toHaveTextContent('Sem informação');

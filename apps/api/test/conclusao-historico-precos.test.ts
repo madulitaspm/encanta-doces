@@ -52,7 +52,11 @@ describe('GET /api/memoria/insumos/:id', () => {
       `/api/memoria/insumos/${id}`,
     );
     expect(corpo.historico_precos).toMatchObject([
-      { fornecedor_nome: 'Fornecedor A fictício', variacao_pb: 2000 },
+      {
+        fornecedor_nome: 'Fornecedor A fictício',
+        variacao_pb: 2000,
+        preco_unitario_milicentavos: expect.any(Number),
+      },
       { fornecedor_nome: 'Fornecedor B fictício', variacao_pb: null },
       { fornecedor_nome: 'Fornecedor A fictício', variacao_pb: null },
     ]);

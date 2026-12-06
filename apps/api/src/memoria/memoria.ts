@@ -300,7 +300,14 @@ export class MemoriaEmpresa {
               POLITICA_PROVISORIA,
             )
           : null;
-        return { ...preco, variacao_pb };
+        // Preço unitário normalizado (milésimos de centavo por g, mL ou unidade): arredondamento
+        // meio-para-cima, calculado só aqui (sem ponto flutuante). Permite comparar pacotes diferentes.
+        const conteudo = BigInt(preco.conteudo_milesimos);
+        const preco_unitario_milicentavos =
+          conteudo > 0n
+            ? Number((BigInt(preco.preco_centavos) * 2_000_000n + conteudo) / (2n * conteudo))
+            : null;
+        return { ...preco, variacao_pb, preco_unitario_milicentavos };
       })
       .reverse();
   }
