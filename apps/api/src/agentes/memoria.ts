@@ -42,7 +42,7 @@ export function termosDeMemoria(s: string): string[] {
 }
 
 /** Termos limitados e escapados. Prefixos conservadores cobrem plurais e flexões comuns. */
-function consultaFts(s: string): string {
+export function consultaFts(s: string): string {
   const tokens = termosDeMemoria(s);
   const radicais = tokens
     .filter((t) => t.length >= 6)

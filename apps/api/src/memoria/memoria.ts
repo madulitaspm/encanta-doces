@@ -1075,7 +1075,14 @@ export class MemoriaEmpresa {
 
   // ---------------- conteúdo e metas (leitura por escopo do guardião) ----------------
   private registro(
-    tabela: 'conteudos' | 'metas' | 'clientes' | 'atendimentos' | 'materiais',
+    tabela:
+      | 'conteudos'
+      | 'metas'
+      | 'clientes'
+      | 'atendimentos'
+      | 'materiais'
+      | 'social_contas'
+      | 'social_publicacoes',
     escopo: EscopoLeitura,
     id: string,
   ) {
@@ -1193,6 +1200,30 @@ export class MemoriaEmpresa {
       .prepare(`SELECT * FROM canais_config WHERE empresa_id = ? AND canal = ?`)
       .bind(this.empresaId, canal)
       .first<Record<string, unknown> & { versao: number }>();
+  }
+  // ---------- M01–M14: redes sociais (escopo: conteudo) ----------
+  socialContaPorId(id: string) {
+    return this.registro('social_contas', 'conteudo', id);
+  }
+  socialPublicacaoPorId(id: string) {
+    return this.registro('social_publicacoes', 'conteudo', id);
+  }
+  async socialPublicacaoAtiva(conteudoId: string, contaId: string) {
+    this.exigir('conteudo');
+    return this.db
+      .prepare(
+        `SELECT id FROM social_publicacoes WHERE empresa_id = ? AND conteudo_id = ? AND conta_id = ?
+            AND estado IN ('agendada', 'publicando', 'incerta', 'requer_intervencao')`,
+      )
+      .bind(this.empresaId, conteudoId, contaId)
+      .first<{ id: string }>();
+  }
+  async fusoDaEmpresa(): Promise<string> {
+    const e = await this.db
+      .prepare(`SELECT fuso FROM empresas WHERE id = ?`)
+      .bind(this.empresaId)
+      .first<{ fuso: string }>();
+    return e?.fuso ?? 'America/Sao_Paulo';
   }
   materialPorId(id: string) {
     return this.registro('materiais', 'conteudo', id);

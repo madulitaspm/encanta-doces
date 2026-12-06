@@ -1,3 +1,5 @@
+import type { AdaptadorSocial } from '../src/social/adaptadores';
+import { enfileirarPublicacoesDevidas } from '../src/social/publicador';
 import { criarBancoSemeado, type BancoTeste } from './d1';
 import { criarApp } from '../src/http/app';
 import type { OpcoesApp } from '../src/conversas/servico';
@@ -34,6 +36,7 @@ export interface Mundo {
 export async function criarMundo(
   ajusteEnv: Partial<Env> = {},
   opcoesApp: OpcoesApp = {},
+  social: AdaptadorSocial | null = null,
 ): Promise<Mundo> {
   const banco = await criarBancoSemeado();
   const relogio = { agora: 1_800_000_000_000 };
@@ -73,6 +76,7 @@ export async function criarMundo(
     for (let i = 0; i < ciclos; i++) {
       relogio.agora += 120_000;
       await despacharEventos(banco.db, relogio.agora);
+      if (social) await enfileirarPublicacoesDevidas(banco.db, relogio.agora);
       await processarPendentes({
         db: banco.db,
         dono: `teste-${i}`,
@@ -81,6 +85,7 @@ export async function criarMundo(
           dependencias: opcoesApp.agentes ?? null,
           interno: (u, met, caminho, corpo) => app.interno(env, u, met, caminho, corpo),
           segredos: () => app.segredosConhecidos(),
+          social,
         }),
         limiteTarefas: 50,
         backoffBaseMs: 1_000,

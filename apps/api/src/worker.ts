@@ -1,3 +1,5 @@
+import { criarAdaptador } from './social/adaptadores';
+import { enfileirarPublicacoesDevidas } from './social/publicador';
 import { validarConfiguracao, type Configuracao, type Env } from './config';
 import { criarApp } from './http/app';
 import { processarPendentes } from './engine/tarefas';
@@ -77,6 +79,9 @@ export default {
       // Outbox → tarefas (roteamento de p.28) e depois processamento da fila, em sequência.
       despacharEventos(env.DB, Date.now())
         .then(() =>
+          r.config.socialModo === 'simulado' ? enfileirarPublicacoesDevidas(env.DB, Date.now()) : 0,
+        )
+        .then(() =>
           processarPendentes({
             db: env.DB,
             dono: `cron-${crypto.randomUUID()}`,
@@ -90,6 +95,7 @@ export default {
                 app.interno(env, usuario, metodo, caminho, corpo),
               segredos: () => [...app.segredosConhecidos(), env.CODIGO_ACESSO_TESTE ?? ''],
               ...(contado ? { consultasD1: contado.total } : {}),
+              social: criarAdaptador(r.config.socialModo),
             }),
             limiteTarefas: 10,
             orcamentoMs: 20_000,

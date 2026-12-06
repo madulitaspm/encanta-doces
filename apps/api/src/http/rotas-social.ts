@@ -1,0 +1,242 @@
+import type { Context, Hono, MiddlewareHandler } from 'hono';
+import { z } from 'zod';
+import type { Configuracao, Env } from '../config';
+import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
+import { ErroCentral } from '../central/tipos';
+import { consultaFts } from '../agentes/memoria';
+import { criarPesquisaSeAutorizada } from '../agentes/pesquisa-tavily';
+import { montarCopy } from '../social/copy';
+
+/**
+ * M01–M14 (desenvolvimento local; integrações externas DESATIVADAS). Leituras e o simulador de mensagem
+ * recebida; qualquer decisão (agendar, cancelar, resolver) passa pela Central via /api/entradas.
+ */
+type Ambiente = { Bindings: Env; Variables: { config: Configuracao; usuario: PrincipalUsuario } };
+type C = Context<Ambiente>;
+const PLATAFORMAS = ['instagram', 'facebook', 'whatsapp'] as const;
+
+export function registrarRotasSocial(
+  app: Hono<Ambiente>,
+  autenticado: MiddlewareHandler<Ambiente>,
+  permissao: (p: Permissao) => MiddlewareHandler<Ambiente>,
+  relogio: () => number,
+) {
+  const u = (c: C) => c.get('usuario');
+  const db = (c: C) => c.env.DB;
+
+  app.get('/api/social/contas', autenticado, permissao('conteudo:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT id, plataforma, nome, modo, ativa FROM social_contas WHERE empresa_id = ? ORDER BY nome`,
+      )
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({ modo: c.get('config').socialModo, contas: r.results });
+  });
+
+  app.get('/api/social/publicacoes', autenticado, permissao('conteudo:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT p.id, p.conteudo_id, p.conta_id, p.plataforma, p.legenda, p.material_id, p.agendada_para, p.estado,
+                p.id_externo, p.motivo, p.hash_aprovado, k.titulo
+           FROM social_publicacoes p LEFT JOIN conteudos k ON k.empresa_id = p.empresa_id AND k.id = p.conteudo_id
+          WHERE p.empresa_id = ? ORDER BY p.agendada_para DESC LIMIT 500`,
+      )
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({ modo: c.get('config').socialModo, publicacoes: r.results });
+  });
+
+  /** Painel: situação da fila, pendências que exigem a proprietária e caixa de mensagens. */
+  app.get('/api/social/painel', autenticado, permissao('conteudo:ler'), async (c) => {
+    const emp = u(c).empresaId;
+    const estados = await db(c)
+      .prepare(
+        `SELECT estado, COUNT(*) AS n FROM social_publicacoes WHERE empresa_id = ? GROUP BY estado`,
+      )
+      .bind(emp)
+      .all<{ estado: string; n: number }>();
+    const proximas = await db(c)
+      .prepare(
+        `SELECT id, plataforma, agendada_para FROM social_publicacoes WHERE empresa_id = ? AND estado = 'agendada' AND agendada_para >= ? ORDER BY agendada_para LIMIT 5`,
+      )
+      .bind(emp, relogio())
+      .all();
+    const novas = await db(c)
+      .prepare(
+        `SELECT COUNT(*) AS n FROM social_mensagens WHERE empresa_id = ? AND estado = 'nova'`,
+      )
+      .bind(emp)
+      .first<{ n: number }>();
+    return c.json({
+      modo: c.get('config').socialModo,
+      aviso: 'Integrações externas desativadas: nada é publicado nem enviado fora do sistema.',
+      publicacoes_por_estado: Object.fromEntries(estados.results.map((e) => [e.estado, e.n])),
+      exigem_decisao: estados.results
+        .filter((e) => ['incerta', 'requer_intervencao'].includes(e.estado))
+        .reduce((a, e) => a + e.n, 0),
+      proximas: proximas.results,
+      mensagens_novas: novas?.n ?? 0,
+    });
+  });
+
+  /** Métricas coletadas: totais só de origem `api`; dado simulado aparece marcado e fora dos totais. */
+  app.get('/api/social/metricas', autenticado, permissao('conteudo:ler'), async (c) => {
+    const r = await db(c)
+      .prepare(
+        `SELECT m.publicacao_id, m.coletada_em, m.origem, m.alcance, m.curtidas, m.comentarios, m.compartilhamentos
+           FROM social_metricas m WHERE m.empresa_id = ? ORDER BY m.coletada_em DESC LIMIT 200`,
+      )
+      .bind(u(c).empresaId)
+      .all<{ origem: string; alcance: number | null }>();
+    const reais = r.results.filter((m) => m.origem === 'api');
+    return c.json({
+      metricas: r.results,
+      total_real: reais.length
+        ? { alcance: reais.reduce((a, m) => a + (m.alcance ?? 0), 0), registros: reais.length }
+        : null,
+      aviso:
+        'Dados "simulado" não são resultados reais e ficam fora dos totais. O sistema não atribui vendas a publicações: vendas só valem com a evidência registrada em Métricas.',
+    });
+  });
+
+  /** Caixa unificada (redes + atendimentos) com busca FTS5 opcional. */
+  app.get('/api/atendimento/central', autenticado, permissao('clientes:ler'), async (c) => {
+    const emp = u(c).empresaId;
+    const busca = (c.req.query('q') ?? '').trim();
+    if (busca.length > 200) throw new ErroCentral(400, 'BUSCA_INVALIDA');
+    const fts = busca ? consultaFts(busca) : '';
+    if (busca && !fts) return c.json({ itens: [], busca });
+    const redes = fts
+      ? await db(c)
+          .prepare(
+            `SELECT m.id, m.plataforma, m.contato_externo, m.texto, m.recebida_em, m.estado, m.cliente_id
+               FROM social_mensagens_fts JOIN social_mensagens m ON m.rowid = social_mensagens_fts.rowid
+              WHERE m.empresa_id = ? AND social_mensagens_fts MATCH ? ORDER BY m.recebida_em DESC LIMIT 100`,
+          )
+          .bind(emp, fts)
+          .all()
+      : await db(c)
+          .prepare(
+            `SELECT id, plataforma, contato_externo, texto, recebida_em, estado, cliente_id FROM social_mensagens WHERE empresa_id = ? ORDER BY recebida_em DESC LIMIT 100`,
+          )
+          .bind(emp)
+          .all();
+    const atend = fts
+      ? await db(c)
+          .prepare(
+            `SELECT a.id, a.cliente_id, k.cliente_nome, a.canal, a.data, a.observacoes, a.status
+               FROM atendimentos_fts JOIN atendimentos a ON a.rowid = atendimentos_fts.rowid
+               JOIN clientes k ON k.id = a.cliente_id AND k.empresa_id = a.empresa_id
+              WHERE a.empresa_id = ? AND atendimentos_fts MATCH ? ORDER BY a.data DESC LIMIT 100`,
+          )
+          .bind(emp, fts)
+          .all()
+      : await db(c)
+          .prepare(
+            `SELECT a.id, a.cliente_id, k.cliente_nome, a.canal, a.data, a.observacoes, a.status
+               FROM atendimentos a JOIN clientes k ON k.id = a.cliente_id AND k.empresa_id = a.empresa_id
+              WHERE a.empresa_id = ? ORDER BY a.data DESC, a.criado_em DESC LIMIT 100`,
+          )
+          .bind(emp)
+          .all();
+    return c.json({
+      busca: busca || null,
+      mensagens_rede: redes.results,
+      atendimentos: atend.results,
+      aviso: 'Nada é enviado por esta tela. Respostas são rascunhos revisados por você.',
+    });
+  });
+
+  /** Só no modo simulado: registra uma mensagem recebida FICTÍCIA (equivale ao webhook, que segue desativado). */
+  app.post('/api/social/simulador/mensagem', autenticado, permissao('clientes:ler'), async (c) => {
+    if (c.get('config').socialModo !== 'simulado') throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const corpo = z
+      .object({
+        plataforma: z.enum(PLATAFORMAS),
+        conta_id: z.string().min(1).max(64),
+        contato: z.string().trim().min(1).max(200),
+        texto: z.string().trim().min(1).max(4000),
+        id_externo: z.string().trim().min(1).max(200),
+      })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (!corpo.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+    const emp = u(c).empresaId;
+    const conta = await db(c)
+      .prepare(
+        `SELECT 1 AS ok FROM social_contas WHERE empresa_id = ? AND id = ? AND plataforma = ? AND ativa = 1`,
+      )
+      .bind(emp, corpo.data.conta_id, corpo.data.plataforma)
+      .first();
+    if (!conta) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const r = await db(c)
+      .prepare(
+        `INSERT INTO social_mensagens (id, empresa_id, conta_id, plataforma, id_externo, contato_externo, texto, recebida_em, estado, criado_em)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'nova', ?) ON CONFLICT (empresa_id, plataforma, id_externo) DO NOTHING`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        emp,
+        corpo.data.conta_id,
+        corpo.data.plataforma,
+        corpo.data.id_externo,
+        corpo.data.contato,
+        corpo.data.texto,
+        relogio(),
+        relogio(),
+      )
+      .run();
+    return c.json({ criada: r.meta.changes === 1, simulado: true }, 201);
+  });
+
+  /** Copywriting estruturado (provedor simulado/determinístico; nada é gravado). */
+  app.post('/api/social/copy', autenticado, permissao('conteudo:ler'), async (c) => {
+    const corpo = z
+      .object({
+        objetivo: z.enum(['divulgar', 'promocao', 'recompra', 'combo']),
+        plataforma: z.enum(PLATAFORMAS),
+        produto_id: z.string().min(1).max(64).optional(),
+        tom: z.enum(['carinhoso', 'direto', 'festivo']).default('carinhoso'),
+        detalhe: z.string().trim().min(3).max(500).optional(),
+      })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (!corpo.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+    const emp = u(c).empresaId;
+    if (corpo.data.produto_id && !pode(u(c), 'cardapio:ler'))
+      throw new ErroCentral(403, 'SEM_PERMISSAO');
+    const produto = corpo.data.produto_id
+      ? await db(c)
+          .prepare(`SELECT nome FROM produtos WHERE empresa_id = ? AND id = ?`)
+          .bind(emp, corpo.data.produto_id)
+          .first<{ nome: string }>()
+      : null;
+    if (corpo.data.produto_id && !produto) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const empresa = await db(c)
+      .prepare(`SELECT nome FROM empresas WHERE id = ?`)
+      .bind(emp)
+      .first<{ nome: string }>();
+    return c.json(
+      montarCopy({
+        objetivo: corpo.data.objetivo,
+        plataforma: corpo.data.plataforma,
+        produto: produto?.nome ?? null,
+        empresa: empresa?.nome ?? null,
+        tom: corpo.data.tom,
+        detalhe: corpo.data.detalhe ?? null,
+      }),
+    );
+  });
+
+  /** Tendências (M12): usa os controles existentes do Tavily; sem ativação não consulta nada. */
+  app.get('/api/social/tendencias', autenticado, permissao('conteudo:ler'), async (c) => {
+    const ativa = criarPesquisaSeAutorizada(c.env) !== null;
+    return c.json({
+      disponivel: false,
+      motivo: ativa
+        ? 'A pesquisa está autorizada, mas só os Guardiões habilitados a consultam, pela ferramenta de pesquisa (com limite de créditos).'
+        : 'Pesquisa externa desativada (Tavily não autorizado): nenhuma tendência é inventada.',
+    });
+  });
+}

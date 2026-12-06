@@ -6,6 +6,8 @@ import { criarManipuladorRecalculo } from '../fichas/recalculo';
 import { criarManipuladorAgente, type DependenciasAgentes } from '../agentes/manipulador';
 import { criarManipuladorTabula } from '../conversas/tabula';
 import type { ExecutorInterno } from '../agentes/ferramentas';
+import type { AdaptadorSocial } from '../social/adaptadores';
+import { criarManipuladorPublicar, criarManipuladorReconciliar } from '../social/publicador';
 
 /**
  * Manipuladores de tarefas. `TIPOS_TAREFA` são os que um usuário pode enfileirar por HTTP
@@ -24,11 +26,15 @@ export function criarManipuladores(
     segredos?: () => readonly string[];
     /** Consultas ao D1 já feitas nesta invocação (plano gratuito: 50 por invocação). */
     consultasD1?: () => number;
+    /** Redes sociais (M13): `null`/ausente = integração desativada. */
+    social?: AdaptadorSocial | null;
   },
 ): Record<string, Manipulador> {
   return {
     'aprovacao.executar': criarManipuladorExecucao(db),
     'ficha.recalcular': criarManipuladorRecalculo(db),
+    'social.publicar': criarManipuladorPublicar(db, agentes?.social ?? null),
+    'social.reconciliar': criarManipuladorReconciliar(db, agentes?.social ?? null),
     ...(config ? { 'entrada.interpretar': criarManipuladorEntrada(db, config) } : {}),
     ...(config
       ? {

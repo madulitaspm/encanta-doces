@@ -32,7 +32,7 @@ const TIPOS_COMERCIAIS = new Set([
   'devolucao',
 ]);
 export function permissaoDoTipo(tipo: string): Permissao | null {
-  if (['conteudo', 'metrica_conteudo', 'material', 'material_vinculo'].includes(tipo))
+  if (['conteudo', 'metrica_conteudo', 'material', 'material_vinculo', 'social'].includes(tipo))
     return 'conteudo:ler';
   if (
     tipo === 'cliente' ||
@@ -57,6 +57,7 @@ import { FIXTURES_SIMULADAS } from '../ai/fixtures-simuladas';
 import { executarLote, guardaCondicao } from '../db/lote';
 import { instrucaoEnfileirar, type Manipulador } from '../engine/tarefas';
 import { auditoria } from '../central/auditar';
+import { proporSocial } from '../guardioes/social';
 import {
   proporInventarioAbertura,
   proporInventarioContagem,
@@ -878,6 +879,10 @@ async function montarRascunhos(
     case 'resposta_rapida':
       titulo = `Resposta rápida: ${c.titulo ?? c.resposta_id ?? ''}`;
       rascunhos.push(await proporRespostaRapida(atendimento, c));
+      break;
+    case 'social':
+      titulo = `Redes sociais: ${c.acao}`;
+      rascunhos.push(await proporSocial(conteudoCtx, c));
       break;
     case 'receita_composicao':
       titulo = 'Receita composta (sub-receitas)';

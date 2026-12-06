@@ -245,6 +245,123 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'social.salvar': {
+      const acao = d.acao as string;
+      if (acao === 'conta')
+        return {
+          guardas: [
+            g(
+              'social_conta_inedita',
+              `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM social_contas WHERE empresa_id = ? AND id = ?)`,
+              emp,
+              d.id,
+            ),
+          ],
+          escritas: [
+            db
+              .prepare(
+                `INSERT INTO social_contas (id, empresa_id, plataforma, nome, modo, ativa, proposta_id, criado_em) VALUES (?, ?, ?, ?, 'simulado', 1, ?, ?)`,
+              )
+              .bind(d.id, emp, d.plataforma, d.nome, p.id, agora),
+            audit('social.conta_cadastrada', 'social_contas', d.id as string, {
+              plataforma: d.plataforma,
+              modo: 'simulado',
+            }),
+          ],
+        };
+      if (acao === 'agendar')
+        return {
+          guardas: [
+            g(
+              'social_conteudo_inalterado',
+              `SELECT 1 FROM conteudos WHERE empresa_id = ? AND id = ? AND versao = ? AND status NOT IN ('cancelado', 'publicado')`,
+              emp,
+              d.conteudoId,
+              d.conteudoVersao,
+            ),
+            g(
+              'social_conta_ativa',
+              `SELECT 1 FROM social_contas WHERE empresa_id = ? AND id = ? AND ativa = 1 AND plataforma = ?`,
+              emp,
+              d.contaId,
+              d.plataforma,
+            ),
+            ...(d.materialId
+              ? [
+                  g(
+                    'social_midia_inalterada',
+                    `SELECT 1 FROM materiais WHERE empresa_id = ? AND id = ? AND sha256 = ? AND natureza = 'aprovado' AND status = 'ativo'`,
+                    emp,
+                    d.materialId,
+                    d.materialSha256,
+                  ),
+                ]
+              : []),
+            g('social_horario_futuro', `SELECT 1 WHERE ? > ?`, d.agendadaPara, agora),
+            g(
+              'social_sem_duplicidade',
+              `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM social_publicacoes WHERE empresa_id = ? AND conteudo_id = ? AND conta_id = ? AND estado IN ('agendada', 'publicando', 'incerta', 'requer_intervencao'))`,
+              emp,
+              d.conteudoId,
+              d.contaId,
+            ),
+          ],
+          escritas: [
+            db
+              .prepare(
+                `INSERT INTO social_publicacoes (id, empresa_id, conteudo_id, conteudo_versao, conta_id, plataforma, legenda, material_id, material_sha256, agendada_para, hash_aprovado, estado, proposta_id, criado_em, atualizado_em)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'agendada', ?, ?, ?)`,
+              )
+              .bind(
+                d.id,
+                emp,
+                d.conteudoId,
+                d.conteudoVersao,
+                d.contaId,
+                d.plataforma,
+                d.legenda,
+                n(d.materialId),
+                n(d.materialSha256),
+                d.agendadaPara,
+                d.hash,
+                p.id,
+                agora,
+                agora,
+              ),
+            audit('social.publicacao_agendada', 'social_publicacoes', d.id as string, {
+              conteudo: d.conteudoId,
+              hash: d.hash,
+            }),
+          ],
+        };
+      // cancelar | resolver
+      const novo = acao === 'cancelar' ? 'cancelada' : (d.resultado as string);
+      const de = acao === 'cancelar' ? `('agendada')` : `('incerta', 'requer_intervencao')`;
+      return {
+        guardas: [
+          g(
+            'social_estado_permitido',
+            `SELECT 1 FROM social_publicacoes WHERE empresa_id = ? AND id = ? AND estado IN ${de}`,
+            emp,
+            d.id,
+          ),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `UPDATE social_publicacoes SET estado = ?, motivo = ?, atualizado_em = ? WHERE empresa_id = ? AND id = ?`,
+            )
+            .bind(novo, d.motivo, agora, emp, d.id),
+          audit(
+            `social.publicacao_${acao === 'cancelar' ? 'cancelada' : 'resolvida'}`,
+            'social_publicacoes',
+            d.id as string,
+            { estado: novo },
+          ),
+        ],
+      };
+    }
+
     case 'receita_composicao.salvar': {
       const itens = d.itens as {
         id: string;

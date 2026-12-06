@@ -65,6 +65,8 @@ export interface Env {
   ACESSO_USUARIOS?: string | undefined;
   /** '1': processa as tarefas dos agentes na própria requisição (sem esperar o Cron). */
   PROCESSAR_NA_REQUISICAO?: string | undefined;
+  /** Redes sociais: 'desativado' (padrão) ou 'simulado'. Modo real NÃO é aceito sem autorização específica. */
+  SOCIAL_MODO?: string | undefined;
   /** Orçamento de consultas ao D1 por invocação (plano gratuito: 50); os agentes fecham a resposta ao chegar nele. */
   LIMITE_CONSULTAS_D1?: string | undefined;
   /** Pesquisa externa (Tavily): DESLIGADA por padrão. Exige as três chaves abaixo. */
@@ -95,6 +97,8 @@ export interface Configuracao {
   /** `null` = sem controle (ambientes locais). */
   limiteConsultasD1: number | null;
   provedorIA: 'simulado' | 'nenhum' | 'workers-ai';
+  /** Integrações Meta/WhatsApp: só desativado ou simulado (M01–M14). */
+  socialModo: 'desativado' | 'simulado';
   orcamentoIA: { diarioMicroUsd: number; mensalMicroUsd: number };
   fuso: string;
   /** `true` só em development com código de acesso: aceita hosts de rede privada (celular/tablet em casa). */
@@ -339,6 +343,12 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
     erros.push('TESTE_REDE_LOCAL só é aceito com APP_ENV=development');
   if (redeLocal && (env.CODIGO_ACESSO_TESTE ?? '').length < 8)
     erros.push('TESTE_REDE_LOCAL exige CODIGO_ACESSO_TESTE com no mínimo 8 caracteres');
+  const socialModo =
+    env.SOCIAL_MODO === undefined || env.SOCIAL_MODO === '' ? 'desativado' : env.SOCIAL_MODO;
+  if (socialModo !== 'desativado' && socialModo !== 'simulado')
+    erros.push(
+      'SOCIAL_MODO só aceita "desativado" ou "simulado": integração real exige autorização específica',
+    );
   if (!env.DB) erros.push('Binding DB ausente');
 
   if (erros.length > 0) return { ok: false, ambiente, erros };
@@ -352,6 +362,7 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       processarNaRequisicao: env.PROCESSAR_NA_REQUISICAO === '1' && remoto,
       limiteConsultasD1: limiteD1,
       provedorIA: ia as 'simulado' | 'nenhum' | 'workers-ai',
+      socialModo: socialModo as 'desativado' | 'simulado',
       orcamentoIA: { diarioMicroUsd: diario, mensalMicroUsd: mensal },
       fuso,
       redeLocalDeTeste: redeLocal,

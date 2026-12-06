@@ -743,6 +743,33 @@ export const MetaRegistroEntrada = z
 const contagem = z.number().int().min(0).max(1_000_000_000);
 
 /**
+ * M01–M14: redes sociais (desenvolvimento local; integrações externas desativadas). Uma entrada,
+ * quatro ações (campos exigidos por ação são conferidos na proposta, `proporSocial`): cadastrar conta SIMULADA, agendar publicação (a aprovação da proposta é a aprovação
+ * da versão exata: legenda, mídia, conta, plataforma e horário), cancelar e resolver resultado incerto.
+ */
+export const SocialEntrada = z
+  .object({
+    tipo: z.literal('social'),
+    acao: z.enum(['conta', 'agendar', 'cancelar', 'resolver']),
+    plataforma: z.enum(['instagram', 'facebook', 'whatsapp']).optional(),
+    nome: z.string().trim().min(1).max(120).optional(),
+    conteudo_id: idE.optional(),
+    conta_id: idE.optional(),
+    material_id: idE.optional(),
+    /** Data e hora local da empresa (AAAA-MM-DD e HH:MM). */
+    data: data.optional(),
+    hora: z
+      .string()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional(),
+    publicacao_id: idE.optional(),
+    /** `resolver`: o que a proprietária constatou diretamente na rede. */
+    resultado: z.enum(['publicada', 'nao_publicada']).optional(),
+    motivo: z.string().trim().min(3).max(500).optional(),
+  })
+  .strict();
+
+/**
  * D04: métricas MANUAIS de um conteúdo/campanha num período. Campo ausente = não informado (nunca
  * zero). Conversões exigem evidência própria da atribuição. `substitui_id` corrige um registro.
  */
@@ -961,6 +988,7 @@ export const ConteudoEntrada = z
   .discriminatedUnion('tipo', [
     ReceitaEntrada,
     ReceitaComposicaoEntrada,
+    SocialEntrada,
     PrecoInsumoEntrada,
     ParametrosEntradaBase,
     PrecoProdutoEntrada,
@@ -1117,6 +1145,7 @@ export type ReservaEntrada = z.infer<typeof ReservaEntrada>;
 export type LiberacaoReservaEntrada = z.infer<typeof LiberacaoReservaEntrada>;
 
 export type ReceitaEntrada = z.infer<typeof ReceitaEntrada>;
+export type SocialEntrada = z.infer<typeof SocialEntrada>;
 export type ReceitaComposicaoEntrada = z.infer<typeof ReceitaComposicaoEntrada>;
 export type PrecoInsumoEntrada = z.infer<typeof PrecoInsumoEntrada>;
 export type ParametrosEntrada = z.infer<typeof ParametrosEntrada>;
