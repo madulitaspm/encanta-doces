@@ -94,3 +94,10 @@ Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entreg
 - **G01/G08:** notas e feedback ficam no D1. Se a proprietária desejar uma taxonomia aberta de conhecimento compartilhado, deve definir quem publica e quais categorias e prazos valem além das fontes empresariais já aprovadas. Uma autorização distinta é necessária para qualquer transferência de memória privada a um provedor.
 - **G09:** políticas novas de risco de caixa, queda de margem, desvio de vendas, metas em risco e notificações devem indicar as bases e limiares a usar. O Conselho já reúne os sinais calculáveis a partir dos registros vigentes.
 - **Etapa final:** IA real, Tavily, D1 remoto, produção e auditoria seguem seus próprios critérios e autorizações. A decisão sobre Tavily continua limitada aos Guardiões autorizados, ao plano gratuito e à configuração segura.
+
+## D15 — o que a proprietária ainda precisa informar (06/12/2026)
+Pelo menu Informar → "Parâmetros financeiros": valor da hora de mão de obra, impostos, taxas, despesas fixas do mês e o critério de rateio de cada despesa. Enquanto isso não for feito, o lucro e o ponto de equilíbrio da empresa aparecem como "indisponível" com a lista do que falta. Para o equilíbrio por mix, escolha: usar as vendas reais do período ou informar uma proporção (cenário).
+
+## Meta/redes sociais (M01–M14) — decisões pendentes
+Contas e permissões Meta (Instagram, Facebook, WhatsApp Business), quem aprova publicações, escolha da biblioteca de calendário (FullCalendar sugerido, MIT) e autorização para qualquer chamada externa. Nada foi conectado.
+

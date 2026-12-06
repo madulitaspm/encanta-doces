@@ -268,3 +268,9 @@ Base remota conferida na branch autorizada em `fee302f`. O histórico contém o 
 - Verificação intermediária dirigida ao código tocado. A Fase 8 permanece reservada para o encerramento e para a auditoria independente. As decisões da proprietária estão agrupadas em [pendências](DECISOES_PENDENTES_PROPRIETARIA.md).
 
 Commits desta rodada: `b96f872` (continuidade D01–D16) e `837a838` (evolução dos Guardiões).
+
+## 06/12/2026 — D15 e método Ponytail
+- D15.1–D15.6 implementadas localmente (commits `ffef3a3`, `0e17edf` e seguintes). D15.7: documentação atualizada. Sem bateria final nem auditoria independente.
+- Método Ponytail registrado no `CLAUDE.md` (MIT, commit `ebd8654`).
+- M01–M14 (Meta/redes): levantamento e plano em `docs/APROVEITAMENTO_OPEN_SOURCE_META.md`; nada integrado com serviços externos.
+

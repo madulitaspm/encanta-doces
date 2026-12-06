@@ -142,3 +142,11 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - A Tábula usa a fila D1 e guarda as etapas por rodada, ordem e tentativa. A síntese é de leitura. A Central segue como o único fluxo de decisão. As consultas delegadas usam a mesma identidade e o executor aceita só leitura e cálculo.
 - D14 usa a mesma consulta de metas no preparo e na guarda. O fechamento pode conter apenas metas, com resultado ausente em nulo. Q7 usa rateio por despesa, implementado em `433ab3a`–`90edf39`. Lucro líquido por competência continua condicionado aos dados e parâmetros já registrados como pendentes.
 - As migrações foram exercitadas localmente. Produção, IA real, Tavily, migração remota, custos e auditoria final seguem fora desta rodada.
+
+## D15 — conclusão local (06/12/2026)
+
+- Sub-receita = receita vigente usada como componente de outra (migração aditiva 0038, imutável por versão). Quantidade em milésimos da unidade de rendimento; ciclos e autorreferência são recusados na proposta e na guarda de efeito; sub sem ficha vigente deixa o custo da receita-pai desconhecido (nunca zero).
+- Dois equilíbrios distintos e rotulados: hipotético por produto e empresarial por mix. O mix vem do histórico de entregas do período ou de cenário informado; nada é presumido e as despesas fixas entram uma única vez.
+- A simulação do mix é `POST` de leitura pura, acrescentada à lista fechada de envios do cliente web; não grava nada.
+- Parâmetros Q7 continuam não configurados; o painel apenas mostra o que falta. Nenhuma permissão de Guardião foi ampliada.
+
