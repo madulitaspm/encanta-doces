@@ -339,7 +339,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
   ),
   rota(
     'ver_lucro_produtos',
-    'Q7: por produto, custo (médio e reposição), margem de contribuição, lucro estimado e margem de lucro; insumos com aumento de custo acima do limite. "indisponivel" lista o que falta (nunca zero). Leitura.',
+    'Q7: por produto, custo (médio/reposição), margem de contribuição, lucro, equilíbrio hipotético, ranking histórico e parâmetros Q7 faltantes; "indisponivel" = falta dado (nunca zero). Leitura.',
     ['custos'],
     z.object({}).strict(),
     '{}',
