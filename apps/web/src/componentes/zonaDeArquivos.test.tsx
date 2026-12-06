@@ -57,4 +57,23 @@ describe('ZonaDeArquivos (react-dropzone)', () => {
     await userEvent.upload(container.querySelector('input[type=file]') as HTMLInputElement, grande);
     expect(await screen.findByRole('alert')).toHaveTextContent('passa de 100 MB');
   });
+
+  it('também valida no servidor: aceito mostra confirmação; recusado mostra o motivo', async () => {
+    const sha = await sha256Hex(new TextEncoder().encode('ok').buffer as ArrayBuffer);
+    const validar = async (f: File) => {
+      if (f.name === 'ruim.png') throw new Error('400');
+      return { sha256: sha, tipo: 'image/jpeg' };
+    };
+    const { container } = render(
+      <ZonaDeArquivos rotulo="Escolher mídias" validarNoServidor={validar} />,
+    );
+    await userEvent.upload(container.querySelector('input[type=file]') as HTMLInputElement, [
+      arquivo('ok', 'bom.jpg', 'image/jpeg'),
+      arquivo('x', 'ruim.png', 'image/png'),
+    ]);
+    const lista = await screen.findByRole('list', { name: 'Arquivos selecionados' });
+    await waitFor(() => expect(lista.querySelectorAll('li')).toHaveLength(2));
+    expect(lista).toHaveTextContent('Validado pelo servidor');
+    expect(lista).toHaveTextContent('Recusado pelo servidor: o servidor não aceitou o arquivo');
+  });
 });

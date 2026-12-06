@@ -6,6 +6,8 @@ import { ErroCentral } from '../central/tipos';
 import { consultaFts } from '../agentes/memoria';
 import { criarPesquisaSeAutorizada } from '../agentes/pesquisa-tavily';
 import { montarCopy } from '../social/copy';
+import { LIMITE_DIRETO_BYTES, validarArquivo } from '../social/arquivos';
+import { chaveDoObjeto, configR2DoAmbiente, urlParaPublicacao } from '../social/midia-r2';
 import { extrairEventos, verificarAssinatura } from '../social/whatsapp';
 import { registrarEventosWhatsapp } from '../social/whatsapp-ingestao';
 
@@ -284,6 +286,81 @@ export function registrarRotasSocial(
         'Quantidades informadas pela Meta. Valores em reais dependem da tabela de preços contratada: não calculados nem estimados.',
     });
   });
+
+  /**
+   * Biblioteca de mídias — validação NO SERVIDOR: tipo pelos bytes, tamanho e SHA-256 calculado aqui.
+   * Com `?guardar=1` e o binding privado `MIDIAS`, grava por conteúdo (o R2 recusa corpo cujo hash difere).
+   * Sem o binding nada é gravado: o armazenamento remoto segue desativado.
+   */
+  app.post('/api/materiais/arquivos/validar', autenticado, permissao('conteudo:ler'), async (c) => {
+    if (!pode(u(c), 'entradas:criar')) throw new ErroCentral(403, 'SEM_PERMISSAO');
+    const declarado = Number(c.req.header('content-length') ?? '0');
+    if (declarado > LIMITE_DIRETO_BYTES) throw new ErroCentral(422, 'ARQUIVO_GRANDE_DEMAIS');
+    const bytes = await c.req.arrayBuffer();
+    const r = await validarArquivo(bytes, c.req.header('content-type'));
+    if (!r.ok)
+      throw new ErroCentral(r.motivo === 'GRANDE_DEMAIS' ? 422 : 400, `ARQUIVO_${r.motivo}`);
+    const material = await db(c)
+      .prepare(
+        `SELECT id, nome FROM materiais WHERE empresa_id = ? AND sha256 = ? AND natureza = 'aprovado' AND status = 'ativo' LIMIT 1`,
+      )
+      .bind(u(c).empresaId, r.sha256)
+      .first<{ id: string; nome: string }>();
+    let guardado = false;
+    let aviso: string | null = null;
+    if (c.req.query('guardar') === '1') {
+      if (!c.env.MIDIAS) aviso = 'ARMAZENAMENTO_DESATIVADO';
+      else {
+        await c.env.MIDIAS.put(chaveDoObjeto(u(c).empresaId, r.sha256), bytes, {
+          sha256: r.sha256,
+          httpMetadata: { contentType: r.tipo },
+        });
+        guardado = true;
+      }
+    }
+    return c.json({
+      sha256: r.sha256,
+      tipo: r.tipo,
+      tamanho: r.tamanho,
+      material_aprovado: material ?? null,
+      guardado,
+      aviso,
+    });
+  });
+
+  /** Confirma, pelo binding (sem assinatura S3), que o objeto existe e tem o tamanho esperado. */
+  app.post(
+    '/api/materiais/arquivos/confirmar',
+    autenticado,
+    permissao('conteudo:ler'),
+    async (c) => {
+      const corpo = z
+        .object({ sha256: z.string().regex(/^[0-9a-f]{64}$/) })
+        .strict()
+        .safeParse(await c.req.json().catch(() => null));
+      if (!corpo.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+      if (!c.env.MIDIAS) return c.json({ armazenado: false, aviso: 'ARMAZENAMENTO_DESATIVADO' });
+      const o = await c.env.MIDIAS.head(chaveDoObjeto(u(c).empresaId, corpo.data.sha256));
+      return c.json({ armazenado: o !== null, tamanho: o?.size ?? null });
+    },
+  );
+
+  /** URL temporária (S3 assinada) de um material APROVADO e ATIVO da própria empresa; senão 404. */
+  app.get(
+    '/api/materiais/arquivos/:sha256/url',
+    autenticado,
+    permissao('conteudo:ler'),
+    async (c) => {
+      const m = await urlParaPublicacao(
+        db(c),
+        configR2DoAmbiente(c.env),
+        u(c).empresaId,
+        c.req.param('sha256'),
+      );
+      if (!m) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      return c.json({ url: m.url, tipo: m.tipo, expira_em_s: 900 });
+    },
+  );
 
   /** Copywriting estruturado (provedor simulado/determinístico; nada é gravado). */
   app.post('/api/social/copy', autenticado, permissao('conteudo:ler'), async (c) => {

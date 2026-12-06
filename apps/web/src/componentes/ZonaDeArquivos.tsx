@@ -30,6 +30,14 @@ export interface ArquivoLido {
   previa: string | null;
   /** Ativo aprovado e ativo da biblioteca com o MESMO hash (a publicação só aceita estes). */
   correspondencia: MaterialItem | null;
+  /** Resultado da validação NO SERVIDOR (tipo pelos bytes e hash calculado lá). */
+  servidor: 'validando' | 'ok' | 'recusado' | 'indisponivel';
+  servidorMotivo?: string;
+}
+
+export interface ResultadoServidor {
+  sha256: string;
+  tipo: string;
 }
 
 const MENSAGEM: Readonly<Record<string, string>> = {
@@ -57,11 +65,14 @@ export function ZonaDeArquivos({
   rotulo,
   biblioteca = [],
   aoMudar,
+  validarNoServidor,
 }: {
   rotulo: string;
   /** Materiais da biblioteca para conferir o hash; sem eles a conferência não é feita. */
   biblioteca?: MaterialItem[];
   aoMudar?: (arquivos: ArquivoLido[]) => void;
+  /** Se informado, cada arquivo também é validado no servidor (o navegador nunca é a autoridade). */
+  validarNoServidor?: (arquivo: File) => Promise<ResultadoServidor>;
 }) {
   const [lidos, setLidos] = useState<ArquivoLido[]>([]);
   const [erros, setErros] = useState<string[]>([]);
@@ -96,6 +107,19 @@ export function ZonaDeArquivos({
               ? URL.createObjectURL(f)
               : null;
           if (url) urls.current.push(url);
+          let servidor: ArquivoLido['servidor'] = 'indisponivel';
+          let servidorMotivo: string | undefined;
+          if (validarNoServidor) {
+            try {
+              const r = await validarNoServidor(f);
+              servidor = r.sha256 === sha ? 'ok' : 'recusado';
+              if (servidor === 'recusado') servidorMotivo = 'o servidor calculou outra assinatura';
+            } catch {
+              servidor = 'recusado';
+              servidorMotivo =
+                'o servidor não aceitou o arquivo (formato real, tamanho ou permissão)';
+            }
+          }
           novos.push({
             chave: `${f.name}-${f.size}-${sha.slice(0, 8)}`,
             nome: f.name,
@@ -104,6 +128,8 @@ export function ZonaDeArquivos({
             sha256: sha,
             previa: url,
             correspondencia: aprovados.current.find((m) => m.sha256 === sha) ?? null,
+            servidor,
+            ...(servidorMotivo ? { servidorMotivo } : {}),
           });
         }
         setLidos((antes) => {
@@ -118,7 +144,7 @@ export function ZonaDeArquivos({
         setLendo(false);
       }
     },
-    [aoMudar],
+    [aoMudar, validarNoServidor],
   );
 
   const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
@@ -176,6 +202,13 @@ export function ZonaDeArquivos({
               )}{' '}
               <strong>{a.nome}</strong> · {tamanhoLegivel(a.tamanho)} · SHA-256{' '}
               {a.sha256.slice(0, 12)}…{' '}
+              {validarNoServidor ? (
+                a.servidor === 'ok' ? (
+                  <Etiqueta tom="sucesso">Validado pelo servidor</Etiqueta>
+                ) : (
+                  <Etiqueta tom="critico">Recusado pelo servidor: {a.servidorMotivo}</Etiqueta>
+                )
+              ) : null}{' '}
               {biblioteca.length ? (
                 a.correspondencia ? (
                   <Etiqueta tom="sucesso">

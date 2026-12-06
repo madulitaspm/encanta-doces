@@ -18,6 +18,8 @@ export interface Env {
   DB: D1Database;
   /** Workers AI. Só existe em ambientes declarados com `[ai]` e `AI_PROVIDER=workers-ai`. */
   AI?: BindingIA | undefined;
+  /** R2 privado das mídias (binding nativo). Ausente = armazenamento desativado (nenhum recurso remoto criado). */
+  MIDIAS?: R2Bucket | undefined;
   IA_MODELO?: string | undefined;
   /** Operador confirma que a conta está no plano GRATUITO ("1"). Sem isso, nenhuma chamada. */
   IA_CONFIRMA_PLANO_GRATUITO?: string | undefined;

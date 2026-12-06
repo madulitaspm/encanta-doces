@@ -13,6 +13,7 @@ export interface Mundo {
   banco: BancoTeste;
   db: D1Database;
   env: Env;
+  app: ReturnType<typeof criarApp>;
   relogio: { agora: number };
   req: (
     metodo: string,
@@ -102,6 +103,7 @@ export async function criarMundo(
     db: banco.db,
     env,
     relogio,
+    app,
     req,
     json,
     cron,

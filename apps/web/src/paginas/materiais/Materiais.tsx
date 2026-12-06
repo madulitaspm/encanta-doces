@@ -13,6 +13,7 @@ import {
   type MaterialItem,
 } from '../../api/validadoresConclusao';
 import { Link } from '../../app/roteador';
+import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import { caminhoDePrevia, conferirIntegridade } from './integridade';
 import { ZonaDeArquivos } from '../../componentes/ZonaDeArquivos';
@@ -216,14 +217,27 @@ export function Materiais() {
 /** Confere arquivos deste aparelho contra os ativos aprovados (hash). Nada é enviado nem gravado. */
 function Conferir() {
   const { estado } = useConsulta('/api/materiais?natureza=aprovado', validarMateriais);
+  const { cliente } = useSessaoAtiva();
   const biblioteca = estado.tipo === 'ok' ? estado.dados : [];
+  const validar = cliente.enviarArquivo
+    ? (f: File) =>
+        cliente.enviarArquivo!(f, (b) => {
+          const x = b as { sha256?: unknown; tipo?: unknown };
+          if (typeof x.sha256 !== 'string' || typeof x.tipo !== 'string') throw new Error('forma');
+          return { sha256: x.sha256, tipo: x.tipo };
+        })
+    : undefined;
   return (
     <Secao titulo="Conferir um arquivo com a biblioteca">
       <p className="nota">
         Escolha uma imagem ou vídeo do seu aparelho: o sistema calcula a assinatura (SHA-256) aqui
         mesmo e diz se ele é um dos ativos aprovados. O arquivo não sai do aparelho.
       </p>
-      <ZonaDeArquivos rotulo="Escolher arquivos para conferir" biblioteca={biblioteca} />
+      <ZonaDeArquivos
+        rotulo="Escolher arquivos para conferir"
+        biblioteca={biblioteca}
+        {...(validar ? { validarNoServidor: validar } : {})}
+      />
     </Secao>
   );
 }

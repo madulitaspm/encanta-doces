@@ -307,6 +307,24 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   ),
   G('/api/social/whatsapp/resumo', 'clientes:ler'),
   P(
+    '/api/materiais/arquivos/validar',
+    'conteudo:ler',
+    [],
+    'Valida tipo pelos bytes, tamanho e SHA-256; grava só com o binding privado.',
+  ),
+  P(
+    '/api/materiais/arquivos/confirmar',
+    'conteudo:ler',
+    [],
+    'Confirma o objeto pelo binding do R2.',
+  ),
+  G(
+    '/api/materiais/arquivos/:sha256/url',
+    'conteudo:ler',
+    [],
+    'Só ativo aprovado e ativo da própria empresa; URL de 15 min.',
+  ),
+  P(
     '/api/social/simulador/webhook-whatsapp',
     'clientes:ler',
     ['cliente', 'texto_livre'],

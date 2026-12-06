@@ -16,7 +16,11 @@ export type Validador<T> = (bruto: unknown) => T;
 export interface ClienteApi {
   obter<T>(caminho: string, validar: Validador<T>): Promise<T>;
   enviar<T>(caminho: string, corpo: unknown, validar: Validador<T>): Promise<T>;
+  /** Envio de UM arquivo para validação no servidor (rota única; nada é gravado sem `guardar=1`). */
+  enviarArquivo?<T>(arquivo: File, validar: Validador<T>): Promise<T>;
 }
+
+const ROTA_DE_VALIDACAO_DE_ARQUIVO = '/api/materiais/arquivos/validar';
 
 /**
  * Únicas rotas que aceitam escrita a partir do front-end. O servidor valida tudo (conteúdo,
@@ -147,8 +151,38 @@ export function criarCliente(opcoes: OpcoesCliente): ClienteApi {
     }
   }
 
+  async function enviarArquivo<T>(arquivo: File, validar: Validador<T>): Promise<T> {
+    let resposta: Response;
+    try {
+      resposta = await executar(ROTA_DE_VALIDACAO_DE_ARQUIVO, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'content-type': arquivo.type || 'application/octet-stream',
+          ...(opcoes.cabecalhos?.() ?? {}),
+        },
+        body: arquivo,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: opcoes.sinal,
+      });
+    } catch {
+      throw new ErroApi(opcoes.sinal.aborted ? 'cancelado' : 'rede');
+    }
+    if (!resposta.ok) {
+      const extra = extrairExtraErro(await resposta.json().catch(() => null));
+      throw new ErroApi(tipoPorStatus(resposta.status), resposta.status, extra);
+    }
+    try {
+      return validar(await resposta.json());
+    } catch {
+      throw new ErroApi('resposta-invalida', resposta.status);
+    }
+  }
+
   return {
     obter: (caminho, validar) => chamar('GET', caminho, undefined, validar),
     enviar: (caminho, corpo, validar) => chamar('POST', caminho, corpo, validar),
+    enviarArquivo,
   };
 }
