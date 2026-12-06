@@ -15,7 +15,8 @@
     "@fullcalendar/timegrid": "6.1.15",
     "@simplewebauthn/browser": "14.0.0",
     "react": "~19.1.0",
-    "react-dom": "~19.1.0"
+    "react-dom": "~19.1.0",
+    "react-dropzone": "20.2.1"
   },
   "devDependencies": {
     "@testing-library/dom": "~10.4.2",

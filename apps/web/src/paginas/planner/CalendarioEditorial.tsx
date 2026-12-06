@@ -5,10 +5,15 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import ptBr from '@fullcalendar/core/locales/pt-br';
 import type { EventClickArg } from '@fullcalendar/core';
 import { useConsulta } from '../../api/useConsulta';
-import { validarConteudos, validarPublicacoesSociais } from '../../api/validadoresConclusao';
+import {
+  validarConteudos,
+  validarMateriais,
+  validarPublicacoesSociais,
+} from '../../api/validadoresConclusao';
 import { Link } from '../../app/roteador';
 import { Carga } from '../../componentes/Carga';
 import { Secao } from '../../componentes/Secao';
+import { ZonaDeArquivos } from '../../componentes/ZonaDeArquivos';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { montarEventos, ROTULO_ESTADO_SOCIAL, type EventoEditorial } from './calendarioEventos';
 
@@ -107,6 +112,25 @@ function Grade({ eventos, modo }: { eventos: EventoEditorial[]; modo: string }) 
         </ul>
       )}
       <p className="nota">Legenda dos estados: {Object.values(ROTULO_ESTADO_SOCIAL).join(', ')}.</p>
+      <MidiasDaPublicacao />
+    </>
+  );
+}
+
+/** Seleção de imagens e vídeos para uma publicação: confere com os ativos aprovados (hash); nada é enviado. */
+function MidiasDaPublicacao() {
+  const { estado } = useConsulta('/api/materiais?natureza=aprovado', validarMateriais);
+  return (
+    <>
+      <h3>Mídias da publicação</h3>
+      <p className="nota">
+        A publicação só aceita um ativo aprovado da biblioteca. Escolha os arquivos para ver se cada
+        um já é um ativo aprovado; o arquivo não sai do seu aparelho.
+      </p>
+      <ZonaDeArquivos
+        rotulo="Escolher mídias da publicação"
+        biblioteca={estado.tipo === 'ok' ? estado.dados : []}
+      />
     </>
   );
 }

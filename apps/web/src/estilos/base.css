@@ -79,3 +79,27 @@ a {
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* Seleção de arquivos (react-dropzone) */
+.zona-arquivos {
+  border: 2px dashed var(--marca);
+  border-radius: 12px;
+  padding: var(--e3);
+  background: var(--fundo);
+  cursor: pointer;
+  text-align: center;
+}
+.zona-arquivos-ativa {
+  background: var(--sucesso-fundo);
+}
+.zona-arquivos-erros {
+  color: var(--tinta);
+  padding-left: var(--e3);
+}
+.zona-arquivos-lista {
+  list-style: none;
+  padding: 0;
+}
+.zona-arquivos-lista li {
+  margin-bottom: var(--e2);
+}

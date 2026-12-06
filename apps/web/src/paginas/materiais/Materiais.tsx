@@ -15,6 +15,7 @@ import {
 import { Link } from '../../app/roteador';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import { caminhoDePrevia, conferirIntegridade } from './integridade';
+import { ZonaDeArquivos } from '../../componentes/ZonaDeArquivos';
 
 const NATUREZA: Readonly<Record<string, string>> = {
   aprovado: 'Ativo aprovado',
@@ -207,6 +208,22 @@ export function Materiais() {
         sua aprovação; o resto é referência.
       </p>
       <Lista />
+      <Conferir />
     </>
+  );
+}
+
+/** Confere arquivos deste aparelho contra os ativos aprovados (hash). Nada é enviado nem gravado. */
+function Conferir() {
+  const { estado } = useConsulta('/api/materiais?natureza=aprovado', validarMateriais);
+  const biblioteca = estado.tipo === 'ok' ? estado.dados : [];
+  return (
+    <Secao titulo="Conferir um arquivo com a biblioteca">
+      <p className="nota">
+        Escolha uma imagem ou vídeo do seu aparelho: o sistema calcula a assinatura (SHA-256) aqui
+        mesmo e diz se ele é um dos ativos aprovados. O arquivo não sai do aparelho.
+      </p>
+      <ZonaDeArquivos rotulo="Escolher arquivos para conferir" biblioteca={biblioteca} />
+    </Secao>
   );
 }

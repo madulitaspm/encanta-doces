@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useDropzone, type FileRejection } from 'react-dropzone';
+import { Botao } from './Botao';
+import { Etiqueta } from './Etiqueta';
+import { sha256Hex } from '../paginas/materiais/integridade';
+import type { MaterialItem } from '../api/validadoresConclusao';
+
+/**
+ * Seleção de imagens e vídeos (arrastar e soltar ou escolher), com validação de formato e tamanho,
+ * pré-visualização local e conferência de integridade (SHA-256) contra a biblioteca de materiais.
+ * Usa o hook `useDropzone` do `react-dropzone` (MIT). NADA é enviado: o arquivo é lido só no
+ * navegador para calcular o hash; o envio ao R2 depende de autorização de ativação.
+ */
+export const FORMATOS_ACEITOS = {
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp'],
+  'video/mp4': ['.mp4'],
+  'video/quicktime': ['.mov'],
+} as const;
+export const TAMANHO_MAXIMO = 100 * 1024 * 1024;
+export const MAXIMO_DE_ARQUIVOS = 10;
+
+export interface ArquivoLido {
+  chave: string;
+  nome: string;
+  tipo: string;
+  tamanho: number;
+  sha256: string;
+  previa: string | null;
+  /** Ativo aprovado e ativo da biblioteca com o MESMO hash (a publicação só aceita estes). */
+  correspondencia: MaterialItem | null;
+}
+
+const MENSAGEM: Readonly<Record<string, string>> = {
+  'file-too-large': 'passa de 100 MB',
+  'file-invalid-type': 'formato não aceito (use JPG, PNG, WebP, MP4 ou MOV)',
+  'too-many-files': `são aceitos no máximo ${MAXIMO_DE_ARQUIVOS} arquivos por vez`,
+  'file-too-small': 'arquivo vazio',
+};
+const tamanhoLegivel = (b: number) =>
+  b >= 1048576
+    ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB`
+    : `${Math.max(1, Math.round(b / 1024))} KB`;
+
+const lerBytes = (f: File): Promise<ArrayBuffer> =>
+  typeof f.arrayBuffer === 'function'
+    ? f.arrayBuffer()
+    : new Promise((ok, falha) => {
+        const l = new FileReader();
+        l.onload = () => ok(l.result as ArrayBuffer);
+        l.onerror = () => falha(l.error);
+        l.readAsArrayBuffer(f);
+      });
+
+export function ZonaDeArquivos({
+  rotulo,
+  biblioteca = [],
+  aoMudar,
+}: {
+  rotulo: string;
+  /** Materiais da biblioteca para conferir o hash; sem eles a conferência não é feita. */
+  biblioteca?: MaterialItem[];
+  aoMudar?: (arquivos: ArquivoLido[]) => void;
+}) {
+  const [lidos, setLidos] = useState<ArquivoLido[]>([]);
+  const [erros, setErros] = useState<string[]>([]);
+  const [lendo, setLendo] = useState(false);
+  const urls = useRef<string[]>([]);
+  const aprovados = useRef<MaterialItem[]>([]);
+  aprovados.current = biblioteca.filter(
+    (m) => m.natureza === 'aprovado' && m.status === 'ativo' && m.sha256,
+  );
+
+  useEffect(
+    () => () => {
+      for (const u of urls.current) URL.revokeObjectURL?.(u);
+    },
+    [],
+  );
+
+  const aoSoltar = useCallback(
+    async (aceitos: File[], rejeitados: FileRejection[]) => {
+      setErros(
+        rejeitados.flatMap((r) =>
+          r.errors.map((e) => `${r.file.name}: ${MENSAGEM[e.code] ?? 'arquivo não aceito'}.`),
+        ),
+      );
+      setLendo(true);
+      try {
+        const novos: ArquivoLido[] = [];
+        for (const f of aceitos) {
+          const sha = await sha256Hex(await lerBytes(f));
+          const url =
+            f.type.startsWith('image/') && typeof URL.createObjectURL === 'function'
+              ? URL.createObjectURL(f)
+              : null;
+          if (url) urls.current.push(url);
+          novos.push({
+            chave: `${f.name}-${f.size}-${sha.slice(0, 8)}`,
+            nome: f.name,
+            tipo: f.type,
+            tamanho: f.size,
+            sha256: sha,
+            previa: url,
+            correspondencia: aprovados.current.find((m) => m.sha256 === sha) ?? null,
+          });
+        }
+        setLidos((antes) => {
+          const todos = [
+            ...antes,
+            ...novos.filter((n) => !antes.some((a) => a.chave === n.chave)),
+          ].slice(-MAXIMO_DE_ARQUIVOS);
+          aoMudar?.(todos);
+          return todos;
+        });
+      } finally {
+        setLendo(false);
+      }
+    },
+    [aoMudar],
+  );
+
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
+    noClick: true,
+    noKeyboard: true,
+    onDrop: aoSoltar,
+    accept: FORMATOS_ACEITOS as unknown as Record<string, string[]>,
+    maxSize: TAMANHO_MAXIMO,
+    maxFiles: MAXIMO_DE_ARQUIVOS,
+    multiple: true,
+  });
+
+  return (
+    <div className="zona-arquivos-bloco">
+      <div
+        {...getRootProps({
+          className: `zona-arquivos${isDragActive ? ' zona-arquivos-ativa' : ''}`,
+        })}
+      >
+        <input {...getInputProps({ 'aria-label': `${rotulo} (seleção de arquivos)` })} />
+        <p>
+          {isDragActive
+            ? 'Solte os arquivos aqui'
+            : 'Arraste imagens ou vídeos para cá, ou escolha no aparelho.'}
+        </p>
+        <Botao variante="secundario" onClick={open}>
+          {rotulo}
+        </Botao>
+        <p className="nota">
+          JPG, PNG, WebP, MP4 ou MOV · até 100 MB cada · até {MAXIMO_DE_ARQUIVOS} por vez
+        </p>
+      </div>
+      <p role="status" className="nota">
+        {lendo ? 'Lendo os arquivos neste aparelho…' : ''}
+      </p>
+      {erros.length ? (
+        <ul role="alert" className="zona-arquivos-erros">
+          {erros.map((e) => (
+            <li key={e}>{e}</li>
+          ))}
+        </ul>
+      ) : null}
+      {lidos.length ? (
+        <ul className="zona-arquivos-lista" aria-label="Arquivos selecionados">
+          {lidos.map((a) => (
+            <li key={a.chave}>
+              {a.previa ? (
+                <img
+                  src={a.previa}
+                  alt={`Prévia de ${a.nome}`}
+                  style={{ maxWidth: '6rem', height: 'auto' }}
+                />
+              ) : (
+                <span aria-hidden="true">🎬</span>
+              )}{' '}
+              <strong>{a.nome}</strong> · {tamanhoLegivel(a.tamanho)} · SHA-256{' '}
+              {a.sha256.slice(0, 12)}…{' '}
+              {biblioteca.length ? (
+                a.correspondencia ? (
+                  <Etiqueta tom="sucesso">
+                    Corresponde ao ativo aprovado “{a.correspondencia.nome}”
+                  </Etiqueta>
+                ) : (
+                  <Etiqueta tom="atencao">Não está na biblioteca como ativo aprovado</Etiqueta>
+                )
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
