@@ -31,6 +31,15 @@ import { prepararMensagem } from '../clientes/modelos';
 import { apurarDivergencias } from '../inventario/calculo';
 import { montarConfiguracao, type ParametrosLeitura } from '../empresa/configuracao';
 import { apurarMetas } from '../metas/servico';
+import {
+  analiseDeCampanhas,
+  oportunidadesDeEstoque,
+  periodoValido,
+  recompraERetencao,
+  ritmoContraMeta,
+  sugestoesDeVenda,
+} from '../comercial/inteligencia';
+import { rankingRentabilidadeHistorica } from '../lucro/rentabilidade';
 import { consultarMetricas, type Agrupamento } from '../conteudo/metricas';
 
 const feedback = z
@@ -667,6 +676,49 @@ export function registrarRotasConclusao(
       calculado_sem_ia: true,
       metas,
       conquistas: metas.filter((m) => m.conquista).map((m) => m.id),
+    });
+  });
+
+  // R04/R08: inteligência comercial determinística (só leitura; comprovado × estimativa × correlação).
+  app.get('/api/comercial/inteligencia', autenticado, permissao('financeiro:ler'), async (c) => {
+    const e = u(c).empresaId;
+    const periodo = {
+      ...(c.req.query('inicio') ? { inicio: c.req.query('inicio')! } : {}),
+      ...(c.req.query('fim') ? { fim: c.req.query('fim')! } : {}),
+    };
+    const hoje = c.req.query('data') ?? new Date().toISOString().slice(0, 10);
+    const janela = Number(c.req.query('janela') ?? 7);
+    if (!periodoValido(periodo) || !/^\d{4}-\d{2}-\d{2}$/.test(hoje))
+      throw new ErroCentral(400, 'PERIODO_INVALIDO');
+    if (!Number.isInteger(janela) || janela < 1 || janela > 31)
+      throw new ErroCentral(400, 'JANELA_INVALIDA');
+    const fuso = await fusoDaEmpresa(db(c), e);
+    const metas = await apurarMetas(db(c), e, fuso);
+    const ranking = await rankingRentabilidadeHistorica(db(c), e, periodo);
+    const margens = new Map(
+      ranking.ranking.map((l) => [
+        l.produto_id,
+        { nome: l.nome, margem_bruta_pb: l.margem_bruta_pb ?? null },
+      ]),
+    );
+    const [vendas, recompra, estoque, campanhas] = await Promise.all([
+      sugestoesDeVenda(db(c), e, periodo),
+      recompraERetencao(db(c), e, hoje),
+      oportunidadesDeEstoque(db(c), e, margens as never),
+      analiseDeCampanhas(db(c), e, janela),
+    ]);
+    return c.json({
+      calculado_sem_ia: true,
+      legenda_evidencia: {
+        comprovado: 'contado nos registros',
+        estimativa: 'conta feita a partir de uma hipótese explícita',
+        correlacao: 'coincidência de datas, não prova de causa',
+      },
+      vendas,
+      recompra,
+      ritmo_meta: ritmoContraMeta(metas, hoje),
+      oportunidades_estoque: estoque,
+      campanhas,
     });
   });
 
