@@ -168,3 +168,59 @@ describe('roteiro de legenda e tendências', () => {
     expect(t.corpo.explicacao).toMatch(/Tavily/);
   });
 });
+
+describe('M10 — sugestões por regras (fila D1 + Cron)', () => {
+  it('abre sugestões determinísticas, não duplica no mesmo dia e resolve quando deixam de valer', async () => {
+    const { enfileirarSugestoesDoDia } = await import('../src/social/automacao');
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'social',
+        acao: 'conta',
+        plataforma: 'whatsapp',
+        nome: 'Zap fictício',
+      }),
+    );
+    const conta = (await m.json<{ contas: { id: string }[] }>('GET', '/api/social/contas')).corpo
+      .contas[0]!.id;
+    await m.json('POST', '/api/social/simulador/mensagem', 'dona', {
+      plataforma: 'whatsapp',
+      conta_id: conta,
+      contato: 'c1',
+      texto: 'Oi',
+      id_externo: 'x1',
+    });
+    await m.db
+      .prepare(`UPDATE social_mensagens SET recebida_em = ?`)
+      .bind(m.relogio.agora - 3 * 86_400_000)
+      .run();
+    const hoje = new Date(m.relogio.agora + 3 * 86_400_000).toISOString().slice(0, 10);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'conteudo',
+        categoria: 'publicacao',
+        titulo: 'Post sem agenda',
+        plataforma: 'instagram',
+        formato: 'imagem',
+        data_prevista: hoje,
+        legenda: 'Legenda',
+        status: 'aprovado',
+      }),
+    );
+    await enfileirarSugestoesDoDia(m.db, m.relogio.agora);
+    await enfileirarSugestoesDoDia(m.db, m.relogio.agora); // idempotente
+    await m.cron(3);
+    const tipos = async () =>
+      (await m.json<{ sugestoes: { tipo: string }[] }>('GET', '/api/social/painel')).corpo.sugestoes
+        .map((s) => s.tipo)
+        .sort();
+    expect(await tipos()).toEqual(['conteudo_sem_agenda', 'mensagem_sem_resposta']);
+    expect(await m.contar('social_sugestoes')).toBe(2);
+    await m.db.prepare(`UPDATE social_mensagens SET estado = 'tratada'`).run();
+    m.relogio.agora += 86_400_000;
+    await enfileirarSugestoesDoDia(m.db, m.relogio.agora);
+    await m.cron(3);
+    expect(await tipos()).toEqual(['conteudo_sem_agenda']);
+  });
+});

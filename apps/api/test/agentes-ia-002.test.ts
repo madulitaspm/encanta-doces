@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { IDS_GUARDIOES, GUARDIOES, type IdGuardiao } from '@encanta/guardians';
 import { diaUTC, reservarChamada } from '../src/agentes/consumo';
 import {
@@ -272,14 +272,17 @@ describe('configuração do gpt-oss: esforço baixo, formato, tempo e teto por e
     IA_NEURONS_SAIDA_POR_MILHAO: '68182',
     ...extra,
   });
-  const com = async (extra: Partial<Env>) => {
-    const b = await criarBancoTeste();
-    try {
-      return validarConfiguracao({ DB: b.db, ...env(extra) });
-    } finally {
-      await b.fechar();
-    }
-  };
+  // A validação só exige o binding `DB`; criar um banco (todas as migrações) por chamada estourava o
+  // tempo do teste. Um banco por bloco basta e preserva a verificação.
+  let bancoConfig: Awaited<ReturnType<typeof criarBancoTeste>> | undefined;
+  beforeAll(async () => {
+    bancoConfig = await criarBancoTeste();
+  }, 60_000);
+  afterAll(async () => {
+    await bancoConfig?.fechar();
+  });
+  const com = async (extra: Partial<Env>) =>
+    validarConfiguracao({ DB: bancoConfig!.db, ...env(extra) });
   it('padrões do gpt-oss (documentação: execução síncrona = messages): formato chat, esforço low NÃO enviado, 1500 tokens, 45 s', async () => {
     const r = await com({});
     expect(r).toMatchObject({

@@ -154,6 +154,14 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     () => '/api/conteudos',
   ),
   rota(
+    'ver_social',
+    'Redes (simuladas): publicações por estado, próximas, mensagens novas e sugestões automáticas. Não publica nem atribui vendas. Leitura.',
+    ['conteudo'],
+    vazio,
+    '{}',
+    () => '/api/social/painel',
+  ),
+  rota(
     'ver_conferencia_campanhas',
     'Conferência feita pelo servidor: campanha × meta × resultados informados, com sinais do que falta. Nunca atribui vendas à campanha. Leitura.',
     ['conteudo', 'campanhas'],

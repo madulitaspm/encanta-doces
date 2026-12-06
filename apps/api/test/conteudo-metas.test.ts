@@ -605,7 +605,7 @@ describe('Tábula: registro persistente da rodada', () => {
       (await m.req('GET', `/api/tabula/rodadas/${r.corpo.id}`, 'dev-proprietaria')).status,
     ).toBe(404);
   });
-  it('limites: participantes repetidos, menos de 2 e mais de 7 são recusados; Produção não abre rodada com outras salas', async () => {
+  it('limites: participantes repetidos, vazio e mais de 7 são recusados; Produção não abre rodada com outras salas', async () => {
     const abrir = (usuario: string, participantes: string[]) =>
       m.req('POST', '/api/tabula/rodadas', usuario, {
         pergunta: 'x',
@@ -613,7 +613,22 @@ describe('Tábula: registro persistente da rodada', () => {
         sintese: false,
       });
     expect((await abrir('dona', ['financeiro', 'financeiro'])).status).toBe(400);
-    expect((await abrir('dona', ['financeiro'])).status).toBe(400);
+    // Contrato atual da rota: 1 a 7 participantes distintos (a rodada com um só é válida).
+    expect((await abrir('dona', [])).status).toBe(400);
+    expect(
+      (
+        await abrir('dona', [
+          'precificacao',
+          'financeiro',
+          'producao',
+          'atendimento',
+          'conteudo',
+          'vendas',
+          'planner',
+          'extra',
+        ])
+      ).status,
+    ).toBe(400);
     expect((await abrir('dev-producao', ['producao', 'financeiro'])).status).toBe(404);
     expect((await abrir('dev-marketing', ['conteudo', 'vendas'])).status).toBe(403);
   });

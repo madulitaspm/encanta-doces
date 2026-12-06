@@ -68,7 +68,18 @@ export function registrarRotasSocial(
       )
       .bind(emp)
       .first<{ n: number }>();
+    const sugestoes = await db(c)
+      .prepare(
+        `SELECT tipo, item_id, detalhes FROM social_sugestoes WHERE empresa_id = ? AND estado = 'aberta' ORDER BY tipo, criado_em LIMIT 50`,
+      )
+      .bind(emp)
+      .all<{ tipo: string; item_id: string; detalhes: string }>();
     return c.json({
+      sugestoes: sugestoes.results.map((x) => ({
+        tipo: x.tipo,
+        item_id: x.item_id,
+        detalhes: JSON.parse(x.detalhes) as unknown,
+      })),
       modo: c.get('config').socialModo,
       aviso: 'Integrações externas desativadas: nada é publicado nem enviado fora do sistema.',
       publicacoes_por_estado: Object.fromEntries(estados.results.map((e) => [e.estado, e.n])),

@@ -7,6 +7,7 @@ import { criarManipuladorAgente, type DependenciasAgentes } from '../agentes/man
 import { criarManipuladorTabula } from '../conversas/tabula';
 import type { ExecutorInterno } from '../agentes/ferramentas';
 import type { AdaptadorSocial } from '../social/adaptadores';
+import { criarManipuladorSugestoes } from '../social/automacao';
 import { criarManipuladorPublicar, criarManipuladorReconciliar } from '../social/publicador';
 
 /**
@@ -34,6 +35,7 @@ export function criarManipuladores(
     'aprovacao.executar': criarManipuladorExecucao(db),
     'ficha.recalcular': criarManipuladorRecalculo(db),
     'social.publicar': criarManipuladorPublicar(db, agentes?.social ?? null),
+    'social.sugerir': criarManipuladorSugestoes(db),
     'social.reconciliar': criarManipuladorReconciliar(db, agentes?.social ?? null),
     ...(config ? { 'entrada.interpretar': criarManipuladorEntrada(db, config) } : {}),
     ...(config
