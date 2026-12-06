@@ -226,6 +226,7 @@ async function fichaAtual(
     energiaCentavos: valorQ(v.energiaCentavos, v.energiaQualidade),
     embalagemDispensada: Boolean(v.embalagemDispensada),
     itens,
+    ...(typeof v.receitaId === 'string' ? { receitaId: v.receitaId } : {}),
   });
   if (calculada.impressao !== dadosFicha.impressao)
     calculada.premissas.push(

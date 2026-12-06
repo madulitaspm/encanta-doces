@@ -302,6 +302,25 @@ describe('compra, produção, entrega, recebimento e receita', () => {
     });
   });
 
+  it('receita composta: preparos e unidades rendidas viram milésimos, sem custo calculado na tela', async () => {
+    const s = await abrir('dev-proprietaria');
+    const f = await escolher('Receita composta (usar massa, recheio, cobertura…)');
+    await userEvent.selectOptions(
+      within(f).getByLabelText('Receita que vai usar os preparos'),
+      RECEITA.id,
+    );
+    await userEvent.click(within(f).getByRole('button', { name: 'Adicionar item' }));
+    await userEvent.selectOptions(within(item(1)).getByLabelText('Preparo (receita)'), RECEITA.id);
+    await digitar(within(item(1)).getByLabelText('Unidades rendidas usadas'), '1,5');
+    await userEvent.click(within(f).getByRole('button', { name: 'Enviar para a Central' }));
+    await waitFor(() => expect(s.posts).toHaveLength(1));
+    expect(s.posts[0]!.corpo.conteudo).toMatchObject({
+      tipo: 'receita_composicao',
+      receita_id: RECEITA.id,
+      componentes: [{ sub_receita_id: RECEITA.id, quantidade_milesimos: 1500 }],
+    });
+  });
+
   it('receita: nome do produto padrão = nome da receita; preço em reais vira centavos', async () => {
     const s = await abrir('dev-proprietaria');
     const f = await escolher('Nova receita (e produto do cardápio)');

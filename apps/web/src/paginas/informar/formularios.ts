@@ -114,6 +114,11 @@ export function linhasDe(bruto: string | undefined): Valores[] {
     return [];
   }
 }
+/** "1,5" → 1500 (milésimos, sem ponto flutuante); texto inválido → NaN (o servidor recusa). */
+export function milesimosDe(texto: string | undefined): number {
+  const m = /^(\d+)(?:[.,](\d{1,3}))?$/.exec((texto ?? '').trim());
+  return m ? Number(m[1]) * 1000 + Number((m[2] ?? '').padEnd(3, '0')) : Number.NaN;
+}
 export const serializarLinhas = (l: readonly Valores[]): string => JSON.stringify(l);
 
 export { centavosDeReais, inteiroDe };
@@ -1432,11 +1437,41 @@ export const FORMULARIOS: readonly FormularioDef[] = [
         obrigatorio: false,
         minimo: 1,
       },
-      { id: 'nome_fantasia', rotulo: 'Nome fantasia (identificação)', tipo: 'texto', obrigatorio: false, maximo: 120 },
-      { id: 'descricao', rotulo: 'Descrição da empresa (identificação)', tipo: 'textoLongo', obrigatorio: false, maximo: 1000 },
-      { id: 'cidade', rotulo: 'Cidade (identificação)', tipo: 'texto', obrigatorio: false, maximo: 100 },
-      { id: 'uf', rotulo: 'Estado, duas letras maiúsculas (identificação)', tipo: 'texto', obrigatorio: false, maximo: 2 },
-      { id: 'contato_comercial', rotulo: 'Contato comercial (identificação)', tipo: 'texto', obrigatorio: false, maximo: 200 },
+      {
+        id: 'nome_fantasia',
+        rotulo: 'Nome fantasia (identificação)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 120,
+      },
+      {
+        id: 'descricao',
+        rotulo: 'Descrição da empresa (identificação)',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 1000,
+      },
+      {
+        id: 'cidade',
+        rotulo: 'Cidade (identificação)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 100,
+      },
+      {
+        id: 'uf',
+        rotulo: 'Estado, duas letras maiúsculas (identificação)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 2,
+      },
+      {
+        id: 'contato_comercial',
+        rotulo: 'Contato comercial (identificação)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 200,
+      },
       {
         id: 'funcionamento',
         rotulo: 'Dias e horários (horários) — um por dia',
@@ -1460,13 +1495,45 @@ export const FORMULARIOS: readonly FormularioDef[] = [
               { valor: '6', rotulo: 'Sábado' },
             ],
           },
-          { id: 'abre', rotulo: 'Abre (HH:MM)', tipo: 'texto', obrigatorio: true, minimo: 5, maximo: 5 },
-          { id: 'fecha', rotulo: 'Fecha (HH:MM)', tipo: 'texto', obrigatorio: true, minimo: 5, maximo: 5 },
+          {
+            id: 'abre',
+            rotulo: 'Abre (HH:MM)',
+            tipo: 'texto',
+            obrigatorio: true,
+            minimo: 5,
+            maximo: 5,
+          },
+          {
+            id: 'fecha',
+            rotulo: 'Fecha (HH:MM)',
+            tipo: 'texto',
+            obrigatorio: true,
+            minimo: 5,
+            maximo: 5,
+          },
         ],
       },
-      { id: 'observacao_horario', rotulo: 'Observações de horário (horários)', tipo: 'texto', obrigatorio: false, maximo: 500 },
-      { id: 'assinatura_padrao', rotulo: 'Assinatura padrão (comunicação)', tipo: 'texto', obrigatorio: false, maximo: 300 },
-      { id: 'orientacao_geral', rotulo: 'Orientações gerais (comunicação)', tipo: 'textoLongo', obrigatorio: false, maximo: 2000 },
+      {
+        id: 'observacao_horario',
+        rotulo: 'Observações de horário (horários)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 500,
+      },
+      {
+        id: 'assinatura_padrao',
+        rotulo: 'Assinatura padrão (comunicação)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 300,
+      },
+      {
+        id: 'orientacao_geral',
+        rotulo: 'Orientações gerais (comunicação)',
+        tipo: 'textoLongo',
+        obrigatorio: false,
+        maximo: 2000,
+      },
     ],
     montar: (v) => {
       const horarios = linhasDe(v.funcionamento).map((l) => ({
@@ -1509,9 +1576,18 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       'Tira um retrato do estoque atual para você contar fisicamente. Nada é alterado. Só pode haver um inventário aberto por vez. Vale só depois da sua aprovação.',
     exige: ['estoque:ler'],
     campos: [
-      { id: 'observacao', rotulo: 'Observação (opcional)', tipo: 'texto', obrigatorio: false, maximo: 500 },
+      {
+        id: 'observacao',
+        rotulo: 'Observação (opcional)',
+        tipo: 'texto',
+        obrigatorio: false,
+        maximo: 500,
+      },
     ],
-    montar: (v) => ({ tipo: 'inventario_abertura', ...(opc(v.observacao) ? { observacao: opc(v.observacao) } : {}) }),
+    montar: (v) => ({
+      tipo: 'inventario_abertura',
+      ...(opc(v.observacao) ? { observacao: opc(v.observacao) } : {}),
+    }),
   },
   {
     id: 'inventario_contagem',
@@ -1530,9 +1606,29 @@ export const FORMULARIOS: readonly FormularioDef[] = [
         colunas: [
           { id: 'lote_id', rotulo: 'Lote', tipo: 'lote', obrigatorio: true },
           { id: 'quantidade', rotulo: 'Quantidade contada', tipo: 'decimal', obrigatorio: true },
-          { id: 'unidade', rotulo: 'Unidade', tipo: 'selecao', obrigatorio: true, opcoes: UNIDADES },
-          { id: 'justificativa', rotulo: 'Justificativa (se divergir)', tipo: 'texto', obrigatorio: false, minimo: 3, maximo: 500 },
-          { id: 'evidencia', rotulo: 'Evidência (se divergir)', tipo: 'texto', obrigatorio: false, minimo: 3, maximo: 500 },
+          {
+            id: 'unidade',
+            rotulo: 'Unidade',
+            tipo: 'selecao',
+            obrigatorio: true,
+            opcoes: UNIDADES,
+          },
+          {
+            id: 'justificativa',
+            rotulo: 'Justificativa (se divergir)',
+            tipo: 'texto',
+            obrigatorio: false,
+            minimo: 3,
+            maximo: 500,
+          },
+          {
+            id: 'evidencia',
+            rotulo: 'Evidência (se divergir)',
+            tipo: 'texto',
+            obrigatorio: false,
+            minimo: 3,
+            maximo: 500,
+          },
           {
             id: 'destino',
             rotulo: 'Se faltar, foi',
@@ -2010,6 +2106,47 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     }),
   },
   {
+    id: 'receita_composicao',
+    titulo: 'Receita composta (usar massa, recheio, cobertura…)',
+    resumo:
+      'Diz quais outras receitas (preparos-base) entram nesta receita e quantas unidades rendidas de cada. O custo delas passa a compor o custo desta receita, calculado pelo servidor; o preço de venda não muda. Troca a composição inteira e só vale depois da sua aprovação.',
+    exige: ['receitas:ler'],
+    campos: [
+      {
+        id: 'receita_id',
+        rotulo: 'Receita que vai usar os preparos',
+        tipo: 'receita',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhuma receita cadastrada.',
+      },
+      {
+        id: 'componentes',
+        rotulo: 'Preparos usados (deixe vazio para remover todos)',
+        tipo: 'itens',
+        obrigatorio: false,
+        maximoLinhas: 20,
+        colunas: [
+          { id: 'sub', rotulo: 'Preparo (receita)', tipo: 'receita', obrigatorio: true },
+          {
+            id: 'unidades',
+            rotulo: 'Unidades rendidas usadas',
+            tipo: 'decimal',
+            obrigatorio: true,
+            ajuda: 'Ex.: 2 (duas unidades rendidas da receita-base) ou 0,5.',
+          },
+        ],
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'receita_composicao',
+      receita_id: v.receita_id,
+      componentes: linhasDe(v.componentes).map((l) => ({
+        sub_receita_id: l.sub,
+        quantidade_milesimos: milesimosDe(l.unidades),
+      })),
+    }),
+  },
+  {
     id: 'parametros',
     titulo: 'Parâmetros de custo e lucro',
     resumo:
@@ -2072,6 +2209,19 @@ export const FORMULARIOS: readonly FormularioDef[] = [
           { id: 'nome', rotulo: 'Despesa', tipo: 'texto', obrigatorio: true, maximo: 120 },
           { id: 'valor', rotulo: 'Valor por mês (R$)', tipo: 'dinheiro', obrigatorio: true },
           {
+            id: 'criterio',
+            rotulo: 'Como dividir esta despesa',
+            tipo: 'selecao',
+            obrigatorio: false,
+            ajuda:
+              'Cada despesa usa um só critério (nunca é contada duas vezes). Em branco: usa o critério geral acima.',
+            opcoes: [
+              { valor: 'por_unidade', rotulo: 'Por unidade produzida no mês' },
+              { valor: 'por_hora', rotulo: 'Por hora de trabalho no mês' },
+              { valor: 'percentual_receita', rotulo: 'Em percentual da receita' },
+            ],
+          },
+          {
             id: 'ja_contada',
             rotulo: 'Já está no custo do produto?',
             tipo: 'selecao',
@@ -2087,6 +2237,7 @@ export const FORMULARIOS: readonly FormularioDef[] = [
         id: `despesa-${i + 1}`,
         nome: l.nome?.trim(),
         valor_mensal_centavos: centavosDeReais(l.valor),
+        ...(opc(l.criterio) ? { criterio_rateio: opc(l.criterio) } : {}),
         ...(l.ja_contada === 'sim' ? { ja_contada_no_custo: true } : {}),
       }));
       return {

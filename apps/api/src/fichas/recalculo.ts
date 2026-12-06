@@ -36,7 +36,13 @@ export function criarManipuladorRecalculo(db: D1Database): Manipulador {
     if (p.payload.versaoId) versoes = [p.payload.versaoId];
     else if (p.payload.insumoId) versoes = await m.versoesVigentesComInsumo(p.payload.insumoId);
     else if (p.payload.parametros) versoes = await m.versoesVigentes();
-    for (const versaoId of versoes) {
+    // D15.1: quando a ficha de uma sub-receita muda, as receitas que a usam são recalculadas
+    // em cascata (a lista cresce durante o laço; `vistas` evita repetição e laços).
+    const vistas = new Set<string>();
+    for (let i = 0; i < versoes.length && i < 500; i++) {
+      const versaoId = versoes[i]!;
+      if (vistas.has(versaoId)) continue;
+      vistas.add(versaoId);
       const v = await m.versao(versaoId);
       if (!v || v.status !== 'vigente') continue;
       const ficha = await calcularFicha(
@@ -45,6 +51,10 @@ export function criarManipuladorRecalculo(db: D1Database): Manipulador {
       );
       const ultima = (await m.fichasDaVersao(versaoId)).at(-1);
       if (ultima && ultima.impressao === ficha.impressao) continue;
+      for (const pai of await m.receitasQueUsam(v.receita_id)) {
+        const r = await m.receitaPorId(pai);
+        if (r?.versao_vigente_id) versoes.push(r.versao_vigente_id);
+      }
       const id = crypto.randomUUID();
       const agora = ctx.agora();
       await ctx.efeito(`recalculo:${empresaId}:${p.eventoId}:${versaoId}`, [

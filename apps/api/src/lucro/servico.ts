@@ -21,7 +21,7 @@ import {
   type Valor,
   pontoDeEquilibrio,
 } from '@encanta/domain';
-import { rankingRentabilidadeHistorica } from './rentabilidade';
+import { rankingRentabilidadeHistorica, type PeriodoRanking } from './rentabilidade';
 import type { ParametrosMemoria } from '../memoria/memoria';
 
 /**
@@ -91,6 +91,7 @@ export async function apurarLucro(
   hoje: string,
   param: ParametrosMemoria | null,
   incluirRanking = true,
+  periodo: PeriodoRanking = {},
 ) {
   const [produtos, itens, lotes, precos, fat] = await db.batch([
     db
@@ -338,6 +339,7 @@ export async function apurarLucro(
         unidades: eq.valor.valor.unidades,
         faturamento_centavos: eq.valor.valor.faturamentoCentavos,
         hipotetico_so_este_produto: true,
+        contribuicao_unitaria_exata: `${eq.valor.valor.contribuicaoUnitaria.n}/${eq.valor.valor.contribuicaoUnitaria.d}`,
       };
     })();
 
@@ -449,7 +451,20 @@ export async function apurarLucro(
     produtos: produtosSaida,
     alertas_aumento_de_custo: alertas,
     ranking_rentabilidade: incluirRanking
-      ? await rankingRentabilidadeHistorica(db, empresaId)
+      ? await rankingRentabilidadeHistorica(
+          db,
+          empresaId,
+          periodo,
+          { taxaPb, impostoPb: imposto, tarifaCentavos: tarifa },
+          new Map(
+            produtosSaida.map((p) => [
+              p.produto_id,
+              p.custo_producao_medio?.disponibilidade === 'indisponivel'
+                ? null
+                : (p.custo_producao_medio?.centavos ?? null),
+            ]),
+          ),
+        )
       : null,
   };
 }

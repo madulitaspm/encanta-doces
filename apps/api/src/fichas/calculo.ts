@@ -2,11 +2,15 @@ import {
   calcularCustoReceita,
   custoMedioPonderado,
   fracao,
+  multiplicar,
+  somar,
+  ZERO,
   arredondar,
   conhecido,
   desconhecido,
   POLITICA_PROVISORIA,
   type ItemReceita,
+  type Fracao,
   type PrecoInsumo,
   type Valor,
 } from '@encanta/domain';
@@ -34,6 +38,8 @@ export interface VersaoCalculavel {
   energiaCentavos: Valor<number>;
   embalagemDispensada: boolean;
   itens: ItemCalculavel[];
+  /** Receita dona da versão: habilita o custo das sub-receitas (D15.1). Ausente = receita nova. */
+  receitaId?: string;
 }
 
 export interface FichaCalculada {
@@ -71,6 +77,7 @@ export function versaoCalculavelDoBanco(v: VersaoMemoria, itens: ItemMemoria[]):
     perdaPb: qual(v.perda_pb, v.perda_qualidade),
     energiaCentavos: qual(v.energia_centavos, v.energia_qualidade),
     embalagemDispensada: v.embalagem_dispensada === 1,
+    receitaId: v.receita_id,
     itens: itens.map((i) => ({
       insumoId: i.insumo_id,
       nome: i.insumo_nome,
@@ -94,6 +101,7 @@ export async function calcularFicha(
   const medias: string[] = [];
   const reposicao: string[] = [];
   const premissasExtras = new Set<string>();
+  const subImpressao: string[] = [];
   for (const item of v.itens) {
     if (precos.has(item.insumoId)) continue;
     const p = item.novo ? null : await memoria.precoMaisRecente(item.insumoId);
@@ -163,8 +171,35 @@ export async function calcularFicha(
       ? conhecido(0)
       : desconhecido('embalagem não informada');
 
+  // D15.1: custo das sub-receitas = Σ custo unitário exato da ficha vigente × unidades usadas.
+  // Sub-receita sem ficha/custo conhecido ⇒ custo desconhecido (nunca zero).
+  const composicao = v.receitaId ? await memoria.composicaoVigente(v.receitaId) : null;
+  const subCustos: Valor<Fracao> | undefined = composicao
+    ? await (async (): Promise<Valor<Fracao>> => {
+        let total: Fracao = ZERO;
+        let estimado = false;
+        for (const it of composicao.itens) {
+          const ficha = await memoria.fichaVigenteDaReceita(it.sub_receita_id);
+          const unit = ficha?.unitario_exato?.split('/');
+          if (!unit || unit.length < 1)
+            return desconhecido(`sub-receita "${it.nome}" sem custo calculado`);
+          const un = fracao(BigInt(unit[0] ?? '0'), BigInt(unit[1] ?? '1'));
+          if (ficha?.contem_estimativa) estimado = true;
+          total = somar(total, multiplicar(un, fracao(it.quantidade_milesimos, 1000)));
+          premissasExtras.add(
+            `Sub-receita "${it.nome}": ${it.quantidade_milesimos / 1000} unidade(s) rendida(s) × custo unitário da ficha vigente.`,
+          );
+          subImpressao.push(
+            `${it.sub_receita_id}:${it.quantidade_milesimos}:${ficha?.unitario_exato}`,
+          );
+        }
+        return conhecido(total, estimado ? 'estimado' : 'confirmado');
+      })()
+    : undefined;
+
   const custo = calcularCustoReceita(
     {
+      ...(subCustos ? { subReceitasPorReceita: subCustos } : {}),
       itens: ingredientes,
       itensEmbalagem: embalagens,
       precos,
@@ -195,6 +230,7 @@ export async function calcularFicha(
     itens: v.itens.map((i) => [i.insumoId, String(i.quantidadeMilesimos), i.tipo]),
     precos: [...precosUsados].sort(),
     medias: [...medias].sort(),
+    ...(subImpressao.length ? { sub: subImpressao } : {}),
     parametros: parametros?.id ?? null,
     valores: [v.rendimento, v.tempoMinutos, v.perdaPb, v.energiaCentavos, v.embalagemDispensada],
   });

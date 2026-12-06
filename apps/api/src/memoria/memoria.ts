@@ -486,6 +486,65 @@ export class MemoriaEmpresa {
     return r.results.map((x) => x.id);
   }
 
+  /** D15.1: composição vigente de uma receita (sub-receitas e quantidades em milésimos de rendimento). */
+  async composicaoVigente(receitaId: string): Promise<{
+    id: string;
+    numero: number;
+    itens: { sub_receita_id: string; nome: string; quantidade_milesimos: number }[];
+  } | null> {
+    this.exigir('receitas');
+    const c = await this.db
+      .prepare(
+        `SELECT id, numero FROM receita_composicoes WHERE empresa_id = ? AND receita_id = ? AND status = 'vigente'`,
+      )
+      .bind(this.empresaId, receitaId)
+      .first<{ id: string; numero: number }>();
+    if (!c) return null;
+    const r = await this.db
+      .prepare(
+        `SELECT i.sub_receita_id, r.nome, i.quantidade_milesimos FROM receita_composicao_itens i
+           JOIN receitas r ON r.id = i.sub_receita_id AND r.empresa_id = i.empresa_id
+          WHERE i.empresa_id = ? AND i.composicao_id = ? ORDER BY i.ordem`,
+      )
+      .bind(this.empresaId, c.id)
+      .all<{ sub_receita_id: string; nome: string; quantidade_milesimos: number }>();
+    return { ...c, itens: r.results };
+  }
+
+  /** Receitas cuja composição vigente usa esta sub-receita (para recalcular em cascata). */
+  async receitasQueUsam(subReceitaId: string): Promise<string[]> {
+    this.exigir('receitas');
+    const r = await this.db
+      .prepare(
+        `SELECT DISTINCT c.receita_id FROM receita_composicao_itens i
+           JOIN receita_composicoes c ON c.id = i.composicao_id AND c.empresa_id = i.empresa_id AND c.status = 'vigente'
+          WHERE i.empresa_id = ? AND i.sub_receita_id = ? ORDER BY c.receita_id`,
+      )
+      .bind(this.empresaId, subReceitaId)
+      .all<{ receita_id: string }>();
+    return r.results.map((x) => x.receita_id);
+  }
+
+  /** Ficha mais recente da versão vigente da receita (custo exato por unidade rendida), se houver. */
+  async fichaVigenteDaReceita(receitaId: string): Promise<{
+    versao_id: string;
+    unitario_exato: string | null;
+    contem_estimativa: number;
+  } | null> {
+    this.exigir('receitas');
+    return this.db
+      .prepare(
+        `SELECT v.id AS versao_id, f.unitario_exato, f.contem_estimativa FROM receitas r
+           JOIN receita_versoes v ON v.id = r.versao_vigente_id AND v.empresa_id = r.empresa_id
+           LEFT JOIN fichas_tecnicas f ON f.id = (
+             SELECT f2.id FROM fichas_tecnicas f2 WHERE f2.empresa_id = v.empresa_id AND f2.receita_versao_id = v.id
+              ORDER BY f2.calculada_em DESC, f2.rowid DESC LIMIT 1)
+          WHERE r.empresa_id = ? AND r.id = ?`,
+      )
+      .bind(this.empresaId, receitaId)
+      .first();
+  }
+
   async versoesVigentes(): Promise<string[]> {
     this.exigir('receitas');
     const r = await this.db
@@ -1026,9 +1085,17 @@ export class MemoriaEmpresa {
   async inventario(id: string) {
     this.exigir('lotes');
     return this.db
-      .prepare(`SELECT id, estado, observacao, aberto_em, encerrado_em FROM inventarios WHERE empresa_id = ? AND id = ?`)
+      .prepare(
+        `SELECT id, estado, observacao, aberto_em, encerrado_em FROM inventarios WHERE empresa_id = ? AND id = ?`,
+      )
       .bind(this.empresaId, id)
-      .first<{ id: string; estado: 'aberto' | 'encerrado'; observacao: string | null; aberto_em: number; encerrado_em: number | null }>();
+      .first<{
+        id: string;
+        estado: 'aberto' | 'encerrado';
+        observacao: string | null;
+        aberto_em: number;
+        encerrado_em: number | null;
+      }>();
   }
 
   async inventarioAberto() {
@@ -1048,7 +1115,16 @@ export class MemoriaEmpresa {
           ORDER BY validade IS NULL, validade, lote_id`,
       )
       .bind(this.empresaId, inventarioId)
-      .all<{ lote_id: string; item_tipo: string; insumo_id: string | null; produto_id: string | null; validade: string | null; validade_status: string; saldo_milesimos: number; reservado_milesimos: number }>();
+      .all<{
+        lote_id: string;
+        item_tipo: string;
+        insumo_id: string | null;
+        produto_id: string | null;
+        validade: string | null;
+        validade_status: string;
+        saldo_milesimos: number;
+        reservado_milesimos: number;
+      }>();
     return r.results;
   }
 
@@ -1072,7 +1148,9 @@ export class MemoriaEmpresa {
   empresaConfig(dominio: string) {
     this.exigir('prazos');
     return this.db
-      .prepare(`SELECT dominio, dados, versao FROM empresa_config WHERE empresa_id = ? AND dominio = ?`)
+      .prepare(
+        `SELECT dominio, dados, versao FROM empresa_config WHERE empresa_id = ? AND dominio = ?`,
+      )
       .bind(this.empresaId, dominio)
       .first<{ dominio: string; dados: string; versao: number }>();
   }
@@ -1080,9 +1158,18 @@ export class MemoriaEmpresa {
   respostaRapida(id: string) {
     this.exigir('clientes');
     return this.db
-      .prepare(`SELECT id, titulo, texto, canal, ativa, versao FROM respostas_rapidas WHERE empresa_id = ? AND id = ?`)
+      .prepare(
+        `SELECT id, titulo, texto, canal, ativa, versao FROM respostas_rapidas WHERE empresa_id = ? AND id = ?`,
+      )
       .bind(this.empresaId, id)
-      .first<{ id: string; titulo: string; texto: string; canal: string | null; ativa: number; versao: number }>();
+      .first<{
+        id: string;
+        titulo: string;
+        texto: string;
+        canal: string | null;
+        ativa: number;
+        versao: number;
+      }>();
   }
 
   respostaRapidaPorTitulo(titulo: string) {

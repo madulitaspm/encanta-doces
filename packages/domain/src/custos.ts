@@ -47,6 +47,12 @@ export interface EntradaCustoReceita {
   maoDeObra: Valor<{ minutos: number; valorHoraCentavos: number }>;
   /** Outros custos por receita (taxas fixas, rateios aprovados), em centavos. */
   outrosPorReceitaCentavos?: Valor<number>;
+  /**
+   * Custo exato das sub-receitas usadas (preparos-base) por lote desta receita. Desconhecido
+   * (sub-receita sem custo) torna o custo desconhecido; ausente = receita sem sub-receitas.
+   * Entra no componente `outros` para fluir por todos os consumidores da ficha.
+   */
+  subReceitasPorReceita?: Valor<Fracao>;
 }
 
 export interface ComponentesCusto {
@@ -119,6 +125,9 @@ export function calcularCustoReceita(
   const energia = usar(e.energiaPorReceitaCentavos, 'gás e energia');
   const mao = usar(e.maoDeObra, 'tempo e valor da hora');
   const outros = usar(e.outrosPorReceitaCentavos, 'outros custos') ?? 0;
+  const subReceitas = e.subReceitasPorReceita
+    ? usar(e.subReceitasPorReceita, 'custo das sub-receitas')
+    : ZERO;
 
   if (rendimento !== undefined && (!Number.isSafeInteger(rendimento) || rendimento <= 0))
     inconsistencias.push('rendimento deve ser inteiro positivo');
@@ -132,7 +141,8 @@ export function calcularCustoReceita(
     perdaPb === undefined ||
     embalagem === undefined ||
     energia === undefined ||
-    mao === undefined
+    mao === undefined ||
+    subReceitas === undefined
   ) {
     return { status: 'desconhecido', faltantes, inconsistencias };
   }
@@ -147,7 +157,7 @@ export function calcularCustoReceita(
     ),
     energia: fracao(energia),
     maoDeObra: fracao(BigInt(mao.minutos) * BigInt(mao.valorHoraCentavos), 60n),
-    outros: fracao(outros),
+    outros: somar(fracao(outros), subReceitas),
   };
   const total = Object.values(componentes).reduce(somar, ZERO);
   const unitario = dividir(total, fracao(rendimento));

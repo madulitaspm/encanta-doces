@@ -299,6 +299,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   G('/api/compromissos', 'alertas:ler', ['texto_livre']),
   G('/api/alertas/prazos', 'alertas:ler', ['texto_livre']),
   P(
+    '/api/simulacoes/equilibrio-mix',
+    'financeiro:ler',
+    [],
+    'Simulação do ponto de equilíbrio por mix (histórico ou cenário informado); sem texto livre.',
+  ),
+  P(
     '/api/simulacoes/promocao',
     'indicadores:ler',
     [],

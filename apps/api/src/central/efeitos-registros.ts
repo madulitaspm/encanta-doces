@@ -1,5 +1,5 @@
 import { guardaCondicao } from '../db/lote';
-import { auditoria } from './auditar';
+import { auditoria, evento } from './auditar';
 import type { ContextoEstoque, InstrucoesEfeito } from './efeitos-estoque';
 import type { EfeitoBanco } from './tipos';
 
@@ -245,6 +245,100 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'receita_composicao.salvar': {
+      const itens = d.itens as {
+        id: string;
+        subReceitaId: string;
+        ordem: number;
+        quantidadeMilesimos: number;
+      }[];
+      const anterior = (d.anteriorId as string | null) ?? null;
+      const subs = JSON.stringify(itens.map((i) => i.subReceitaId));
+      return {
+        guardas: [
+          g(
+            'composicao_versao_esperada',
+            `SELECT 1 WHERE (SELECT COALESCE(MAX(numero), 0) FROM receita_composicoes WHERE empresa_id = ? AND receita_id = ?) = ?`,
+            emp,
+            d.receitaId,
+            esperada,
+          ),
+          g(
+            'composicao_receitas_existem',
+            `SELECT 1 WHERE (SELECT COUNT(*) FROM receitas WHERE empresa_id = ? AND id IN (SELECT value FROM json_each(?))) = ?`,
+            emp,
+            subs,
+            itens.length,
+          ),
+          // Sem ciclo: a receita não pode ser alcançada a partir das sub-receitas escolhidas.
+          g(
+            'composicao_sem_ciclo',
+            `WITH RECURSIVE alcance(id) AS (
+               SELECT value FROM json_each(?)
+               UNION
+               SELECT i.sub_receita_id FROM alcance a
+                 JOIN receita_composicoes c ON c.receita_id = a.id AND c.empresa_id = ? AND c.status = 'vigente'
+                 JOIN receita_composicao_itens i ON i.composicao_id = c.id AND i.empresa_id = c.empresa_id)
+             SELECT 1 WHERE ? NOT IN (SELECT id FROM alcance)`,
+            subs,
+            emp,
+            d.receitaId,
+          ),
+        ],
+        escritas: [
+          ...(anterior
+            ? [
+                db
+                  .prepare(
+                    `UPDATE receita_composicoes SET status = 'substituida' WHERE empresa_id = ? AND id = ? AND status = 'vigente'`,
+                  )
+                  .bind(emp, anterior),
+              ]
+            : []),
+          db
+            .prepare(
+              `INSERT INTO receita_composicoes (id, empresa_id, receita_id, numero, status, proposta_id, criado_em) VALUES (?, ?, ?, ?, 'vigente', ?, ?)`,
+            )
+            .bind(d.id, emp, d.receitaId, esperada + 1, p.id, agora),
+          ...itens.map((i) =>
+            db
+              .prepare(
+                `INSERT INTO receita_composicao_itens (id, empresa_id, composicao_id, sub_receita_id, ordem, quantidade_milesimos) VALUES (?, ?, ?, ?, ?, ?)`,
+              )
+              .bind(i.id, emp, d.id, i.subReceitaId, i.ordem, i.quantidadeMilesimos),
+          ),
+          g(
+            'composicao_itens_completos',
+            `SELECT 1 WHERE (SELECT COUNT(*) FROM receita_composicao_itens WHERE empresa_id = ? AND composicao_id = ?) = ?`,
+            emp,
+            d.id,
+            itens.length,
+          ),
+          // Recalcula a ficha da receita (e, em cascata, das que a usam). Preço de venda não muda.
+          ...(d.versaoId
+            ? [
+                evento(db, {
+                  empresaId: emp,
+                  agora,
+                  tipo: 'custo.atualizado',
+                  objetoTipo: 'receita',
+                  objetoId: d.receitaId as string,
+                  objetoVersao: esperada + 1,
+                  correlacaoId: c.correlacaoId,
+                  causaId: p.id,
+                  payload: { receitaId: d.receitaId, versaoId: d.versaoId },
+                }),
+              ]
+            : []),
+          audit('receita.composicao_definida', 'receita_composicoes', d.id as string, {
+            receitaId: d.receitaId,
+            numero: esperada + 1,
+            subReceitas: itens.length,
+          }),
+        ],
+      };
+    }
+
     case 'canal_config.salvar':
       return {
         guardas: [
@@ -329,21 +423,52 @@ export function instrucoesRegistros(
       return {
         guardas: [
           criar
-            ? g('resposta_inedita', `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM respostas_rapidas WHERE empresa_id = ? AND (id = ? OR titulo = ?))`, emp, d.id, d.titulo)
-            : g('resposta_versao', `SELECT 1 FROM respostas_rapidas WHERE empresa_id = ? AND id = ? AND versao = ?`, emp, d.id, esperada),
+            ? g(
+                'resposta_inedita',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM respostas_rapidas WHERE empresa_id = ? AND (id = ? OR titulo = ?))`,
+                emp,
+                d.id,
+                d.titulo,
+              )
+            : g(
+                'resposta_versao',
+                `SELECT 1 FROM respostas_rapidas WHERE empresa_id = ? AND id = ? AND versao = ?`,
+                emp,
+                d.id,
+                esperada,
+              ),
         ],
         escritas: [
           criar
             ? db
-                .prepare(`INSERT INTO respostas_rapidas (id, empresa_id, canal, titulo, texto, ativa, versao, proposta_id, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`)
+                .prepare(
+                  `INSERT INTO respostas_rapidas (id, empresa_id, canal, titulo, texto, ativa, versao, proposta_id, criado_em, atualizado_em) VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+                )
                 .bind(d.id, emp, n(d.canal), d.titulo, d.texto, d.ativa ? 1 : 0, p.id, agora, agora)
             : db
-                .prepare(`UPDATE respostas_rapidas SET canal = ?, titulo = ?, texto = ?, ativa = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ? WHERE empresa_id = ? AND id = ?`)
+                .prepare(
+                  `UPDATE respostas_rapidas SET canal = ?, titulo = ?, texto = ?, ativa = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ? WHERE empresa_id = ? AND id = ?`,
+                )
                 .bind(n(d.canal), d.titulo, d.texto, d.ativa ? 1 : 0, p.id, agora, emp, d.id),
           db
-            .prepare(`INSERT INTO respostas_rapidas_historico (id, empresa_id, resposta_id, versao, dados, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`)
-            .bind(`resp-${d.id}-${esperada + 1}`, emp, d.id, esperada + 1, JSON.stringify(d), p.id, agora),
-          audit(criar ? 'resposta_rapida.criada' : 'resposta_rapida.alterada', 'respostas_rapidas', d.id as string, { titulo: d.titulo }),
+            .prepare(
+              `INSERT INTO respostas_rapidas_historico (id, empresa_id, resposta_id, versao, dados, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              `resp-${d.id}-${esperada + 1}`,
+              emp,
+              d.id,
+              esperada + 1,
+              JSON.stringify(d),
+              p.id,
+              agora,
+            ),
+          audit(
+            criar ? 'resposta_rapida.criada' : 'resposta_rapida.alterada',
+            'respostas_rapidas',
+            d.id as string,
+            { titulo: d.titulo },
+          ),
         ],
       };
 

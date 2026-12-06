@@ -114,3 +114,36 @@ describe('D15 — rentabilidade', () => {
     expect(variacaoCustoPb(fracao(0), fracao(5), P)).toBeNull();
   });
 });
+
+describe('D15 — equilíbrio por mix', () => {
+  const produtos = [
+    { produtoId: 'a', precoCentavos: 1000, contribuicaoUnitaria: fracao(600), peso: 3 },
+    { produtoId: 'b', precoCentavos: 2000, contribuicaoUnitaria: fracao(1000), peso: 1 },
+  ];
+  it('divide as despesas fixas uma única vez entre todos os produtos', async () => {
+    const { equilibrioPorMix } = await import('./equilibrio');
+    // contribuição média = (3×600 + 1×1000)/4 = 700 → 14.000 / 700 = 20 unidades; 15 de A e 5 de B
+    const r = equilibrioPorMix(conhecido(14_000), produtos);
+    expect(r.ok && r.valor.conhecido && r.valor.valor.unidadesTotais).toBe(20);
+    expect(r.ok && r.valor.conhecido && r.valor.valor.porProduto.map((p) => p.unidades)).toEqual([
+      15, 5,
+    ]);
+    expect(r.ok && r.valor.conhecido && r.valor.valor.faturamentoCentavos).toBe(
+      15 * 1000 + 5 * 2000,
+    );
+  });
+  it('mix vazio, peso inválido, contribuição ≤ 0 e despesa não configurada', async () => {
+    const { equilibrioPorMix } = await import('./equilibrio');
+    expect(equilibrioPorMix(conhecido(1), [])).toMatchObject({ ok: false, erro: 'MIX_VAZIO' });
+    expect(equilibrioPorMix(conhecido(1), [{ ...produtos[0]!, peso: 0 }])).toMatchObject({
+      erro: 'PESO_INVALIDO',
+    });
+    expect(
+      equilibrioPorMix(conhecido(1), [{ ...produtos[0]!, contribuicaoUnitaria: fracao(-1) }]),
+    ).toMatchObject({
+      erro: 'SEM_CONTRIBUICAO',
+    });
+    const r = equilibrioPorMix(desconhecido('Não configurado'), produtos);
+    expect(r.ok && r.valor.conhecido).toBe(false);
+  });
+});

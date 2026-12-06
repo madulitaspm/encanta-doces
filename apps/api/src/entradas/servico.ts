@@ -73,6 +73,7 @@ import {
   proporParametros,
   proporPreco,
   proporPrecoInsumo,
+  proporComposicao,
   proporCustosCompra,
   proporPrecoProduto,
   resolverProduto,
@@ -877,6 +878,10 @@ async function montarRascunhos(
     case 'resposta_rapida':
       titulo = `Resposta rápida: ${c.titulo ?? c.resposta_id ?? ''}`;
       rascunhos.push(await proporRespostaRapida(atendimento, c));
+      break;
+    case 'receita_composicao':
+      titulo = 'Receita composta (sub-receitas)';
+      rascunhos.push(await proporComposicao(precificacao, c));
       break;
     case 'canal_config':
       titulo = `Configuração do canal ${c.canal}`;

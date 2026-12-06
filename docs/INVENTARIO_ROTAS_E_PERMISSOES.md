@@ -105,4 +105,5 @@ Total: 100 rotas.
 | GET | `/api/fechamentos/:id/operacao` | `indicadores:ler` | — |  |
 | GET | `/api/compromissos` | `alertas:ler` | texto_livre |  |
 | GET | `/api/alertas/prazos` | `alertas:ler` | texto_livre |  |
+| POST | `/api/simulacoes/equilibrio-mix` | `financeiro:ler` | — | Simulação do ponto de equilíbrio por mix (histórico ou cenário informado); sem texto livre. |
 | POST | `/api/simulacoes/promocao` | `indicadores:ler` | — | Simulação sobre dados da empresa; sem texto livre. |

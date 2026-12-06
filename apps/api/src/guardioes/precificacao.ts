@@ -8,6 +8,7 @@ import {
 } from '@encanta/domain';
 import type {
   ParametrosEntrada,
+  ReceitaComposicaoEntrada,
   PrecoInsumoEntrada,
   PrecoProdutoEntrada,
   ReceitaEntrada,
@@ -15,6 +16,7 @@ import type {
 import type { PropostaRascunho } from '../central/tipos';
 import { calcularFicha, type FichaCalculada, type VersaoCalculavel } from '../fichas/calculo';
 import type { ContextoGuardiao } from './contexto';
+import { montarRascunho } from './rascunho';
 import type { ProdutoResolvido } from './producao';
 
 /**
@@ -107,7 +109,7 @@ export async function proporFicha(
   ctx.usar('ler_custos_insumos');
   ctx.usar('calcular_custo_receita');
   ctx.usar('propor_ficha_tecnica');
-  const ficha = await calcularFicha(ctx.memoria, versao);
+  const ficha = await calcularFicha(ctx.memoria, { ...versao, receitaId });
   const id = crypto.randomUUID();
   const calculos = {
     status: ficha.status,
@@ -480,4 +482,106 @@ export function proporPrecoAcordado(
     dependencias: [],
     ferramentas: ctx.ferramentas(),
   };
+}
+
+/**
+ * D15.1 — composição de uma receita com sub-receitas (massa, recheio, cobertura…). Só PROPÕE: a
+ * gravação é da Central. Bloqueia ciclo (a receita não pode ser alcançada pelas sub-receitas),
+ * sub-receita inexistente, sem versão vigente ou sem custo calculado ainda (a ficha da receita ficaria
+ * incompleta, nunca com custo zero). Preço de venda não é alterado; o recálculo da ficha é automático.
+ */
+export async function proporComposicao(
+  ctx: ContextoGuardiao,
+  e: ReceitaComposicaoEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('ler_custos_insumos');
+  ctx.usar('propor_ficha_tecnica');
+  const bloqueios: string[] = [];
+  const avisos: string[] = [];
+  const receita = await ctx.memoria.receitaPorId(e.receita_id);
+  if (!receita) bloqueios.push('Receita inexistente nesta empresa.');
+  else if (!receita.versao_vigente_id)
+    bloqueios.push('A receita ainda não tem versão vigente aprovada.');
+  const atual = receita ? await ctx.memoria.composicaoVigente(e.receita_id) : null;
+  const numeroAtual = atual?.numero ?? 0;
+  if (e.versao_esperada !== undefined && e.versao_esperada !== numeroAtual)
+    bloqueios.push(
+      `Composição desatualizada (atual ${numeroAtual}): informe versao_esperada=${numeroAtual} depois de conferir.`,
+    );
+  const itens: {
+    id: string;
+    subReceitaId: string;
+    ordem: number;
+    quantidadeMilesimos: number;
+    nome: string;
+  }[] = [];
+  for (const [i, c] of e.componentes.entries()) {
+    const sub = await ctx.memoria.receitaPorId(c.sub_receita_id);
+    if (!sub) {
+      bloqueios.push(`Sub-receita ${c.sub_receita_id} inexistente nesta empresa.`);
+      continue;
+    }
+    if (!sub.versao_vigente_id) bloqueios.push(`"${sub.nome}" ainda não tem versão vigente.`);
+    else {
+      const ficha = await ctx.memoria.fichaVigenteDaReceita(sub.id);
+      if (!ficha?.unitario_exato)
+        avisos.push(
+          `"${sub.nome}" ainda sem custo calculado: o custo desta receita ficará incompleto até lá.`,
+        );
+    }
+    // Ciclo: percorre as composições vigentes a partir da sub-receita.
+    const vistos = new Set<string>();
+    const pilha = [sub.id];
+    while (pilha.length && vistos.size < 200) {
+      const id = pilha.pop()!;
+      if (vistos.has(id)) continue;
+      vistos.add(id);
+      if (id === e.receita_id) {
+        bloqueios.push(`Ciclo: "${sub.nome}" já usa esta receita (direta ou indiretamente).`);
+        break;
+      }
+      const comp = await ctx.memoria.composicaoVigente(id);
+      for (const x of comp?.itens ?? []) pilha.push(x.sub_receita_id);
+    }
+    itens.push({
+      id: crypto.randomUUID(),
+      subReceitaId: sub.id,
+      ordem: i + 1,
+      quantidadeMilesimos: c.quantidade_milesimos,
+      nome: sub.nome,
+    });
+  }
+  const dados = {
+    id: crypto.randomUUID(),
+    receitaId: e.receita_id,
+    versaoId: receita?.versao_vigente_id ?? null,
+    anteriorId: atual?.id ?? null,
+    versaoEsperada: numeroAtual,
+    itens: itens.map(({ nome: _n, ...i }) => i),
+  };
+  return montarRascunho(ctx, {
+    chave: 'receita_composicao',
+    actionType: 'receita.definir_composicao',
+    objetoTipo: 'receita_composicao',
+    objetoId: e.receita_id,
+    expectedVersion: numeroAtual,
+    antes: atual,
+    depois: {
+      receita: receita?.nome ?? e.receita_id,
+      componentes: itens.map((i) => ({
+        sub_receita: i.nome,
+        unidades_rendidas: i.quantidadeMilesimos / 1000,
+      })),
+    },
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'receita_composicao.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: [
+      'O custo das sub-receitas vem da ficha técnica vigente de cada uma (exato, sem arredondar no meio); o custo de vendas já feitas não muda.',
+      ...avisos,
+    ],
+  });
 }

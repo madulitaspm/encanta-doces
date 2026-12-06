@@ -61,6 +61,29 @@ export const ReceitaEntrada = z
   })
   .strict();
 
+/**
+ * D15.1: composição de uma receita com sub-receitas (preparos-base: massa, recheio, cobertura).
+ * Substitui a composição vigente por inteiro; lista vazia remove as sub-receitas. A quantidade é em
+ * milésimos de unidade de rendimento da sub-receita (1000 = 1 unidade rendida). O custo é do servidor.
+ */
+export const ReceitaComposicaoEntrada = z
+  .object({
+    tipo: z.literal('receita_composicao'),
+    receita_id: z.string().trim().min(1).max(64),
+    componentes: z
+      .array(
+        z
+          .object({
+            sub_receita_id: z.string().trim().min(1).max(64),
+            quantidade_milesimos: inteiroPositivo,
+          })
+          .strict(),
+      )
+      .max(20),
+    versao_esperada: z.number().int().min(0).optional(),
+  })
+  .strict();
+
 export const PrecoInsumoEntrada = z
   .object({
     tipo: z.literal('preco_insumo'),
@@ -245,7 +268,10 @@ export const MovimentoLoteEntrada = z
 
 /** D11: abertura de um inventário físico (retrato do estoque; nada é ajustado). */
 export const InventarioAberturaEntrada = z
-  .object({ tipo: z.literal('inventario_abertura'), observacao: z.string().trim().max(500).optional() })
+  .object({
+    tipo: z.literal('inventario_abertura'),
+    observacao: z.string().trim().max(500).optional(),
+  })
   .strict();
 
 /** D11: contagem física por lote. `quantidade` pode ser 0 (lote encontrado vazio). Recontagem = nova entrada. */
@@ -259,7 +285,10 @@ export const InventarioContagemEntrada = z
         z
           .object({
             lote_id: idE,
-            quantidade: z.string().trim().regex(/^\d+([.,]\d+)?$/, 'Quantidade inválida'),
+            quantidade: z
+              .string()
+              .trim()
+              .regex(/^\d+([.,]\d+)?$/, 'Quantidade inválida'),
             unidade,
             justificativa: z.string().trim().min(3).max(500).optional(),
             evidencia: z.string().trim().min(3).max(500).optional(),
@@ -269,7 +298,10 @@ export const InventarioContagemEntrada = z
       )
       .min(1)
       .max(200)
-      .refine((l) => new Set(l.map((i) => i.lote_id)).size === l.length, 'Lote repetido na contagem'),
+      .refine(
+        (l) => new Set(l.map((i) => i.lote_id)).size === l.length,
+        'Lote repetido na contagem',
+      ),
   })
   .strict();
 
@@ -848,7 +880,10 @@ export const EmpresaConfigEntrada = z
             fecha: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
           })
           .strict()
-          .refine((h) => h.abre < h.fecha, 'O horário de abertura deve ser anterior ao de fechamento'),
+          .refine(
+            (h) => h.abre < h.fecha,
+            'O horário de abertura deve ser anterior ao de fechamento',
+          ),
       )
       .max(14)
       .refine((l) => new Set(l.map((h) => h.dia)).size === l.length, 'Dia da semana repetido')
@@ -925,6 +960,7 @@ export const AtendimentoEntrada = z
 export const ConteudoEntrada = z
   .discriminatedUnion('tipo', [
     ReceitaEntrada,
+    ReceitaComposicaoEntrada,
     PrecoInsumoEntrada,
     ParametrosEntradaBase,
     PrecoProdutoEntrada,
@@ -980,6 +1016,11 @@ export const ConteudoEntrada = z
   ])
   .superRefine((c, ctx) => {
     const erro = (m: string) => ctx.addIssue({ code: z.ZodIssueCode.custom, message: m });
+    if (c.tipo === 'receita_composicao') {
+      const ids = c.componentes.map((x) => x.sub_receita_id);
+      if (new Set(ids).size !== ids.length) erro('Sub-receita repetida na composição');
+      if (ids.includes(c.receita_id)) erro('Uma receita não pode conter a si mesma');
+    }
     if (c.tipo === 'parametros' && !ALGUM_PARAMETRO(c)) erro('Informe ao menos um parâmetro');
     if (c.tipo === 'resposta_rapida') {
       if (!c.resposta_id && (!c.titulo || !c.texto)) erro('Para criar, informe título e texto');
@@ -992,7 +1033,9 @@ export const ConteudoEntrada = z
     if (c.tipo === 'empresa_config') {
       const permitidos = CAMPOS_EMPRESA[c.dominio];
       const enviados = Object.keys(c).filter(
-        (k) => !['tipo', 'dominio', 'versao_esperada'].includes(k) && (c as Record<string, unknown>)[k] !== undefined,
+        (k) =>
+          !['tipo', 'dominio', 'versao_esperada'].includes(k) &&
+          (c as Record<string, unknown>)[k] !== undefined,
       );
       if (!enviados.length) erro('Informe ao menos um campo da configuração');
       for (const k of enviados)
@@ -1074,6 +1117,7 @@ export type ReservaEntrada = z.infer<typeof ReservaEntrada>;
 export type LiberacaoReservaEntrada = z.infer<typeof LiberacaoReservaEntrada>;
 
 export type ReceitaEntrada = z.infer<typeof ReceitaEntrada>;
+export type ReceitaComposicaoEntrada = z.infer<typeof ReceitaComposicaoEntrada>;
 export type PrecoInsumoEntrada = z.infer<typeof PrecoInsumoEntrada>;
 export type ParametrosEntrada = z.infer<typeof ParametrosEntrada>;
 export type PrecoProdutoEntrada = z.infer<typeof PrecoProdutoEntrada>;

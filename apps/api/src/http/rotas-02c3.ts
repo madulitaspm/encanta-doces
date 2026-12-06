@@ -10,6 +10,7 @@ import { compararFechamentos, type GrupoMetrica } from '../fechamentos/comparaca
 import { apurarPeriodo } from '../indicadores/consultas';
 import { MemoriaEmpresa } from '../memoria/memoria';
 import { apurarLucro } from '../lucro/servico';
+import { equilibrioEmpresarial } from '../lucro/equilibrio-mix';
 
 /**
  * Rotas de LEITURA da Fase 02C-3: indicadores (sem IA), fechamentos, compromissos, alertas por
@@ -56,9 +57,18 @@ export function registrarRotas02C3(
     });
     ctx.usar('ler_custos_insumos');
     const param = await memoria.parametrosVigentes();
+    // Filtro opcional do ranking de rentabilidade (datas de entrega, inclusive).
+    const inicio = c.req.query('inicio');
+    const fim = c.req.query('fim');
+    for (const d of [inicio, fim])
+      if (d !== undefined && !DATA.test(d)) throw new ErroCentral(400, 'DATA_INVALIDA');
+    if (inicio && fim && inicio > fim) throw new ErroCentral(400, 'PERIODO_INVALIDO');
     return c.json({
       calculado_sem_ia: true,
-      ...(await apurarLucro(db(c), u(c).empresaId, hoje, param)),
+      ...(await apurarLucro(db(c), u(c).empresaId, hoje, param, true, {
+        ...(inicio ? { inicio } : {}),
+        ...(fim ? { fim } : {}),
+      })),
     });
   });
 
@@ -182,6 +192,62 @@ export function registrarRotas02C3(
   });
 
   // T-10: simulação sem execução autônoma (Vendas; simular_promocao). Nada é gravado.
+  // D15.2: ponto de equilíbrio empresarial por mix (histórico real ou cenário informado). Sem gravação.
+  app.post(
+    '/api/simulacoes/equilibrio-mix',
+    autenticado,
+    permissao('financeiro:ler'),
+    async (c) => {
+      const data = z.string().regex(DATA);
+      const b = z
+        .discriminatedUnion('origem', [
+          z
+            .object({
+              origem: z.literal('historico'),
+              inicio: data.optional(),
+              fim: data.optional(),
+            })
+            .strict(),
+          z
+            .object({
+              origem: z.literal('cenario'),
+              itens: z
+                .array(
+                  z
+                    .object({
+                      produto_id: z.string().min(1).max(64),
+                      peso: z.number().int().positive().max(1_000_000),
+                    })
+                    .strict(),
+                )
+                .min(1)
+                .max(100),
+            })
+            .strict(),
+        ])
+        .safeParse(await c.req.json().catch(() => undefined));
+      if (!b.success) throw new ErroCentral(400, 'ENTRADA_INVALIDA');
+      const memoria = new MemoriaEmpresa(db(c), u(c).empresaId);
+      const ctx = new ContextoGuardiao('precificacao', memoria, {
+        entradaId: 'equilibrio-mix',
+        correlacaoId: 'equilibrio-mix',
+        hash: '',
+        simulacao: false,
+      });
+      ctx.usar('ler_custos_insumos');
+      const hoje = new Date().toISOString().slice(0, 10);
+      return c.json(
+        await equilibrioEmpresarial(
+          db(c),
+          u(c).empresaId,
+          hoje,
+          await memoria.parametrosVigentes(),
+          b.data,
+        ),
+      );
+    },
+  );
+
   app.post('/api/simulacoes/promocao', autenticado, permissao('indicadores:ler'), async (c) => {
     const b = z
       .object({

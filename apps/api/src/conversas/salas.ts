@@ -29,7 +29,7 @@ const PRODUCAO = [
   'inventario_contagem',
   'inventario_encerramento',
 ] as const;
-const PRECIFICACAO = ['preco_insumo', 'parametros', 'preco_produto'] as const;
+const PRECIFICACAO = ['preco_insumo', 'parametros', 'preco_produto', 'receita_composicao'] as const;
 const FINANCEIRO = [
   'conta_financeira',
   'saldo_inicial',
