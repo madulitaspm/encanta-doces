@@ -139,7 +139,7 @@ export class ErroFerramenta extends Error {
 const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
   rota(
     'ver_produtos',
-    'Lista os produtos do cardápio pelo NOME (busca parcial) com o preço de venda vigente quando você puder vê-lo. Traz o id do produto, que simular_promocao exige. Somente leitura.',
+    'Produtos do cardápio pelo NOME (busca parcial), com o preço de venda vigente se você puder vê-lo e o id exigido por simular_promocao. Leitura.',
     ['cardapio'],
     z.object({ busca }).strict(),
     '{"busca"?: parte do nome do produto}',
@@ -339,7 +339,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
   ),
   rota(
     'ver_lucro_produtos',
-    'Q7: por produto, custo (médio/reposição), margem de contribuição, lucro, equilíbrio hipotético, ranking histórico e parâmetros Q7 faltantes; "indisponivel" = falta dado (nunca zero). Leitura.',
+    'Q7 por produto: custo, margem de contribuição, lucro, equilíbrio hipotético, ranking histórico e parâmetros faltantes; "indisponivel" = falta dado, nunca zero.',
     ['custos'],
     z.object({}).strict(),
     '{}',
@@ -358,7 +358,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
   // Mensageiro; a rota ainda exige `clientes:ler` da pessoa (interseção guardião ∩ perfil).
   rota(
     'listar_clientes',
-    'Cadastro de clientes (busca pelo nome) para evitar duplicidade. Nunca unifique por semelhança de nome: aponte à proprietária. Leitura.',
+    'Clientes (busca pelo nome), para evitar duplicidade; nunca unifique por semelhança de nome. Leitura.',
     ['clientes'],
     z.object({ busca: busca }).strict(),
     '{"busca"?: parte do nome}',
@@ -398,7 +398,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
   ),
   rota(
     'ver_canais',
-    'Configuração dos canais (tom, horário, mensagens padrão, orientações). Use ao escrever rascunhos; nada é enviado. Sem configuração = diga que falta.',
+    'Canais (tom, horário, mensagens padrão, orientações) para os rascunhos; nada é enviado. Sem configuração: diga que falta.',
     ['clientes'],
     vazio,
     '{}',
@@ -406,7 +406,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
   ),
   rota(
     'ver_historico_cliente',
-    'Histórico de UM cliente: pedidos vinculados, atendimentos e recompra (intervalo médio entre pedidos). Leitura; não une nem altera cadastros.',
+    'Histórico de UM cliente: pedidos, atendimentos e recompra (intervalo médio). Leitura.',
     ['clientes'],
     z.object({ cliente_id: id }).strict(),
     '{"cliente_id": id do cliente}',
@@ -530,7 +530,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'propor_entrada',
     tipo: 'proposta',
     descricao:
-      'Encaminha à Central de Aprovações uma entrada ESTRUTURADA (ex.: pedido, compra, produção, recebimento, receita, compromisso, fornecedor). NADA é gravado: o servidor valida o conteúdo e a proprietária decide. Use só com dados que a pessoa informou ou que você consultou; se faltar dado, peça esclarecimento.',
+      'Encaminha à Central uma entrada ESTRUTURADA (ex.: pedido, compra, produção, recebimento, receita, compromisso, fornecedor). NADA é gravado: o servidor valida e a proprietária decide. Use só dados informados ou consultados; faltou dado, peça esclarecimento.',
     escopos: null,
     parametros: z.object({ conteudo: z.record(z.unknown()) }).strict(),
     forma: '{"conteudo": {"tipo": "...", ...campos do tipo}}',
@@ -588,7 +588,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'lembrar',
     tipo: 'memoria',
     descricao:
-      'Guarda uma nota curta na SUA memória persistente (só desta pessoa), para conversas futuras. Use quando a pessoa pedir explicitamente para guardar uma nota descritiva.',
+      'Guarda uma nota curta na SUA memória (só desta pessoa) para conversas futuras, quando ela pedir explicitamente.',
     escopos: null,
     parametros: z.object({ nota: z.string().trim().min(3).max(500) }).strict(),
     forma: '{"nota": texto curto}',

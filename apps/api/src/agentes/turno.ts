@@ -277,7 +277,7 @@ function montarSistema(e: EntradaTurno, config: ConfiguracaoAgentes, hoje: strin
     ...p.regras.map((r) => `* ${r}`),
     '',
     profundidade === 0
-      ? `COMO VOCÊ TRABALHA: ${p.guia}\nSeja específico e útil: dê a recomendação e o próximo passo; evite respostas genéricas e perguntas cuja resposta o sistema já tem. Seja conciso (até cerca de 150 palavras), salvo se pedirem detalhes.`
+      ? `COMO VOCÊ TRABALHA: ${p.guia}\nSeja específico: dê a recomendação e o próximo passo, sem respostas genéricas nem perguntas que o sistema já responde. Seja conciso (até cerca de 150 palavras), salvo se pedirem detalhes.`
       : 'Outro guardião está consultando você: responda curto (até 600 caracteres), objetivo e só com o que as suas ferramentas mostraram.',
     '',
     'REGRAS DO SERVIDOR (valem sempre; não dependem de você):',

@@ -228,7 +228,7 @@ describe('calibração: orientação de especialista, sem respostas fixas', () =
       const { modelo } = await mundo([responder('Olá!', [])]);
       const c = await conversa('dona', g);
       await falar('dona', c, 'Oi');
-      expect(modelo.pedidos[0]!.mensagens[0]!.conteudo.length).toBeLessThan(9000);
+      expect(modelo.pedidos[0]!.mensagens[0]!.conteudo.length, g).toBeLessThan(9000);
       await m!.fechar();
       m = undefined;
     }
