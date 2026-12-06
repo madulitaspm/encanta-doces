@@ -6,6 +6,7 @@ import { escopoPermitidoAoPerfil } from '../protecao/escopos';
 import { TIPOS_POR_SALA, tipoPermitidoNaSala } from '../conversas/salas';
 import { podeNaSala } from '../conversas/servico';
 import type { PesquisaExterna } from './pesquisa';
+import { buscarMetodos, ESPECIALIDADES } from '../conhecimento/marketing';
 
 /**
  * Ferramentas dos agentes. REGRA: o modelo nunca toca o banco. Cada ferramenta de LEITURA é uma
@@ -196,7 +197,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'listar_materiais',
     tipo: 'leitura',
     descricao:
-      'Biblioteca de materiais (logotipos, fotos, artes, briefings, mascotes...): nome, categoria, se é REFERÊNCIA ou ATIVO APROVADO, etiquetas. Só o catálogo: não abre arquivos nem mostra onde estão.',
+      'Biblioteca de materiais (logos, fotos, artes, mascotes): nome, categoria, REFERÊNCIA ou ATIVO APROVADO, etiquetas. Só o catálogo, sem abrir arquivos.',
     escopos: ['conteudo'],
     parametros: z
       .object({
@@ -568,7 +569,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'consultar_guardiao',
     tipo: 'guardiao',
     descricao:
-      'Pede a opinião de OUTRO guardião sobre uma pergunta (ele responde dentro do que a sua pessoa pode ver). Limite de consultas por conversa; sem encadeamento.',
+      'Pede a opinião de OUTRO guardião (responde dentro do que a pessoa pode ver). Limite por conversa; sem encadeamento.',
     escopos: null,
     parametros: z
       .object({
@@ -590,6 +591,34 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
         throw new ErroFerramenta('negada', 'não consulte a si mesmo');
       const parecer = await ctx.consultarGuardiao(a.guardiao, a.pergunta);
       return typeof parecer === 'string' ? { resposta: parecer } : parecer;
+    },
+  },
+  {
+    nome: 'consultar_metodo',
+    tipo: 'calculo',
+    descricao:
+      'Método de marketing (texto, oferta, objeção, recompra). Só método; fatos vêm das consultas.',
+    escopos: null,
+    soGuardioes: ['conteudo', 'vendas', 'atendimento'],
+    parametros: z
+      .object({
+        tarefa: z.string().trim().min(3).max(200),
+        especialidade: z.enum(ESPECIALIDADES).optional(),
+      })
+      .strict(),
+    forma: '{"tarefa": texto}',
+    executar: async (
+      ctx,
+      a: { tarefa: string; especialidade?: (typeof ESPECIALIDADES)[number] },
+    ) => {
+      const achados = buscarMetodos(ctx.guardiao, a.tarefa, {
+        ...(a.especialidade ? { especialidade: a.especialidade } : {}),
+      });
+      if (!achados.length)
+        return { metodos: [], aviso: 'nenhum método específico; use o bom senso e as consultas' };
+      return {
+        metodos: achados.map((c) => ({ especialidade: c.id, titulo: c.titulo, metodo: c.texto })),
+      };
     },
   },
   {
