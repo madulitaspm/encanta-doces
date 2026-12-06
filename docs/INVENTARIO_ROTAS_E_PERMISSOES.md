@@ -107,6 +107,8 @@ Total: 100 rotas.
 | GET | `/api/social/tendencias` | `conteudo:ler` | — | Indisponível enquanto Tavily estiver desativado. |
 | GET | `/api/atendimento/central` | `clientes:ler` | cliente, texto_livre | Caixa unificada com busca FTS5. |
 | POST | `/api/social/copy` | `conteudo:ler` | texto_livre | Roteiro de legenda sem IA; nada gravado. |
+| GET | `/api/social/whatsapp/resumo` | `clientes:ler` | — | Janela de 24 h, atendimento humano, entrega e custos informados pela Meta. |
+| POST | `/api/social/simulador/webhook-whatsapp` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; exige assinatura HMAC; webhook público desativado. |
 | POST | `/api/social/simulador/mensagem` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; webhook real desativado. |
 | GET | `/api/fechamentos-comparar` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id` | `indicadores:ler` | — |  |

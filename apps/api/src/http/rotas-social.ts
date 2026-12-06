@@ -6,6 +6,8 @@ import { ErroCentral } from '../central/tipos';
 import { consultaFts } from '../agentes/memoria';
 import { criarPesquisaSeAutorizada } from '../agentes/pesquisa-tavily';
 import { montarCopy } from '../social/copy';
+import { extrairEventos, verificarAssinatura } from '../social/whatsapp';
+import { registrarEventosWhatsapp } from '../social/whatsapp-ingestao';
 
 /**
  * M01–M14 (desenvolvimento local; integrações externas DESATIVADAS). Leituras e o simulador de mensagem
@@ -199,6 +201,88 @@ export function registrarRotasSocial(
       )
       .run();
     return c.json({ criada: r.meta.changes === 1, simulado: true }, 201);
+  });
+
+  /**
+   * Só no modo simulado: recebe um corpo de webhook do WhatsApp COM assinatura (x-hub-signature-256) e o
+   * processa pelo mesmo caminho do webhook real. Segredo = WHATSAPP_APP_SECRET (segredo do Worker).
+   * O endpoint público do webhook segue desativado até autorização específica.
+   */
+  app.post(
+    '/api/social/simulador/webhook-whatsapp',
+    autenticado,
+    permissao('clientes:ler'),
+    async (c) => {
+      if (c.get('config').socialModo !== 'simulado') throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      const bruto = await c.req.text();
+      const ok = await verificarAssinatura(
+        bruto,
+        c.req.header('x-hub-signature-256'),
+        c.env.WHATSAPP_APP_SECRET,
+      );
+      if (!ok) throw new ErroCentral(403, 'ASSINATURA_INVALIDA');
+      let json: unknown;
+      try {
+        json = JSON.parse(bruto);
+      } catch {
+        throw new ErroCentral(400, 'CORPO_INVALIDO');
+      }
+      const ev = extrairEventos(json);
+      if (!ev) throw new ErroCentral(400, 'CORPO_INVALIDO');
+      const contaId = z.string().min(1).max(64).safeParse(c.req.query('conta_id'));
+      if (!contaId.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+      const conta = await db(c)
+        .prepare(
+          `SELECT 1 AS ok FROM social_contas WHERE empresa_id = ? AND id = ? AND plataforma = 'whatsapp' AND ativa = 1`,
+        )
+        .bind(u(c).empresaId, contaId.data)
+        .first();
+      if (!conta) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      const r = await registrarEventosWhatsapp(db(c), u(c).empresaId, contaId.data, ev, relogio());
+      return c.json({ ...r, simulado: true });
+    },
+  );
+
+  /** WhatsApp: janela de atendimento, atendimento humano, entrega e custos informados pela Meta (só leitura). */
+  app.get('/api/social/whatsapp/resumo', autenticado, permissao('clientes:ler'), async (c) => {
+    const emp = u(c).empresaId;
+    const agora = relogio();
+    const conv = await db(c)
+      .prepare(
+        `SELECT COUNT(*) AS total,
+                SUM(CASE WHEN ultima_do_cliente_em > ? THEN 1 ELSE 0 END) AS janela_aberta,
+                SUM(CASE WHEN atendimento = 'humano' THEN 1 ELSE 0 END) AS humano
+           FROM whatsapp_conversas WHERE empresa_id = ?`,
+      )
+      .bind(agora - 24 * 60 * 60 * 1000, emp)
+      .first<{ total: number; janela_aberta: number | null; humano: number | null }>();
+    const st = await db(c)
+      .prepare(
+        `SELECT status, COUNT(*) AS n FROM whatsapp_status WHERE empresa_id = ? GROUP BY status`,
+      )
+      .bind(emp)
+      .all<{ status: string; n: number }>();
+    const custo = await db(c)
+      .prepare(
+        `SELECT categoria, COUNT(*) AS n FROM whatsapp_status
+          WHERE empresa_id = ? AND status = 'sent' AND cobravel = 1 AND ocorrido_em >= ? GROUP BY categoria`,
+      )
+      .bind(emp, agora - 30 * 24 * 60 * 60 * 1000)
+      .all<{ categoria: string | null; n: number }>();
+    return c.json({
+      conversas: {
+        total: conv?.total ?? 0,
+        janela_aberta: conv?.janela_aberta ?? 0,
+        atendimento_humano: conv?.humano ?? 0,
+      },
+      entrega: Object.fromEntries(st.results.map((r) => [r.status, r.n])),
+      mensagens_cobraveis_30_dias: custo.results.map((r) => ({
+        categoria: r.categoria ?? 'sem_categoria',
+        quantidade: r.n,
+      })),
+      observacao:
+        'Quantidades informadas pela Meta. Valores em reais dependem da tabela de preços contratada: não calculados nem estimados.',
+    });
   });
 
   /** Copywriting estruturado (provedor simulado/determinístico; nada é gravado). */
