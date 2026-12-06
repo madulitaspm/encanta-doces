@@ -320,3 +320,16 @@ G01–G11 são acompanhadas na [matriz de capacidades dos Guardiões](MATRIZ_CAP
 | aws4fetch → R2 | URLs temporárias assinadas (envio com hash validado; leitura só de ativo aprovado). Sem bucket criado nem cobrança. |
 | react-dropzone → mídias | Seleção múltipla com validação, prévia e conferência de hash na Biblioteca e no calendário. Envio ao R2 pela interface pendente (depende de ativação). |
 Licenças e origens: `docs/LICENCAS_TERCEIROS.md`.
+
+## Incorporação definitiva R01–R09 (06/12/2026)
+| Frente | Situação |
+|---|---|
+| R01 Marketing Skills | 13 cartões por especialidade (incl. marketing de produto), consulta sob demanda `consultar_metodo` (Feiticeiro, Estrategista, Mensageiro, Sábio), até 3 cartões, prompts <9.000. |
+| R02 Meta Tools | Cliente Graph completo; validade de tokens (válido / expirando / expirado), escopos faltantes/proibidos (sem `ads_*`); sem MCP e sem anúncios pagos. Contratos não confirmados na documentação oficial (acesso bloqueado aqui). |
+| R02 WhatsApp | Envio simulado com consentimento, janela de 24 h, modelos tarifados bloqueados sem autorização, histórico e atendimento humano; tela da conversa. |
+| R03 Mídias | Validação no servidor (bytes, tamanho, SHA-256), binding R2 privado, confirmação e URL temporária; interface com validação nos dois lados. |
+| R04/R08 Inteligência comercial | Determinística (SQL + TS): co-ocorrência, combos, venda cruzada, upsell, recompra/retenção, ritmo × meta, estoque × margem, campanhas como correlação. `GET /api/comercial/inteligencia` + tela `/comercial`. |
+| R05 Recharts 3.11.3 | Gráficos só com números do servidor, tabela equivalente acessível; testes axe. |
+| R06 Pragmatic DnD 4.0.0 | Quadro de publicações no Planner; soltar só prepara a proposta (Central); botão equivalente para teclado. |
+| R07 Automação | Fila D1 + Cron com lease, idempotência e reconciliação já existentes; novo histórico `GET /api/automacao/historico` (sem payload nem texto de erro, aponta execuções interrompidas). Sem retry cego de publicação/mensagem. |
+| Falta | Ferramenta de Guardião para a inteligência comercial (exige decisão: não ampliei permissões); tarefas recorrentes/lembretes novos; formato carrossel/reels/story pela Central; rota pública do webhook; envio real ao R2 pela interface; bateria completa e auditoria. |

@@ -278,3 +278,7 @@ Commits desta rodada: `b96f872` (continuidade D01–D16) e `837a838` (evolução
 ## 06/12/2026 — Incorporação de código aberto (OSS-1 a OSS-5)
 - OSS-1 Marketing Skills (conhecimento por especialidade), OSS-2 Meta Tools (Instagram/Facebook), OSS-3 WhatsApp (webhook, janela, consentimento, custos), OSS-4 URLs assinadas do R2, OSS-5 seleção de arquivos: implementados localmente, simulados e desativados por padrão. Sem bateria final nem auditoria independente.
 - Pendente de desenvolvimento: formato da publicação (reels, story, carrossel) ainda não é registrado pela Central/migração (o cliente já suporta); webhook público do WhatsApp (precisa decisão de rota pública e CSRF); envio real de arquivo ao R2 pela interface; modelos de mensagem do WhatsApp cadastrados/aprovados.
+
+
+## 06/12/2026 — Incorporação definitiva R01–R09
+- R01/R02/R03 (commits `d5efd84`, `3519545`, `06b910b`, `03da6f6`), R04/R08 (`5d571d9`), R05/R06/R07 (`339f957`). Verificação apenas pontual; sem bateria completa nem auditoria (Codex audita depois).

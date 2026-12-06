@@ -107,3 +107,8 @@ Hoje o formulário e o contrato recusam uma receita composta que tenha **somente
 
 ## Dependências de ativação (incorporação de código aberto, 06/12/2026)
 Nada abaixo foi feito; cada item exige autorização específica: criar o app Meta e conceder permissões; segredos do Worker (`WHATSAPP_APP_SECRET`, token do número, `R2_CONTA_ID`, `R2_CHAVE_ACESSO`, `R2_CHAVE_SECRETA`, `R2_BUCKET`); criar bucket R2 (pode gerar cobrança); cadastrar e aprovar modelos de mensagem do WhatsApp; confirmar a versão da Graph API na documentação oficial; liberar o webhook público; aprovar os textos de consentimento de mensagens.
+
+## Decisões e dependências novas (R01–R09, 06/12/2026)
+- **Inteligência comercial para os Guardiões:** hoje só a proprietária vê `/comercial` (permissão `financeiro:ler`). Para o Estrategista consultar esses números é preciso decidir uma ferramenta/permissão; nada foi ampliado sem sua decisão.
+- **Atribuição de vendas a campanhas:** sem registrar a origem no pedido, o sistema só mostra coincidência de datas (nunca vendas "atribuídas"). Decidir se o pedido passa a guardar a origem/campanha.
+- **Ativação (nada feito):** app Meta e permissões, segredos (`WHATSAPP_APP_SECRET`, `WHATSAPP_TARIFADAS_AUTORIZADAS`, `R2_*`), bucket R2 (pode haver cobrança), aprovação de modelos do WhatsApp, confirmação dos contratos Graph/WhatsApp e das tarifas atuais na documentação oficial, decisão sobre a rota pública do webhook.
