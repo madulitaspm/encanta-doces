@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { clienteGraph, ErroMeta, type FormatoPublicacao, type MidiaGraph } from './meta-graph';
 
 /**
  * Conectores das redes (M01–M03). Por decisão da proprietária, TODAS as integrações externas ficam
@@ -14,6 +14,10 @@ export interface PedidoPublicacao {
   legenda: string;
   /** Mídia aprovada (identificada por hash); o adaptador real receberia uma URL assinada. */
   midiaSha256: string | null;
+  /** Formato da publicação (padrão: imagem). */
+  formato?: FormatoPublicacao;
+  /** Mídias já resolvidas (URLs temporárias); se ausente, o adaptador resolve pelo hash. */
+  midias?: MidiaGraph[];
 }
 
 export type ResultadoPublicacao =
@@ -33,7 +37,10 @@ export interface AdaptadorSocial {
   readonly modo: 'simulado' | 'api';
   publicar(pedido: PedidoPublicacao): Promise<ResultadoPublicacao>;
   /** Consulta read-only por chave de idempotência (reconciliação). `null` = a rede não confirma. */
-  consultar(chave: string): Promise<{ encontrada: boolean; idExterno: string | null } | null>;
+  consultar(
+    chave: string,
+    referencia?: { legenda: string; plataforma: Plataforma },
+  ): Promise<{ encontrada: boolean; idExterno: string | null } | null>;
   coletarMetricas(idExterno: string): Promise<MetricasColetadas | null>;
 }
 
@@ -76,72 +83,79 @@ export function adaptadorSimulado(roteiro: RoteiroSimulado = () => 'ok'): Adapta
 }
 
 /**
- * Cliente REST oficial (Graph API da Meta) com `fetch` nativo e validação Zod. CONFIRMAR a versão e os
- * campos na documentação oficial antes de qualquer ativação; hoje é exercitado só com `fetch` falso.
+ * Adaptador da Graph API (Instagram e Facebook) sobre `meta-graph.ts` (contratos do meta-tools, MIT).
+ * Regras de segurança: erro DEFINITIVO antes da chamada final = rejeitada (nada foi criado); a
+ * chamada final (media_publish / feed / photos / video_reels / stories) com 5xx, tempo esgotado ou
+ * resposta ilegível = INCERTA (nunca repetir). Exercitado só com `fetch` falso.
  */
-export const VERSAO_GRAPH = 'v21.0';
-const RespostaId = z.object({ id: z.string().min(1) });
-
+export { VERSAO_GRAPH } from './meta-graph';
 export interface ConfigGraph {
   token: string;
   /** Instagram: id da conta profissional; Facebook: id da página; WhatsApp: id do número. */
   idConta: string;
   fetchImpl: typeof fetch;
   base?: string;
-  /** Mídia pública já aprovada (obrigatória no Instagram). */
-  urlMidia?: string;
+  appSecret?: string;
+  /** Resolve a mídia APROVADA (por hash) em URL temporária assinada (R2); `null` = indisponível. */
+  resolverMidia?: (sha256: string) => Promise<MidiaGraph | null>;
+  esperar?: (ms: number) => Promise<void>;
 }
 
 export function adaptadorGraph(plataforma: Plataforma, cfg: ConfigGraph): AdaptadorSocial {
-  const base = cfg.base ?? `https://graph.facebook.com/${VERSAO_GRAPH}`;
-  const chamar = async (caminho: string, corpo: Record<string, string>) => {
-    const r = await cfg.fetchImpl(`${base}/${caminho}`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${cfg.token}`, 'content-type': 'application/json' },
-      body: JSON.stringify(corpo),
-    });
-    if (!r.ok) return { ok: false as const, status: r.status };
-    return { ok: true as const, dados: RespostaId.safeParse(await r.json()) };
-  };
+  const g = clienteGraph({
+    token: cfg.token,
+    fetchImpl: cfg.fetchImpl,
+    ...(cfg.base ? { base: cfg.base } : {}),
+    ...(cfg.appSecret ? { appSecret: cfg.appSecret } : {}),
+    ...(cfg.esperar ? { esperar: cfg.esperar } : {}),
+  });
   return {
     modo: 'api',
     async publicar(p) {
+      if (plataforma === 'whatsapp')
+        return { status: 'rejeitada', motivo: 'WhatsApp não publica: só conversa.' };
       try {
-        if (plataforma === 'whatsapp')
-          return { status: 'rejeitada', motivo: 'WhatsApp não publica: só conversa.' };
-        let r;
-        if (plataforma === 'facebook') {
-          r = await chamar(`${cfg.idConta}/feed`, { message: p.legenda });
-        } else {
-          if (!cfg.urlMidia) return { status: 'rejeitada', motivo: 'Instagram exige mídia.' };
-          const m = await chamar(`${cfg.idConta}/media`, {
-            image_url: cfg.urlMidia,
-            caption: p.legenda,
-          });
-          if (!m.ok)
-            return m.status >= 500
-              ? { status: 'incerta', motivo: `HTTP ${m.status}` }
-              : { status: 'rejeitada', motivo: `HTTP ${m.status}` };
-          if (!m.dados.success) return { status: 'incerta', motivo: 'Resposta inesperada.' };
-          r = await chamar(`${cfg.idConta}/media_publish`, { creation_id: m.dados.data.id });
+        const midias: MidiaGraph[] = p.midias ?? [];
+        if (!midias.length && p.midiaSha256 && cfg.resolverMidia) {
+          const m = await cfg.resolverMidia(p.midiaSha256);
+          if (m) midias.push(m);
         }
-        if (!r.ok)
-          return r.status >= 500 || r.status === 429
-            ? { status: 'incerta', motivo: `HTTP ${r.status}` }
-            : { status: 'rejeitada', motivo: `HTTP ${r.status}` };
-        return r.dados.success
-          ? { status: 'publicada', idExterno: r.dados.data.id }
-          : { status: 'incerta', motivo: 'Resposta inesperada.' };
-      } catch {
-        // Falha de rede depois do envio: não se sabe se a rede recebeu.
-        return { status: 'incerta', motivo: 'Falha de rede.' };
+        const formato = p.formato ?? 'imagem';
+        if (plataforma === 'instagram' && !midias.length)
+          return { status: 'rejeitada', motivo: 'Instagram exige mídia aprovada.' };
+        const r =
+          plataforma === 'instagram'
+            ? await g.publicarInstagram(cfg.idConta, formato, p.legenda, midias)
+            : await g.publicarPagina(cfg.idConta, formato, p.legenda, midias);
+        return { status: 'publicada', idExterno: r.id };
+      } catch (e) {
+        if (e instanceof ErroMeta && e.classe === 'definitiva')
+          return { status: 'rejeitada', motivo: e.message };
+        // Falha transitória, rede ou resposta ilegível: pode ter sido executada.
+        return { status: 'incerta', motivo: e instanceof Error ? e.message : 'Falha de rede.' };
       }
     },
-    async consultar() {
-      return null; // a Graph API não indexa por chave nossa: reconciliação vira intervenção humana
+    async consultar(_chave, ref) {
+      if (!ref || plataforma === 'whatsapp') return null;
+      try {
+        const alvo = ref.legenda.trim();
+        const achado = (await g.recentes(cfg.idConta, plataforma)).find(
+          (m) => m.texto.trim() === alvo,
+        );
+        return achado ? { encontrada: true, idExterno: achado.id } : null;
+      } catch {
+        return null;
+      }
     },
-    async coletarMetricas() {
-      return null;
+    async coletarMetricas(idExterno) {
+      if (plataforma === 'whatsapp') return null;
+      try {
+        return plataforma === 'instagram'
+          ? await g.insightsInstagram(idExterno)
+          : await g.contagensFacebook(idExterno);
+      } catch {
+        return null;
+      }
     },
   };
 }

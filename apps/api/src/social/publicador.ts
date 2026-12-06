@@ -190,7 +190,10 @@ export function criarManipuladorReconciliar(
     if (!pub || !['incerta', 'publicando'].includes(pub.estado) || !adaptador) return;
     let achado: Awaited<ReturnType<AdaptadorSocial['consultar']>> = null;
     try {
-      achado = await adaptador.consultar(pub.id);
+      achado = await adaptador.consultar(pub.id, {
+        legenda: pub.legenda,
+        plataforma: pub.plataforma as 'instagram' | 'facebook' | 'whatsapp',
+      });
     } catch {
       achado = null;
     }
