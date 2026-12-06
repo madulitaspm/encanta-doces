@@ -39,9 +39,10 @@ describe('cliente da API (somente leitura)', () => {
       '/api/entradas',
       '/api/conversas',
       '/api/conversas/abc-123/mensagens',
+      '/api/simulacoes/equilibrio-mix',
     ];
     for (const caminho of permitidos) await c.enviar(caminho, { x: 1 }, ident);
-    expect(f).toHaveBeenCalledTimes(7);
+    expect(f).toHaveBeenCalledTimes(8);
     for (const [, init] of f.mock.calls as unknown as [string, RequestInit][]) {
       expect(init.method).toBe('POST');
       expect(init.body).toBe('{"x":1}');

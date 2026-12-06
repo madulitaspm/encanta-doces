@@ -306,6 +306,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/clientes/analise': 'clientes:ler',
   '/api/canais': 'clientes:ler',
   '/api/respostas-rapidas': 'clientes:ler',
+  '/api/simulacoes/equilibrio-mix': 'financeiro:ler',
   '/api/estoque/inventarios': 'estoque:ler',
   '/api/estoque/inventarios/inv-1': 'estoque:ler',
   '/api/empresa/configuracao': 'sessao:ler',

@@ -448,6 +448,39 @@ export async function apurarLucro(
     despesas_fixas_total_mensal_centavos: temDespesas
       ? despesas.filter((d) => !d.jaContadaNoCusto).reduce((s, d) => s + d.valorMensalCentavos, 0)
       : null,
+    // D15.5: o que já foi configurado (sem valores) e o que ainda falta; nada é preenchido por padrão.
+    parametros_situacao: [
+      {
+        id: 'valor_hora',
+        rotulo: 'Valor da hora de trabalho',
+        configurado: param?.valor_hora_centavos != null,
+      },
+      { id: 'taxa', rotulo: 'Taxa de pagamento', configurado: param?.taxa_percentual_pb != null },
+      {
+        id: 'tarifa',
+        rotulo: 'Tarifa fixa por venda',
+        configurado: param?.tarifa_fixa_centavos != null,
+      },
+      { id: 'imposto', rotulo: 'Imposto sobre a venda', configurado: param?.imposto_pb != null },
+      { id: 'despesas_fixas', rotulo: 'Despesas fixas mensais', configurado: temDespesas },
+      {
+        id: 'unidades_mes',
+        rotulo: 'Unidades produzidas por mês (base do rateio por unidade)',
+        configurado: param?.unidades_mes != null,
+      },
+      {
+        id: 'horas_mes',
+        rotulo: 'Horas trabalhadas por mês (base do rateio por hora)',
+        configurado: param?.horas_mes != null,
+      },
+      {
+        id: 'criterio_rateio',
+        rotulo: 'Critério de rateio de cada despesa',
+        configurado:
+          temDespesas &&
+          despesas.every((d) => d.jaContadaNoCusto || d.criterioRateio !== undefined),
+      },
+    ],
     produtos: produtosSaida,
     alertas_aumento_de_custo: alertas,
     ranking_rentabilidade: incluirRanking

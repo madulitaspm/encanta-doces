@@ -27,6 +27,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/aprovacoes\/propostas\/[A-Za-z0-9-]{1,64}\/execucao\/retomar$/,
   /^\/api\/aprovacoes\/lote$/,
   /^\/api\/aprovacoes\/grupos\/[A-Za-z0-9-]{1,64}\/correcao$/,
+  /^\/api\/simulacoes\/equilibrio-mix$/, // simulação pura: calcula no servidor, não grava
   /^\/api\/entradas$/,
   /^\/api\/conversas$/,
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/mensagens$/,

@@ -1,7 +1,13 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { criarApiFalsa, irPara, renderizarApp, violacoesAxe } from '../../testes/apoio';
+import {
+  LUCRO_PADRAO,
+  criarApiFalsa,
+  irPara,
+  renderizarApp,
+  violacoesAxe,
+} from '../../testes/apoio';
 const entrar = (usuario: string) =>
   userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
 
@@ -101,5 +107,86 @@ describe('Precificação (Q7)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Simular' }));
     expect(await screen.findByText(/EXIGE decisão excepcional/)).toBeInTheDocument();
     expect(screen.getByText(/nada foi gravado/i)).toBeInTheDocument();
+  });
+
+  it('D15: ranking com colunas distintas, parâmetros “Não configurado” e equilíbrio hipotético bloqueado', async () => {
+    document.documentElement.lang = 'pt-BR';
+    irPara('/precificacao');
+    const api = criarApiFalsa();
+    api.definir('/api/precificacao/lucro', {
+      ...LUCRO_PADRAO,
+      parametros_situacao: [
+        { id: 'valor_hora', rotulo: 'Valor da hora de trabalho', configurado: true },
+        { id: 'taxa', rotulo: 'Taxa de pagamento', configurado: false },
+      ],
+      produtos: LUCRO_PADRAO.produtos.map((p) => ({
+        ...p,
+        ponto_equilibrio: { disponivel: false, motivo: 'taxa, tarifa ou imposto não configurados' },
+      })),
+      ranking_rentabilidade: {
+        periodo: { inicio: null, fim: null },
+        ranking: [
+          {
+            produto_id: 'p1',
+            nome: 'Bolo de pote',
+            quantidade_vendida: 12,
+            receita_centavos: 14400,
+            custo_centavos: 9600,
+            lucro_bruto_centavos: 4800,
+            margem_bruta_pb: 3333,
+            margem_contribuicao_centavos: null,
+            margem_contribuicao_faltantes: ['taxa de pagamento'],
+            variacao_custo_atual_sobre_historico_pb: 250,
+          },
+        ],
+        sem_informacao: [
+          {
+            produto_id: 'p2',
+            nome: 'Brigadeiro',
+            quantidade_vendida: 3,
+            motivo: 'custo: sem custo',
+          },
+        ],
+      },
+    });
+    renderizarApp(api);
+    await entrar('dev-proprietaria');
+    const tabela = await screen.findByRole('table', { name: 'Rentabilidade por produto' });
+    const bolo = within(tabela).getByText('Bolo de pote').closest('tr') as HTMLElement;
+    expect(bolo).toHaveTextContent('12');
+    expect(bolo).toHaveTextContent('33,3%');
+    expect(bolo).toHaveTextContent('falta: taxa de pagamento'); // margem de contribuição indisponível
+    expect(bolo).toHaveTextContent('2,5%');
+    const brig = within(tabela).getByText('Brigadeiro').closest('tr') as HTMLElement;
+    expect(brig).toHaveTextContent('Sem informação');
+    expect(
+      screen.getByText('Taxa de pagamento:', { exact: false }).closest('li'),
+    ).toHaveTextContent('Não configurado');
+    expect(screen.getAllByText('Sem informação').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Configurar parâmetros' }).getAttribute('href')).toBe(
+      '/informar?form=parametros',
+    );
+  });
+
+  it('D15: período inválido não filtra; equilíbrio por mix explica o que falta (nada inventado)', async () => {
+    document.documentElement.lang = 'pt-BR';
+    irPara('/precificacao');
+    const api = criarApiFalsa();
+    api.definir('/api/simulacoes/equilibrio-mix', {
+      tipo: 'empresarial_por_mix',
+      disponivel: false,
+      motivos: ['despesas fixas não configuradas'],
+    });
+    renderizarApp(api);
+    await entrar('dev-proprietaria');
+    await screen.findByRole('form', { name: 'Período do ranking' });
+    await userEvent.type(screen.getByLabelText('Entregas de'), '2027-02-01');
+    await userEvent.type(screen.getByLabelText('até'), '2027-01-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Filtrar período' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('não pode ser depois');
+    expect(api.contar('/api/precificacao/lucro')).toBe(2); // tela + ranking; nenhuma nova consulta
+    await userEvent.click(screen.getByRole('button', { name: 'Calcular equilíbrio da empresa' }));
+    expect(await screen.findByText('despesas fixas não configuradas')).toBeInTheDocument();
+    expect(screen.getByText('Simulação: nada foi gravado.')).toBeInTheDocument();
   });
 });
