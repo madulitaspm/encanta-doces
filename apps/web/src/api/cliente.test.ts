@@ -21,9 +21,10 @@ describe('cliente da API (somente leitura)', () => {
     expect(init.body).toBeUndefined();
   });
 
-  it('só expõe leitura (obter) e o envio restrito às decisões da Central (enviar)', () => {
+  it('só expõe leitura (obter), o envio restrito da Central (enviar) e a validação de um arquivo (enviarArquivo)', () => {
     expect(Object.keys(cliente(vi.fn() as unknown as typeof fetch)).sort()).toEqual([
       'enviar',
+      'enviarArquivo',
       'obter',
     ]);
   });
