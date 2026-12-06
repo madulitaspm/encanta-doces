@@ -274,3 +274,7 @@ Commits desta rodada: `b96f872` (continuidade D01–D16) e `837a838` (evolução
 - Método Ponytail registrado no `CLAUDE.md` (MIT, commit `ebd8654`).
 - M01–M14 (Meta/redes): levantamento e plano em `docs/APROVEITAMENTO_OPEN_SOURCE_META.md`; nada integrado com serviços externos.
 
+
+## 06/12/2026 — Incorporação de código aberto (OSS-1 a OSS-5)
+- OSS-1 Marketing Skills (conhecimento por especialidade), OSS-2 Meta Tools (Instagram/Facebook), OSS-3 WhatsApp (webhook, janela, consentimento, custos), OSS-4 URLs assinadas do R2, OSS-5 seleção de arquivos: implementados localmente, simulados e desativados por padrão. Sem bateria final nem auditoria independente.
+- Pendente de desenvolvimento: formato da publicação (reels, story, carrossel) ainda não é registrado pela Central/migração (o cliente já suporta); webhook público do WhatsApp (precisa decisão de rota pública e CSRF); envio real de arquivo ao R2 pela interface; modelos de mensagem do WhatsApp cadastrados/aprovados.

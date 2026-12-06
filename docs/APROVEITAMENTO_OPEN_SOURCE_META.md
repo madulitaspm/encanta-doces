@@ -32,3 +32,16 @@ Bloqueios: conta Meta, credenciais e autorização de chamadas externas pertence
 - **Meta REST:** cliente próprio mínimo (`adaptadorGraph`) sobre `fetch`; não instalado SDK. Versão da Graph API (`v21.0`) deve ser confirmada na documentação oficial antes de qualquer ativação.
 - **Chatwoot (padrão):** apenas a ideia de caixa unificada com conversas por canal; nenhum código copiado.
 - **Postiz (AGPL) e n8n:** somente referência funcional; nenhum código usado.
+
+## Incorporação direta de código aberto (06/12/2026) — resumo
+Detalhes, commits e avisos de licença: `docs/LICENCAS_TERCEIROS.md`.
+
+| Repositório | Licença | Natureza | O que foi aproveitado | Destino |
+|---|---|---|---|---|
+| coreyhaines31/marketingskills | MIT | **Adaptação** | Instruções de 12 especialidades (copywriting, revisão, redes, estratégia de conteúdo, plano, psicologia, ofertas, apoio a vendas, pesquisa de clientes, atribuição, retenção, ideias) condensadas em pt-BR para confeitaria; recuperadas por especialidade, no máximo 3 cartões por consulta | `apps/api/src/conhecimento/marketing.ts`; ferramenta `consultar_metodo` só para Feiticeiro, Estrategista e Mensageiro |
+| nonomnonom/meta-tools | MIT | **Adaptação** (código reescrito) | Contratos Graph: contêiner + media_publish (imagem, carrossel, story, reels, vídeo), espera de contêiner, Facebook feed/photos/video_reels/stories, insights, comentários, mensagens, `/me/accounts`, appsecret_proof | `apps/api/src/social/meta-graph.ts` e `adaptadores.ts` (fetch nativo, Zod, Web Crypto). Sem axios, sem servidor MCP, sem anúncios |
+| great-detail/WhatsApp-JS-SDK | MIT | **Adaptação** (código reescrito) | Registro e assinatura HMAC de webhook (com comparação em tempo constante), formas de mensagem (texto, mídia, botões, lista, modelo, leitura), statuses com preço/categoria | `apps/api/src/social/whatsapp.ts`, `whatsapp-ingestao.ts`; migração 0041. SDK não instalado (usa `ky`) |
+| mhart/aws4fetch | MIT | **Dependência instalada** 1.0.20 | URLs assinadas do R2 (S3) | `apps/api/src/social/midia-r2.ts` |
+| react-dropzone/react-dropzone | MIT | **Dependência instalada** 20.2.1 | `useDropzone` (arrastar, múltiplos, tamanho, formato) | `apps/web/src/componentes/ZonaDeArquivos.tsx` |
+
+Nenhum arquivo foi copiado literalmente (o código do meta-tools e do SDK foi reescrito sobre os mesmos contratos, por serem MCP/axios e ky). Contratos da Graph API/WhatsApp **não confirmados** na documentação oficial: o domínio developers.facebook.com é bloqueado neste ambiente. Conferir antes de ativar.

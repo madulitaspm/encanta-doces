@@ -310,3 +310,13 @@ G01–G11 são acompanhadas na [matriz de capacidades dos Guardiões](MATRIZ_CAP
 | Pendências técnicas | Prompts <9.000 caracteres (concluído); timeout gpt-oss (causa: um banco por chamada; corrigido); receita composta (registrada para decisão). |
 | Falta | Bateria completa e auditoria independente; ativação real depende de autorização específica. Sem tela web própria para sugestões/copy (rotas prontas). |
 
+
+## Incorporação de código aberto (06/12/2026)
+| Frente | Situação |
+|---|---|
+| Marketing Skills → Guardiões | Implementada: 12 especialidades em pt-BR, ferramenta `consultar_metodo` (Feiticeiro/Estrategista/Mensageiro), sem novos agentes, até 3 cartões por consulta. |
+| Meta Tools → Instagram/Facebook | Cliente Graph completo testado com `fetch` falso: imagem, carrossel, story, reels, vídeo, métricas, comentários, mensagens, contas, confirmação e reconciliação. Não instanciado em produção. Faltam: registrar o formato na Central (hoje só imagem) e confirmar contratos na documentação oficial. |
+| WhatsApp SDK → Mensageiro | Assinatura de webhook, janela de 24 h, consentimento (parar), atendimento humano, entrega e custos informados (migração 0041, rota simulada assinada). Faltam: rota pública do webhook, cadastro de modelos aprovados, envio real. |
+| aws4fetch → R2 | URLs temporárias assinadas (envio com hash validado; leitura só de ativo aprovado). Sem bucket criado nem cobrança. |
+| react-dropzone → mídias | Seleção múltipla com validação, prévia e conferência de hash na Biblioteca e no calendário. Envio ao R2 pela interface pendente (depende de ativação). |
+Licenças e origens: `docs/LICENCAS_TERCEIROS.md`.
