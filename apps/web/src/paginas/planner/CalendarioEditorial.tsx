@@ -15,6 +15,7 @@ import { Carga } from '../../componentes/Carga';
 import { Secao } from '../../componentes/Secao';
 import { ZonaDeArquivos } from '../../componentes/ZonaDeArquivos';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { QuadroDePublicacoes } from './QuadroDePublicacoes';
 import { montarEventos, ROTULO_ESTADO_SOCIAL, type EventoEditorial } from './calendarioEventos';
 
 /**
@@ -40,10 +41,13 @@ export function CalendarioEditorial() {
             rotulo="Carregando publicações agendadas"
           >
             {(fila) => (
-              <Grade
-                eventos={montarEventos(itens, fila.publicacoes, sessao.fuso)}
-                modo={fila.modo}
-              />
+              <>
+                <Grade
+                  eventos={montarEventos(itens, fila.publicacoes, sessao.fuso)}
+                  modo={fila.modo}
+                />
+                <QuadroDePublicacoes publicacoes={fila.publicacoes} />
+              </>
             )}
           </Carga>
         )}

@@ -176,3 +176,26 @@ describe('rota /api/comercial/inteligencia', () => {
     expect(r.corpo.vendas.combos).toEqual([]);
   });
 });
+
+describe('R07: histórico da automação', () => {
+  it('lista execuções sem payload nem texto de erro e aponta as interrompidas (lease vencido)', async () => {
+    const agora = Date.now();
+    await run(
+      `INSERT INTO tarefas (id, tipo, payload, status, tentativas, max_tentativas, lease_dono, lease_ate, proxima_tentativa_em, ultimo_erro, criado_em, atualizado_em, empresa_id)
+       VALUES ('t1', 'social.publicar', '{"segredo":"x"}', 'executando', 1, 5, 'w1', ?, ?, 'erro interno', 1, ?, 'emp-a')`,
+      agora - 60_000,
+      agora,
+      agora,
+    );
+    const r = await m.json<{ interrompidas: number; tarefas: Record<string, unknown>[] }>(
+      'GET',
+      '/api/automacao/historico',
+      'dona',
+    );
+    expect(r.status).toBe(200);
+    expect(r.corpo.interrompidas).toBe(1);
+    expect(r.corpo.tarefas[0]).toMatchObject({ id: 't1', interrompida: true, com_erro: true });
+    expect(JSON.stringify(r.corpo)).not.toContain('segredo');
+    expect(JSON.stringify(r.corpo)).not.toContain('erro interno');
+  });
+});

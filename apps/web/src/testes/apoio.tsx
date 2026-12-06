@@ -296,6 +296,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/materiais/mat-1': 'conteudo:ler',
   '/api/campanhas/conferencia': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
+  '/api/comercial/inteligencia': 'financeiro:ler',
   '/api/fechamentos': 'indicadores:ler',
   '/api/fechamentos-comparar': 'indicadores:ler',
   '/api/fechamentos/fech-1': 'indicadores:ler',
@@ -854,6 +855,50 @@ export function criarApiFalsa(): ApiFalsa {
     estoque: null,
     compras: { quantidade: 2, total_centavos: 25050 },
     pendencias: ['PRODUCAO_SEM_PERDAS_INFORMADAS:1'],
+  });
+  respostas.set('/api/comercial/inteligencia', {
+    calculado_sem_ia: true,
+    vendas: {
+      total_pedidos: 3,
+      aviso: 'Poucos pedidos: o padrão ainda não é confiável. Nada foi inventado.',
+      combos: [{ produtos: ['p1', 'p2'], nomes: ['Brigadeiro', 'Beijinho'], pedidos_juntos: 2 }],
+      venda_cruzada: [
+        { nome: 'Brigadeiro', nome_oferta: 'Beijinho', confianca_pb: 10000, pedidos_juntos: 2 },
+      ],
+      upsell: [{ nome: 'Brigadeiro', nome_oferta: 'Beijinho', diferenca_centavos: 100 }],
+    },
+    recompra: {
+      clientes_com_pedido: 2,
+      clientes_recorrentes: 1,
+      retencao_pb: 5000,
+      intervalo_medio_dias: 10,
+      em_atraso: [],
+    },
+    ritmo_meta: [
+      {
+        meta_id: 'meta-1',
+        nome: 'Meta fictícia de faturamento',
+        categoria: 'faturamento',
+        alvo: 100000,
+        realizado: 25000,
+        previsto_ate_hoje: 50000,
+        projecao_linear: 60000,
+        situacao: 'abaixo_do_ritmo',
+      },
+    ],
+    oportunidades_estoque: [
+      { produto_id: 'p1', nome: 'Brigadeiro', livre_unidades: 8, margem_bruta_pb: null },
+    ],
+    campanhas: [
+      {
+        campanha_id: 'c1',
+        titulo: 'Páscoa fictícia',
+        janela_dias: 7,
+        pedidos_antes: 1,
+        pedidos_depois: 2,
+        leitura: 'Coincidência de datas, não prova de que a campanha causou as vendas.',
+      },
+    ],
   });
   respostas.set('/api/metas', {
     calculado_sem_ia: true,

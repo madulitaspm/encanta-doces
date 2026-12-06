@@ -290,6 +290,7 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   G('/api/clientes', 'clientes:ler', ['cliente', 'texto_livre']),
   G('/api/atendimentos', 'clientes:ler', ['cliente', 'texto_livre']),
   G('/api/metas', 'financeiro:ler', ['texto_livre']),
+  G('/api/automacao/historico', 'auditoria:ler'),
   G('/api/comercial/inteligencia', 'financeiro:ler', ['texto_livre']),
   G('/api/metas/:id/historico', 'financeiro:ler', ['texto_livre']),
   G('/api/fechamentos', 'indicadores:ler'),

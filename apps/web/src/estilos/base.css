@@ -103,3 +103,13 @@ a {
 .zona-arquivos-lista li {
   margin-bottom: var(--e2);
 }
+
+.grafico { margin: 0 0 var(--espaco-4, 1rem); }
+.grafico figcaption { font-weight: 600; margin-bottom: 0.5rem; }
+.grafico details { margin-top: 0.5rem; }
+
+.quadro { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+.quadro-coluna { border: 2px dashed var(--contorno-sutil); border-radius: 12px; padding: 0.75rem; }
+.quadro-coluna.sobre { border-color: var(--marca); background: var(--superficie); }
+.quadro-cartao { cursor: grab; }
+.quadro-cartao.arrastando { opacity: 0.5; }

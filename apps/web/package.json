@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "4.0.0",
     "@fullcalendar/core": "6.1.15",
     "@fullcalendar/daygrid": "6.1.15",
     "@fullcalendar/react": "6.1.15",
@@ -16,7 +17,8 @@
     "@simplewebauthn/browser": "14.0.0",
     "react": "~19.1.0",
     "react-dom": "~19.1.0",
-    "react-dropzone": "20.2.1"
+    "react-dropzone": "20.2.1",
+    "recharts": "3.11.3"
   },
   "devDependencies": {
     "@testing-library/dom": "~10.4.2",

@@ -97,6 +97,7 @@ Total: 100 rotas.
 | GET | `/api/clientes` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/atendimentos` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/metas` | `financeiro:ler` | texto_livre |  |
+| GET | `/api/automacao/historico` | `auditoria:ler` | — |  |
 | GET | `/api/comercial/inteligencia` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/fechamentos` | `indicadores:ler` | — |  |

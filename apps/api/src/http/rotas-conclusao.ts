@@ -679,6 +679,39 @@ export function registrarRotasConclusao(
     });
   });
 
+  // R07: histórico de execuções da fila (D1 + Cron). Só estrutura: sem payload nem texto de erro.
+  // `interrompidas` = em execução com lease vencido; o Cron as retoma sozinho (efeitos idempotentes).
+  app.get('/api/automacao/historico', autenticado, permissao('auditoria:ler'), async (c) => {
+    const agora = Date.now();
+    const r = await db(c)
+      .prepare(
+        `SELECT id, tipo, status, tentativas, max_tentativas, proxima_tentativa_em, atualizado_em,
+                (ultimo_erro IS NOT NULL) AS com_erro,
+                (status = 'executando' AND lease_ate IS NOT NULL AND lease_ate < ?2) AS interrompida
+           FROM tarefas WHERE empresa_id = ?1 ORDER BY atualizado_em DESC, id LIMIT 100`,
+      )
+      .bind(u(c).empresaId, agora)
+      .all<Record<string, number | string>>();
+    const porStatus: Record<string, number> = {};
+    for (const t of r.results) porStatus[String(t.status)] = (porStatus[String(t.status)] ?? 0) + 1;
+    return c.json({
+      limite: 100,
+      por_status: porStatus,
+      interrompidas: r.results.filter((t) => t.interrompida === 1).length,
+      tarefas: r.results.map((t) => ({
+        id: t.id,
+        tipo: t.tipo,
+        status: t.status,
+        tentativas: t.tentativas,
+        max_tentativas: t.max_tentativas,
+        proxima_tentativa_em: t.proxima_tentativa_em,
+        atualizado_em: t.atualizado_em,
+        com_erro: t.com_erro === 1,
+        interrompida: t.interrompida === 1,
+      })),
+    });
+  });
+
   // R04/R08: inteligência comercial determinística (só leitura; comprovado × estimativa × correlação).
   app.get('/api/comercial/inteligencia', autenticado, permissao('financeiro:ler'), async (c) => {
     const e = u(c).empresaId;

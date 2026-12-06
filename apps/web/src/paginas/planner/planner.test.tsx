@@ -146,6 +146,24 @@ describe('Planner × calendário editorial', () => {
     expect(regiao.querySelector('.fc-timeGridWeek-view')).not.toBeNull();
   });
 
+  it('quadro de publicações: botão acessível só prepara a proposta (nada muda sozinho)', async () => {
+    const api = await abrir('dev-proprietaria');
+    const quadro = await screen.findByRole('heading', { name: 'Quadro de publicações' });
+    expect(quadro).toBeInTheDocument();
+    const agendadas = screen.getByRole('region', { name: 'Agendadas' });
+    expect(agendadas).toHaveTextContent('Post fictício de Páscoa');
+    await userEvent.click(
+      within(agendadas).getByRole('button', { name: /Propor mudança: Cancelar publicação/ }),
+    );
+    expect(await screen.findByText(/Proposta pronta/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cancelar publicação' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('social_cancelar'),
+    );
+    expect(api.contar('/api/social/publicacoes')).toBeGreaterThan(0);
+    expect(await violacoesAxe(document.body)).toEqual([]);
+  });
+
   it('produção não vê o calendário (sem conteudo:ler) e não consulta a fila', async () => {
     const api = await abrir('dev-producao');
     await screen.findByRole('heading', { name: 'Planner' });

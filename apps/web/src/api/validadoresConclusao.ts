@@ -999,3 +999,132 @@ export const validarResultadoEnvio = (
 export const validarAtendimento = (bruto: unknown): { atendimento: string } => ({
   atendimento: texto(obj(bruto).atendimento),
 });
+
+// ---------- inteligência comercial (R04/R08): números calculados pelo servidor ----------
+export interface InteligenciaComercial {
+  vendas: {
+    totalPedidos: number;
+    aviso: string | null;
+    combos: { nomes: string[]; pedidosJuntos: number }[];
+    vendaCruzada: {
+      nome: string;
+      nomeOferta: string;
+      confiancaPb: number | null;
+      pedidosJuntos: number;
+    }[];
+    upsell: { nome: string; nomeOferta: string; diferencaCentavos: number }[];
+  };
+  recompra: {
+    clientesComPedido: number;
+    clientesRecorrentes: number;
+    retencaoPb: number | null;
+    intervaloMedioDias: number | null;
+    emAtraso: number;
+  };
+  ritmoMeta: {
+    metaId: string;
+    nome: string;
+    categoria: string;
+    alvo: number;
+    realizado: number;
+    previstoAteHoje: number;
+    projecaoLinear: number | null;
+    situacao: string;
+  }[];
+  oportunidades: {
+    produtoId: string;
+    nome: string;
+    livreUnidades: number;
+    margemBrutaPb: number | null;
+  }[];
+  campanhas: {
+    id: string;
+    titulo: string;
+    janelaDias: number;
+    pedidosAntes: number;
+    pedidosDepois: number;
+    leitura: string;
+  }[];
+}
+const inteiroOuNuloTolerante = (x: unknown): number | null =>
+  x === null || x === undefined ? null : inteiro(x);
+export function validarInteligenciaComercial(bruto: unknown): InteligenciaComercial {
+  const o = obj(bruto);
+  const v = obj(o.vendas);
+  const r = obj(o.recompra);
+  return {
+    vendas: {
+      totalPedidos: inteiro(v.total_pedidos),
+      aviso: textoOuNulo(v.aviso ?? null),
+      combos: lista(v.combos).map((c) => {
+        const x = obj(c);
+        return { nomes: lista(x.nomes).map(texto), pedidosJuntos: inteiro(x.pedidos_juntos) };
+      }),
+      vendaCruzada: lista(v.venda_cruzada).map((c) => {
+        const x = obj(c);
+        return {
+          nome: texto(x.nome),
+          nomeOferta: texto(x.nome_oferta),
+          confiancaPb: inteiroOuNuloTolerante(x.confianca_pb),
+          pedidosJuntos: inteiro(x.pedidos_juntos),
+        };
+      }),
+      upsell: lista(v.upsell).map((c) => {
+        const x = obj(c);
+        return {
+          nome: texto(x.nome),
+          nomeOferta: texto(x.nome_oferta),
+          diferencaCentavos: inteiro(x.diferenca_centavos),
+        };
+      }),
+    },
+    recompra: {
+      clientesComPedido: inteiro(r.clientes_com_pedido),
+      clientesRecorrentes: inteiro(r.clientes_recorrentes),
+      retencaoPb: inteiroOuNuloTolerante(r.retencao_pb),
+      intervaloMedioDias:
+        r.intervalo_medio_dias === null || r.intervalo_medio_dias === undefined
+          ? null
+          : typeof r.intervalo_medio_dias === 'number'
+            ? r.intervalo_medio_dias
+            : falhaForma(),
+      emAtraso: lista(r.em_atraso).length,
+    },
+    ritmoMeta: lista(o.ritmo_meta).map((m) => {
+      const x = obj(m);
+      return {
+        metaId: texto(x.meta_id),
+        nome: texto(x.nome),
+        categoria: texto(x.categoria),
+        alvo: inteiro(x.alvo),
+        realizado: inteiro(x.realizado),
+        previstoAteHoje: inteiro(x.previsto_ate_hoje),
+        projecaoLinear: inteiroOuNuloTolerante(x.projecao_linear),
+        situacao: texto(x.situacao),
+      };
+    }),
+    oportunidades: lista(o.oportunidades_estoque).map((m) => {
+      const x = obj(m);
+      return {
+        produtoId: texto(x.produto_id),
+        nome: texto(x.nome),
+        livreUnidades: inteiro(x.livre_unidades),
+        margemBrutaPb: inteiroOuNuloTolerante(x.margem_bruta_pb),
+      };
+    }),
+    campanhas: lista(o.campanhas).map((m) => {
+      const x = obj(m);
+      return {
+        id: texto(x.campanha_id),
+        titulo: texto(x.titulo),
+        janelaDias: inteiro(x.janela_dias),
+        pedidosAntes: inteiro(x.pedidos_antes),
+        pedidosDepois: inteiro(x.pedidos_depois),
+        leitura: texto(x.leitura),
+      };
+    }),
+  };
+}
+const falhaForma = (): never => {
+  throw new Error('forma inesperada');
+};
