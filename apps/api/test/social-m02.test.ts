@@ -1,0 +1,170 @@
+/** M04/M06/M12 + D06: caixa unificada, busca FTS5, roteiro de legenda e tendências. DADOS FICTÍCIOS. */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { montarCopy } from '../src/social/copy';
+import { aprovarGrupo, criarMundo, enviarEProcessar, type Mundo } from './apoio-02a';
+
+let m: Mundo;
+beforeEach(async () => {
+  m = await criarMundo({ SOCIAL_MODO: 'simulado' });
+});
+afterEach(async () => m.fechar());
+
+describe('central unificada e busca FTS5', () => {
+  it('reúne mensagens das redes e atendimentos; busca sem acento/plural; deduplica; produção não acessa', async () => {
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'social',
+        acao: 'conta',
+        plataforma: 'whatsapp',
+        nome: 'Zap fictício',
+      }),
+    );
+    const conta = (await m.json<{ contas: { id: string }[] }>('GET', '/api/social/contas')).corpo
+      .contas[0]!.id;
+    const msg = (id: string, texto: string) => ({
+      plataforma: 'whatsapp',
+      conta_id: conta,
+      contato: 'contato-1',
+      texto,
+      id_externo: id,
+    });
+    expect(
+      (
+        await m.json(
+          'POST',
+          '/api/social/simulador/mensagem',
+          'dona',
+          msg('e1', 'Quero encomendar brigadeiros para sábado'),
+        )
+      ).status,
+    ).toBe(201);
+    await m.json(
+      'POST',
+      '/api/social/simulador/mensagem',
+      'dona',
+      msg('e2', 'Qual o horário de retirada?'),
+    );
+    const repetida = await m.json<{ criada: boolean }>(
+      'POST',
+      '/api/social/simulador/mensagem',
+      'dona',
+      msg('e1', 'Quero encomendar brigadeiros para sábado'),
+    );
+    expect(repetida.corpo.criada).toBe(false);
+    const todas = await m.json<{ mensagens_rede: unknown[]; atendimentos: unknown[] }>(
+      'GET',
+      '/api/atendimento/central',
+    );
+    expect(todas.corpo.mensagens_rede).toHaveLength(2);
+    const achou = await m.json<{ mensagens_rede: { texto: string }[] }>(
+      'GET',
+      '/api/atendimento/central?q=brigadeiro',
+    );
+    expect(achou.corpo.mensagens_rede.map((x) => x.texto)).toEqual([
+      'Quero encomendar brigadeiros para sábado',
+    ]);
+    expect(
+      (await m.json<{ mensagens_rede: unknown[] }>('GET', '/api/atendimento/central?q=sabado'))
+        .corpo.mensagens_rede,
+    ).toHaveLength(1);
+    expect((await m.req('GET', '/api/atendimento/central', 'dev-producao')).status).toBe(403);
+  });
+
+  it('busca FTS5 também no histórico de atendimento', async () => {
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'cliente',
+        cliente_nome: 'Cliente Fictícia',
+        cliente_contato: '11 90000-0000',
+        canal: 'whatsapp',
+        ativo: true,
+      }),
+    );
+    const cli = (await m.json<{ clientes: { id: string }[] }>('GET', '/api/clientes')).corpo
+      .clientes[0]!.id;
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'atendimento',
+        cliente_id: cli,
+        canal: 'whatsapp',
+        data: '2027-01-10',
+        observacoes: 'Pediu orçamento de docinhos para festa infantil',
+        status: 'aberto',
+      }),
+    );
+    const r = await m.json<{ atendimentos: { observacoes: string }[] }>(
+      'GET',
+      '/api/atendimento/central?q=docinho',
+    );
+    expect(r.corpo.atendimentos).toHaveLength(1);
+    expect(
+      (await m.json<{ atendimentos: unknown[] }>('GET', '/api/atendimento/central?q=inexistente'))
+        .corpo.atendimentos,
+    ).toHaveLength(0);
+  });
+
+  it('simulador não existe com integração desativada', async () => {
+    const x = await criarMundo();
+    expect(
+      (
+        await x.req('POST', '/api/social/simulador/mensagem', 'dona', {
+          plataforma: 'whatsapp',
+          conta_id: 'c',
+          contato: 'a',
+          texto: 'b',
+          id_externo: 'z',
+        })
+      ).status,
+    ).toBe(404);
+    await x.fechar();
+  });
+});
+
+describe('roteiro de legenda e tendências', () => {
+  it('não inventa oferta: promoção exige o detalhe informado; respeita o limite', () => {
+    const base = {
+      plataforma: 'instagram',
+      produto: 'Brigadeiro fictício',
+      empresa: 'Doces Fictícios',
+      tom: 'festivo',
+      detalhe: null,
+    } as const;
+    expect(montarCopy({ ...base, objetivo: 'promocao' })).toMatchObject({ disponivel: false });
+    const ok = montarCopy({
+      ...base,
+      objetivo: 'promocao',
+      detalhe: 'Condição informada pela dona: 10 unidades por R$ 1,00 (fictício).',
+    });
+    expect(ok).toMatchObject({ disponivel: true, origem: 'modelo_simulado' });
+    if (ok.disponivel) expect(ok.legenda).toContain('10 unidades');
+    expect(montarCopy({ ...base, objetivo: 'divulgar', produto: null })).toMatchObject({
+      disponivel: false,
+    });
+    expect(
+      montarCopy({
+        ...base,
+        objetivo: 'divulgar',
+        plataforma: 'whatsapp',
+        detalhe: 'x'.repeat(1200),
+      }),
+    ).toMatchObject({ disponivel: false });
+  });
+
+  it('rota de copy e tendências indisponíveis sem Tavily', async () => {
+    const r = await m.json<{ disponivel: boolean }>('POST', '/api/social/copy', 'dev-marketing', {
+      objetivo: 'recompra',
+      plataforma: 'instagram',
+    });
+    expect(r.corpo.disponivel).toBe(false);
+    const t = await m.json<{ disponivel: boolean; explicacao: string }>(
+      'GET',
+      '/api/social/tendencias',
+      'dona',
+    );
+    expect(t.corpo.disponivel).toBe(false);
+    expect(t.corpo.explicacao).toMatch(/Tavily/);
+  });
+});

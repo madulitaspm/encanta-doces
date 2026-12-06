@@ -100,6 +100,14 @@ Total: 100 rotas.
 | GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/fechamentos` | `indicadores:ler` | — |  |
 | GET | `/api/campanhas/conferencia` | `conteudo:ler` | — |  |
+| GET | `/api/social/contas` | `conteudo:ler` | — | Contas simuladas (M01–M03). |
+| GET | `/api/social/publicacoes` | `conteudo:ler` | texto_livre | Versões aprovadas e estados da fila. |
+| GET | `/api/social/painel` | `conteudo:ler` | — | Situação da fila e pendências. |
+| GET | `/api/social/metricas` | `conteudo:ler` | — | Origem simulada fica fora dos totais. |
+| GET | `/api/social/tendencias` | `conteudo:ler` | — | Indisponível enquanto Tavily estiver desativado. |
+| GET | `/api/atendimento/central` | `clientes:ler` | cliente, texto_livre | Caixa unificada com busca FTS5. |
+| POST | `/api/social/copy` | `conteudo:ler` | texto_livre | Roteiro de legenda sem IA; nada gravado. |
+| POST | `/api/social/simulador/mensagem` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; webhook real desativado. |
 | GET | `/api/fechamentos-comparar` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id/operacao` | `indicadores:ler` | — |  |
