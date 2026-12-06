@@ -26,6 +26,7 @@ import { idCurto, rotuloEstadoPedido, rotuloModalidade } from '../comum/rotulos0
 import { formatarCentavos } from '../../formato/centavos';
 import { formatarData } from '../minha-empresa/periodo';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
+import { CaixaUnificada } from './CaixaUnificada';
 import { HistoricoCliente } from './HistoricoCliente';
 import { RascunhoRespostaRapida } from './RascunhoRespostaRapida';
 
@@ -517,6 +518,7 @@ export function Atendimento() {
         <Secao titulo="Clientes recorrentes e recompra">
           <AnaliseDeClientes />
         </Secao>
+        <CaixaUnificada />
         <Secao titulo="Canais de atendimento">
           <Canais />
         </Secao>

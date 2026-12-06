@@ -203,6 +203,10 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Transferência entre contas',
       'Conciliar movimento com parcela',
       'Propor novo preço de venda',
+      'Cadastrar conta de rede social (simulada)',
+      'Agendar publicação de conteúdo aprovado',
+      'Cancelar publicação agendada',
+      'Resolver publicação de resultado incerto',
       'Receita composta (usar massa, recheio, cobertura…)',
       'Parâmetros de custo e lucro',
     ]);

@@ -13,6 +13,8 @@ import { validarFornecedores } from '../../api/validadores03d';
 import {
   validarClientes,
   validarConteudos,
+  validarContasSociais,
+  validarPublicacoesSociais,
   validarMateriais,
   validarMetas,
   validarRespostasRapidas,
@@ -43,7 +45,9 @@ export type TipoDeLista =
   | 'conteudoItem'
   | 'material'
   | 'meta'
-  | 'movimento';
+  | 'movimento'
+  | 'contaSocial'
+  | 'publicacaoSocial';
 export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'receita',
   'produto',
@@ -57,6 +61,8 @@ export const TIPOS_DE_LISTA: readonly TipoCampo[] = [
   'material',
   'meta',
   'movimento',
+  'contaSocial',
+  'publicacaoSocial',
 ];
 
 export interface EstadoDeLista {
@@ -131,6 +137,14 @@ export function ProvedorDeOpcoes({
   const movimentos = useConsulta(
     caminho('movimento', '/api/financeiro/movimentos', 'financeiro:ler'),
     validarMovimentosFinanceiros,
+  );
+  const contasSociais = useConsulta(
+    caminho('contaSocial', '/api/social/contas', 'conteudo:ler'),
+    validarContasSociais,
+  );
+  const publicacoesSociais = useConsulta(
+    caminho('publicacaoSocial', '/api/social/publicacoes', 'conteudo:ler'),
+    validarPublicacoesSociais,
   );
   const metas = useConsulta(caminho('meta', '/api/metas', 'financeiro:ler'), validarMetas);
 
@@ -207,6 +221,19 @@ export function ProvedorDeOpcoes({
           rotulo: `${m.nome} (${m.natureza === 'aprovado' ? 'ativo aprovado' : 'referência'}, v${m.versao})`,
         })),
       ),
+      contaSocial: montar('contaSocial', contasSociais, 'conteudo:ler', () =>
+        (ok(contasSociais)?.contas ?? [])
+          .filter((c) => c.ativa)
+          .map((c) => ({ valor: c.id, rotulo: `${c.nome} (${c.plataforma}, simulada)` })),
+      ),
+      publicacaoSocial: montar('publicacaoSocial', publicacoesSociais, 'conteudo:ler', () =>
+        (ok(publicacoesSociais)?.publicacoes ?? [])
+          .filter((p) => ['agendada', 'incerta', 'requer_intervencao'].includes(p.estado))
+          .map((p) => ({
+            valor: p.id,
+            rotulo: `${p.titulo ?? 'Publicação'} (${p.plataforma}, ${p.estado})`,
+          })),
+      ),
       meta: montar('meta', metas, 'financeiro:ler', () =>
         (ok(metas)?.metas ?? []).map((m) => ({ valor: `${m.id}@${m.versao}`, rotulo: m.nome })),
       ),
@@ -241,6 +268,8 @@ export function ProvedorDeOpcoes({
     materiais,
     metas,
     movimentos,
+    contasSociais,
+    publicacoesSociais,
   ]);
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

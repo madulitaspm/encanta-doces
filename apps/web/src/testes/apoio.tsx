@@ -307,6 +307,10 @@ const EXIGE: Record<string, Permissao> = {
   '/api/canais': 'clientes:ler',
   '/api/respostas-rapidas': 'clientes:ler',
   '/api/simulacoes/equilibrio-mix': 'financeiro:ler',
+  '/api/social/contas': 'conteudo:ler',
+  '/api/social/publicacoes': 'conteudo:ler',
+  '/api/social/painel': 'conteudo:ler',
+  '/api/atendimento/central': 'clientes:ler',
   '/api/estoque/inventarios': 'estoque:ler',
   '/api/estoque/inventarios/inv-1': 'estoque:ler',
   '/api/empresa/configuracao': 'sessao:ler',
@@ -457,6 +461,45 @@ export function criarApiFalsa(): ApiFalsa {
     versoes: [{ versao: 1, dados: { natureza: 'aprovado' }, proposta_id: 'p', criado_em: 1 }],
   });
   respostas.set('/api/campanhas/conferencia', { campanhas: [] });
+  respostas.set('/api/atendimento/central', (c: { url: URL }) => ({
+    busca: c.url.searchParams.get('q'),
+    mensagens_rede: [
+      {
+        id: 'sm-1',
+        plataforma: 'whatsapp',
+        contato_externo: 'contato fictício',
+        texto: 'Quero encomendar brigadeiros',
+        recebida_em: 1,
+        estado: 'nova',
+        cliente_id: null,
+      },
+    ],
+    atendimentos: [],
+  }));
+  respostas.set('/api/social/contas', {
+    modo: 'simulado',
+    contas: [
+      { id: 'sc-1', plataforma: 'instagram', nome: 'Conta fictícia', modo: 'simulado', ativa: 1 },
+    ],
+  });
+  respostas.set('/api/social/publicacoes', {
+    modo: 'simulado',
+    publicacoes: [
+      {
+        id: 'sp-1',
+        conteudo_id: 'cont-1',
+        conta_id: 'sc-1',
+        plataforma: 'instagram',
+        legenda: 'Legenda aprovada fictícia',
+        material_id: null,
+        agendada_para: Date.UTC(2027, 2, 20, 13, 0),
+        estado: 'agendada',
+        id_externo: null,
+        observacao: null,
+        titulo: 'Post fictício de Páscoa',
+      },
+    ],
+  });
   respostas.set('/api/metricas-conteudo', {
     quantidade: 2,
     total: { alcance: 1500, curtidas: 80, conversoes: null },

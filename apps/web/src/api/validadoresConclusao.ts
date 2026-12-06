@@ -825,3 +825,114 @@ export const validarComparacaoFechamentos = (bruto: unknown): ComparacaoFechamen
     observacoes: lista(o.observacoes).map(texto),
   };
 };
+
+/* ---- M01–M14: redes sociais (integrações externas desativadas) ---- */
+export interface ContaSocial {
+  id: string;
+  plataforma: 'instagram' | 'facebook' | 'whatsapp';
+  nome: string;
+  ativa: boolean;
+}
+const PLATAFORMAS_SOCIAIS = ['instagram', 'facebook', 'whatsapp'] as const;
+export function validarContasSociais(bruto: unknown): { modo: string; contas: ContaSocial[] } {
+  const o = obj(bruto);
+  return {
+    modo: texto(o.modo),
+    contas: lista(o.contas).map((c) => {
+      const x = obj(c);
+      const plataforma = texto(x.plataforma);
+      if (!(PLATAFORMAS_SOCIAIS as readonly string[]).includes(plataforma))
+        throw new Error('plataforma');
+      return {
+        id: texto(x.id),
+        plataforma: plataforma as ContaSocial['plataforma'],
+        nome: texto(x.nome),
+        ativa: x.ativa === 1 || x.ativa === true,
+      };
+    }),
+  };
+}
+
+export interface PublicacaoSocial {
+  id: string;
+  conteudoId: string;
+  titulo: string | null;
+  plataforma: string;
+  legenda: string;
+  agendadaPara: number;
+  estado: string;
+  observacao: string | null;
+}
+export function validarPublicacoesSociais(bruto: unknown): {
+  modo: string;
+  publicacoes: PublicacaoSocial[];
+} {
+  const o = obj(bruto);
+  return {
+    modo: texto(o.modo),
+    publicacoes: lista(o.publicacoes).map((p) => {
+      const x = obj(p);
+      return {
+        id: texto(x.id),
+        conteudoId: texto(x.conteudo_id),
+        titulo: textoOuNulo(x.titulo ?? null),
+        plataforma: texto(x.plataforma),
+        legenda: texto(x.legenda),
+        agendadaPara: inteiro(x.agendada_para),
+        estado: texto(x.estado),
+        observacao: textoOuNulo(x.observacao ?? null),
+      };
+    }),
+  };
+}
+
+export interface PainelSocial {
+  modo: string;
+  aviso: string;
+  porEstado: Record<string, number>;
+  exigemDecisao: number;
+  mensagensNovas: number;
+}
+export function validarPainelSocial(bruto: unknown): PainelSocial {
+  const o = obj(bruto);
+  const por = obj(o.publicacoes_por_estado);
+  return {
+    modo: texto(o.modo),
+    aviso: texto(o.aviso),
+    porEstado: Object.fromEntries(Object.entries(por).map(([k, v]) => [k, inteiro(v)])),
+    exigemDecisao: inteiro(o.exigem_decisao),
+    mensagensNovas: inteiro(o.mensagens_novas),
+  };
+}
+
+export interface CaixaUnificada {
+  busca: string | null;
+  mensagens: { id: string; plataforma: string; contato: string; texto: string; estado: string }[];
+  atendimentos: { id: string; cliente: string; canal: string; data: string; observacoes: string }[];
+}
+export function validarCaixaUnificada(bruto: unknown): CaixaUnificada {
+  const o = obj(bruto);
+  return {
+    busca: textoOuNulo(o.busca ?? null),
+    mensagens: lista(o.mensagens_rede).map((m) => {
+      const x = obj(m);
+      return {
+        id: texto(x.id),
+        plataforma: texto(x.plataforma),
+        contato: texto(x.contato_externo),
+        texto: texto(x.texto),
+        estado: texto(x.estado),
+      };
+    }),
+    atendimentos: lista(o.atendimentos).map((a) => {
+      const x = obj(a);
+      return {
+        id: texto(x.id),
+        cliente: texto(x.cliente_nome),
+        canal: texto(x.canal),
+        data: texto(x.data),
+        observacoes: texto(x.observacoes),
+      };
+    }),
+  };
+}

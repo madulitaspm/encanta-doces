@@ -34,6 +34,8 @@ export type TipoCampo =
   | 'material'
   | 'meta'
   | 'movimento'
+  | 'contaSocial'
+  | 'publicacaoSocial'
   | 'pedidoItem'
   /** Grupo repetível de linhas (itens do pedido, da compra, consumos da produção...). */
   | 'itens';
@@ -2103,6 +2105,107 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       tipo: 'preco_produto',
       produto: c.nome('produto', v.produto_id ?? ''),
       preco_venda_centavos: centavosDeReais(v.preco),
+    }),
+  },
+  {
+    id: 'social_conta',
+    titulo: 'Cadastrar conta de rede social (simulada)',
+    resumo:
+      'Registra uma conta de Instagram, Facebook ou WhatsApp Business no modo SIMULADO. Nenhuma conta real é conectada e nada é publicado fora do sistema. Vale só depois da sua aprovação.',
+    exige: ['conteudo:ler'],
+    campos: [
+      {
+        id: 'plataforma',
+        rotulo: 'Rede',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'instagram', rotulo: 'Instagram' },
+          { valor: 'facebook', rotulo: 'Facebook' },
+          { valor: 'whatsapp', rotulo: 'WhatsApp Business' },
+        ],
+      },
+      { id: 'nome', rotulo: 'Nome da conta', tipo: 'texto', obrigatorio: true },
+    ],
+    montar: (v) => ({ tipo: 'social', acao: 'conta', plataforma: v.plataforma, nome: v.nome }),
+  },
+  {
+    id: 'social_agendar',
+    titulo: 'Agendar publicação de conteúdo aprovado',
+    resumo:
+      'Aprovar esta proposta aprova a versão EXATA: legenda do conteúdo, mídia, conta, rede e horário. Se qualquer um mudar, é preciso uma nova proposta. A publicação automática segue desativada: hoje só roda no modo simulado.',
+    exige: ['conteudo:ler'],
+    campos: [
+      { id: 'conteudo', rotulo: 'Conteúdo (com legenda)', tipo: 'conteudoItem', obrigatorio: true },
+      { id: 'conta', rotulo: 'Conta', tipo: 'contaSocial', obrigatorio: true },
+      {
+        id: 'material',
+        rotulo: 'Mídia (ativo aprovado)',
+        tipo: 'material',
+        obrigatorio: false,
+        ajuda: 'Obrigatória no Instagram.',
+      },
+      { id: 'data', rotulo: 'Data', tipo: 'data', obrigatorio: true },
+      {
+        id: 'hora',
+        rotulo: 'Hora (HH:MM)',
+        tipo: 'texto',
+        obrigatorio: true,
+        ajuda: 'No horário da empresa. Ex.: 10:30',
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'social',
+      acao: 'agendar',
+      conteudo_id: dividir(v.conteudo)?.id,
+      conta_id: v.conta,
+      ...(v.material ? { material_id: dividir(v.material)?.id } : {}),
+      data: v.data,
+      hora: v.hora,
+    }),
+  },
+  {
+    id: 'social_cancelar',
+    titulo: 'Cancelar publicação agendada',
+    resumo: 'Só vale para publicação que ainda está agendada.',
+    exige: ['conteudo:ler'],
+    campos: [
+      { id: 'publicacao', rotulo: 'Publicação', tipo: 'publicacaoSocial', obrigatorio: true },
+      { id: 'motivo', rotulo: 'Motivo', tipo: 'texto', obrigatorio: true },
+    ],
+    montar: (v) => ({
+      tipo: 'social',
+      acao: 'cancelar',
+      publicacao_id: v.publicacao,
+      motivo: v.motivo,
+    }),
+  },
+  {
+    id: 'social_resolver',
+    titulo: 'Resolver publicação de resultado incerto',
+    resumo:
+      'Quando a rede não confirmou se a publicação saiu, confira na própria rede e diga o que viu. O sistema nunca publica de novo por conta própria.',
+    exige: ['conteudo:ler'],
+    campos: [
+      { id: 'publicacao', rotulo: 'Publicação', tipo: 'publicacaoSocial', obrigatorio: true },
+      {
+        id: 'resultado',
+        rotulo: 'O que você viu na rede',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'publicada', rotulo: 'A publicação está no ar' },
+          { valor: 'nao_publicada', rotulo: 'A publicação não saiu' },
+        ],
+      },
+      { id: 'motivo', rotulo: 'Observação', tipo: 'texto', obrigatorio: true },
+    ],
+    montar: (v) => ({
+      tipo: 'social',
+      acao: 'resolver',
+      publicacao_id: v.publicacao,
+      resultado: v.resultado,
+      motivo: v.motivo,
     }),
   },
   {

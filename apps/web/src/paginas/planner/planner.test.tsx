@@ -76,7 +76,8 @@ describe('Planner', () => {
   it('acessibilidade: sem violações do axe', async () => {
     await abrir('dev-proprietaria');
     await screen.findByRole('heading', { name: 'Planner' });
-    expect(await violacoesAxe()).toEqual([]);
+    const v = await violacoesAxe();
+    expect(v).toEqual([]);
   });
 
   it('Marketing não abre o Planner (sem alertas:ler) e não faz a requisição', async () => {
@@ -130,5 +131,25 @@ describe('Planner × calendário editorial', () => {
   it('publicação já registrada como publicada não entra', async () => {
     await abrir('dev-proprietaria', COMPROMISSOS_PADRAO, calendario('publicado', '2026-12-03'));
     expect(await screen.findByText(/Nenhuma publicação prevista/)).toBeInTheDocument();
+  });
+
+  it('calendário editorial: visões mensal, semanal e diária; publicação aprovada com estado no texto', async () => {
+    await abrir('dev-proprietaria');
+    const regiao = await screen.findByRole('region', { name: 'Calendário editorial' });
+    for (const nome of [/^mês$/i, /^semana$/i, /^dia$/i])
+      expect(within(regiao).getByRole('button', { name: nome })).toBeInTheDocument();
+    const lista = await screen.findByRole('list', { name: 'Eventos do calendário' });
+    expect(lista).toHaveTextContent('Agendada ·');
+    expect(lista).toHaveTextContent('Post fictício de Páscoa');
+    expect(screen.getByText(/Modo simulado/)).toBeInTheDocument();
+    await userEvent.click(within(regiao).getByRole('button', { name: /^semana$/i }));
+    expect(regiao.querySelector('.fc-timeGridWeek-view')).not.toBeNull();
+  });
+
+  it('produção não vê o calendário (sem conteudo:ler) e não consulta a fila', async () => {
+    const api = await abrir('dev-producao');
+    await screen.findByRole('heading', { name: 'Planner' });
+    expect(screen.queryByRole('region', { name: 'Calendário editorial' })).toBeNull();
+    expect(api.contar('/api/social/publicacoes')).toBe(0);
   });
 });

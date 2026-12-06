@@ -20,6 +20,7 @@ import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import { STATUS as ROTULO_CONTEUDO } from '../conteudo/Conteudo';
 import { validarConteudos } from '../../api/validadoresConclusao';
 import { pode } from '../../sessao/permissoes';
+import { CalendarioEditorial } from './CalendarioEditorial';
 
 const DIAS = 14;
 
@@ -45,6 +46,7 @@ export function Planner() {
         prioridades, fale com o <Link para="/conselho/planner">Sábio do Tempo e da Memória</Link>.
       </p>
       <Lembretes />
+      {pode(sessao, 'conteudo:ler') ? <CalendarioEditorial /> : null}
       {pode(sessao, 'conteudo:ler') ? <PublicacoesPrevistas hoje={hoje} /> : null}
       <Agenda hoje={hoje} />
     </PortaoProtecao>
@@ -138,8 +140,8 @@ function PublicacoesPrevistas({ hoje }: { hoje: string }) {
         }}
       </Carga>
       <p className="nota">
-        Você publica à mão; o sistema só mostra o que foi planejado.{' '}
-        <Link para="/conteudo">Abrir Conteúdo</Link>
+        Integrações com redes seguem desativadas: você publica à mão, a menos que agende uma versão
+        aprovada no modo simulado. <Link para="/conteudo">Abrir Conteúdo</Link>
       </p>
     </Secao>
   );

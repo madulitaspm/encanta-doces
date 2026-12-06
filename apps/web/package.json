@@ -9,6 +9,10 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fullcalendar/core": "6.1.15",
+    "@fullcalendar/daygrid": "6.1.15",
+    "@fullcalendar/react": "6.1.15",
+    "@fullcalendar/timegrid": "6.1.15",
     "@simplewebauthn/browser": "14.0.0",
     "react": "~19.1.0",
     "react-dom": "~19.1.0"
