@@ -69,6 +69,11 @@ export interface Env {
   SOCIAL_MODO?: string | undefined;
   /** Segredo do app Meta para validar a assinatura do webhook de WhatsApp (só segredo do Worker; nunca no código). */
   WHATSAPP_APP_SECRET?: string | undefined;
+  /** R2 (URLs assinadas da biblioteca de mídias): segredos do Worker; ausentes = desativado. */
+  R2_CONTA_ID?: string | undefined;
+  R2_CHAVE_ACESSO?: string | undefined;
+  R2_CHAVE_SECRETA?: string | undefined;
+  R2_BUCKET?: string | undefined;
   /** Orçamento de consultas ao D1 por invocação (plano gratuito: 50); os agentes fecham a resposta ao chegar nele. */
   LIMITE_CONSULTAS_D1?: string | undefined;
   /** Pesquisa externa (Tavily): DESLIGADA por padrão. Exige as três chaves abaixo. */
