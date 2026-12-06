@@ -150,3 +150,6 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 - A simulação do mix é `POST` de leitura pura, acrescentada à lista fechada de envios do cliente web; não grava nada.
 - Parâmetros Q7 continuam não configurados; o painel apenas mostra o que falta. Nenhuma permissão de Guardião foi ampliada.
 
+
+## Continuação M01–M14 (06/12/2026)
+Autorizado: desenvolvimento local com adaptadores simulados e dados fictícios; FullCalendar gratuito; Central de Aprovações existente com a proprietária como aprovadora; publicação automática de conteúdo aprovado preparada. Mantido desativado: toda integração externa (Meta, WhatsApp, Tavily, Workers AI). `SOCIAL_MODO` aceita apenas `desativado` (padrão) ou `simulado`. Q7 segue pendente. Pendente de decisão: receita composta 100% de sub-receitas (hoje exige ≥1 insumo próprio).

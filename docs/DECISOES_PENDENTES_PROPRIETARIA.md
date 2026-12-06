@@ -32,7 +32,7 @@ O motor financeiro já possui cálculos determinísticos por produto. Sem os par
 | Critério de rateio | **Aprovado: os três métodos** (por unidade, por hora e por percentual da receita), escolhidos individualmente para cada despesa fixa. Cada despesa entra uma única vez; sem base para o método escolhido, fica indisponível. | Rateio por despesa implementado. Faltam as bases mensais. |
 | Alerta de variação de custo | Já aprovado: 5%. Só alterar se a proprietária solicitar. | — |
 | Lucro líquido do período | **Aprovado: regime de competência**, mantendo o demonstrativo de caixa separado. Despesas pessoais não entram (B1); faturamento gerencial segue reconhecimento na entrega confirmada (Q9). | A regra está definida; o valor continua indisponível enquanto faltarem parâmetros ou dados necessários. |
-| Ponto de equilíbrio | Definir se será calculado por produto ou para o mix de vendas; se for pelo mix, informar a composição/critério do mix. | Ponto de equilíbrio não calculado. |
+| Ponto de equilíbrio | **Implementado nas duas modalidades** (por produto, hipotético; e empresarial por mix, com o mix do histórico de vendas ou cenário informado). Falta apenas a proprietária escolher qual usar como referência. | Indisponível enquanto faltarem os parâmetros acima. |
 
 Decisões já registradas e que não devem ser reabertas como pendentes: custo médio ponderado do estoque como referência principal; custo de reposição como complemento; custo histórico preservado nas vendas; ingredientes, embalagens, mão de obra, taxas, impostos e despesas fixas separados; parâmetros desconhecidos nunca viram zero. Consultar também a decisão Q9 sobre reconhecimento gerencial na entrega confirmada e B1 sobre razão exclusivamente empresarial.
 
@@ -80,8 +80,8 @@ Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entreg
 **Orientação da proprietária (03/12/2026):** os valores dos parâmetros financeiros não serão definidos agora. A proprietária pretende retomá-los com os Guardiões. Até lá, todos permanecem não configurados/indisponíveis, sem valores presumidos ou conversão de ausências em zero. Os Guardiões poderão preparar análises e propostas, mas qualquer alteração seguirá pelo Informar, com aprovação explícita da proprietária e versionamento.
 
 ## D15 — repositórios Open-Source (03/12/2026)
-- Critério do ponto de equilíbrio: por produto ou pelo mix? (hoje só o cálculo hipotético "só este produto", bloqueado sem parâmetros).
-- Autorizar cadastro de sub-receitas na ficha técnica (motor pronto; falta a interface e a migração aditiva).
+- Qual modalidade do ponto de equilíbrio usar como referência (por produto ou pelo mix; as duas já estão implementadas).
+- Sub-receitas já cadastráveis (migração 0038 e formulário "Receita composta"); permanece a decisão abaixo sobre receita 100% composta.
 - Parâmetros ainda por informar: valor da hora, taxas, impostos, despesas fixas e base de cada rateio.
 
 
@@ -90,7 +90,7 @@ Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entreg
 - **D03/D16:** confirmar o acervo oficial, as artes individuais e a hierarquia dos logotipos. Se quiser que a biblioteca também armazene arquivos ou exija um briefing estruturado, definir campos e fluxo antes de ampliar o catálogo atual de referências, originais e hashes.
 - **D11:** definir alguma tolerância expressa para divergências quando desejada. A contagem atual encaminha divergências à Central.
 - **D13:** decidir se produção, estoque e compras devem integrar o snapshot aprovado. A consulta operacional ao vivo já existe. Esta decisão é independente de D14, cujas metas já integram o snapshot.
-- **D15/Q7:** a orientação de adiar valores continua vigente. Para avançar no recorte financeiro condicionado, informar os valores, definir ponto de equilíbrio por produto ou mix e composição do mix, decidir sobre telas de equilíbrio e ranking e autorizar o cadastro de sub-receitas na ficha. A decisão de competência e os critérios de rateio por despesa já foram aprovados.
+- **D15/Q7:** a orientação de adiar valores continua vigente. Para avançar no recorte financeiro condicionado, informar os valores, definir qual modalidade de equilíbrio usar, escolher a modalidade de referência do equilíbrio (por produto ou mix). O cadastro de sub-receitas já foi implementado. A decisão de competência e os critérios de rateio por despesa já foram aprovados.
 - **G01/G08:** notas e feedback ficam no D1. Se a proprietária desejar uma taxonomia aberta de conhecimento compartilhado, deve definir quem publica e quais categorias e prazos valem além das fontes empresariais já aprovadas. Uma autorização distinta é necessária para qualquer transferência de memória privada a um provedor.
 - **G09:** políticas novas de risco de caixa, queda de margem, desvio de vendas, metas em risco e notificações devem indicar as bases e limiares a usar. O Conselho já reúne os sinais calculáveis a partir dos registros vigentes.
 - **Etapa final:** IA real, Tavily, D1 remoto, produção e auditoria seguem seus próprios critérios e autorizações. A decisão sobre Tavily continua limitada aos Guardiões autorizados, ao plano gratuito e à configuração segura.
@@ -98,6 +98,9 @@ Quando chegarem: colocar em `assets/brand/...`, preencher `ativos.json` e entreg
 ## D15 — o que a proprietária ainda precisa informar (06/12/2026)
 Pelo menu Informar → "Parâmetros financeiros": valor da hora de mão de obra, impostos, taxas, despesas fixas do mês e o critério de rateio de cada despesa. Enquanto isso não for feito, o lucro e o ponto de equilíbrio da empresa aparecem como "indisponível" com a lista do que falta. Para o equilíbrio por mix, escolha: usar as vendas reais do período ou informar uma proporção (cenário).
 
-## Meta/redes sociais (M01–M14) — decisões pendentes
-Contas e permissões Meta (Instagram, Facebook, WhatsApp Business), quem aprova publicações, escolha da biblioteca de calendário (FullCalendar sugerido, MIT) e autorização para qualquer chamada externa. Nada foi conectado.
+## Receita composta exige insumo próprio (verificado em 06/12/2026)
+Hoje o formulário e o contrato recusam uma receita composta que tenha **somente** sub-receitas: é exigido pelo menos 1 insumo próprio (`ReceitaEntrada.itens`, mínimo 1). Isso não é regra de negócio aprovada, é uma limitação técnica herdada. **Decisão da proprietária:** permitir receita 100% composta (ex.: combo só de sub-receitas)? Enquanto não decidir, a regra permanece como está e nada foi alterado no código.
 
+## Meta/redes sociais (M01–M14) — situação e decisões pendentes
+**Implementado localmente (modo simulado, dados fictícios):** contas, agendamento, publicação automática de conteúdo aprovado (uma única tentativa, sem duplicidade), reconciliação de resultado incerto, caixa unificada com busca, calendário editorial (mês/semana/dia), métricas (só de origem real contam), copy estruturada, sugestões automáticas e leitura pelos Guardiões. Calendário: FullCalendar (MIT, versão gratuita) adotado.
+**Pendente de autorização específica (nada foi conectado):** contas e permissões Meta (Instagram, Facebook, WhatsApp Business); segredo de assinatura de webhook e modo real (hoje recusado pela configuração); confirmação da versão da Graph API na documentação oficial; Tavily e Workers AI reais; qualquer chamada externa. Aprovadora das publicações: a proprietária, pela Central existente.

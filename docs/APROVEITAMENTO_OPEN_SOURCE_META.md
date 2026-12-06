@@ -26,3 +26,9 @@ Método: Ponytail (CLAUDE.md). Classes: A código direto · B adaptado · C refe
 | M06, M10, M12, M14 | Guardiões e permissões atuais | Copywriting, automações e tendências dependem de IA real/Tavily (bloqueados) |
 
 Bloqueios: conta Meta, credenciais e autorização de chamadas externas pertencem à proprietária; nenhum cartão ou cobrança será habilitado. Antes de implementar a publicação: modelo de estados (rascunho → aprovado na versão X → fila → publicado | incerto → reconciliação humana), sem repetir chamada de resultado incerto.
+
+## Uso efetivo (06/12/2026)
+- **FullCalendar 6.1.15** (`@fullcalendar/core|react|daygrid|timegrid`, MIT, somente pacotes gratuitos): calendário editorial no Planner. Arrastar e soltar não foi necessário (sem pacote adicional).
+- **Meta REST:** cliente próprio mínimo (`adaptadorGraph`) sobre `fetch`; não instalado SDK. Versão da Graph API (`v21.0`) deve ser confirmada na documentação oficial antes de qualquer ativação.
+- **Chatwoot (padrão):** apenas a ideia de caixa unificada com conversas por canal; nenhum código copiado.
+- **Postiz (AGPL) e n8n:** somente referência funcional; nenhum código usado.

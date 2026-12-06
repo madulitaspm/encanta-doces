@@ -213,7 +213,7 @@ Fluxos existentes: devolução, cancelamento, estorno, reembolso (limitado ao ex
 - **D15 (conferido):** custo médio ponderado, reposição, custo histórico, rateio, imposto, taxa, margem de contribuição, lucro estimado, markup, preço de equilíbrio, cenários de margem, simulador de promoção e alerta de variação de custo já existem (`packages/domain/src/lucro.ts`, `precificacao.ts`). Nada reconstruído.
 - **D15 (03/12/2026, integração Open-Source):** adicionados motor de receitas compostas, ponto de equilíbrio e ranking de rentabilidade (histórico). Detalhes e classificação A/B/C/D em `docs/D15_REPOSITORIOS_OPEN_SOURCE.md`. Sem validação final; telas e parâmetros pendentes.
 - **D15 (06/12/2026, conclusão local):** (1) sub-receitas: migração aditiva 0038, formulário "Receita composta" em Informar, proposta do Precificador, ciclo bloqueado, rendimento em milésimos, custo propagado em cascata para receitas-pai e `custo.atualizado`; (2) ponto de equilíbrio em duas modalidades: HIPOTÉTICO por produto (em `/api/precificacao/lucro`) e EMPRESARIAL por mix (`POST /api/simulacoes/equilibrio-mix`, só leitura; mix do histórico de vendas ou cenário informado; despesas fixas contadas uma vez; sem mix/parâmetro = indisponível com motivos); (3) ranking de rentabilidade com filtro de período, quantidade, faturamento, custo histórico, margem de contribuição e variação do custo atual; (4) histórico de preços com preço por unidade-base calculado no servidor, variação por fornecedor/dimensão e aviso de unidades incompatíveis; (5) painel dos parâmetros Q7 (`parametros_situacao`: configurado/não configurado + link ao formulário; critério de rateio por despesa); (6) os Guardiões leem o mesmo cálculo por `ver_lucro_produtos`, sem nova permissão. **Limites:** valores Q7 seguem não configurados (decisão da proprietária); o formulário de receita ainda exige ≥1 insumo próprio; sem bateria final nem auditoria independente.
-- **Pendências/decisões da proprietária:** valores dos parâmetros (valor da hora, taxas, imposto, despesas fixas, critério de rateio); apuração do lucro líquido do período; **critério do ponto de equilíbrio em unidades/receita (mix de produtos)** — não implementado para não inventar regra.
+- **Pendências/decisões da proprietária:** valores dos parâmetros (valor da hora, taxas, imposto, despesas fixas, critério de rateio); apuração do lucro líquido do período; modalidade de referência do ponto de equilíbrio (já implementado por produto e por mix).
 
 ## D11 — Inventário físico guiado (implementado)
 Abertura (retrato imutável do estoque; um aberto por vez), contagem por lote (recontagem = nova linha; zero é contagem válida; unidade convertida na mesma dimensão, sem conversão massa↔volume), apuração determinística **sem tolerâncias** (qualquer diferença é divergência), justificativa e evidência obrigatórias para divergência, lote não contado nunca vira zero, lote movimentado após a abertura exige recontagem, e cada divergência vira **proposta de movimento própria** (ajuste/perda/descarte) decidida na Central — o estoque só muda após aprovação. Ordem de contagem FEFO (vence primeiro). Migração 0030 (aditiva, imutável). Leitura: `/api/estoque/inventarios[/:id]`, ferramenta `ver_inventario` (só Produção), aba "Inventário" em Estoque, 3 formulários em Informar. Testes: `inventario-d11.test.ts`, `inventario.test.tsx`.
@@ -287,7 +287,26 @@ Regras aprovadas em 03/12/2026 aplicadas: todas as metas do período (ativas, en
 | D12 · Pesquisa externa | Desligada | Código local de guarda, cota, cache e fontes. Ativação e Guardiões permitidos dependem de autorização. |
 | D13 · Fechamentos | Implementada localmente | Histórico, comparação e projeções do complemento operacional. Inclusão dos dados operacionais no snapshot depende de decisão. |
 | D14 · Metas no fechamento | Aprimorada | Guarda por metas e resultados do período, com corte local, revisão imutável e período com metas mesmo sem fato financeiro. |
-| D15 · Precificação e lucro | Aprimorada em recorte independente | Histórico por fornecedor, variação unitária comparável e ranking que identifica entregas legadas sem custo. Parâmetros, critério do equilíbrio, suas telas e cadastro de sub-receitas dependem da proprietária. |
+| D15 · Precificação e lucro | Aprimorada em recorte independente | Histórico por fornecedor, variação unitária comparável e ranking que identifica entregas legadas sem custo. Sub-receitas, equilíbrio por produto e por mix, ranking e painel Q7 implementados localmente. Dependem da proprietária: valores dos parâmetros, modalidade de referência do equilíbrio e a decisão sobre receita 100% composta. |
 | D16 · Identidade | Parcial | Identidade existente e sete Guardiões preservados. Arquivos finais oficiais dependem da proprietária. |
 
 G01–G11 são acompanhadas na [matriz de capacidades dos Guardiões](MATRIZ_CAPACIDADES_GUARDIOES.md). As mudanças locais não alteram os critérios de aceite final das frentes.
+
+## M01–M14 — Meta/redes sociais e atendimento (06/12/2026, conclusão local)
+| Item | Situação |
+|---|---|
+| M01 Conectores Instagram/Facebook/WhatsApp | Implementado em modo simulado (adaptador simulado + cliente Graph escrito, nunca instanciado; modo real recusado pela configuração). |
+| M02 Calendário editorial no Planner | Implementado (FullCalendar gratuito: mês, semana, dia). |
+| M03 Caixa unificada | Implementada (redes + atendimento, busca FTS5). |
+| M04 Agendamento/publicação/reconciliação | Implementado: migração 0039, versão aprovada imutável, uma só tentativa, incerto → consulta somente leitura → intervenção da proprietária. |
+| M05 Biblioteca de mídias | Integrada por hash da mídia aprovada (troca bloqueia a publicação). |
+| M06 Copy estruturada | Implementada determinística (sem inventar preço/promoção); provedor de IA simulado. |
+| M07 Estrategista | Parcial: lê painel social e sugestões (`ver_social`) e a conferência de campanhas existente; sem nova permissão. |
+| M08 Métricas | Coleta preparada; só origem real entra nos totais; sem atribuição de vendas. |
+| M09/M10 Automações | Sugestões diárias via fila D1 + Cron (migração 0040); sem envio. |
+| M10 Tendências | Controles Tavily existentes; indisponível, nunca chama. |
+| M11 Guardiões | Ferramenta `ver_social` (escopo conteudo); permissões preservadas. |
+| M12 FTS5 no atendimento | Implementado (migração 0039). |
+| Pendências técnicas | Prompts <9.000 caracteres (concluído); timeout gpt-oss (causa: um banco por chamada; corrigido); receita composta (registrada para decisão). |
+| Falta | Bateria completa e auditoria independente; ativação real depende de autorização específica. Sem tela web própria para sugestões/copy (rotas prontas). |
+

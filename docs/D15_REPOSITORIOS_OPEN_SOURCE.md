@@ -31,7 +31,7 @@ Obrigação MIT: se algum dia código for copiado, preservar o aviso de copyrigh
 5. Custo da venda nunca é reescrito (trigger de imutabilidade); alterar preço não muda histórico.
 
 ## Ainda não feito / depende da proprietária
-- Telas web de ranking, equilíbrio e receitas compostas; cadastro de sub-receita na ficha técnica (hoje só o motor de domínio).
-- Critério de equilíbrio (por produto × mix), valor da hora, taxas, impostos, despesas fixas e bases de rateio.
+- (Concluído em 06/12/2026: sub-receitas com migração 0038 e formulário, equilíbrio por produto e por mix, ranking, painel Q7.)
+- Valores: valor da hora, taxas, impostos, despesas fixas e bases de rateio.
 - Entregue em 05/12/2026: histórico de preço por fornecedor em Precificação. A variação compara compras confirmadas do mesmo fornecedor e dimensão pelo preço por quantidade. Referências manuais conservam a origem e não são atribuídas por nome.
 - Testes finais e auditoria independente — **D15 não está declarado validado**.
