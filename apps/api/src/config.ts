@@ -71,6 +71,8 @@ export interface Env {
   SOCIAL_MODO?: string | undefined;
   /** Segredo do app Meta para validar a assinatura do webhook de WhatsApp (só segredo do Worker; nunca no código). */
   WHATSAPP_APP_SECRET?: string | undefined;
+  /** '1' libera mensagens por modelo (possivelmente tarifadas). Padrão: bloqueadas. */
+  WHATSAPP_TARIFADAS_AUTORIZADAS?: string | undefined;
   /** R2 (URLs assinadas da biblioteca de mídias): segredos do Worker; ausentes = desativado. */
   R2_CONTA_ID?: string | undefined;
   R2_CHAVE_ACESSO?: string | undefined;

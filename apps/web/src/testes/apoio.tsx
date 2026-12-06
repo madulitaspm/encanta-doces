@@ -311,6 +311,9 @@ const EXIGE: Record<string, Permissao> = {
   '/api/social/publicacoes': 'conteudo:ler',
   '/api/social/painel': 'conteudo:ler',
   '/api/atendimento/central': 'clientes:ler',
+  '/api/social/whatsapp/conversa': 'clientes:ler',
+  '/api/social/whatsapp/enviar': 'clientes:ler',
+  '/api/social/whatsapp/atendimento': 'clientes:ler',
   '/api/estoque/inventarios': 'estoque:ler',
   '/api/estoque/inventarios/inv-1': 'estoque:ler',
   '/api/empresa/configuracao': 'sessao:ler',
@@ -466,6 +469,7 @@ export function criarApiFalsa(): ApiFalsa {
     mensagens_rede: [
       {
         id: 'sm-1',
+        conta_id: 'ct-zap',
         plataforma: 'whatsapp',
         contato_externo: 'contato fictício',
         texto: 'Quero encomendar brigadeiros',
@@ -476,6 +480,26 @@ export function criarApiFalsa(): ApiFalsa {
     ],
     atendimentos: [],
   }));
+  respostas.set('/api/social/whatsapp/conversa', {
+    situacao: { janela_aberta: true, consentimento: 'desconhecido', atendimento: 'assistente' },
+    mensagens: [
+      { sentido: 'recebida', texto: 'Quero encomendar brigadeiros', em: 1 },
+      {
+        sentido: 'enviada',
+        texto: 'Claro!',
+        em: 2,
+        estado: 'simulada',
+        explicacao: null,
+        tipo: 'texto_livre',
+      },
+    ],
+  });
+  respostas.set('/api/social/whatsapp/enviar', {
+    estado: 'simulada',
+    explicacao: null,
+    simulado: true,
+  });
+  respostas.set('/api/social/whatsapp/atendimento', { atendimento: 'humano' });
   respostas.set('/api/social/contas', {
     modo: 'simulado',
     contas: [

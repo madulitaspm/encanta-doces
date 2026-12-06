@@ -110,6 +110,10 @@ Total: 100 rotas.
 | POST | `/api/materiais/arquivos/validar` | `conteudo:ler` (+ criar entradas) | — | Valida tipo pelos bytes, tamanho e SHA-256 no servidor; grava só com o binding privado. |
 | POST | `/api/materiais/arquivos/confirmar` | `conteudo:ler` | — | Confirma o objeto pelo binding do R2. |
 | GET | `/api/materiais/arquivos/:sha256/url` | `conteudo:ler` | — | URL temporária só de ativo aprovado e ativo. |
+| GET | `/api/social/whatsapp/conversa` | `clientes:ler` | cliente, texto_livre | Histórico recebido/enviado de um contato. |
+| POST | `/api/social/whatsapp/enviar` | `clientes:ler` (+ criar entradas) | cliente, texto_livre | Só simulado: decide e registra; modelos tarifados bloqueados. |
+| POST | `/api/social/whatsapp/atendimento` | `clientes:ler` (+ criar entradas) | cliente | Passa a conversa entre assistente e pessoa. |
+| POST | `/api/social/simulador/token` | `conteudo:ler` (+ criar entradas) | — | Só simulado; só metadados de validade. |
 | GET | `/api/social/whatsapp/resumo` | `clientes:ler` | — | Janela de 24 h, atendimento humano, entrega e custos informados pela Meta. |
 | POST | `/api/social/simulador/webhook-whatsapp` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; exige assinatura HMAC; webhook público desativado. |
 | POST | `/api/social/simulador/mensagem` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; webhook real desativado. |

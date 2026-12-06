@@ -892,6 +892,8 @@ export interface PainelSocial {
   porEstado: Record<string, number>;
   exigemDecisao: number;
   mensagensNovas: number;
+  tokensARenovar: { id: string; nome: string; expiraEm: number }[];
+  sugestoes: { tipo: string; itemId: string }[];
 }
 export function validarPainelSocial(bruto: unknown): PainelSocial {
   const o = obj(bruto);
@@ -902,12 +904,27 @@ export function validarPainelSocial(bruto: unknown): PainelSocial {
     porEstado: Object.fromEntries(Object.entries(por).map(([k, v]) => [k, inteiro(v)])),
     exigemDecisao: inteiro(o.exigem_decisao),
     mensagensNovas: inteiro(o.mensagens_novas),
+    tokensARenovar: lista(o.tokens_a_renovar ?? []).map((t) => {
+      const x = obj(t);
+      return { id: texto(x.id), nome: texto(x.nome), expiraEm: inteiro(x.expira_em) };
+    }),
+    sugestoes: lista(o.sugestoes ?? []).map((t) => {
+      const x = obj(t);
+      return { tipo: texto(x.tipo), itemId: texto(x.item_id) };
+    }),
   };
 }
 
 export interface CaixaUnificada {
   busca: string | null;
-  mensagens: { id: string; plataforma: string; contato: string; texto: string; estado: string }[];
+  mensagens: {
+    id: string;
+    contaId: string;
+    plataforma: string;
+    contato: string;
+    texto: string;
+    estado: string;
+  }[];
   atendimentos: { id: string; cliente: string; canal: string; data: string; observacoes: string }[];
 }
 export function validarCaixaUnificada(bruto: unknown): CaixaUnificada {
@@ -918,6 +935,7 @@ export function validarCaixaUnificada(bruto: unknown): CaixaUnificada {
       const x = obj(m);
       return {
         id: texto(x.id),
+        contaId: texto(x.conta_id),
         plataforma: texto(x.plataforma),
         contato: texto(x.contato_externo),
         texto: texto(x.texto),
@@ -936,3 +954,48 @@ export function validarCaixaUnificada(bruto: unknown): CaixaUnificada {
     }),
   };
 }
+
+export interface ConversaWhatsapp {
+  situacao: { janelaAberta: boolean; consentimento: string; atendimento: 'assistente' | 'humano' };
+  mensagens: {
+    sentido: 'recebida' | 'enviada';
+    texto: string;
+    em: number;
+    estado: string | null;
+    explicacao: string | null;
+  }[];
+}
+export function validarConversaWhatsapp(bruto: unknown): ConversaWhatsapp {
+  const o = obj(bruto);
+  const s = obj(o.situacao);
+  const atendimento = texto(s.atendimento);
+  if (atendimento !== 'assistente' && atendimento !== 'humano') throw new Error('atendimento');
+  return {
+    situacao: {
+      janelaAberta: s.janela_aberta === true,
+      consentimento: texto(s.consentimento),
+      atendimento,
+    },
+    mensagens: lista(o.mensagens).map((m) => {
+      const x = obj(m);
+      const sentido = texto(x.sentido);
+      if (sentido !== 'recebida' && sentido !== 'enviada') throw new Error('sentido');
+      return {
+        sentido,
+        texto: texto(x.texto),
+        em: inteiro(x.em),
+        estado: textoOuNulo(x.estado ?? null),
+        explicacao: textoOuNulo(x.explicacao ?? null),
+      };
+    }),
+  };
+}
+export const validarResultadoEnvio = (
+  bruto: unknown,
+): { estado: string; explicacao: string | null } => {
+  const o = obj(bruto);
+  return { estado: texto(o.estado), explicacao: textoOuNulo(o.explicacao ?? null) };
+};
+export const validarAtendimento = (bruto: unknown): { atendimento: string } => ({
+  atendimento: texto(obj(bruto).atendimento),
+});

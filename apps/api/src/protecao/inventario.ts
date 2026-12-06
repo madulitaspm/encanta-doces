@@ -306,6 +306,20 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     'Roteiro de legenda calculado sem IA; nada é gravado.',
   ),
   G('/api/social/whatsapp/resumo', 'clientes:ler'),
+  G('/api/social/whatsapp/conversa', 'clientes:ler', ['cliente', 'texto_livre']),
+  P(
+    '/api/social/whatsapp/enviar',
+    'clientes:ler',
+    ['cliente', 'texto_livre'],
+    'Só no modo simulado; registra e decide, não envia; modelos tarifados bloqueados.',
+  ),
+  P('/api/social/whatsapp/atendimento', 'clientes:ler', ['cliente']),
+  P(
+    '/api/social/simulador/token',
+    'conteudo:ler',
+    [],
+    'Só no modo simulado; só metadados de validade, nunca o token.',
+  ),
   P(
     '/api/materiais/arquivos/validar',
     'conteudo:ler',

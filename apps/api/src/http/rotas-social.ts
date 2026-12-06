@@ -6,6 +6,9 @@ import { ErroCentral } from '../central/tipos';
 import { consultaFts } from '../agentes/memoria';
 import { criarPesquisaSeAutorizada } from '../agentes/pesquisa-tavily';
 import { montarCopy } from '../social/copy';
+import { decidirEnvio, TARIFADAS_BLOQUEADAS } from '../social/whatsapp';
+import { situacaoDoContato } from '../social/whatsapp-ingestao';
+import { estadoDoToken } from '../social/token-meta';
 import { LIMITE_DIRETO_BYTES, validarArquivo } from '../social/arquivos';
 import { chaveDoObjeto, configR2DoAmbiente, urlParaPublicacao } from '../social/midia-r2';
 import { extrairEventos, verificarAssinatura } from '../social/whatsapp';
@@ -31,11 +34,31 @@ export function registrarRotasSocial(
   app.get('/api/social/contas', autenticado, permissao('conteudo:ler'), async (c) => {
     const r = await db(c)
       .prepare(
-        `SELECT id, plataforma, nome, modo, ativa FROM social_contas WHERE empresa_id = ? ORDER BY nome`,
+        `SELECT c.id, c.plataforma, c.nome, c.modo, c.ativa, k.expira_em, k.verificado_em
+           FROM social_contas c LEFT JOIN social_credenciais k ON k.empresa_id = c.empresa_id AND k.conta_id = c.id
+          WHERE c.empresa_id = ? ORDER BY c.nome`,
       )
       .bind(u(c).empresaId)
-      .all();
-    return c.json({ modo: c.get('config').socialModo, contas: r.results });
+      .all<{
+        id: string;
+        plataforma: string;
+        nome: string;
+        modo: string;
+        ativa: number;
+        expira_em: number | null;
+        verificado_em: number | null;
+      }>();
+    const agora = relogio();
+    return c.json({
+      modo: c.get('config').socialModo,
+      contas: r.results.map(({ expira_em, verificado_em, ...conta }) => ({
+        ...conta,
+        token: {
+          estado: estadoDoToken(expira_em, agora, verificado_em !== null),
+          expira_em,
+        },
+      })),
+    });
   });
 
   app.get('/api/social/publicacoes', autenticado, permissao('conteudo:ler'), async (c) => {
@@ -84,6 +107,15 @@ export function registrarRotasSocial(
         item_id: x.item_id,
         detalhes: JSON.parse(x.detalhes) as unknown,
       })),
+      tokens_a_renovar: (
+        await db(c)
+          .prepare(
+            `SELECT c.id, c.nome, k.expira_em FROM social_contas c JOIN social_credenciais k ON k.empresa_id = c.empresa_id AND k.conta_id = c.id
+              WHERE c.empresa_id = ? AND c.ativa = 1 AND k.expira_em IS NOT NULL AND k.expira_em < ? ORDER BY k.expira_em`,
+          )
+          .bind(emp, relogio() + 7 * 86_400_000)
+          .all<{ id: string; nome: string; expira_em: number }>()
+      ).results,
       modo: c.get('config').socialModo,
       aviso: 'Integrações externas desativadas: nada é publicado nem enviado fora do sistema.',
       publicacoes_por_estado: Object.fromEntries(estados.results.map((e) => [e.estado, e.n])),
@@ -125,7 +157,7 @@ export function registrarRotasSocial(
     const redes = fts
       ? await db(c)
           .prepare(
-            `SELECT m.id, m.plataforma, m.contato_externo, m.texto, m.recebida_em, m.estado, m.cliente_id
+            `SELECT m.id, m.conta_id, m.plataforma, m.contato_externo, m.texto, m.recebida_em, m.estado, m.cliente_id
                FROM social_mensagens_fts JOIN social_mensagens m ON m.rowid = social_mensagens_fts.rowid
               WHERE m.empresa_id = ? AND social_mensagens_fts MATCH ? ORDER BY m.recebida_em DESC LIMIT 100`,
           )
@@ -133,7 +165,7 @@ export function registrarRotasSocial(
           .all()
       : await db(c)
           .prepare(
-            `SELECT id, plataforma, contato_externo, texto, recebida_em, estado, cliente_id FROM social_mensagens WHERE empresa_id = ? ORDER BY recebida_em DESC LIMIT 100`,
+            `SELECT id, conta_id, plataforma, contato_externo, texto, recebida_em, estado, cliente_id FROM social_mensagens WHERE empresa_id = ? ORDER BY recebida_em DESC LIMIT 100`,
           )
           .bind(emp)
           .all();
@@ -361,6 +393,166 @@ export function registrarRotasSocial(
       return c.json({ url: m.url, tipo: m.tipo, expira_em_s: 900 });
     },
   );
+
+  /** Só no modo simulado: registra a validade FICTÍCIA do token de uma conta (o token real nunca vai ao D1). */
+  app.post('/api/social/simulador/token', autenticado, permissao('conteudo:ler'), async (c) => {
+    if (c.get('config').socialModo !== 'simulado') throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    if (!pode(u(c), 'entradas:criar')) throw new ErroCentral(403, 'SEM_PERMISSAO');
+    const corpo = z
+      .object({ conta_id: z.string().min(1).max(64), dias: z.number().int().min(-30).max(120) })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (!corpo.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+    const conta = await db(c)
+      .prepare(`SELECT 1 AS ok FROM social_contas WHERE empresa_id = ? AND id = ?`)
+      .bind(u(c).empresaId, corpo.data.conta_id)
+      .first();
+    if (!conta) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const agora = relogio();
+    await db(c)
+      .prepare(
+        `INSERT INTO social_credenciais (conta_id, empresa_id, expira_em, verificado_em, origem) VALUES (?, ?, ?, ?, 'simulado')
+         ON CONFLICT (empresa_id, conta_id) DO UPDATE SET expira_em = excluded.expira_em, verificado_em = excluded.verificado_em`,
+      )
+      .bind(corpo.data.conta_id, u(c).empresaId, agora + corpo.data.dias * 86_400_000, agora)
+      .run();
+    return c.json(
+      { estado: estadoDoToken(agora + corpo.data.dias * 86_400_000, agora, true), simulado: true },
+      201,
+    );
+  });
+
+  /**
+   * WhatsApp (simulado): decide e REGISTRA um envio sem enviar nada. Regras: consentimento revogado e
+   * atendimento humano bloqueiam; texto livre só na janela de 24 h; modelo (possivelmente tarifado) fica
+   * BLOQUEADO até autorização expressa (WHATSAPP_TARIFADAS_AUTORIZADAS=1 — as tarifas vigentes devem ser
+   * conferidas na documentação oficial antes; nenhum valor é presumido aqui).
+   */
+  app.post('/api/social/whatsapp/enviar', autenticado, permissao('clientes:ler'), async (c) => {
+    if (c.get('config').socialModo !== 'simulado') throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    if (!pode(u(c), 'entradas:criar')) throw new ErroCentral(403, 'SEM_PERMISSAO');
+    const corpo = z
+      .object({
+        conta_id: z.string().min(1).max(64),
+        contato: z.string().trim().min(1).max(200),
+        tipo: z.enum(['texto_livre', 'modelo']),
+        texto: z.string().trim().min(1).max(4096),
+      })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (!corpo.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+    const emp = u(c).empresaId;
+    const conta = await db(c)
+      .prepare(
+        `SELECT 1 AS ok FROM social_contas WHERE empresa_id = ? AND id = ? AND plataforma = 'whatsapp' AND ativa = 1`,
+      )
+      .bind(emp, corpo.data.conta_id)
+      .first();
+    if (!conta) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const agora = relogio();
+    const situacao = await situacaoDoContato(db(c), emp, corpo.data.contato);
+    let d = decidirEnvio(situacao, corpo.data.tipo, agora, 'humano');
+    if (d.permitido && corpo.data.tipo === 'modelo' && c.env.WHATSAPP_TARIFADAS_AUTORIZADAS !== '1')
+      d = { permitido: false, motivo: TARIFADAS_BLOQUEADAS };
+    await db(c)
+      .prepare(
+        `INSERT INTO whatsapp_envios (id, empresa_id, conta_id, contato_externo, tipo, conteudo, estado, explicacao, criado_por, criado_em)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        crypto.randomUUID(),
+        emp,
+        corpo.data.conta_id,
+        corpo.data.contato,
+        corpo.data.tipo,
+        corpo.data.texto,
+        d.permitido ? 'simulada' : 'bloqueada',
+        d.permitido ? null : d.motivo,
+        u(c).id,
+        agora,
+      )
+      .run();
+    return c.json(
+      {
+        estado: d.permitido ? 'simulada' : 'bloqueada',
+        explicacao: d.permitido ? null : d.motivo,
+        simulado: true,
+      },
+      d.permitido ? 201 : 200,
+    );
+  });
+
+  /** Troca o atendimento da conversa entre o assistente e uma pessoa (a pessoa assume; o assistente se cala). */
+  app.post(
+    '/api/social/whatsapp/atendimento',
+    autenticado,
+    permissao('clientes:ler'),
+    async (c) => {
+      if (!pode(u(c), 'entradas:criar')) throw new ErroCentral(403, 'SEM_PERMISSAO');
+      const corpo = z
+        .object({
+          contato: z.string().trim().min(1).max(200),
+          atendimento: z.enum(['assistente', 'humano']),
+        })
+        .strict()
+        .safeParse(await c.req.json().catch(() => null));
+      if (!corpo.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+      const r = await db(c)
+        .prepare(
+          `UPDATE whatsapp_conversas SET atendimento = ?, atualizado_em = ? WHERE empresa_id = ? AND contato_externo = ?`,
+        )
+        .bind(corpo.data.atendimento, relogio(), u(c).empresaId, corpo.data.contato)
+        .run();
+      if (r.meta.changes < 1) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+      return c.json({ atendimento: corpo.data.atendimento });
+    },
+  );
+
+  /** Histórico de uma conversa: mensagens recebidas e envios (simulados ou bloqueados), em ordem. */
+  app.get('/api/social/whatsapp/conversa', autenticado, permissao('clientes:ler'), async (c) => {
+    const contato = z.string().trim().min(1).max(200).safeParse(c.req.query('contato'));
+    if (!contato.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+    const emp = u(c).empresaId;
+    const [rec, env] = await Promise.all([
+      db(c)
+        .prepare(
+          `SELECT texto, recebida_em AS em FROM social_mensagens WHERE empresa_id = ? AND plataforma = 'whatsapp' AND contato_externo = ? ORDER BY recebida_em DESC LIMIT 100`,
+        )
+        .bind(emp, contato.data)
+        .all<{ texto: string; em: number }>(),
+      db(c)
+        .prepare(
+          `SELECT conteudo AS texto, criado_em AS em, estado, explicacao, tipo FROM whatsapp_envios WHERE empresa_id = ? AND contato_externo = ? ORDER BY criado_em DESC LIMIT 100`,
+        )
+        .bind(emp, contato.data)
+        .all<{
+          texto: string;
+          em: number;
+          estado: string;
+          explicacao: string | null;
+          tipo: string;
+        }>(),
+    ]);
+    const s = await situacaoDoContato(db(c), emp, contato.data);
+    return c.json({
+      situacao: {
+        janela_aberta: s.ultimaDoClienteEm !== null && relogio() - s.ultimaDoClienteEm < 86_400_000,
+        consentimento: s.consentimento,
+        atendimento: s.atendimento,
+      },
+      mensagens: [
+        ...rec.results.map((m) => ({ sentido: 'recebida' as const, texto: m.texto, em: m.em })),
+        ...env.results.map((m) => ({
+          sentido: 'enviada' as const,
+          texto: m.texto,
+          em: m.em,
+          estado: m.estado,
+          explicacao: m.explicacao,
+          tipo: m.tipo,
+        })),
+      ].sort((a, b) => a.em - b.em),
+    });
+  });
 
   /** Copywriting estruturado (provedor simulado/determinístico; nada é gravado). */
   app.post('/api/social/copy', autenticado, permissao('conteudo:ler'), async (c) => {

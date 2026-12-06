@@ -234,6 +234,9 @@ export function decidirEnvio(
     : { permitido: false, motivo: 'Sem consentimento para mensagem iniciada pela empresa.' };
 }
 
+export const TARIFADAS_BLOQUEADAS =
+  'Mensagem por modelo pode ser tarifada: bloqueada até autorização expressa (confira as tarifas vigentes na documentação oficial).';
+
 /** Palavras que o cliente usa para sair ou pedir uma pessoa (reconhecidas sem IA). */
 export const PEDIDO_PARAR =
   /^\s*(parar|sair|stop|cancelar mensagens|n[aã]o quero (mais )?receber)\s*[.!]?\s*$/i;
