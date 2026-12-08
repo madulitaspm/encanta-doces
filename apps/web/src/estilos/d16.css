@@ -775,3 +775,15 @@ body {
   gap: var(--e2);
   min-height: 44px;
 }
+
+/* Telas estreitas (320 px): campos de formulário nunca passam da largura da tela. */
+.campo,
+.campo > * {
+  min-width: 0;
+}
+.campo select,
+.campo input,
+.campo textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+}
