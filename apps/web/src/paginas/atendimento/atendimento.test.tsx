@@ -156,3 +156,43 @@ describe('Atendimento — D06 canais', () => {
     expect(await violacoesAxe(document.body)).toEqual([]);
   });
 });
+
+describe('Atendimento × resumo do WhatsApp', () => {
+  it('mostra conversas, janela, atendimento humano, entrega e cobráveis sem inventar valores em reais', async () => {
+    await abrir('dev-atendimento');
+    expect(await screen.findByRole('list', { name: 'Conversas do WhatsApp' })).toHaveTextContent(
+      'Conversas: 3',
+    );
+    expect(screen.getByRole('list', { name: 'Conversas do WhatsApp' })).toHaveTextContent(
+      'janela de 24 h aberta (podem receber resposta livre): 1',
+    );
+    expect(screen.getByRole('list', { name: 'Entrega das mensagens' })).toHaveTextContent(
+      'Com falha: 1',
+    );
+    expect(screen.getByRole('list', { name: 'Mensagens cobráveis em 30 dias' })).toHaveTextContent(
+      'utilidade: 2',
+    );
+    expect(screen.getByText(/não calculados nem estimados/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/R\$\s*\d.*cobrável/i);
+  });
+  it('Produção (sem clientes:ler) não consulta o resumo', async () => {
+    const api = await abrir('dev-producao');
+    await screen
+      .findByRole('heading', { name: /Atendimento|Bloqueado|Sem acesso/i })
+      .catch(() => undefined);
+    expect(api.contar('/api/social/whatsapp/resumo')).toBe(0);
+  });
+});
+
+describe('Atendimento × limites das sugestões automáticas', () => {
+  it('mostra a regra desligada sem limite e a ativa com o valor aprovado; link para o Informar', async () => {
+    await abrir('dev-atendimento');
+    const lista = await screen.findByRole('list', { name: 'Limites das sugestões automáticas' });
+    expect(lista).toHaveTextContent('Mensagem sem resposta · desligada: nenhum limite definido');
+    expect(lista).toHaveTextContent('ativa a partir de 5 dias (versão 2)');
+    expect(screen.getByRole('link', { name: 'Definir ou desativar um limite' })).toHaveAttribute(
+      'href',
+      '/informar?form=limite_automacao',
+    );
+  });
+});

@@ -162,6 +162,26 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     '{}',
     () => '/api/social/painel',
   ),
+  {
+    // F05: AUTORIZADA pela proprietária (rodada final, 2026-12-08): só o Estrategista (`vendas`).
+    // Usa a rota de leitura existente; a permissão `financeiro:ler` da pessoa continua valendo no servidor.
+    ...rota(
+      'ver_inteligencia_comercial',
+      'Inteligência comercial calculada pelo servidor (sem IA): combos, venda cruzada, recompra, ritmo × meta, estoque × margem e campanhas. Cada bloco separa o COMPROVADO (pedido com origem registrada), a ESTIMATIVA e a CORRELAÇÃO (coincidência de datas, nunca conversão provada). Leitura.',
+      ['vendas'],
+      z
+        .object({
+          inicio: data.optional(),
+          fim: data.optional(),
+          janela: z.number().int().min(1).max(31).optional(),
+        })
+        .strict(),
+      '{"inicio"?: AAAA-MM-DD, "fim"?: AAAA-MM-DD, "janela"?: dias 1-31}',
+      (a: { inicio?: string; fim?: string; janela?: number }) =>
+        `/api/comercial/inteligencia${qs({ inicio: a.inicio, fim: a.fim, janela: a.janela === undefined ? undefined : String(a.janela) })}`,
+    ),
+    soGuardioes: ['vendas'],
+  },
   rota(
     'ver_conferencia_campanhas',
     'Conferência feita pelo servidor: campanha × meta × resultados informados, com sinais do que falta. Nunca atribui vendas à campanha. Leitura.',
@@ -665,25 +685,20 @@ async function resumoCurto(t: string): Promise<string> {
 }
 
 /**
- * F05: PREPARADA, NÃO AUTORIZADA. Fica FORA de `FERRAMENTAS` (o catálogo autorizado tem 39) e nenhum
- * Guardião a recebe. Autorizar exige aprovação expressa da proprietária (docs/CONTRATO_LEITURA_COMERCIAL.md):
- * registrar em docs/DECISIONS.md, incluir esta definição em `FERRAMENTAS` com `soGuardioes` e ajustar os testes.
- * Usa só a rota de leitura existente; a permissão da pessoa (`financeiro:ler`) continua valendo no servidor.
+ * PREPARADA, NÃO AUTORIZADA (aguarda aprovação expressa da proprietária): `ver_rotinas`, para o Sábio do
+ * Tempo e da Memória (`planner`). Fica FORA de `FERRAMENTAS` (o catálogo autorizado não muda) e nenhum
+ * Guardião a recebe. Para autorizar: registrar em docs/DECISIONS.md, incluir esta definição em `FERRAMENTAS`
+ * com `soGuardioes: ['planner']` e atualizar os testes de catálogo. Leitura da rota `/api/rotinas`
+ * (`alertas:ler`, já exigida do servidor); nenhuma permissão nova.
  */
-export const FERRAMENTA_PREPARADA_INTELIGENCIA_COMERCIAL: DefinicaoFerramenta = rota(
-  'ver_inteligencia_comercial',
-  'Inteligência comercial calculada pelo servidor (sem IA): combos, venda cruzada, recompra, ritmo × meta, estoque × margem e campanhas. Cada bloco separa o COMPROVADO (pedido com origem registrada), a ESTIMATIVA e a CORRELAÇÃO (coincidência de datas, nunca conversão provada). Leitura.',
-  ['vendas'],
-  z
-    .object({
-      inicio: data.optional(),
-      fim: data.optional(),
-      janela: z.number().int().min(1).max(31).optional(),
-    })
-    .strict(),
-  '{"inicio"?: AAAA-MM-DD, "fim"?: AAAA-MM-DD, "janela"?: dias 1-31}',
-  (a: { inicio?: string; fim?: string; janela?: number }) =>
-    `/api/comercial/inteligencia${qs({ inicio: a.inicio, fim: a.fim, janela: a.janela === undefined ? undefined : String(a.janela) })}`,
+export const FERRAMENTA_PREPARADA_ROTINAS: DefinicaoFerramenta = rota(
+  'ver_rotinas',
+  'Rotinas recorrentes (tarefas e lembretes) e as ocorrências dos próximos dias, calculadas pelo servidor: hoje, atrasadas e previstas. Só leitura; nada é criado nem concluído.',
+  ['prazos'],
+  z.object({ data: data.optional(), dias: z.number().int().min(1).max(60).optional() }).strict(),
+  '{"data"?: AAAA-MM-DD, "dias"?: 1-60}',
+  (a: { data?: string; dias?: number }) =>
+    `/api/rotinas${qs({ data: a.data, dias: a.dias === undefined ? undefined : String(a.dias) })}`,
 );
 
 export const TODAS_AS_FERRAMENTAS = FERRAMENTAS;

@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
 import { criarValidadorPedido, type PedidoDetalhe as Detalhe } from '../../api/validadores03c';
+import { criarValidadorEntrega } from '../../api/validadoresConclusao';
 import { Link } from '../../app/roteador';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
@@ -9,7 +10,7 @@ import { SemInformacao } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { formatarCentavos } from '../../formato/centavos';
 import { formatarMilesimos } from '../../formato/quantidade';
-import { veDadosDeCliente } from '../../seguranca';
+import { veDadosDeCliente, veTextoLivre } from '../../seguranca';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { PortaoProtecao } from '../comum/PortaoProtecao';
@@ -25,6 +26,80 @@ import { Voltar } from '../comum/Voltar';
 import { formatarData } from '../minha-empresa/periodo';
 
 const dinheiro = (v: number | null) => (v === null ? <SemInformacao /> : formatarCentavos(v));
+
+const ROTULO_FATO: Record<string, string> = {
+  reconhecimento: 'Reconhecimento',
+  devolucao: 'Devolução',
+};
+
+/** Detalhe de uma entrega, buscado só quando pedido (`/api/entregas/:id`); o servidor também filtra por perfil. */
+function DetalheDaEntrega({
+  id,
+  nomeDoItem,
+  valores,
+}: {
+  id: string;
+  nomeDoItem: (id: string) => string;
+  valores: boolean;
+}) {
+  const { sessao } = useSessaoAtiva();
+  const [aberto, setAberto] = useState(false);
+  const validar = useMemo(
+    () => criarValidadorEntrega({ texto: veTextoLivre(sessao.perfil), valores }),
+    [sessao.perfil, valores],
+  );
+  const { estado, recarregar } = useConsulta(aberto ? `/api/entregas/${id}` : null, validar);
+  return (
+    <div>
+      <button
+        type="button"
+        className="botao-link"
+        aria-expanded={aberto}
+        onClick={() => setAberto(!aberto)}
+      >
+        {aberto ? 'Ocultar detalhes da entrega' : 'Ver detalhes da entrega'}
+      </button>
+      {aberto ? (
+        <Carga estado={estado} recarregar={recarregar} rotulo="Carregando entrega">
+          {(e) => (
+            <div role="region" aria-label={`Entrega de ${formatarData(e.dataEfetiva)}`}>
+              <p className="nota">
+                Entrega de {formatarData(e.dataEfetiva)}
+                {e.regularizacao
+                  ? ' · regularização de uma ocorrência (data efetiva preservada)'
+                  : ''}
+              </p>
+              <ul className="lista-simples" aria-label="Itens da entrega">
+                {e.itens.map((i) => (
+                  <li key={i.id}>
+                    {nomeDoItem(i.pedidoItemId)} · {i.quantidade}
+                    {i.loteId ? ` · lote #${idCurto(i.loteId)}` : ''}
+                    {i.valorCentavos !== null ? ` · ${formatarCentavos(i.valorCentavos)}` : ''}
+                  </li>
+                ))}
+              </ul>
+              {e.faturamento ? (
+                <ul className="lista-simples" aria-label="Faturamento da entrega">
+                  {e.faturamento.length === 0 ? (
+                    <li>Sem fato de faturamento.</li>
+                  ) : (
+                    e.faturamento.map((f) => (
+                      <li key={f.id}>
+                        {ROTULO_FATO[f.tipo] ?? f.tipo} · competência {formatarData(f.competencia)}{' '}
+                        · {formatarCentavos(f.valorCentavos)}
+                      </li>
+                    ))
+                  )}
+                </ul>
+              ) : null}
+              {e.evidencia ? <p>Evidência: {e.evidencia}</p> : null}
+            </div>
+          )}
+        </Carga>
+      ) : null}
+    </div>
+  );
+}
 
 function Corpo({ d, valores, estoque }: { d: Detalhe; valores: boolean; estoque: boolean }) {
   const p = d.pedido;
@@ -140,6 +215,9 @@ function Corpo({ d, valores, estoque }: { d: Detalhe; valores: boolean; estoque:
             ]}
           />
         )}
+        {d.entregas.map((e) => (
+          <DetalheDaEntrega key={e.id} id={e.id} nomeDoItem={nomeDoItem} valores={valores} />
+        ))}
         {d.entregas.some((e) => e.evidencia) ? (
           <ul className="lista-simples">
             {d.entregas

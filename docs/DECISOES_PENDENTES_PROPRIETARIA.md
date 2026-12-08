@@ -115,7 +115,10 @@ Nada abaixo foi feito; cada item exige autorização específica: criar o app Me
 
 ## F04–F06 (2026-12-08)
 - Autorizar (ou não) a ativação do webhook público do WhatsApp (`WHATSAPP_WEBHOOK_ATIVO`, empresa/conta fixas, segredo, token de verificação). Hoje desligado.
-- Aprovar a ferramenta de leitura `ver_inteligencia_comercial` para o Estrategista (ver `CONTRATO_LEITURA_COMERCIAL.md`).
+- ~~Aprovar a ferramenta de leitura `ver_inteligencia_comercial` para o Estrategista~~ — **aprovada em 08/12/2026** (ver `CONTRATO_LEITURA_COMERCIAL.md`).
+- Aprovar a ferramenta de leitura `ver_rotinas` para o Sábio (preparada, fora do catálogo; ver `DECISIONS.md`).
+- Definir os limites das sugestões automáticas (mensagem sem resposta, em horas; conteúdo sem agenda, em dias) pelo formulário do Informar; enquanto não definidos, ficam desligadas.
+- Validar o recorte real de imagens em um navegador (etapa final, com a proprietária).
 - Definir frequências e limiares para lembretes recorrentes, recompra e metas próximas do prazo (nada foi inventado).
 
 ## Rodada final (2026-12-08)

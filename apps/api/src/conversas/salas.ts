@@ -61,6 +61,7 @@ const ATENDIMENTO = [
   'pedido_cliente',
   'pedido_origem',
   'canal_config',
+  'limite_automacao',
   'resposta_rapida',
 ] as const;
 

@@ -553,6 +553,51 @@ export function instrucoesRegistros(
         ],
       };
 
+    case 'limite_automacao.salvar': {
+      const existe = esperada > 0;
+      return {
+        guardas: [
+          existe
+            ? g(
+                'limite_versao',
+                `SELECT 1 FROM limites_automaticos WHERE empresa_id = ? AND chave = ? AND versao = ?`,
+                emp,
+                d.chave,
+                esperada,
+              )
+            : g(
+                'limite_inedito',
+                `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM limites_automaticos WHERE empresa_id = ? AND chave = ?)`,
+                emp,
+                d.chave,
+              ),
+        ],
+        escritas: [
+          d.acao === 'desativar'
+            ? db
+                .prepare(`DELETE FROM limites_automaticos WHERE empresa_id = ? AND chave = ?`)
+                .bind(emp, d.chave)
+            : existe
+              ? db
+                  .prepare(
+                    `UPDATE limites_automaticos SET valor = ?, versao = versao + 1, proposta_id = ?, atualizado_em = ? WHERE empresa_id = ? AND chave = ?`,
+                  )
+                  .bind(d.valor, p.id, agora, emp, d.chave)
+              : db
+                  .prepare(
+                    `INSERT INTO limites_automaticos (empresa_id, chave, valor, versao, proposta_id, atualizado_em) VALUES (?, ?, ?, 1, ?, ?)`,
+                  )
+                  .bind(emp, d.chave, d.valor, p.id, agora),
+          audit(
+            d.acao === 'desativar' ? 'automacao.limite_desativado' : 'automacao.limite_definido',
+            'limites_automaticos',
+            d.chave as string,
+            { chave: d.chave, valor: d.valor ?? null },
+          ),
+        ],
+      };
+    }
+
     case 'resposta_rapida.salvar':
       return {
         guardas: [

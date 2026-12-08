@@ -25,7 +25,7 @@ As frentes G01–G11 são capacidades transversais. Os IDs G-01 a G-07 identific
 | G-03 · Mestre das Receitas | Estoque e validade, notas sobre procedimentos, pareceres sobre capacidade sob seus escopos | Usa a regra aprovada para oferta. O perfil Produção só tem acesso à sua sala. |
 | G-04 · Mensageiro dos Encantos | Atendimentos abertos e referências de recompra, com histórico autorizado | Sem envio de mensagem ou exposição de notas privadas. |
 | G-05 · Feiticeiro da Criatividade | Campanhas previstas, publicações em atraso, métricas com evidência e sinais de estoque quando permitidos | A publicação continua registrada manualmente pela proprietária. |
-| G-06 · Estrategista das Conquistas | Conferência de metas no prazo e de campanhas, dentro das permissões financeiras | A conferência de campanhas não atribui vendas. |
+| G-06 · Estrategista das Conquistas | Conferência de metas no prazo e de campanhas, dentro das permissões financeiras | A conferência de campanhas não atribui vendas. Lê também a inteligência comercial (`ver_inteligencia_comercial`, aprovada em 08/12/2026), separando comprovado, estimativa e correlação. |
 | G-07 · Sábio do Tempo e da Memória | Compromissos atrasados, síntese e retomada da reunião e consulta de registros vigentes | A síntese aponta divergências e precisa de validação com o modelo real. |
 
 A prova de IA real e a validação do D1 remoto são dependentes da infraestrutura autorizada para a etapa final. Os recursos novos foram executados com Miniflare local.

@@ -1294,3 +1294,133 @@ export const validarTendencias = (bruto: unknown): { disponivel: boolean; explic
   const o = obj(bruto);
   return { disponivel: o.disponivel === true, explicacao: texto(o.explicacao) };
 };
+
+/**
+ * Histórico de atividades (`GET /api/auditoria`, `auditoria:ler`). Só campos estruturais: quem
+ * (tipo), o quê, sobre qual tipo de registro e por qual canal. O identificador de quem agiu e do
+ * registro NÃO é lido nem exibido (privacidade): a rota o devolve, o validador o descarta.
+ */
+export interface AtividadeRegistrada {
+  id: string;
+  ocorridoEm: number;
+  ator: string;
+  acao: string;
+  entidade: string;
+  fonte: string;
+}
+export function validarAtividades(bruto: unknown): AtividadeRegistrada[] {
+  return lista(obj(bruto).registros).map((r) => {
+    const x = obj(r);
+    return {
+      id: texto(x.id),
+      ocorridoEm: inteiro(x.ocorrido_em),
+      ator: texto(x.ator_tipo),
+      acao: texto(x.acao),
+      entidade: texto(x.entidade),
+      fonte: texto(x.fonte),
+    };
+  });
+}
+
+/**
+ * Detalhe de uma entrega (`GET /api/entregas/:id`, `pedidos:ler`). Proteções por perfil, aplicadas
+ * AQUI além do servidor: a evidência (texto livre) só para quem vê texto livre; valores e fatos de
+ * faturamento só para quem vê valores. Identificadores internos (proposta, movimento, reserva) são
+ * descartados.
+ */
+export interface DetalheEntrega {
+  id: string;
+  dataEfetiva: string;
+  evidencia: string | null;
+  regularizacao: boolean;
+  itens: {
+    id: string;
+    pedidoItemId: string;
+    loteId: string | null;
+    quantidade: number;
+    valorCentavos: number | null;
+  }[];
+  faturamento: { id: string; tipo: string; competencia: string; valorCentavos: number }[] | null;
+}
+export const criarValidadorEntrega =
+  (opcoes: { texto: boolean; valores: boolean }) =>
+  (bruto: unknown): DetalheEntrega => {
+    const o = obj(bruto);
+    const e = obj(o.entrega);
+    return {
+      id: texto(e.id),
+      dataEfetiva: texto(e.data_efetiva),
+      evidencia: opcoes.texto ? textoOuNulo(e.evidencia) : null,
+      regularizacao: textoOuNulo(e.ocorrencia_id) !== null,
+      itens: lista(o.itens).map((i) => {
+        const x = obj(i);
+        return {
+          id: texto(x.id),
+          pedidoItemId: texto(x.pedido_item_id),
+          loteId: textoOuNulo(x.lote_id),
+          quantidade: inteiro(x.quantidade),
+          valorCentavos: opcoes.valores ? inteiro(x.valor_centavos) : null,
+        };
+      }),
+      faturamento: opcoes.valores
+        ? lista(o.faturamento).map((f) => {
+            const x = obj(f);
+            return {
+              id: texto(x.id),
+              tipo: texto(x.tipo),
+              competencia: texto(x.competencia),
+              valorCentavos: inteiro(x.valor_centavos),
+            };
+          })
+        : null,
+    };
+  };
+
+/** Resumo do WhatsApp (`GET /api/social/whatsapp/resumo`, `clientes:ler`): só contagens, nenhum valor em reais. */
+export interface ResumoWhatsapp {
+  total: number;
+  janelaAberta: number;
+  atendimentoHumano: number;
+  entrega: { status: string; quantidade: number }[];
+  cobraveis: { categoria: string; quantidade: number }[];
+  observacao: string;
+}
+export function validarResumoWhatsapp(bruto: unknown): ResumoWhatsapp {
+  const o = obj(bruto);
+  const c = obj(o.conversas);
+  return {
+    total: inteiro(c.total),
+    janelaAberta: inteiro(c.janela_aberta),
+    atendimentoHumano: inteiro(c.atendimento_humano),
+    entrega: Object.entries(obj(o.entrega)).map(([status, n]) => ({
+      status,
+      quantidade: inteiro(n),
+    })),
+    cobraveis: lista(o.mensagens_cobraveis_30_dias).map((m) => {
+      const x = obj(m);
+      return { categoria: texto(x.categoria), quantidade: inteiro(x.quantidade) };
+    }),
+    observacao: texto(o.observacao),
+  };
+}
+
+/** Limites das sugestões automáticas (`GET /api/automacao/limites`). `ativo=false` = regra desligada. */
+export interface LimiteAutomatico {
+  chave: string;
+  unidade: string;
+  valor: number | null;
+  versao: number | null;
+  ativo: boolean;
+}
+export function validarLimitesAutomaticos(bruto: unknown): LimiteAutomatico[] {
+  return lista(obj(bruto).limites).map((l) => {
+    const x = obj(l);
+    return {
+      chave: texto(x.chave),
+      unidade: texto(x.unidade),
+      valor: x.valor === null || x.valor === undefined ? null : inteiro(x.valor),
+      versao: x.versao === null || x.versao === undefined ? null : inteiro(x.versao),
+      ativo: x.ativo === true,
+    };
+  });
+}

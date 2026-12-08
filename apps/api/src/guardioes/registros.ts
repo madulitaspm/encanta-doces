@@ -10,6 +10,7 @@ import type {
   PedidoClienteEntrada,
   PedidoOrigemEntrada,
   CanalConfigEntrada,
+  LimiteAutomacaoEntrada,
   EmpresaConfigEntrada,
   RespostaRapidaEntrada,
 } from '@encanta/schemas';
@@ -589,5 +590,47 @@ export async function proporRespostaRapida(
       : [{ etapa: 1, tipo: 'resposta_rapida.salvar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: ['Modelo de texto: nada é enviado a ninguém. Variáveis só as autorizadas.'],
+  });
+}
+
+/**
+ * Limite de sugestão automática (Mensageiro, `propor_cliente`). Só PROPÕE. Sem limite a regra fica
+ * inativa; definir/alterar/desativar passa pela Central. Nenhum valor padrão é sugerido aqui.
+ */
+export async function proporLimiteAutomacao(
+  ctx: ContextoGuardiao,
+  e: LimiteAutomacaoEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_cliente');
+  const atual = await ctx.memoria.limiteAutomacao(e.chave);
+  const bloqueios: string[] = [];
+  if (!atual && e.acao === 'desativar') bloqueios.push('Este limite já está desativado.');
+  if (!atual && e.versao_esperada !== undefined)
+    bloqueios.push('Limite ainda não definido: não informe versão esperada.');
+  if (atual && e.versao_esperada !== atual.versao)
+    bloqueios.push(
+      `Versão desatualizada (atual ${atual.versao}): informe versao_esperada=${atual.versao} depois de conferir.`,
+    );
+  const dados = {
+    chave: e.chave,
+    acao: e.acao,
+    valor: e.acao === 'definir' ? (e.valor ?? null) : null,
+    versaoEsperada: atual?.versao ?? 0,
+  };
+  return montarRascunho(ctx, {
+    chave: 'limite_automacao',
+    actionType: e.acao === 'definir' ? 'automacao.definir_limite' : 'automacao.desativar_limite',
+    objetoTipo: 'limite_automacao',
+    objetoId: e.chave,
+    expectedVersion: atual?.versao ?? 0,
+    antes: atual ?? null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'limite_automacao.salvar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: ['Só configuração: nada é enviado nem publicado. Sem limite, a regra fica inativa.'],
   });
 }

@@ -688,6 +688,27 @@ export function registrarRotasConclusao(
     });
   });
 
+  // Limites das sugestões automáticas: sem valor = regra INATIVA (nenhum padrão de negócio presumido).
+  app.get('/api/automacao/limites', autenticado, permissao('clientes:ler'), async (c) => {
+    const lim = await db(c)
+      .prepare(`SELECT chave, valor, versao FROM limites_automaticos WHERE empresa_id = ?`)
+      .bind(u(c).empresaId)
+      .all<{ chave: string; valor: number; versao: number }>();
+    const por = new Map(lim.results.map((l) => [l.chave, l]));
+    return c.json({
+      limites: [
+        ['mensagem_sem_resposta_horas', 'horas'],
+        ['conteudo_sem_agenda_dias', 'dias'],
+      ].map(([chave, unidade]) => ({
+        chave,
+        unidade,
+        valor: por.get(chave as string)?.valor ?? null,
+        versao: por.get(chave as string)?.versao ?? null,
+        ativo: por.has(chave as string),
+      })),
+    });
+  });
+
   // R07: histórico de execuções da fila (D1 + Cron). Só estrutura: sem payload nem texto de erro.
   // `interrompidas` = em execução com lease vencido; o Cron as retoma sozinho (efeitos idempotentes).
   app.get('/api/automacao/historico', autenticado, permissao('auditoria:ler'), async (c) => {

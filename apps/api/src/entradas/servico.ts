@@ -40,6 +40,7 @@ export function permissaoDoTipo(tipo: string): Permissao | null {
     tipo === 'pedido_cliente' ||
     tipo === 'pedido_origem' ||
     tipo === 'canal_config' ||
+    tipo === 'limite_automacao' ||
     tipo === 'resposta_rapida'
   )
     return 'clientes:ler';
@@ -119,6 +120,7 @@ import {
   proporPedidoCliente,
   proporPedidoOrigem,
   proporCanalConfig,
+  proporLimiteAutomacao,
   proporEmpresaConfig,
   proporRespostaRapida,
   proporCliente,
@@ -898,6 +900,13 @@ async function montarRascunhos(
     case 'canal_config':
       titulo = `Configuração do canal ${c.canal}`;
       rascunhos.push(await proporCanalConfig(atendimento, c));
+      break;
+    case 'limite_automacao':
+      titulo =
+        c.acao === 'definir'
+          ? 'Definir limite de sugestão automática'
+          : 'Desativar sugestão automática';
+      rascunhos.push(await proporLimiteAutomacao(atendimento, c));
       break;
     case 'pedido_cliente':
       titulo = 'Vincular pedido a cliente';

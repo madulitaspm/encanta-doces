@@ -920,6 +920,26 @@ export const CanalConfigEntrada = z
   })
   .strict();
 
+export const CHAVES_LIMITE_AUTOMACAO = [
+  'mensagem_sem_resposta_horas',
+  'conteudo_sem_agenda_dias',
+] as const;
+
+/**
+ * Limite de uma sugestão automática. Sem limite definido a regra fica INATIVA (nada é presumido).
+ * `definir` exige o valor (mensagem sem resposta: horas, 1–720; conteúdo sem agenda: dias, 1–60);
+ * `desativar` remove o limite e a regra volta a ficar inativa. Só configuração: nada é enviado.
+ */
+export const LimiteAutomacaoEntrada = z
+  .object({
+    tipo: z.literal('limite_automacao'),
+    chave: z.enum(CHAVES_LIMITE_AUTOMACAO),
+    acao: z.enum(['definir', 'desativar']),
+    valor: z.number().int().min(1).max(720).optional(),
+    versao_esperada: z.number().int().positive().optional(),
+  })
+  .strict();
+
 export const DOMINIOS_EMPRESA = ['identificacao', 'horarios', 'comunicacao'] as const;
 export const CAMPOS_EMPRESA: Record<(typeof DOMINIOS_EMPRESA)[number], readonly string[]> = {
   identificacao: ['nome_fantasia', 'descricao', 'cidade', 'uf', 'contato_comercial'],
@@ -1083,6 +1103,7 @@ export const ConteudoEntrada = z
     PedidoClienteEntrada,
     PedidoOrigemEntrada,
     CanalConfigEntrada,
+    LimiteAutomacaoEntrada,
     EmpresaConfigEntrada,
     RespostaRapidaEntrada,
     InventarioAberturaEntrada,
@@ -1117,6 +1138,12 @@ export const ConteudoEntrada = z
       if (!enviados.length) erro('Informe ao menos um campo da configuração');
       for (const k of enviados)
         if (!permitidos.includes(k)) erro(`O campo ${k} não pertence ao domínio ${c.dominio}`);
+    }
+    if (c.tipo === 'limite_automacao') {
+      if (c.acao === 'definir' && c.valor === undefined) erro('Informe o valor do limite');
+      if (c.acao === 'desativar' && c.valor !== undefined) erro('Desativar não leva valor');
+      if (c.chave === 'conteudo_sem_agenda_dias' && c.valor !== undefined && c.valor > 60)
+        erro('O limite de dias vai de 1 a 60');
     }
     if (
       c.tipo === 'canal_config' &&
@@ -1249,6 +1276,7 @@ export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
 export type PedidoClienteEntrada = z.infer<typeof PedidoClienteEntrada>;
 export type PedidoOrigemEntrada = z.infer<typeof PedidoOrigemEntrada>;
 export type CanalConfigEntrada = z.infer<typeof CanalConfigEntrada>;
+export type LimiteAutomacaoEntrada = z.infer<typeof LimiteAutomacaoEntrada>;
 export type RespostaRapidaEntrada = z.infer<typeof RespostaRapidaEntrada>;
 export type EmpresaConfigEntrada = z.infer<typeof EmpresaConfigEntrada>;
 export type InventarioAberturaEntrada = z.infer<typeof InventarioAberturaEntrada>;

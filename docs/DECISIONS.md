@@ -153,3 +153,12 @@ A proprietária aprovou B1–B4: B1, somente razão financeiro empresarial, sem 
 
 ## Continuação M01–M14 (06/12/2026)
 Autorizado: desenvolvimento local com adaptadores simulados e dados fictícios; FullCalendar gratuito; Central de Aprovações existente com a proprietária como aprovadora; publicação automática de conteúdo aprovado preparada. Mantido desativado: toda integração externa (Meta, WhatsApp, Tavily, Workers AI). `SOCIAL_MODO` aceita apenas `desativado` (padrão) ou `simulado`. Q7 segue pendente. Pendente de decisão: receita composta 100% de sub-receitas (hoje exige ≥1 insumo próprio).
+
+## Rodada final funcional (08/12/2026)
+
+- **Aprovada pela proprietária:** `ver_inteligencia_comercial`, só para o Estrategista (`vendas`). Catálogo autorizado: 39 → 40 ferramentas. Nenhum escopo novo; as 81 regras e os sete Guardiões não mudaram.
+- **Preparada e NÃO autorizada:** `ver_rotinas` para o Sábio (`planner`), em `FERRAMENTA_PREPARADA_ROTINAS`, fora de `FERRAMENTAS`; nenhum Guardião a recebe (teste prova). Autorizar exige decisão expressa registrada aqui.
+- **Limites das sugestões automáticas:** passam a ser configurados pela proprietária pela Central (entrada `limite_automacao`, migração aditiva 0047). Sem limite, a sugestão fica inativa; nenhum valor padrão de negócio foi inventado. Os alertas de prazo existentes mantêm as antecedências provisórias já rotuladas como tais (decisão separada).
+- **Segue pendente de decisão da proprietária:** receita composta 100% de sub-receitas; ativação do R2 e do webhook público do WhatsApp; Q7.
+- **Falha preexistente registrada:** o teste B03 de isolamento (`avaliacao-ia-veredito.test.ts`) falhava em `precificacao/ver_fechamentos` porque comparava só o escopo e ignorava `soGuardioes` (restrição intencional da ferramenta). Não era falha de segurança do servidor: o teste foi corrigido para respeitar `soGuardioes`.
+- **Validação em navegador real pendente:** o recorte real de imagens (canvas) não roda em jsdom; deve ser validado em navegador na etapa final com a proprietária.

@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 122 rotas.
+Total: 123 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -98,6 +98,7 @@ Total: 122 rotas.
 | GET | `/api/atendimentos` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/metas` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/automacao/historico` | `auditoria:ler` | — |  |
+| GET | `/api/automacao/limites` | `clientes:ler` | — |  |
 | GET | `/api/comercial/inteligencia` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/fechamentos` | `indicadores:ler` | — |  |

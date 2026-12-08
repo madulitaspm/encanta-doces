@@ -1614,6 +1614,58 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     }),
   },
   {
+    id: 'limite_automacao',
+    titulo: 'Definir ou desativar limite de sugestão automática',
+    resumo:
+      'Diga a partir de quanto tempo o sistema deve sugerir uma ação (mensagem sem resposta, conteúdo sem agenda). Enquanto nenhum limite for definido, a sugestão fica desligada. Só configuração: nada é enviado nem publicado. Vale só depois da sua aprovação.',
+    exige: ['clientes:ler'],
+    campos: [
+      {
+        id: 'chave',
+        rotulo: 'Sugestão',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'mensagem_sem_resposta_horas', rotulo: 'Mensagem sem resposta (em horas)' },
+          { valor: 'conteudo_sem_agenda_dias', rotulo: 'Conteúdo aprovado sem agenda (em dias)' },
+        ],
+      },
+      {
+        id: 'acao',
+        rotulo: 'O que fazer',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'definir', rotulo: 'Definir ou alterar o limite' },
+          { valor: 'desativar', rotulo: 'Desativar (voltar a ficar desligada)' },
+        ],
+      },
+      {
+        id: 'valor',
+        rotulo: 'Valor do limite (horas ou dias, conforme a sugestão)',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        ajuda:
+          'Obrigatório ao definir. Deixe em branco ao desativar. Dias: de 1 a 60; horas: de 1 a 720.',
+      },
+      {
+        id: 'versao',
+        rotulo: 'Versão atual do limite',
+        tipo: 'inteiro',
+        obrigatorio: false,
+        ajuda:
+          'Só ao alterar ou desativar um limite que já existe; aparece na tela de Atendimento.',
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'limite_automacao',
+      chave: v.chave,
+      acao: v.acao,
+      ...(opc(v.valor) ? { valor: inteiroDe(v.valor) } : {}),
+      ...(opc(v.versao) ? { versao_esperada: inteiroDe(v.versao) } : {}),
+    }),
+  },
+  {
     id: 'empresa_config',
     titulo: 'Configurar a empresa',
     resumo:

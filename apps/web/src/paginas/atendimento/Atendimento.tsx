@@ -6,6 +6,8 @@ import {
   validarCanais,
   validarClientes,
   validarRespostasRapidas,
+  validarResumoWhatsapp,
+  validarLimitesAutomaticos,
   ROTULO_CANAL,
   ROTULO_SEGMENTO,
 } from '../../api/validadoresConclusao';
@@ -488,6 +490,96 @@ function Atendimentos() {
  * entrega pendentes). Só leitura; mensagens ao cliente são rascunhos do Mensageiro e passam pela
  * Central. Nenhum canal externo é usado.
  */
+const ROTULO_STATUS_WHATSAPP: Record<string, string> = {
+  sent: 'Enviadas',
+  delivered: 'Entregues',
+  read: 'Lidas',
+  failed: 'Com falha',
+};
+
+/**
+ * Resumo do WhatsApp: conversas, janela de 24 h aberta, atendimento humano, entrega e mensagens
+ * cobráveis informadas pela Meta. Só leitura; nenhum valor em reais é calculado ou estimado.
+ */
+function ResumoWhatsapp() {
+  const { estado, recarregar } = useConsulta('/api/social/whatsapp/resumo', validarResumoWhatsapp);
+  return (
+    <Secao titulo="WhatsApp (resumo)">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando resumo do WhatsApp">
+        {(r) =>
+          r.total === 0 && r.entrega.length === 0 ? (
+            <EstadoVazio>
+              Nenhuma conversa de WhatsApp registrada. A integração segue desativada.
+            </EstadoVazio>
+          ) : (
+            <>
+              <ul className="lista-simples" aria-label="Conversas do WhatsApp">
+                <li>Conversas: {r.total}</li>
+                <li>Com janela de 24 h aberta (podem receber resposta livre): {r.janelaAberta}</li>
+                <li>Em atendimento humano: {r.atendimentoHumano}</li>
+              </ul>
+              <ul className="lista-simples" aria-label="Entrega das mensagens">
+                {r.entrega.map((e) => (
+                  <li key={e.status}>
+                    {ROTULO_STATUS_WHATSAPP[e.status] ?? e.status}: {e.quantidade}
+                  </li>
+                ))}
+              </ul>
+              {r.cobraveis.length > 0 ? (
+                <ul className="lista-simples" aria-label="Mensagens cobráveis em 30 dias">
+                  {r.cobraveis.map((m) => (
+                    <li key={m.categoria}>
+                      Cobráveis (30 dias), {m.categoria.replace(/_/g, ' ')}: {m.quantidade}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <p className="nota">{r.observacao}</p>
+            </>
+          )
+        }
+      </Carga>
+    </Secao>
+  );
+}
+
+const ROTULO_LIMITE: Record<string, string> = {
+  mensagem_sem_resposta_horas: 'Mensagem sem resposta',
+  conteudo_sem_agenda_dias: 'Conteúdo aprovado sem agenda',
+};
+
+/**
+ * Limites das sugestões automáticas. Sem limite definido a sugestão fica DESLIGADA (nada é presumido).
+ * Definir, alterar ou desativar abre o formulário do Informar; a decisão é da Central de Aprovações.
+ */
+function LimitesAutomaticos() {
+  const { estado, recarregar } = useConsulta('/api/automacao/limites', validarLimitesAutomaticos);
+  return (
+    <Secao titulo="Sugestões automáticas (limites)">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando limites">
+        {(limites) => (
+          <>
+            <ul className="lista-simples" aria-label="Limites das sugestões automáticas">
+              {limites.map((l) => (
+                <li key={l.chave}>
+                  <strong>{ROTULO_LIMITE[l.chave] ?? l.chave}</strong> ·{' '}
+                  {l.ativo
+                    ? `ativa a partir de ${l.valor} ${l.unidade} (versão ${l.versao})`
+                    : 'desligada: nenhum limite definido'}
+                </li>
+              ))}
+            </ul>
+            <p className="nota">
+              <Link para="/informar?form=limite_automacao">Definir ou desativar um limite</Link>. As
+              sugestões só aparecem no Planner depois que o limite é aprovado na Central.
+            </p>
+          </>
+        )}
+      </Carga>
+    </Secao>
+  );
+}
+
 export function Atendimento() {
   const { sessao } = useSessaoAtiva();
   return (
@@ -526,6 +618,8 @@ export function Atendimento() {
           <AnaliseDeClientes />
         </Secao>
         <CaixaUnificada />
+        <ResumoWhatsapp />
+        <LimitesAutomaticos />
         <Secao titulo="Canais de atendimento">
           <Canais />
         </Secao>

@@ -43,6 +43,67 @@ async function abrir(
 const chamadasDe = (api: ApiFalsa, trecho: string) =>
   api.chamadas.filter((c) => c.caminho.includes(trecho));
 
+describe('Pedidos × detalhe da entrega (/api/entregas/:id)', () => {
+  const entrega = (extra: Obj = {}) => ({
+    entrega: {
+      id: 'ent-x',
+      data_efetiva: '2026-12-01',
+      evidencia: 'SENTINELA_EVIDENCIA_ENTREGA',
+      ocorrencia_id: null,
+      proposta_id: 'SENTINELA_PROPOSTA',
+    },
+    itens: [
+      {
+        id: 'ei-1',
+        pedido_item_id: 'pi-x',
+        lote_id: null,
+        quantidade: 2,
+        valor_centavos: 777,
+        movimento_id: 'SENTINELA_MOVIMENTO',
+      },
+    ],
+    faturamento: [
+      { id: 'f1', tipo: 'reconhecimento', competencia: '2026-12-01', valor_centavos: 777 },
+    ],
+    ...extra,
+  });
+  const idEntrega = async () => {
+    const { contrato } = await import('../testes/contratos');
+    const real = contrato('03c/pedido-detalhe-proprietaria').corpo as Obj;
+    return (real.entregas as Obj[])[0]?.id as string;
+  };
+
+  it('proprietária: só abre o detalhe quando pedido e mostra itens e faturamento', async () => {
+    const id = await idEntrega();
+    const { api } = await abrir(`/pedidos/${IDS.pedido()}`, 'dev-proprietaria', (a) =>
+      a.sobrescrever(`/api/entregas/${id}`, entrega()),
+    );
+    const botao = await screen.findByRole('button', { name: 'Ver detalhes da entrega' });
+    expect(chamadasDe(api, '/api/entregas/').length).toBe(0);
+    await userEvent.click(botao);
+    expect(await screen.findByRole('list', { name: 'Itens da entrega' })).toHaveTextContent(
+      'R$ 7,77',
+    );
+    expect(screen.getByRole('list', { name: 'Faturamento da entrega' })).toHaveTextContent(
+      'Reconhecimento',
+    );
+    expect(corpo()).toContain('SENTINELA_EVIDENCIA_ENTREGA');
+    for (const x of ['SENTINELA_PROPOSTA', 'SENTINELA_MOVIMENTO']) expect(corpo()).not.toContain(x);
+  });
+
+  it('Produção: mesmo que o servidor enviasse valores, faturamento e evidência, nada aparece', async () => {
+    const id = await idEntrega();
+    await abrir(`/pedidos/${IDS.pedido()}`, 'dev-producao', (a) =>
+      a.sobrescrever(`/api/entregas/${id}`, entrega()),
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver detalhes da entrega' }));
+    expect(await screen.findByRole('list', { name: 'Itens da entrega' })).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Faturamento da entrega' })).toBeNull();
+    for (const x of ['SENTINELA_EVIDENCIA_ENTREGA', 'R$ 7,77', 'SENTINELA_PROPOSTA'])
+      expect(corpo()).not.toContain(x);
+  });
+});
+
 describe('Pedidos (03C)', () => {
   it('proprietária: lista com cliente, e detalhe com valores, entregas, evidência e observações', async () => {
     await abrir('/pedidos', 'dev-proprietaria');

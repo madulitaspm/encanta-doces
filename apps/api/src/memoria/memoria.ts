@@ -1220,6 +1220,15 @@ export class MemoriaEmpresa {
       .bind(this.empresaId, canal)
       .first<Record<string, unknown> & { versao: number }>();
   }
+  limiteAutomacao(chave: string) {
+    this.exigir('clientes');
+    return this.db
+      .prepare(
+        `SELECT chave, valor, versao FROM limites_automaticos WHERE empresa_id = ? AND chave = ?`,
+      )
+      .bind(this.empresaId, chave)
+      .first<{ chave: string; valor: number; versao: number }>();
+  }
   // ---------- M01–M14: redes sociais (escopo: conteudo) ----------
   socialContaPorId(id: string) {
     return this.registro('social_contas', 'conteudo', id);

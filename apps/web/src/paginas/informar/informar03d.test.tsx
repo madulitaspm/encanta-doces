@@ -192,6 +192,7 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Vincular pedido a um cliente cadastrado',
       'Registrar a origem de um pedido (campanha)',
       'Configurar um canal de atendimento',
+      'Definir ou desativar limite de sugestão automática',
       'Configurar a empresa',
       'Abrir inventário (contagem física)',
       'Registrar contagem do inventário',

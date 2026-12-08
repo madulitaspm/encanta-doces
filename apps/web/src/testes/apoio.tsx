@@ -293,6 +293,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/conteudos': 'conteudo:ler',
   '/api/metricas-conteudo': 'conteudo:ler',
   '/api/rotinas': 'alertas:ler',
+  '/api/auditoria': 'auditoria:ler',
   '/api/materiais': 'conteudo:ler',
   '/api/materiais/mat-1': 'conteudo:ler',
   '/api/campanhas/conferencia': 'conteudo:ler',
@@ -317,6 +318,8 @@ const EXIGE: Record<string, Permissao> = {
   '/api/social/tendencias': 'conteudo:ler',
   '/api/atendimento/central': 'clientes:ler',
   '/api/social/whatsapp/conversa': 'clientes:ler',
+  '/api/social/whatsapp/resumo': 'clientes:ler',
+  '/api/automacao/limites': 'clientes:ler',
   '/api/social/whatsapp/enviar': 'clientes:ler',
   '/api/social/copy/estudio': 'conteudo:ler',
   '/api/social/whatsapp/atendimento': 'clientes:ler',
@@ -472,6 +475,20 @@ export function criarApiFalsa(): ApiFalsa {
     disponivel: false,
     explicacao: 'Pesquisa externa desativada: nenhuma tendência é inventada.',
   });
+  respostas.set('/api/auditoria', {
+    registros: [
+      {
+        id: 'aud-1',
+        ocorrido_em: 1796000000000,
+        ator_tipo: 'usuario',
+        ator_id: 'SEGREDO-ATOR-ID',
+        acao: 'entrada_aprovada',
+        entidade: 'entrada',
+        entidade_id: 'SEGREDO-ENTIDADE-ID',
+        fonte: 'central',
+      },
+    ],
+  });
   respostas.set('/api/rotinas', {
     hoje: '2027-01-04',
     rotinas: [
@@ -539,6 +556,25 @@ export function criarApiFalsa(): ApiFalsa {
     ],
     atendimentos: [],
   }));
+  respostas.set('/api/automacao/limites', {
+    limites: [
+      {
+        chave: 'mensagem_sem_resposta_horas',
+        unidade: 'horas',
+        valor: null,
+        versao: null,
+        ativo: false,
+      },
+      { chave: 'conteudo_sem_agenda_dias', unidade: 'dias', valor: 5, versao: 2, ativo: true },
+    ],
+  });
+  respostas.set('/api/social/whatsapp/resumo', {
+    conversas: { total: 3, janela_aberta: 1, atendimento_humano: 2 },
+    entrega: { sent: 5, delivered: 4, read: 2, failed: 1 },
+    mensagens_cobraveis_30_dias: [{ categoria: 'utilidade', quantidade: 2 }],
+    observacao:
+      'Quantidades informadas pela Meta. Valores em reais dependem da tabela de preços contratada: não calculados nem estimados.',
+  });
   respostas.set('/api/social/whatsapp/conversa', {
     situacao: { janela_aberta: true, consentimento: 'desconhecido', atendimento: 'assistente' },
     mensagens: [

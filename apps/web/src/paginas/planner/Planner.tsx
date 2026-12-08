@@ -21,6 +21,7 @@ import { STATUS as ROTULO_CONTEUDO } from '../conteudo/Conteudo';
 import {
   validarConteudos,
   validarHistoricoAutomacao,
+  validarAtividades,
   validarRotinas,
 } from '../../api/validadoresConclusao';
 import { pode } from '../../sessao/permissoes';
@@ -57,6 +58,7 @@ export function Planner() {
       <Rotinas hoje={hoje} />
       <Agenda hoje={hoje} />
       {pode(sessao, 'auditoria:ler') ? <ExecucoesAutomaticas /> : null}
+      {pode(sessao, 'auditoria:ler') ? <HistoricoDeAtividades /> : null}
     </PortaoProtecao>
   );
 }
@@ -244,6 +246,42 @@ function Agenda({ hoje }: { hoje: string }) {
         );
       }}
     </Carga>
+  );
+}
+
+const ROTULO_ATOR: Record<string, string> = {
+  usuario: 'Pessoa',
+  guardiao: 'Guardião',
+  sistema: 'Sistema',
+};
+
+/**
+ * Histórico de atividades: as 50 ações mais recentes da empresa (aprovações, registros, execuções).
+ * Só leitura e só campos estruturais; nunca mostra textos livres, valores nem identificadores.
+ */
+function HistoricoDeAtividades() {
+  const { sessao } = useSessaoAtiva();
+  const { estado, recarregar } = useConsulta('/api/auditoria', validarAtividades);
+  return (
+    <Secao titulo="Histórico de atividades">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando atividades">
+        {(registros) =>
+          registros.length === 0 ? (
+            <EstadoVazio>Nenhuma atividade registrada ainda.</EstadoVazio>
+          ) : (
+            <ul className="lista-simples" aria-label="Histórico de atividades">
+              {registros.map((r) => (
+                <li key={r.id}>
+                  {formatarData(dataNoFuso(new Date(r.ocorridoEm), sessao.fuso))} ·{' '}
+                  {ROTULO_ATOR[r.ator] ?? r.ator} · <strong>{r.acao}</strong> · {r.entidade} (
+                  {r.fonte})
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </Carga>
+    </Secao>
   );
 }
 

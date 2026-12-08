@@ -209,6 +209,38 @@ describe('M10 — sugestões por regras (fila D1 + Cron)', () => {
         status: 'aprovado',
       }),
     );
+    // Sem limite configurado as duas regras ficam INATIVAS (nada é presumido).
+    await enfileirarSugestoesDoDia(m.db, m.relogio.agora);
+    await m.cron(3);
+    expect(await m.contar('social_sugestoes')).toBe(0);
+    // Limites definidos pela proprietária, pela Central de Aprovações.
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'limite_automacao',
+        chave: 'mensagem_sem_resposta_horas',
+        acao: 'definir',
+        valor: 24,
+      }),
+    );
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'limite_automacao',
+        chave: 'conteudo_sem_agenda_dias',
+        acao: 'definir',
+        valor: 7,
+      }),
+    );
+    const lim = await m.json<{
+      limites: { chave: string; valor: number | null; ativo: boolean }[];
+    }>('GET', '/api/automacao/limites', 'dona');
+    expect(lim.corpo.limites.map((l) => [l.chave, l.valor, l.ativo])).toEqual([
+      ['mensagem_sem_resposta_horas', 24, true],
+      ['conteudo_sem_agenda_dias', 7, true],
+    ]);
+    m.relogio.agora += 1000; // nova tarefa do dia (a chave de dedupe é por dia)
+    await m.db.prepare(`DELETE FROM tarefas WHERE tipo = 'social.sugerir'`).run();
     await enfileirarSugestoesDoDia(m.db, m.relogio.agora);
     await enfileirarSugestoesDoDia(m.db, m.relogio.agora); // idempotente
     await m.cron(3);

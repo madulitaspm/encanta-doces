@@ -48,6 +48,8 @@ export function criarApi03c(base: ApiFalsa): Api03c {
       /^\/api\/pedidos\/([^/]+)$/,
       (p, m) => (m[1] === IDS.pedido() ? `pedido-detalhe-${p}` : 'pedido-inexistente'),
     ],
+    // Detalhe de entrega: sem contrato capturado; só responde quando o teste o define (sobrescrever).
+    [/^\/api\/entregas\/([^/]+)$/, () => null],
     [/^\/api\/financeiro\/contas$/, (p) => `fin-contas-${p}`],
     [
       /^\/api\/financeiro\/contas\/([^/]+)$/,

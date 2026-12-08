@@ -329,9 +329,11 @@ describe('B03 — isolamento entre os sete Guardiões (catálogo × escopos)', (
       const dele = new Set(ferramentasDisponiveis(g, 'proprietaria').map((f) => f.nome));
       for (const f of TODAS_AS_FERRAMENTAS) {
         if (f.escopos === null) continue;
-        const tem = f.exigeTodos
+        const noEscopo = f.exigeTodos
           ? f.escopos.every((e) => GUARDIOES[g].leitura.includes(e))
           : f.escopos.some((e) => GUARDIOES[g].leitura.includes(e));
+        // `soGuardioes` restringe ainda mais (ex.: ver_fechamentos, ver_inteligencia_comercial).
+        const tem = noEscopo && (!f.soGuardioes || f.soGuardioes.includes(g));
         expect(dele.has(f.nome), `${g}/${f.nome}`).toBe(tem);
         if (!tem) {
           const r = await executarFerramenta(permissivo(g), f.nome, {});

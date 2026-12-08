@@ -208,3 +208,20 @@ describe('Planner × redes e sugestões automáticas (F07)', () => {
     expect(screen.getByText(/nenhuma tendência é inventada/)).toBeInTheDocument();
   });
 });
+
+describe('Planner × histórico de atividades (auditoria:ler)', () => {
+  it('mostra só campos estruturais e nunca identificadores', async () => {
+    await abrir('dev-proprietaria');
+    const lista = await screen.findByRole('list', { name: 'Histórico de atividades' });
+    expect(lista).toHaveTextContent('entrada_aprovada');
+    expect(lista).toHaveTextContent('Pessoa');
+    expect(document.body.textContent).not.toContain('SEGREDO-ATOR-ID');
+    expect(document.body.textContent).not.toContain('SEGREDO-ENTIDADE-ID');
+  });
+  it('quem não tem auditoria:ler não vê a seção nem consulta a rota', async () => {
+    const api = await abrir('dev-producao');
+    await screen.findByRole('heading', { name: 'Planner' });
+    expect(screen.queryByRole('list', { name: 'Histórico de atividades' })).toBeNull();
+    expect(api.contar('/api/auditoria')).toBe(0);
+  });
+});
