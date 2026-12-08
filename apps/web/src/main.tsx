@@ -9,6 +9,7 @@ import './estilos/componentes.css';
 import './estilos/app.css';
 import './estilos/painel.css';
 import './estilos/central.css';
+import './estilos/d16.css';
 
 document.documentElement.dataset.movimento = lerMovimento();
 

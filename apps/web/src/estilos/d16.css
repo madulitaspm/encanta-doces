@@ -1,0 +1,310 @@
+/* D16 — identidade visual definitiva. Só tokens (nenhuma cor literal) e ativos aprovados. */
+
+/* ---------- Papel e fundo ---------- */
+body {
+  background-color: var(--fundo);
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ponto) 14%, transparent) 1px,
+    transparent 1.6px
+  );
+  background-size: 22px 22px;
+}
+
+/* ---------- Menu lateral (verde) e navegação inferior ---------- */
+.menu {
+  background: var(--menu-fundo);
+  color: var(--menu-tinta);
+  border-top-color: var(--menu-borda);
+}
+.menu-item {
+  color: var(--menu-tinta);
+  font-weight: 700;
+}
+.menu-item:hover {
+  background: color-mix(in srgb, var(--menu-tinta) 12%, transparent);
+}
+.menu-item[aria-current='page'] {
+  background: var(--menu-ativo);
+  color: var(--menu-ativo-tinta);
+  border-color: var(--menu-borda);
+  box-shadow: 0 2px 0 color-mix(in srgb, black 20%, transparent);
+}
+.menu-extras {
+  background: var(--menu-fundo);
+  border-top-color: var(--menu-borda);
+}
+.menu-contador {
+  background: var(--detalhe-amarelo);
+  color: var(--tinta);
+}
+.menu :focus-visible {
+  outline-color: var(--menu-borda);
+}
+.logo-principal {
+  display: block;
+  width: min(100%, 13rem);
+  height: auto;
+  margin-inline: auto;
+}
+.logo-horizontal {
+  display: block;
+  height: 2.5rem;
+  width: auto;
+}
+@media (max-width: 860px) {
+  .menu {
+    border-radius: var(--rg) var(--rg) 0 0;
+    border-top: 3px solid var(--menu-borda);
+  }
+  .menu-item[aria-current='page'] {
+    border-radius: var(--rm);
+    border-top-color: var(--menu-borda);
+  }
+}
+@media (min-width: 861px) {
+  .menu {
+    border-radius: 0 28px 28px 0;
+    background-image: url('/assets/brand/ilustracoes/menu-onda.webp');
+    background-repeat: no-repeat;
+    background-position: bottom center;
+    background-size: 100% auto;
+    background-attachment: local;
+    padding-bottom: 6rem;
+  }
+  .menu-marca {
+    border-bottom: 0;
+    padding-bottom: var(--e2);
+  }
+  .menu-item[aria-current='page'] {
+    border-left-width: 2px;
+  }
+}
+
+/* ---------- Cabeçalho ---------- */
+.topo {
+  background: var(--superficie);
+  border-bottom: 2px dotted var(--ponto);
+}
+.saudacao {
+  color: var(--marca);
+}
+.topo-botao {
+  border: 2px dotted var(--ponto);
+  background: var(--superficie);
+}
+.topo-contador {
+  background: var(--menu-ativo);
+  color: var(--menu-ativo-tinta);
+}
+
+/* ---------- Faixa ilustrada de cada tela ---------- */
+.faixa {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  min-height: clamp(7rem, 16vw, 12.5rem);
+  margin-bottom: var(--e4);
+  padding: var(--e4) var(--e6);
+  border-radius: 22px;
+  background: linear-gradient(
+    90deg,
+    var(--faixa-fundo),
+    color-mix(in srgb, var(--faixa-fundo) 82%, var(--ouro))
+  );
+}
+.faixa-frase {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  max-width: 62%;
+  padding: var(--e1) var(--e4);
+  border-radius: var(--pilula);
+  background: color-mix(in srgb, var(--superficie) 85%, transparent);
+  color: var(--faixa-tinta);
+  font: 500 clamp(1.05rem, 2.4vw, 1.7rem) / 1.25 var(--font-mao);
+  transform: rotate(-1.5deg);
+}
+.faixa-arte {
+  position: absolute;
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: clamp(14rem, 55%, 38rem);
+  object-fit: cover;
+  object-position: right center;
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 45%);
+  mask-image: linear-gradient(90deg, transparent, black 45%);
+}
+@media (max-width: 700px) {
+  .faixa {
+    padding: var(--e3) var(--e4);
+    min-height: 6.5rem;
+  }
+  .faixa-frase {
+    max-width: 66%;
+    font-size: 1rem;
+  }
+  .faixa-arte {
+    width: 62%;
+  }
+}
+
+/* ---------- Cartões e seções (papel com borda pontilhada) ---------- */
+.cartao,
+.painel-secao,
+.secao,
+.proposta-caixa,
+.cartao-guardiao {
+  border: 2px dotted var(--ponto);
+  border-radius: 18px;
+  background: var(--superficie);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--ponto) 35%, transparent);
+}
+.painel-secao h2,
+.secao h2 {
+  font-family: var(--font-destaque);
+  color: var(--marca);
+}
+.painel-secao-topo {
+  border-bottom: 2px dotted var(--ponto);
+}
+.painel-secao-topo::before {
+  background: var(--realce);
+}
+
+/* ---------- Botões, abas, etiquetas, tabelas ---------- */
+.botao {
+  border-radius: var(--pilula);
+  box-shadow: 0 2px 0 color-mix(in srgb, black 18%, transparent);
+}
+.botao-primario {
+  background: var(--marca);
+  border-color: var(--marca);
+}
+.botao-secundario {
+  background: var(--superficie);
+}
+.botao:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.abas button[aria-pressed='true'],
+.abas button[aria-selected='true'],
+.abas [aria-current='true'] {
+  background: var(--menu-ativo);
+  color: var(--menu-ativo-tinta);
+  border-color: var(--menu-ativo);
+}
+.etiqueta {
+  border-style: dotted;
+}
+.tab table th,
+.tab th {
+  background: var(--realce);
+  color: var(--tinta);
+}
+.tab {
+  border: 2px dotted var(--ponto);
+  border-radius: var(--rg);
+  background: var(--superficie);
+}
+.campo input,
+.campo select,
+.campo textarea {
+  border-radius: var(--rm);
+  background: var(--superficie);
+}
+
+/* ---------- Painel "Conselho" na Visão geral: esmeralda e dourado ---------- */
+.painel-conselho {
+  background: var(--menu-fundo);
+  color: var(--menu-tinta);
+  border: 2px solid var(--menu-borda);
+  box-shadow:
+    inset 0 0 0 4px var(--menu-fundo),
+    inset 0 0 0 5px var(--menu-borda);
+}
+.painel-conselho h2 {
+  font-family: var(--font-conselho);
+  color: var(--ouro);
+}
+.painel-conselho a {
+  color: var(--ouro);
+}
+.painel-conselho .nota {
+  color: var(--menu-tinta);
+}
+
+/* ---------- Universo do Conselho: pergaminho, molduras e Cinzel ---------- */
+[data-universo='conselho'] h1,
+[data-universo='conselho'] h2,
+[data-universo='conselho'] h3 {
+  font-family: var(--font-conselho);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+[data-universo='conselho'] .topo {
+  background: var(--menu-fundo);
+  color: var(--menu-tinta);
+  border-bottom: 2px solid var(--menu-borda);
+}
+[data-universo='conselho'] .saudacao,
+[data-universo='conselho'] .topo-data {
+  color: var(--faixa-tinta);
+}
+[data-universo='conselho'] .topo-botao {
+  background: var(--menu-ativo);
+  color: var(--menu-ativo-tinta);
+  border: 2px solid var(--menu-borda);
+}
+[data-universo='conselho'] .menu {
+  border-right: 2px solid var(--menu-borda);
+  background-image: none;
+  padding-bottom: var(--e4);
+}
+[data-universo='conselho'] .menu-item[aria-current='page'] {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--menu-borda) 45%, transparent);
+}
+[data-universo='conselho'] .cartao,
+[data-universo='conselho'] .secao,
+[data-universo='conselho'] .painel-secao,
+[data-universo='conselho'] .cartao-guardiao {
+  border: 2px solid var(--contorno-sutil);
+  box-shadow:
+    inset 0 0 0 3px var(--superficie),
+    inset 0 0 0 4px var(--ouro);
+}
+[data-universo='conselho'] .botao-primario {
+  background: var(--menu-fundo);
+  border-color: var(--menu-borda);
+  color: var(--faixa-tinta);
+}
+[data-universo='conselho'] .botao-secundario {
+  border-color: var(--contorno);
+}
+.universo-conselho {
+  background: var(--fundo);
+  border: 2px solid var(--ouro);
+  box-shadow:
+    inset 0 0 0 4px var(--fundo),
+    inset 0 0 0 5px var(--ouro);
+}
+.universo-conselho-cabecalho {
+  align-items: center;
+  border-bottom: 2px solid var(--ouro);
+  background: var(--faixa-fundo);
+  color: var(--faixa-tinta);
+  margin: calc(var(--e4) * -1) calc(var(--e4) * -1) var(--e4);
+  padding: var(--e3) var(--e4);
+  border-radius: 14px 14px 0 0;
+}
+.universo-conselho-cabecalho h1 {
+  color: var(--faixa-tinta);
+  text-transform: uppercase;
+  font-size: clamp(1.3rem, 3.2vw, 2.1rem);
+}
+.universo-conselho-arte img {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: contain;
+}

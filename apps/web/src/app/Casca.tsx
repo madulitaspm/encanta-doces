@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Ativo } from '../componentes/EspacoReservado';
+import { arquivoDoAtivo, ativoPorId } from '../design/ativos';
+import { FaixaPagina } from './FaixaPagina';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
 import { Cabecalho } from './Cabecalho';
 import { montarMenuLateral } from './menuLateral';
@@ -10,12 +12,27 @@ import { contagemDe, usePendencias } from './Pendencias';
 import { useCaminho } from './roteador';
 import { useCompacto } from './useCompacto';
 
-/** Marca da casca. O logotipo oficial ainda não foi entregue: fica o espaço reservado (nada é redesenhado). */
-function Marca() {
+/** Universo visual da rota: Conselho (esmeralda e dourado) para Conselho, salas, Tábula e memória. */
+const ROTAS_DO_CONSELHO = new Set(['conselho', 'conselho-sala', 'tabula', 'memoria']);
+
+/** Logotipo aprovado (arquivo oficial registrado em ativos.json); sem arquivo, espaço reservado. */
+function Logo({ id, tamanho, classe }: { id: string; tamanho: number; classe: string }) {
+  const ativo = ativoPorId(id);
+  const arquivo = ativo ? arquivoDoAtivo(ativo) : null;
+  if (!ativo || !arquivo) return <Ativo id={id} tamanho={tamanho} />;
+  return <img className={classe} src={arquivo} alt={ativo.nome} />;
+}
+
+/** Marca da casca: wordmark no menu lateral; versão horizontal no topo do celular. */
+function Marca({ compacta }: { compacta?: boolean }) {
   return (
     <div className="topo-marca">
-      <Ativo id="logo-horizontal" tamanho={40} />
-      <span className="topo-nome">Encanta Doces</span>
+      {compacta ? (
+        <Logo id="logo-horizontal" tamanho={40} classe="logo-horizontal" />
+      ) : (
+        <Logo id="logo-principal" tamanho={160} classe="logo-principal" />
+      )}
+      <span className="so-leitor">Encanta Doces</span>
     </div>
   );
 }
@@ -29,6 +46,7 @@ export function Casca({ children }: { children: ReactNode }) {
   const primeira = useRef(true);
   const rota = encontrarRota(caminho);
   const titulo = rota?.titulo ?? 'Página não encontrada';
+  const conselho = rota !== undefined && ROTAS_DO_CONSELHO.has(rota.id);
 
   // A cada navegação: título da página e foco no conteúdo (não na carga inicial).
   useEffect(() => {
@@ -58,11 +76,11 @@ export function Casca({ children }: { children: ReactNode }) {
   }, [sessao, permitido, estado]);
 
   return (
-    <div className="app" data-universo="planner">
+    <div className="app" data-universo={conselho ? 'conselho' : 'planner'}>
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <Cabecalho {...(compacto ? { marca: <Marca /> } : {})} />
+      <Cabecalho {...(compacto ? { marca: <Marca compacta /> } : {})} />
       <Navegacao
         itens={itens}
         atual={rota?.menuPai ?? rota?.caminho ?? caminho}
@@ -70,6 +88,7 @@ export function Casca({ children }: { children: ReactNode }) {
         marca={<Marca />}
       />
       <main id="conteudo" ref={principal} tabIndex={-1} className="conteudo">
+        {conselho ? null : <FaixaPagina rotaId={rota?.id} />}
         {children}
       </main>
     </div>
