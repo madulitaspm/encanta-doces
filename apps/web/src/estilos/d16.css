@@ -677,3 +677,101 @@ body {
     min-height: 420px;
   }
 }
+
+/* ===== D16.5 — Tábula Redonda ===== */
+.tabula-cena {
+  margin: 0 0 var(--e4);
+}
+.tabula-palco {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  aspect-ratio: 813 / 558;
+  border: 2px solid var(--ouro);
+  border-radius: 14px;
+  background: var(--superficie);
+}
+.tabula-palco > img,
+.tabula-palco > .espaco-reservado {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+}
+.tabula-lugar {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.tabula-assento {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--ouro);
+  background: color-mix(in srgb, var(--superficie) 55%, transparent);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.tabula-ponto {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--contorno);
+}
+.tabula-lugar-analisando .tabula-ponto {
+  background: var(--ouro);
+  animation: carta-pulso 1.2s ease-in-out infinite;
+}
+.tabula-lugar-concluido .tabula-ponto {
+  background: var(--sucesso-tinta);
+}
+.tabula-lugar-falha .tabula-ponto {
+  background: var(--critico);
+}
+.tabula-dica {
+  position: absolute;
+  z-index: 5;
+  width: min(260px, 70vw);
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  padding: var(--e3);
+  border: 2px solid var(--ouro);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow: var(--sombra-papel);
+  font-size: 0.85rem;
+  text-align: left;
+}
+.dica-abaixo .tabula-dica {
+  top: calc(100% + var(--e1));
+}
+.dica-acima .tabula-dica {
+  bottom: calc(100% + var(--e1));
+}
+.dica-meio .tabula-dica {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.dica-esq .tabula-dica {
+  left: 0;
+}
+.dica-dir .tabula-dica {
+  right: 0;
+}
+.tabula-legenda {
+  margin-top: var(--e2);
+  text-align: center;
+  font-family: var(--font-conselho);
+  color: var(--tinta);
+}
+.universo-conselho fieldset .campo-opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  min-height: 44px;
+}

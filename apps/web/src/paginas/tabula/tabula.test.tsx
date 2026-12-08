@@ -67,8 +67,8 @@ async function abrir(rodadaAnterior = false) {
 describe('Tábula', () => {
   it('fica em uma rodada, mantém a ordem escolhida e mostra a síntese registrada', async () => {
     const s = await abrir();
-    await userEvent.click(await screen.findByLabelText(/Estrategista/));
-    await userEvent.click(screen.getByLabelText(/Alquimista/));
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Estrategista/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Alquimista/ }));
     await userEvent.click(screen.getByLabelText(/síntese ao Sábio/));
     await userEvent.type(screen.getByLabelText('Pergunta para a mesa'), 'Vale subir o preço?');
     await userEvent.click(screen.getByRole('button', { name: 'Convocar a Tábula' }));
@@ -102,7 +102,7 @@ describe('Tábula', () => {
     expect(await screen.findByText('Escreva a pergunta para a mesa.')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText('Pergunta para a mesa'), 'Qual a margem?');
     await userEvent.click(screen.getByRole('button', { name: 'Sugerir guardiões' }));
-    expect(await screen.findByLabelText(/Alquimista/)).toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: /Alquimista/ })).toBeChecked();
     expect(s.registros).toHaveLength(0);
     await userEvent.click(screen.getByRole('button', { name: 'Convocar a Tábula' }));
     await waitFor(() =>

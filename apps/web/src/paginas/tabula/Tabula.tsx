@@ -11,6 +11,7 @@ import { EstadoVazio } from '../../componentes/estados';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { nomeDoGuardiao } from '../central/rotulos';
+import { CenaTabula } from './CenaTabula';
 
 const SALA_SINTESE = 'planner';
 const ESPERA_MS = 3000;
@@ -187,6 +188,7 @@ export function Tabula() {
   const [rodando, setRodando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [etapa, setEtapa] = useState<string | null>(null);
+  const [etapaSala, setEtapaSala] = useState<string | null>(null);
   const viva = useRef(true);
   const emCurso = useRef(false);
   useEffect(() => {
@@ -201,6 +203,7 @@ export function Tabula() {
     emCurso.current = true;
     setAviso(null);
     setEtapa(null);
+    setEtapaSala(null);
     setFalas([]);
     setRodando(true);
     try {
@@ -214,6 +217,7 @@ export function Tabula() {
         if (!viva.current) return;
         setFalas(r.falas);
         setEtapa(r.sala ? nomeDoGuardiao(r.sala) : null);
+        setEtapaSala(r.sala || null);
         if (r.estado === 'concluida') {
           setAviso('Rodada concluída.');
           return;
@@ -234,6 +238,7 @@ export function Tabula() {
       if (viva.current) {
         setRodando(false);
         setEtapa(null);
+        setEtapaSala(null);
       }
     }
   }
@@ -257,7 +262,7 @@ export function Tabula() {
     setOrdem((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
 
   return (
-    <UniversoConselho titulo="Tábula" arte={['tabula-redonda', 'emblema-conselho']}>
+    <UniversoConselho titulo="Tábula" arte={['emblema-conselho', 'brasao-conselho']}>
       <p className="nota">
         Escolha os especialistas para a pauta. Os pareceres ficam disponíveis para retomar a rodada.
         Propostas seguem para a <Link para="/central">Central de Aprovações</Link>.
@@ -267,73 +272,76 @@ export function Tabula() {
           lista.length === 0 ? (
             <EstadoVazio>Nenhum guardião disponível para o seu perfil.</EstadoVazio>
           ) : (
-            <form
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault();
-                convocar();
-              }}
-              aria-label="Convocar a Tábula"
-            >
-              <div className="campo">
-                <label htmlFor="pergunta-tabula">Pergunta para a mesa</label>
-                <textarea
-                  id="pergunta-tabula"
-                  rows={3}
-                  maxLength={1500}
-                  value={pergunta}
-                  disabled={rodando}
-                  onChange={(e) => setPergunta(e.target.value)}
-                />
-              </div>
-              <fieldset disabled={rodando}>
-                <legend>Quem fala (na ordem que você escolher)</legend>
-                <Botao
-                  variante="secundario"
-                  onClick={() => {
-                    const sugeridos = sugerirEspecialistas(pergunta, lista);
-                    if (sugeridos.length) {
-                      setOrdem(sugeridos);
-                      setAviso(null);
-                    } else
-                      setAviso(
-                        'A pauta ainda não indica uma especialidade. Escolha quem deve participar.',
-                      );
-                  }}
-                >
-                  Sugerir guardiões
-                </Botao>{' '}
-                {lista.length === 7 ? (
-                  <Botao variante="secundario" onClick={() => setOrdem(lista.map((s) => s.id))}>
-                    Convocar os sete
-                  </Botao>
-                ) : null}
-                {lista.map((s) => (
-                  <label key={s.id} className="campo-opcao">
-                    <input
-                      type="checkbox"
-                      checked={ordem.includes(s.id)}
-                      onChange={() => alternar(s.id)}
-                    />{' '}
-                    {s.nome}
-                    {ordem.includes(s.id) ? ` — fala nº ${ordem.indexOf(s.id) + 1}` : ''}
-                  </label>
-                ))}
-                {lista.some((s) => s.id === SALA_SINTESE) ? (
-                  <label className="campo-opcao">
-                    <input
-                      type="checkbox"
-                      checked={comSintese}
-                      onChange={(e) => setComSintese(e.target.checked)}
-                    />{' '}
-                    Pedir uma síntese ao Sábio no final (conta mais uma resposta)
-                  </label>
-                ) : null}
-              </fieldset>
-              <Botao type="submit" disabled={rodando}>
-                {rodando ? 'A mesa está falando…' : 'Convocar a Tábula'}
-              </Botao>
-            </form>
+            <>
+              <CenaTabula salas={lista} etapa={etapaSala} falas={falas} convocados={ordem} />
+              <form
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  convocar();
+                }}
+                aria-label="Convocar a Tábula"
+              >
+                <div className="campo">
+                  <label htmlFor="pergunta-tabula">Pergunta para a mesa</label>
+                  <textarea
+                    id="pergunta-tabula"
+                    rows={3}
+                    maxLength={1500}
+                    value={pergunta}
+                    disabled={rodando}
+                    onChange={(e) => setPergunta(e.target.value)}
+                  />
+                </div>
+                <fieldset disabled={rodando}>
+                  <legend>Quem fala (na ordem que você escolher)</legend>
+                  <Botao
+                    variante="secundario"
+                    onClick={() => {
+                      const sugeridos = sugerirEspecialistas(pergunta, lista);
+                      if (sugeridos.length) {
+                        setOrdem(sugeridos);
+                        setAviso(null);
+                      } else
+                        setAviso(
+                          'A pauta ainda não indica uma especialidade. Escolha quem deve participar.',
+                        );
+                    }}
+                  >
+                    Sugerir guardiões
+                  </Botao>{' '}
+                  {lista.length === 7 ? (
+                    <Botao variante="secundario" onClick={() => setOrdem(lista.map((s) => s.id))}>
+                      Convocar os sete
+                    </Botao>
+                  ) : null}
+                  {lista.map((s) => (
+                    <label key={s.id} className="campo-opcao">
+                      <input
+                        type="checkbox"
+                        checked={ordem.includes(s.id)}
+                        onChange={() => alternar(s.id)}
+                      />{' '}
+                      {s.nome}
+                      {ordem.includes(s.id) ? ` — fala nº ${ordem.indexOf(s.id) + 1}` : ''}
+                    </label>
+                  ))}
+                  {lista.some((s) => s.id === SALA_SINTESE) ? (
+                    <label className="campo-opcao">
+                      <input
+                        type="checkbox"
+                        checked={comSintese}
+                        onChange={(e) => setComSintese(e.target.checked)}
+                      />{' '}
+                      Pedir uma síntese ao Sábio no final (conta mais uma resposta)
+                    </label>
+                  ) : null}
+                </fieldset>
+                <Botao type="submit" disabled={rodando}>
+                  {rodando ? 'A mesa está falando…' : 'Convocar a Tábula'}
+                </Botao>
+              </form>
+            </>
           )
         }
       </Carga>

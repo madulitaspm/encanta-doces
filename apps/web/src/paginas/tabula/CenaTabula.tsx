@@ -1,0 +1,118 @@
+import { useState, type FocusEvent } from 'react';
+import type { Sala } from '../../api/validadores03e';
+import { Link } from '../../app/roteador';
+import { Ativo } from '../../componentes/EspacoReservado';
+import { ROTULO_ESTADO_CARTA, type EstadoCarta } from '../conselho/CartaGuardiao';
+import { apresentacaoDe } from '../conselho/guardioes';
+
+/**
+ * D16 — cena da Tábula Redonda: os Guardiões sentados em volta da mesa, voltados ao centro. A
+ * identificação aparece ao passar o mouse, tocar ou focar com o teclado (sem placas permanentes).
+ * O estado de cada lugar vem do que o servidor informou na rodada (nada é simulado):
+ * pareceres entregues, parecer em andamento (`etapa`), falha/indisponibilidade registrada.
+ * "Consultando outro Guardião" e "Apresentando parecer" só apareceriam se o servidor informasse
+ * esses momentos; hoje ele não informa, então não são mostrados.
+ */
+export interface FalaDaCena {
+  sala: string;
+  sintese: boolean;
+  estado: string;
+}
+
+/** Posição (em % da imagem) do assento de cada Guardião na cena aprovada. */
+const ASSENTO: Readonly<Record<string, readonly [number, number]>> = {
+  planner: [68.3, 75.3],
+  precificacao: [22.8, 25.1],
+  financeiro: [51, 17.9],
+  producao: [75.6, 19.7],
+  atendimento: [14.1, 48.4],
+  conteudo: [85.5, 48.4],
+  vendas: [32.6, 71.7],
+};
+
+export function estadoDoLugar(
+  sala: string,
+  etapa: string | null,
+  falas: readonly FalaDaCena[],
+): EstadoCarta {
+  if (etapa === sala) return 'analisando';
+  const f = falas.filter((x) => x.sala === sala && !x.sintese).at(-1);
+  if (!f) return 'aguardando';
+  if (f.estado === 'respondida' || f.estado === 'esclarecimento') return 'concluido';
+  if (f.estado === 'pendente') return 'analisando';
+  return 'falha';
+}
+
+export function CenaTabula({
+  salas,
+  etapa,
+  falas,
+  convocados,
+}: {
+  salas: readonly Sala[];
+  /** Id da sala cujo parecer está em andamento agora, se houver. */
+  etapa: string | null;
+  falas: readonly FalaDaCena[];
+  convocados: readonly string[];
+}) {
+  const [aberto, setAberto] = useState<string | null>(null);
+  const aoSair = (e: FocusEvent<HTMLElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) setAberto(null);
+  };
+  return (
+    <figure className="tabula-cena" aria-label="Tábula Redonda: os Guardiões à mesa">
+      <div className="tabula-palco">
+        <Ativo id="tabula-redonda" tamanho={1100} />
+        {salas.map((s) => {
+          const g = apresentacaoDe(s.id);
+          const pos = ASSENTO[s.id];
+          if (!g || !pos) return null;
+          const estado = estadoDoLugar(s.id, etapa, falas);
+          const id = `tabula-dica-${s.id}`;
+          const lado = pos[0] < 30 ? 'esq' : pos[0] > 70 ? 'dir' : 'meio';
+          const vert = pos[1] > 50 ? 'acima' : 'abaixo';
+          return (
+            <div
+              key={s.id}
+              className={`tabula-lugar tabula-lugar-${estado} dica-${lado} dica-${vert}`}
+              style={{ left: `${pos[0]}%`, top: `${pos[1]}%` }}
+              onMouseEnter={() => setAberto(s.id)}
+              onMouseLeave={() => setAberto((a) => (a === s.id ? null : a))}
+              onFocus={() => setAberto(s.id)}
+              onBlur={aoSair}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') setAberto(null);
+              }}
+            >
+              <button
+                type="button"
+                className="tabula-assento"
+                aria-label={`${g.nome}: ${ROTULO_ESTADO_CARTA[estado]}`}
+                aria-describedby={aberto === s.id ? id : undefined}
+                aria-expanded={aberto === s.id}
+                onClick={() => setAberto((a) => (a === s.id ? null : s.id))}
+              >
+                <span className="tabula-ponto" aria-hidden="true" />
+              </button>
+              {aberto === s.id ? (
+                <div role="tooltip" id={id} className="tabula-dica">
+                  <strong>{g.nome}</strong>
+                  <span>{g.especialidade}</span>
+                  <span>{g.descricao}</span>
+                  <span>
+                    Estado: <b>{ROTULO_ESTADO_CARTA[estado]}</b>
+                    {convocados.length > 0 && !convocados.includes(s.id)
+                      ? ' (fora desta pauta)'
+                      : ''}
+                  </span>
+                  <Link para={`/conselho/${s.id}`}>Conversar a sós com {g.nome}</Link>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      <figcaption className="tabula-legenda">Os Guardiões recomendam. Maduh decide.</figcaption>
+    </figure>
+  );
+}

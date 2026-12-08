@@ -104,20 +104,61 @@ a {
   margin-bottom: var(--e2);
 }
 
-.grafico { margin: 0 0 var(--espaco-4, 1rem); }
-.grafico figcaption { font-weight: 600; margin-bottom: 0.5rem; }
-.grafico details { margin-top: 0.5rem; }
+.grafico {
+  margin: 0 0 var(--espaco-4, 1rem);
+}
+.grafico figcaption {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+.grafico details {
+  margin-top: 0.5rem;
+}
 
-.quadro { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-.quadro-coluna { border: 2px dashed var(--contorno-sutil); border-radius: 12px; padding: 0.75rem; }
-.quadro-coluna.sobre { border-color: var(--marca); background: var(--superficie); }
-.quadro-cartao { cursor: grab; }
-.quadro-cartao.arrastando { opacity: 0.5; }
+.quadro {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.quadro-coluna {
+  border: 2px dashed var(--contorno-sutil);
+  border-radius: 12px;
+  padding: 0.75rem;
+}
+.quadro-coluna.sobre {
+  border-color: var(--marca);
+  background: var(--superficie);
+}
+.quadro-cartao {
+  cursor: grab;
+}
+.quadro-cartao.arrastando {
+  opacity: 0.5;
+}
 
-.previa-formato { margin: 0.5rem 0; max-width: 9rem; }
-.previa-moldura { display: grid; place-items: center; border: 2px solid var(--contorno-sutil); border-radius: 8px; background: var(--superficie); font-size: 0.8rem; text-align: center; }
-.previa-formato figcaption { font-size: 0.75rem; color: var(--tinta-suave); }
+.previa-formato {
+  margin: 0.5rem 0;
+  max-width: 9rem;
+}
+.previa-moldura {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--contorno-sutil);
+  border-radius: 8px;
+  background: var(--superficie);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.previa-formato figcaption {
+  font-size: 0.75rem;
+  color: var(--tinta-suave);
+}
 
 /* F03: recorte real (react-image-crop) — cores só por tokens */
-.recortes fieldset { border: 1px solid var(--contorno); border-radius: var(--rp); }
-.ReactCrop { max-width: 100%; }
+.recortes fieldset {
+  border: 1px solid var(--contorno);
+  border-radius: var(--rp);
+}
+.ReactCrop {
+  max-width: 100%;
+}
