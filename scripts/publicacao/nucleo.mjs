@@ -451,8 +451,21 @@ export async function faseD({
   buscarPublico = fetch,
   esperar,
   esperaMs,
+  accessOrigem,
 }) {
   await verificarIdentidade(cliente, log, 'D');
+  if (accessOrigem) {
+    const anterior = await cliente.chamar('workerSubdominioLer');
+    if (
+      !anterior.ok ||
+      anterior.json?.result?.enabled !== true ||
+      anterior.json?.result?.previews_enabled !== false
+    )
+      throw new Divergencia(
+        'Worker privado ainda não preparado: confirme workers.dev protegido e prévias desligadas',
+      );
+    await fumacaPrivada({ buscarPublico, origem, accessOrigem });
+  }
   const metadados = montarMetadados({ variaveis, compatibilityDate: pacote.compatibilityDate });
   const form = montarFormulario({ metadados, modulos: pacote.modulos });
   const envio = await cliente.chamar('workerEnviar', { corpo: form });
@@ -460,10 +473,13 @@ export async function faseD({
   if (!envio.ok) throw new Error(`Envio do Worker falhou (HTTP ${envio.status})`);
   if (nome && nome !== ALVO.worker)
     throw new Divergencia('A API respondeu por outro Worker: abortado');
-  const sub = await cliente.chamar('workerSubdominio', {
-    json: { enabled: true, previews_enabled: false },
-  });
-  if (!sub.ok) throw new Error(`Habilitar workers.dev falhou (HTTP ${sub.status})`);
+  // A validação privada reaproveita o hostname já protegido; não o habilita por conta própria.
+  if (!accessOrigem) {
+    const sub = await cliente.chamar('workerSubdominio', {
+      json: { enabled: true, previews_enabled: false },
+    });
+    if (!sub.ok) throw new Error(`Habilitar workers.dev falhou (HTTP ${sub.status})`);
+  }
   const agenda = await cliente.chamar('workerAgenda', { json: [{ cron: '*/10 * * * *' }] });
   if (!agenda.ok) throw new Error(`Agendamento falhou (HTTP ${agenda.status})`);
   const conferencia = await cliente.chamar('workerSubdominioLer');
@@ -475,14 +491,57 @@ export async function faseD({
   };
   if (!conferencia.ok || !resumo.workersDev)
     throw new Divergencia('workers.dev NÃO está habilitado para o Worker: publicação reprovada');
-  if (resumo.previsoes)
+  if (resumo.previsoes || (accessOrigem && conferencia.json?.result?.previews_enabled !== false))
     throw new Divergencia(
       'As URLs de pré-visualização ficaram ligadas: desligar antes de continuar',
     );
   // Verificação pública (fora da API Cloudflare): só a origem acordada. Qualquer reprovação interrompe.
-  resumo.fumaca = await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
+  resumo.fumaca = accessOrigem
+    ? await fumacaPrivada({ buscarPublico, origem, accessOrigem })
+    : await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
   log.registrar('D', 'resumo', JSON.stringify(resumo));
   return resumo;
+}
+
+/** Confere o controle externo sem credenciais, sem seguir redirecionamentos e sem registrar tokens. */
+export async function fumacaPrivada({ buscarPublico, origem, accessOrigem }) {
+  if (
+    !new RegExp(`^https://${ALVO.worker}\\.[a-z0-9-]{1,63}\\.workers\\.dev$`).test(origem) ||
+    !/^https:\/\/[a-z0-9-]{1,63}\.cloudflareaccess\.com$/.test(accessOrigem ?? '')
+  )
+    throw new Divergencia(
+      'Informe as origens HTTPS exatas do Worker e da equipe Cloudflare Access',
+    );
+  const resultados = {};
+  for (const caminho of ['/', '/api/saude', '/api/pedidos']) {
+    let r;
+    try {
+      r = await buscarPublico(origem + caminho, {
+        redirect: 'manual',
+        // eslint-disable-next-line no-undef -- global do Node 20+
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      throw new Divergencia('Proteção privada não confirmada: origem indisponível');
+    }
+    const loc = r.headers.get('location');
+    let destino;
+    try {
+      destino = new URL(loc ?? '');
+    } catch {
+      /* Sem redirecionamento autenticável. */
+    }
+    if (
+      ![302, 303, 307, 308].includes(r.status) ||
+      destino?.origin !== accessOrigem ||
+      !destino.pathname.startsWith('/cdn-cgi/access/login/')
+    )
+      throw new Divergencia(
+        `Proteção privada REPROVADA em ${caminho}: não publicar/validar sem Access confirmado`,
+      );
+    resultados[caminho] = r.status;
+  }
+  return resultados;
 }
 
 /**

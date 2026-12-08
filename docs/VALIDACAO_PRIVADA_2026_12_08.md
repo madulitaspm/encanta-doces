@@ -30,10 +30,13 @@ O recorte não altera telas, ativos, Guardiões, permissões do negócio ou migr
    se houve execução parcial; conferir estado, inclusive as duas triggers da 0033,
    e decidir recuperação antes de nova tentativa.
 3. Se a política for site inteiro privado, restringir especificamente o Worker
-   de validação, sem política global, e testar o bloqueio sem login. O teste legado
-   pressupõe uma página inicial pública e não comprova essa política; adaptar a
-   validação remota antes de rodá-lo. Passkey de aplicação continua separada do
-   controle externo. Não habilitar prévias públicas.
+   de validação, sem política global. A fase D real exige Access configurado
+   antes de qualquer upload e verifica redirecionamento de acesso em tela inicial
+   e API, antes e depois; não abre o hostname nem prévias. No Environment
+   `ambiente-teste`, configure `ENCANTA_ACCESS_ORIGEM` como variável com a
+   origem exata `https://<equipe>.cloudflareaccess.com`, sem caminho. Não é segredo.
+   Passkey de aplicação continua separada da barreira externa; testar também
+   com uma sessão autorizada antes de emitir o convite.
 4. Configurar um token de conta Cloudflare de curta duração (por exemplo, sete
    dias), só na conta da Encanta Doces. Usar Workers Scripts Write, D1 Write e
    Account Settings Read para o fluxo existente, sem AI, DNS, R2 ou billing.

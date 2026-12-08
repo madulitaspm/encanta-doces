@@ -201,6 +201,11 @@ export async function principal(
       agora: instante,
     });
   } else if (fase === 'D') {
+    const accessOrigem = args['access-origem'];
+    if (!/^https:\/\/[a-z0-9-]{1,63}\.cloudflareaccess\.com$/.test(accessOrigem ?? ''))
+      throw new Divergencia(
+        'D exige --access-origem com a equipe Cloudflare Access já configurada',
+      );
     const c = await configurarConferindo();
     const pacote = empacotar({ raiz });
     log.registrar('D', 'pacote', JSON.stringify(pacote.resumo));
@@ -210,6 +215,7 @@ export async function principal(
       pacote,
       variaveis: c.variaveis,
       origem: c.origem,
+      accessOrigem,
       buscarPublico: buscar,
       ...(esperar ? { esperar, esperaMs: 0 } : {}),
     });

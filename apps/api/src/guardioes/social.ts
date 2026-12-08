@@ -31,7 +31,7 @@ export async function proporSocial(
   let dados: Record<string, unknown> = {};
   let antes: unknown = null;
   let objetoId = id;
-  let actionType = `social.${e.acao}`;
+  const actionType = `social.${e.acao}`;
   const premissas = [
     'Integrações externas desativadas: a publicação roda só no modo simulado até autorização específica.',
   ];

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
 import {
   draggable,
   dropTargetForElements,
@@ -152,28 +151,23 @@ function ColunaDoQuadro({
 
 export function QuadroDePublicacoes({ publicacoes }: { publicacoes: readonly PublicacaoSocial[] }) {
   const [proposta, setProposta] = useState<{ titulo: string; t: Transicao } | null>(null);
-  const porId = useRef(new Map<string, PublicacaoSocial>());
-  porId.current = new Map(publicacoes.map((p) => [p.id, p]));
   const propor = (p: PublicacaoSocial, destino: ColunaId) => {
     const t = transicaoPermitida(p.estado, destino);
     setProposta(t ? { titulo: p.titulo ?? 'Publicação', t } : null);
   };
-  useEffect(
-    () =>
-      combine(
-        monitorForElements({
-          onDrop: ({ source, location }) => {
-            const alvo = location.current.dropTargets[0]?.data.coluna as ColunaId | undefined;
-            const p = porId.current.get(String(source.data.publicacaoId));
-            if (!alvo || !p) return;
-            if (colunaDoEstado(p.estado) === alvo) return;
-            const t = transicaoPermitida(p.estado, alvo);
-            setProposta(t ? { titulo: p.titulo ?? 'Publicação', t } : null);
-          },
-        }),
-      ),
-    [],
-  );
+  useEffect(() => {
+    const porId = new Map(publicacoes.map((p) => [p.id, p]));
+    return monitorForElements({
+      onDrop: ({ source, location }) => {
+        const alvo = location.current.dropTargets[0]?.data.coluna as ColunaId | undefined;
+        const p = porId.get(String(source.data.publicacaoId));
+        if (!alvo || !p) return;
+        if (colunaDoEstado(p.estado) === alvo) return;
+        const t = transicaoPermitida(p.estado, alvo);
+        setProposta(t ? { titulo: p.titulo ?? 'Publicação', t } : null);
+      },
+    });
+  }, [publicacoes]);
   return (
     <div>
       <h3>Quadro de publicações</h3>

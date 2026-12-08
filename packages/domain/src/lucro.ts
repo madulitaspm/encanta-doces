@@ -201,7 +201,9 @@ export function ratearDespesasFixasPorDespesa(
     .map((i) => i.porUnidade as Valor<Fracao>);
   const faltantes = itens
     .filter((i) => !i.excluidaPorDuplicidade && i.porUnidade && !i.porUnidade.conhecido)
-    .map((i) => `${i.id}: ${(i.porUnidade as Extract<Valor<Fracao>, { conhecido: false }>).motivo}`);
+    .map(
+      (i) => `${i.id}: ${(i.porUnidade as Extract<Valor<Fracao>, { conhecido: false }>).motivo}`,
+    );
   let porUnidade: Valor<Fracao>;
   if (faltantes.length) porUnidade = desconhecido(faltantes.join('; '));
   else {

@@ -853,6 +853,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     `--conta=${ALVO.conta}`,
     `--worker=${ALVO.worker}`,
     `--d1-id=${ALVO.d1Id}`,
+    '--access-origem=https://encanta-validacao.cloudflareaccess.com',
   ];
   const CODIGO = {
     B: 'AUTORIZADO-B',
@@ -860,8 +861,15 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     D: 'AUTORIZADO-D',
     convite: 'AUTORIZADO-C-CONVITE',
   };
+  const privado = () =>
+    new Response(null, {
+      status: 302,
+      headers: {
+        location: 'https://encanta-validacao.cloudflareaccess.com/cdn-cgi/access/login/validacao',
+      },
+    });
   const roteador = (f) => async (url, init) =>
-    url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : publicoBom(url);
+    url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : privado();
   // A orquestração não depende do build: o pacote real é verificado em uma simulação D separada.
   const pacoteFalso = () => ({
     compatibilityDate: '2025-10-01',
@@ -906,7 +914,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     await expect(rodar(f, 'B', ctx({ commit: '' }))).rejects.toThrow(/Commit/);
     expect(f.chamadas.length).toBe(0);
   });
-  it('a fase D reprovada pela verificação pública NÃO grava estado (o convite continua bloqueado)', async () => {
+  it('a fase D sem proteção privada NÃO publica nem grava estado (o convite continua bloqueado)', async () => {
     const f = cloudflareFalsa();
     await rodar(f, 'B', ctx());
     await rodar(f, 'C', ctx());
@@ -924,6 +932,9 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
       }),
     ).rejects.toThrow(/REPROVADA/);
     expect(f.d1.estado.has('D')).toBe(false);
+    expect(f.chamadas.some((c) => c.metodo === 'PUT' && c.caminho.includes('/workers/'))).toBe(
+      false,
+    );
     await expect(rodar(f, 'convite', ctx())).rejects.toThrow(/ausente/);
   });
 });

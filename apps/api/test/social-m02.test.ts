@@ -260,7 +260,16 @@ describe('M10 — sugestões por regras (fila D1 + Cron)', () => {
 
 describe('F01 — Estúdio de Copywriting', () => {
   const post = (corpo: unknown, u = 'dona') =>
-    m.json<Record<string, any>>('POST', '/api/social/copy/estudio', u, corpo);
+    m.json<{
+      disponivel: boolean;
+      faltantes: string[];
+      aprovado: boolean;
+      problemas: string[];
+      partes: { rotulo: string; texto: string }[];
+      texto: string;
+      dados_usados: string[];
+      variacoes: { tom: string }[];
+    }>('POST', '/api/social/copy/estudio', u, corpo);
 
   it('exige dados informados, revisa texto e recusa campos desconhecidos e preço sem permissão', async () => {
     expect((await post({ formato: 'reels' })).corpo.disponivel).toBe(false);

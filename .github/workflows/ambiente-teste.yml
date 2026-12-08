@@ -89,9 +89,14 @@ jobs:
       - name: Fase ${{ inputs.fase }} (execução real autorizada)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCESS_ORIGEM: ${{ vars.ENCANTA_ACCESS_ORIGEM }}
           FASE: ${{ inputs.fase }}
           AUTORIZACAO: ${{ inputs.autorizacao }}
         run: |
           set -euo pipefail
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Falta o segredo do ambiente de revisão"; exit 1; }
+          if [ "$FASE" = D ]; then
+            [ -n "$ACCESS_ORIGEM" ] || { echo "Falta ENCANTA_ACCESS_ORIGEM"; exit 1; }
+          fi
           echo "::add-mask::$CLOUDFLARE_API_TOKEN"
-          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar "--autorizacao=$AUTORIZACAO"
+          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar "--autorizacao=$AUTORIZACAO" "--access-origem=$ACCESS_ORIGEM"
