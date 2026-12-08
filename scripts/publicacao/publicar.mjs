@@ -90,7 +90,14 @@ function migracoes() {
 
 export async function principal(
   argv,
-  { buscar = fetch, saida = console.log, contexto, agora = () => new Date(), esperar } = {},
+  {
+    buscar = fetch,
+    saida = console.log,
+    contexto,
+    agora = () => new Date(),
+    esperar,
+    empacotar = construirPacote,
+  } = {},
 ) {
   const args = lerArgumentos(argv);
   const fase = args._[0];
@@ -109,6 +116,8 @@ export async function principal(
   if (!FASES.includes(fase))
     throw new Divergencia(`Uso: publicar.mjs <${FASES.join('|')}> [--executar --autorizacao=...]`);
   const executar = args.executar === true;
+  if (executar && process.env.GITHUB_ACTIONS === 'true' && ['convite', 'E'].includes(fase))
+    throw new Divergencia('Convite e IA real não são permitidos no workflow de validação');
   checarPortoes({ fase, executar, autorizacao: args.autorizacao, agora: agora() });
 
   // Alvo: na execução é obrigatório declará-lo; na simulação, se declarado, também precisa conferir.
@@ -139,7 +148,7 @@ export async function principal(
         `ler o subdomínio da conta e definir ${VARIAVEIS_PERMITIDAS.length} variáveis (ACESSO_ORIGEM calculada)`,
       );
     if (fase === 'D') {
-      const p = construirPacote({ raiz });
+      const p = empacotar({ raiz });
       log.registrar(fase, 'pacote local montado', JSON.stringify(p.resumo));
     }
     return { simulacao: true };
@@ -193,7 +202,7 @@ export async function principal(
     });
   } else if (fase === 'D') {
     const c = await configurarConferindo();
-    const pacote = construirPacote({ raiz });
+    const pacote = empacotar({ raiz });
     log.registrar('D', 'pacote', JSON.stringify(pacote.resumo));
     resumo = await faseD({
       cliente,

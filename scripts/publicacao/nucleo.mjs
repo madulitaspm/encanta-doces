@@ -191,7 +191,7 @@ export function dividirSql(sql) {
     const t = linha.trim().toUpperCase();
     if (t.startsWith('CREATE TRIGGER')) trigger = true;
     if (trigger) {
-      if (t === 'END;') {
+      if (/^(?:BEGIN\b.*;\s*)?END;$/.test(t)) {
         out.push(atual.trim());
         atual = '';
         trigger = false;
@@ -201,6 +201,7 @@ export function dividirSql(sql) {
       atual = '';
     }
   }
+  if (trigger) throw new Divergencia('Trigger sem encerramento reconhecido; migração recusada');
   if (atual.trim()) out.push(atual.trim());
   return out;
 }
@@ -282,6 +283,18 @@ export async function faseB({ cliente, log, migracoes, seed }) {
     throw new Divergencia(
       'O D1 já tem tabelas sem controle de migrações: não é o banco vazio acordado. Abortado.',
     );
+  const somenteEmpresaDeTeste = (empresas) => {
+    if (empresas.some((e) => e.id !== ALVO.empresa || Number(e.ficticia) !== 1))
+      throw new Divergencia(
+        'Há empresa que não é a de teste fictícia no D1: nenhuma publicação autorizada',
+      );
+  };
+  if (nomes.has('empresas'))
+    somenteEmpresaDeTeste(await consulta(cliente, 'SELECT id, ficticia FROM empresas'));
+  if (temControle && !nomes.has('empresas') && nomes.size > 1)
+    throw new Divergencia(
+      'D1 parcialmente inicializado e sem tabela de empresas: revisar antes de alterar',
+    );
   if (!temControle)
     await consulta(
       cliente,
@@ -290,6 +303,12 @@ export async function faseB({ cliente, log, migracoes, seed }) {
   const aplicadas = new Set(
     (await consulta(cliente, 'SELECT name FROM d1_migrations')).map((l) => l.name),
   );
+  const esperadas = migracoes.map(({ nome }) => nome);
+  const prefixo = esperadas.slice(0, aplicadas.size);
+  if (prefixo.length !== aplicadas.size || prefixo.some((nome) => !aplicadas.has(nome)))
+    throw new Divergencia(
+      'Histórico de migrações diverge da branch autorizada; não aplicar novas migrações',
+    );
   let novas = 0;
   for (const { nome, sql } of migracoes) {
     if (aplicadas.has(nome)) continue;
@@ -327,11 +346,7 @@ export async function faseB({ cliente, log, migracoes, seed }) {
     seedAplicado,
     bookmark,
   };
-  const fora = emp.filter((e) => e.id !== ALVO.empresa || Number(e.ficticia) !== 1);
-  if (fora.length)
-    throw new Divergencia(
-      'Há empresa que não é a de teste fictícia no D1: investigar antes de continuar',
-    );
+  somenteEmpresaDeTeste(emp);
   log.registrar('B', 'resumo', JSON.stringify(resumo));
   return resumo;
 }
@@ -400,7 +415,7 @@ export async function faseC({ cliente, log, doToml, limiteNeurons }) {
 export function montarMetadados({ variaveis, compatibilityDate }) {
   const bindings = [
     { type: 'd1', name: 'DB', id: ALVO.d1Id },
-    { type: 'ai', name: 'AI' },
+    ...(variaveis.AI_PROVIDER === 'workers-ai' ? [{ type: 'ai', name: 'AI' }] : []),
     ...Object.entries(variaveis).map(([name, text]) => ({ type: 'plain_text', name, text })),
   ];
   return {

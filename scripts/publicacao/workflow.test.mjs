@@ -36,6 +36,11 @@ describe('B06 — workflow do ambiente de teste', () => {
     expect(sem).not.toMatch(/echo[^\n]*\$CLOUDFLARE_API_TOKEN(?!")/);
     expect(sem).not.toMatch(/set -x|--debug/);
   });
+  it('não injeta entradas no shell, não gera convites nem chama IA e compila a interface', () => {
+    expect(sem).not.toMatch(/\[ -n .*inputs\.autorizacao/);
+    expect(sem).not.toMatch(/options:.*(?:convite|, E,)/);
+    expect((sem.match(/pnpm --filter @encanta\/web build/g) ?? []).length).toBe(2);
+  });
   it('concorrência serializa sem cancelar e as permissões são só leitura', () => {
     expect(sem).toMatch(/group: ambiente-teste\s+cancel-in-progress: false/);
     expect(sem).toMatch(/permissions:\s+contents: read/);

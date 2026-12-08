@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import {
   ALVO,
   Divergencia,
@@ -295,10 +296,16 @@ describe('fase B (backup, migrações, seed)', () => {
     expect(f.d1.migracoes).toEqual([]);
   });
   it('empresa que não é a fictícia de teste aborta', async () => {
-    const f = preparar({ empresas: [{ id: 'emp-real', ficticia: 0 }] });
+    const f = preparar({
+      empresas: [{ id: 'emp-real', ficticia: 0 }],
+      tabelas: ['empresas', 'd1_migrations'],
+    });
     await expect(
-      faseB({ cliente: f.cliente, log: f.log, migracoes: [], seed: '' }),
+      faseB({ cliente: f.cliente, log: f.log, migracoes: migracoesFalsas, seed: seedFalso }),
     ).rejects.toThrow(Divergencia);
+    const consultas = f.chamadas.filter((c) => c.caminho.endsWith('/query'));
+    expect(consultas).toHaveLength(2);
+    expect(consultas.every((c) => /^SELECT /i.test(JSON.parse(c.corpo).sql))).toBe(true);
   });
   it('falha numa instrução interrompe e informa o ponto de restauração', async () => {
     const f = preparar({ falharEm: 'CREATE TABLE usuarios' });
@@ -307,12 +314,52 @@ describe('fase B (backup, migrações, seed)', () => {
     ).rejects.toThrow(/bm-123/);
     expect(f.d1.migracoes).toEqual([]);
   });
+  it('preserva todo o esquema ao preparar cada instrução das migrações separadamente', () => {
+    const diretorio = new URL('../../apps/api/migrations/', import.meta.url);
+    const inteiro = new DatabaseSync(':memory:');
+    const separado = new DatabaseSync(':memory:');
+    try {
+      for (const arquivo of readdirSync(diretorio)
+        .filter((n) => /^\d{4}_.+\.sql$/.test(n))
+        .sort()) {
+        const sql = readFileSync(new URL(arquivo, diretorio), 'utf8');
+        inteiro.exec(sql);
+        for (const instrucao of dividirSql(sql)) separado.prepare(instrucao).run();
+      }
+      const esquema = (db) =>
+        db
+          .prepare('SELECT name, type, sql FROM sqlite_master ORDER BY name')
+          .all()
+          .map((x) => ({
+            ...x,
+            sql:
+              x.sql
+                ?.split('\n')
+                .filter((linha) => !linha.trim().startsWith('--'))
+                .join('\n')
+                .replace(/\s+/g, ' ')
+                .trim() ?? null,
+          }));
+      expect(esquema(separado)).toEqual(esquema(inteiro));
+    } finally {
+      separado.close();
+      inteiro.close();
+    }
+  });
   it('divide SQL respeitando triggers e comentários (migrações reais)', () => {
     const t = readFileSync(
       new URL('../../apps/api/migrations/0017_acesso_passkey.sql', import.meta.url),
       'utf8',
     );
     expect(dividirSql(t).length).toBeGreaterThan(3);
+    const pesquisa = readFileSync(
+      new URL('../../apps/api/migrations/0033_pesquisa_cache_fontes.sql', import.meta.url),
+      'utf8',
+    );
+    const triggers = dividirSql(pesquisa).filter((sql) => /^CREATE TRIGGER/i.test(sql));
+    expect(triggers).toHaveLength(2);
+    expect(triggers[0]).not.toContain('pesquisa_fontes_sem_apagar');
+    expect(triggers[1]).toContain('pesquisa_fontes_sem_apagar');
     expect(
       dividirSql('-- c\nCREATE TRIGGER x AFTER INSERT ON a BEGIN\n SELECT 1;\nEND;\nSELECT 2;')
         .length,
@@ -338,11 +385,19 @@ describe('fase C (configuração) e variáveis', () => {
   });
   it('limite de neurons só pode ser reduzido; segredos e variáveis estranhas são recusados', () => {
     expect(
-      montarVariaveis({ doToml, subdominio: 'a', limiteNeurons: '4000' }).IA_LIMITE_NEURONS_DIA,
+      montarVariaveis({
+        doToml: { ...doToml, IA_LIMITE_NEURONS_DIA: '8000' },
+        subdominio: 'a',
+        limiteNeurons: '4000',
+      }).IA_LIMITE_NEURONS_DIA,
     ).toBe('4000');
-    expect(() => montarVariaveis({ doToml, subdominio: 'a', limiteNeurons: '9000' })).toThrow(
-      Divergencia,
-    );
+    expect(() =>
+      montarVariaveis({
+        doToml: { ...doToml, IA_LIMITE_NEURONS_DIA: '8000' },
+        subdominio: 'a',
+        limiteNeurons: '9000',
+      }),
+    ).toThrow(Divergencia);
     expect(() =>
       montarVariaveis({ doToml: { ...doToml, CODIGO_ACESSO_TESTE: 'x' }, subdominio: 'a' }),
     ).toThrow(Divergencia);
@@ -350,7 +405,7 @@ describe('fase C (configuração) e variáveis', () => {
       montarVariaveis({ doToml: { ...doToml, AUTH_MODE: 'dev' }, subdominio: 'a' }),
     ).toThrow(Divergencia);
   });
-  it('metadados: D1 e IA por binding, sem rotas, sem segredos', () => {
+  it('metadados: apenas D1 no ambiente de validação, sem IA, rotas ou segredos', () => {
     const m = montarMetadados({
       variaveis: { ...doToml, ACESSO_ORIGEM: 'https://encanta-doces-teste.a.workers.dev' },
       compatibilityDate: '2025-10-01',
@@ -360,7 +415,8 @@ describe('fase C (configuração) e variáveis', () => {
       name: 'DB',
       id: ALVO.d1Id,
     });
-    expect(m.bindings.find((b) => b.type === 'ai')).toBeTruthy();
+    expect(m.bindings.find((b) => b.type === 'ai')).toBeUndefined();
+    expect(doToml.AI_PROVIDER).toBe('nenhum');
     expect(JSON.stringify(m)).not.toMatch(/routes|secret_text|cfat_/);
   });
 });
@@ -806,12 +862,19 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
   };
   const roteador = (f) => async (url, init) =>
     url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : publicoBom(url);
+  // A orquestração não depende do build: o pacote real é verificado em uma simulação D separada.
+  const pacoteFalso = () => ({
+    compatibilityDate: '2025-10-01',
+    modulos: [{ nome: 'worker.js', conteudo: 'export default {}' }],
+    resumo: { sha256: 'fake' },
+  });
   const rodar = (f, fase, contexto, extra = {}) =>
     principal(comAutorizacao(fase), {
       buscar: roteador(f),
       saida: () => {},
       contexto,
       esperar: semEspera,
+      empacotar: pacoteFalso,
       ...extra,
     });
 
@@ -857,6 +920,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
         saida: () => {},
         contexto: ctx(),
         esperar: semEspera,
+        empacotar: pacoteFalso,
       }),
     ).rejects.toThrow(/REPROVADA/);
     expect(f.d1.estado.has('D')).toBe(false);
