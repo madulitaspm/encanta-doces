@@ -32,7 +32,7 @@ describe('painel principal — estrutura de software com menu lateral', () => {
   it('menu da proprietária: os itens combinados, na ordem, com "em breve" desabilitado (nunca link)', async () => {
     await abrir('dev-proprietaria');
     const itens = [...menu().getAllByRole('listitem')]
-      .filter((li) => !li.closest('.menu-sub'))
+      .filter((li) => !li.closest('.menu-sub') && !li.closest('.menu-mais-areas ul'))
       .map((li) => (li.textContent ?? '').replace(/\s+/g, ' ').trim());
     const nomes = itens.map((t) =>
       t
@@ -56,10 +56,11 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Atendimento',
       'Conteúdo',
       'Conselho',
-      'Aprovações',
       'Informar',
       'Usuários',
       'Configurações',
+      // A Central de Aprovações saiu da lista principal e fica em "Mais áreas" (D16).
+      'Mais áreasAprovações',
     ]);
     // Todas as áreas do menu já têm tela: nenhuma fica "em breve".
     expect(menu().queryByText('em breve')).toBeNull();
@@ -88,10 +89,10 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       name: /Notificações, 2 aprovações pendentes/,
     });
     await userEvent.click(sino);
-    expect(screen.getByRole('link', { name: '2 aprovações pendentes' })).toHaveAttribute(
-      'href',
-      '/central',
-    );
+    expect(
+      screen.getByRole('link', { name: 'Ver todas as notificações e aprovações' }),
+    ).toHaveAttribute('href', '/central');
+    expect(await screen.findByText('2 aprovações pendentes')).toBeInTheDocument();
   });
 
   it('menu da conta leva a Minha sessão e Preferências', async () => {

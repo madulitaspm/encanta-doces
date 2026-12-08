@@ -16,6 +16,8 @@ export interface ItemMenu {
   emBreve?: boolean | undefined;
   /** Subitens (ex.: Guardiões dentro do Conselho): lista expansível, só na barra lateral. */
   filhos?: readonly ItemMenu[] | undefined;
+  /** Área secundária: sai da lista principal e fica em "Mais áreas" (a Central de Aprovações). */
+  maisAreas?: boolean | undefined;
 }
 
 /** Quantos itens cabem na barra inferior (o último espaço vira "Mais" se houver excedente). */
@@ -24,8 +26,14 @@ export const MAX_BARRA = 4;
 export function dividirBarra(itens: readonly ItemMenu[], compacto: boolean) {
   if (!compacto || itens.length <= MAX_BARRA)
     return { visiveis: [...itens], extras: [] as ItemMenu[] };
-  // Na barra inferior, as telas que existem vêm antes das "em breve" (ordem preservada).
-  const ordenados = [...itens.filter((i) => !i.emBreve), ...itens.filter((i) => i.emBreve)];
+  // Na barra inferior, as telas que existem vêm antes das "em breve" e as áreas secundárias por
+  // último (ordem preservada).
+  const principais = itens.filter((i) => !i.maisAreas);
+  const ordenados = [
+    ...principais.filter((i) => !i.emBreve),
+    ...principais.filter((i) => i.emBreve),
+    ...itens.filter((i) => i.maisAreas),
+  ];
   return { visiveis: ordenados.slice(0, MAX_BARRA - 1), extras: ordenados.slice(MAX_BARRA - 1) };
 }
 
@@ -90,6 +98,9 @@ export function Navegacao({
   const idLista = useId();
   const botao = useRef<HTMLButtonElement>(null);
   const { visiveis, extras } = dividirBarra(itens, compacto);
+  // Em tela larga, as áreas secundárias ficam num grupo recolhido "Mais áreas".
+  const principais = compacto ? visiveis : visiveis.filter((i) => !i.maisAreas);
+  const secundarias = compacto ? [] : visiveis.filter((i) => i.maisAreas);
 
   // Escape fecha o "Mais" e devolve o foco ao botão.
   useEffect(() => {
@@ -138,7 +149,15 @@ export function Navegacao({
     <nav className="menu" aria-label="Principal">
       {marca && !compacto ? <div className="menu-marca">{marca}</div> : null}
       <ul>
-        {visiveis.map(item)}
+        {principais.map(item)}
+        {secundarias.length > 0 ? (
+          <li>
+            <details className="menu-mais-areas">
+              <summary className="menu-item">Mais áreas</summary>
+              <ul>{secundarias.map(item)}</ul>
+            </details>
+          </li>
+        ) : null}
         {extras.length > 0 ? (
           <li>
             <button

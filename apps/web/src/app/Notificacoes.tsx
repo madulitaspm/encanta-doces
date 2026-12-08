@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Icone } from '../componentes/Icone';
 import { rotuloContagem } from '../formato/contagem';
 import { contagemDe, usePendencias } from './Pendencias';
-import { Link } from './roteador';
+import { CentralRapida } from './CentralRapida';
 
 /**
- * Notificações do cabeçalho. Hoje há UMA fonte real: as aprovações pendentes (a mesma consulta e a
- * mesma contagem do menu e do painel). Alertas e compromissos continuam em Minha empresa.
+ * Notificações do cabeçalho: o sino abre a central rápida (aprovações pendentes e alertas abertos)
+ * sem sair da página. A contagem do sino é a mesma do menu e do painel.
  */
 export function Notificacoes() {
   const { permitido, estado } = usePendencias();
@@ -62,25 +62,8 @@ export function Notificacoes() {
           </span>
         ) : null}
       </button>
-      <div id={idPainel} className="popover-painel" hidden={!aberto}>
-        <p className="popover-titulo">Notificações</p>
-        {!permitido ? (
-          <p className="nota">Nenhuma notificação para o seu perfil.</p>
-        ) : estado.tipo === 'erro' ? (
-          <p className="nota">Não foi possível consultar as aprovações agora.</p>
-        ) : pendentes === null ? (
-          <p className="nota">Consultando…</p>
-        ) : pendentes.contagem.tipo === 'indeterminada' ? (
-          <p className="nota">Contagem de aprovações indisponível (limite da consulta).</p>
-        ) : quantidade === 0 ? (
-          <p className="nota">Nenhuma aprovação pendente.</p>
-        ) : (
-          <p>
-            <Link para="/central" onClick={() => setAberto(false)}>
-              {rotulo} {quantidade === 1 ? 'aprovação pendente' : 'aprovações pendentes'}
-            </Link>
-          </p>
-        )}
+      <div id={idPainel} className="popover-painel popover-central" hidden={!aberto}>
+        {aberto ? <CentralRapida fechar={() => setAberto(false)} /> : null}
       </div>
     </div>
   );

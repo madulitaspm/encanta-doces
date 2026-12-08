@@ -735,6 +735,26 @@ function FaixaDeIA() {
  * navegação: quem decide se o perfil pode usar a sala continua sendo a lista do servidor (a
  * mesma de antes) — sala que não está nela não abre.
  */
+/** Faixa de convocação da Tábula: brasão | título e subtítulo | botão. Três células, sem sobreposição. */
+function FaixaTabula() {
+  const { sessao } = useSessaoAtiva();
+  if (sessao.perfil !== 'proprietaria') return null;
+  return (
+    <section className="faixa-tabula" aria-label="Reunião da Tábula dos Sete">
+      <span className="faixa-tabula-brasao">
+        <Ativo id="brasao-ordem-tabula" tamanho={84} />
+      </span>
+      <div className="faixa-tabula-texto">
+        <h2>Reunião da Tábula dos Sete</h2>
+        <p>Reúna os Guardiões para uma decisão conjunta</p>
+      </div>
+      <Link className="botao botao-primario faixa-tabula-botao" para="/tabula">
+        Convocar Conselho
+      </Link>
+    </section>
+  );
+}
+
 export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
   const salas = useConsulta('/api/conselho/salas', validarSalas);
   const [escolhidaLocal, setEscolhida] = useState<string | null>(null);
@@ -751,6 +771,7 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
     >
       <FaixaDeIA />
       <SinaisDoConselho />
+      <FaixaTabula />
       {pode(sessao, 'entradas:criar') ? (
         <p>
           <Link className="botao botao-secundario" para="/informar">

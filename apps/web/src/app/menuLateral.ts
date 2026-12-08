@@ -50,7 +50,13 @@ export function montarMenuLateral(sessao: Sessao): ItemMenu[] {
     if ('rota' in def) {
       const rota = ROTAS.find((r) => r.id === def.rota && r.status === 'ativa');
       if (!rota || !podeTodas(sessao, rota.exige)) return [];
-      const base = { id: def.id, caminho: rota.caminho, titulo: def.titulo, icone: def.icone };
+      const base = {
+        id: def.id,
+        caminho: rota.caminho,
+        titulo: def.titulo,
+        icone: def.icone,
+        ...(def.id === 'central' ? { maisAreas: true } : {}),
+      };
       return [def.id === 'conselho' ? { ...base, filhos: filhosDoConselho(sessao) } : base];
     }
     return pode(sessao, def.exige)
