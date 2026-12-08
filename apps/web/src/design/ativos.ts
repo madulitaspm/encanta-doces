@@ -1,6 +1,6 @@
 import dados from './ativos.json' with { type: 'json' };
 
-export type TipoAtivo = 'logo' | 'mascote' | 'guardiao' | 'emblema';
+export type TipoAtivo = 'logo' | 'mascote' | 'guardiao' | 'emblema' | 'cenario' | 'ilustracao';
 
 export interface Ativo {
   id: string;

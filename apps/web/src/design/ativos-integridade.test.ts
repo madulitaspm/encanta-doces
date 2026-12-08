@@ -83,11 +83,22 @@ describe('B07 — referência ou estudo NÃO é ativo oficial aprovado', () => {
       estudo_animado_nao_oficial: 2,
     });
   });
-  it('os GIFs de estudo nunca são ativo de mascote nem de guardião (ativos.json segue com arquivo null)', () => {
-    expect(ATIVOS.every((a) => a.arquivo === null)).toBe(true);
-    expect(JSON.stringify(ATIVOS)).not.toMatch(/dancando|identidade-visual|\.gif|\.webp/i);
+  it('os GIFs de estudo e as referências nunca são ativo (D16: só os recortes aprovados, em pastas oficiais)', () => {
+    expect(JSON.stringify(ATIVOS)).not.toMatch(/dancando|identidade-visual|\.gif/i);
+    const manifestoD16 = JSON.parse(
+      readFileSync(join(RAIZ, 'docs/ATIVOS_D16_MANIFESTO.json'), 'utf8'),
+    ) as { arquivos: { id: string; arquivo: string; sha256: string; aprovacao: string }[] };
+    const comArquivo = ATIVOS.filter((a) => a.arquivo !== null);
+    expect(manifestoD16.arquivos.map((m) => m.id).sort()).toEqual(
+      comArquivo.map((a) => a.id).sort(),
+    );
+    for (const m of manifestoD16.arquivos) {
+      const b = readFileSync(join(PUBLICO, m.arquivo.replace(/^public\//, '')));
+      expect(createHash('sha256').update(b).digest('hex'), m.id).toBe(m.sha256);
+      expect(m.aprovacao).toMatch(/aprovação visual da proprietária/);
+    }
     const aviso = readFileSync(join(__dirname, 'ativos.json'), 'utf8');
-    expect(aviso).toMatch(/NENHUM arquivo foi APROVADO/);
+    expect(aviso).toMatch(/aprovação visual da proprietária/);
   });
   it('nenhum código da interface embute uma referência ou estudo como recurso fixo', () => {
     const fontes = listar(join(RAIZ, 'apps/web/src')).filter((p) => /\.(ts|tsx|css)$/.test(p));

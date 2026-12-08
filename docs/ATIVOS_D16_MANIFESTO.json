@@ -1,0 +1,384 @@
+{
+  "versao": "1.0",
+  "data": "2026-12-08",
+  "arquivos": [
+    {
+      "id": "logo-principal",
+      "arquivo": "public/assets/brand/logos/logo-principal.webp",
+      "sha256": "dfa2a6a345609755d192744d3dd708c0f051555fa132a4d8b721d76a085396fd",
+      "bytes": 35680,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Logotipo principal (wordmark retrô)",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "logo-selo-institucional",
+      "arquivo": "public/assets/brand/logos/logo-selo-institucional.webp",
+      "sha256": "4827ac55fd20db4ed977dd8124455597aee486aa8f9faa97d6e641eac942f179",
+      "bytes": 13912,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Selo institucional circular com mascote",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "logo-horizontal",
+      "arquivo": "public/assets/brand/logos/logo-horizontal.webp",
+      "sha256": "1e106e4d2a82859eaf6bc7b30c6472141ee419e8a26f1045c1565ab7c08f5b6f",
+      "bytes": 19930,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Logotipo horizontal",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "logo-monograma",
+      "arquivo": "public/assets/brand/logos/logo-monograma.webp",
+      "sha256": "6af85562939d97b1c5c7e8064a2a65624c4a8a58d25fd527ddece519207b9590",
+      "bytes": 7392,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Monograma E com coração e brilhos",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "mascote-potinho-completo",
+      "arquivo": "public/assets/brand/mascotes/mascote-potinho-completo.webp",
+      "sha256": "8c51f05845d88ea86d17d66347f6ae773a3b3df1268c821e62fe5c313214036d",
+      "bytes": 35054,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Potinho — corpo inteiro",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "mascote-potinho-feliz",
+      "arquivo": "public/assets/brand/mascotes/mascote-potinho-feliz.webp",
+      "sha256": "736632217de47c9ce28a7a74bc4fa966d5544e2ccbdd8251a181db47f592b264",
+      "bytes": 13666,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Potinho — feliz",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "mascote-potinho-piscando",
+      "arquivo": "public/assets/brand/mascotes/mascote-potinho-piscando.webp",
+      "sha256": "9162fa9c9fbf20517c1198af47a7ce8aacb5761ad774b290f434d65988e83ad0",
+      "bytes": 10538,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Potinho — piscando",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "mascote-potinho-apaixonado",
+      "arquivo": "public/assets/brand/mascotes/mascote-potinho-apaixonado.webp",
+      "sha256": "fad8b141210aa9da087d615c3e36215d03f417bd8f6175b514eb1da5da52d936",
+      "bytes": 11184,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Potinho — apaixonado",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "mascote-coxinha",
+      "arquivo": "public/assets/brand/mascotes/mascote-coxinha.webp",
+      "sha256": "9d8b289db0e891ab965e132bd00ef949a09dc368c46a1b43fdcfa8a69aac9cfb",
+      "bytes": 35402,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Coxinha (nome definitivo a confirmar)",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "guardiao-precificacao",
+      "arquivo": "public/assets/guardioes/guardiao-precificacao.webp",
+      "sha256": "5a942f0c66b83773ae738bcc08a1e5e9e3c63b81877c9db2cf678b3adb001481",
+      "bytes": 14972,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Alquimista do Lucro",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-guardiao-precificacao",
+      "arquivo": "public/assets/brand/emblemas/emblema-guardiao-precificacao.webp",
+      "sha256": "1b083a40468e23775953a90ef83c2b1e4bfc7cc4ad3cdd16921ebd2e59ba91a3",
+      "bytes": 7990,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema — Alquimista do Lucro",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "guardiao-financeiro",
+      "arquivo": "public/assets/guardioes/guardiao-financeiro.webp",
+      "sha256": "4fc93d27eeb5a66cf5d9c40148310b0d1ae6b1ab63edd6053f9fb7bd9d605f54",
+      "bytes": 14112,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Protetor do Tesouro",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-guardiao-financeiro",
+      "arquivo": "public/assets/brand/emblemas/emblema-guardiao-financeiro.webp",
+      "sha256": "48c3433d6f0f93e275d6994d5a48a69d10fc024f329184af6795b47964dc64c3",
+      "bytes": 8024,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema — Protetor do Tesouro",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "guardiao-producao",
+      "arquivo": "public/assets/guardioes/guardiao-producao.webp",
+      "sha256": "34b4c49d8431263f79fc018359147e2e3de54484d437424b8785e07ad696ecc7",
+      "bytes": 12728,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Mestre das Receitas",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-guardiao-producao",
+      "arquivo": "public/assets/brand/emblemas/emblema-guardiao-producao.webp",
+      "sha256": "d765c4fcb7c39041a48160aafe9afc5a46a8bfbd63386178cdc37845d7019d02",
+      "bytes": 7486,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema — Mestre das Receitas",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "guardiao-atendimento",
+      "arquivo": "public/assets/guardioes/guardiao-atendimento.webp",
+      "sha256": "89b75e3038426306db2c7994e98f95575b3ea6142c4fd0069c678a700f77609f",
+      "bytes": 13522,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Mensageiro dos Encantos",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-guardiao-atendimento",
+      "arquivo": "public/assets/brand/emblemas/emblema-guardiao-atendimento.webp",
+      "sha256": "f2dd4976bcefebccfd1ab42ebbdca6b1535e947264c7953b7ba6a2d08feee121",
+      "bytes": 7392,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema — Mensageiro dos Encantos",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "guardiao-conteudo",
+      "arquivo": "public/assets/guardioes/guardiao-conteudo.webp",
+      "sha256": "99a23aa3dd2a8cb243b11de5c165a4bc61ad0f0db474fc6e8b43877f98eaae2d",
+      "bytes": 11722,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Feiticeiro da Criatividade",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-guardiao-conteudo",
+      "arquivo": "public/assets/brand/emblemas/emblema-guardiao-conteudo.webp",
+      "sha256": "ae94e38446364308ad692363f3829421ed65e023ad2a3e15b475e4a456559596",
+      "bytes": 7616,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema — Feiticeiro da Criatividade",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "guardiao-vendas",
+      "arquivo": "public/assets/guardioes/guardiao-vendas.webp",
+      "sha256": "be8e04b83be1abf598ed5bfda7fe283e4bb8c1bcc522837febc051979ebee5fa",
+      "bytes": 12194,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Estrategista das Conquistas",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-guardiao-vendas",
+      "arquivo": "public/assets/brand/emblemas/emblema-guardiao-vendas.webp",
+      "sha256": "1e4877b89b93ed3c71943f27049608cc017be1d9cd2f96112dc6309af6b38af2",
+      "bytes": 7858,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema — Estrategista das Conquistas",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "guardiao-planner",
+      "arquivo": "public/assets/guardioes/guardiao-planner.webp",
+      "sha256": "af3c38268a4254dd9a8f73350d964b40aff2d14faaf75e5e7249d0b70dd6affd",
+      "bytes": 13096,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Sábio do Tempo e da Memória",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-guardiao-planner",
+      "arquivo": "public/assets/brand/emblemas/emblema-guardiao-planner.webp",
+      "sha256": "7d5b518b111676e7591327a988bb3e4cfbd7c1c30573da6c00a866ca7a61235a",
+      "bytes": 8088,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema — Sábio do Tempo e da Memória",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "emblema-conselho",
+      "arquivo": "public/assets/brand/emblemas/emblema-conselho.webp",
+      "sha256": "d77587ee27f0c580cd9ca2a2c71ff580c714a108d5a42326be05feb590e94f8c",
+      "bytes": 24666,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Emblema do Conselho dos Sete Guardiões",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "brasao-conselho",
+      "arquivo": "public/assets/brand/emblemas/brasao-conselho.webp",
+      "sha256": "87f057129ce9a742f0e926c1a97258b62eacc63ee9237061c15e3caa8fe3075a",
+      "bytes": 20278,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Brasão do Conselho",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "brasao-ordem-tabula",
+      "arquivo": "public/assets/brand/emblemas/brasao-ordem-tabula.webp",
+      "sha256": "ea363682702a15bf9f495d5bc65a9bed3566e0fb011380e2f7cb32ac7732a7d1",
+      "bytes": 27810,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Brasão da Ordem dos Sete Guardiões (Tábula)",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "tabula-redonda",
+      "arquivo": "public/assets/cenarios/tabula-redonda.webp",
+      "sha256": "cbc75659b0412f92b2e3e720dce13813f1dd05c342bceab3f44dae6685ace381",
+      "bytes": 119302,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Tábula Redonda (mesa dos Guardiões)",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "cenario-salao",
+      "arquivo": "public/assets/cenarios/cenario-salao.webp",
+      "sha256": "821c42dc0f72f1832b4cfbd54e8ef001969c90021b663fbdf599daaf51442a68",
+      "bytes": 48190,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Salão do Conselho (cenário)",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "cenario-sala-alquimista",
+      "arquivo": "public/assets/cenarios/cenario-sala-alquimista.webp",
+      "sha256": "fc0099d0cf9a40658506c7e656e6ef2e292c08ea2ab0c221979213dfcbad130c",
+      "bytes": 34920,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Sala do Alquimista (cenário)",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "faixa-conselho",
+      "arquivo": "public/assets/brand/ilustracoes/faixa-conselho.webp",
+      "sha256": "dd0f58aae2930343d2cdd6460ab584483c3e683b9efe3d609161eb0fdbef94a3",
+      "bytes": 20428,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Faixa decorativa do Conselho",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "faixa-mascote-a",
+      "arquivo": "public/assets/brand/ilustracoes/faixa-mascote-a.webp",
+      "sha256": "f4633e8c5c3c36ade09975bbbdbecce9c42cff4d0328a4bfc0064517761c33e6",
+      "bytes": 28794,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Faixa de boas-vindas com mascote A",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "faixa-mascote-b",
+      "arquivo": "public/assets/brand/ilustracoes/faixa-mascote-b.webp",
+      "sha256": "c61618222a07cad44015f05661fb3d0954038c27b1b50ae40e12fb322f9dfd86",
+      "bytes": 18690,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Faixa de boas-vindas com mascote B",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "faixa-mascote-c",
+      "arquivo": "public/assets/brand/ilustracoes/faixa-mascote-c.webp",
+      "sha256": "4209d8874b44ad390b715e937f990e61c19391f71b658e4d38ad4b0baa6c1727",
+      "bytes": 20882,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Faixa de boas-vindas com mascote C",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "faixa-onda",
+      "arquivo": "public/assets/brand/ilustracoes/faixa-onda.webp",
+      "sha256": "153e43833dc044b9b8fae0078323a6fa1eadd65da248ff141870bed47c0033c4",
+      "bytes": 3028,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Faixa de onda decorativa",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "menu-onda",
+      "arquivo": "public/assets/brand/ilustracoes/menu-onda.webp",
+      "sha256": "7a008fbda02ea0ac68aa23a7854151f2ce6ad0be3422bc39ff385e1b7c9cdb32",
+      "bytes": 6370,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Onda do menu lateral",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "icone-calendario",
+      "arquivo": "public/assets/brand/ilustracoes/icone-calendario.webp",
+      "sha256": "c77ec9bf15b004284f352b12bef3b55d05640b2b2f05f561e23942369ce8a7dd",
+      "bytes": 4412,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Ícone ilustrado: calendário",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "icone-prancheta",
+      "arquivo": "public/assets/brand/ilustracoes/icone-prancheta.webp",
+      "sha256": "4d9577625b2d57f4fb08bb8e742038be9a48273d8fb0b8f10377811435e36739",
+      "bytes": 5526,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Ícone ilustrado: prancheta",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "icone-prancheta-2",
+      "arquivo": "public/assets/brand/ilustracoes/icone-prancheta-2.webp",
+      "sha256": "213f3ca0aef0c1a63f8ad3f8e36501032f0484196cd87f6ee718065da5fef081",
+      "bytes": 2374,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Ícone ilustrado: prancheta com coração",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "icone-carimbo",
+      "arquivo": "public/assets/brand/ilustracoes/icone-carimbo.webp",
+      "sha256": "186cf01e88a2c2c2f48fadb08c133f13b01d5e0a1d4d54db6017834ad06fc412",
+      "bytes": 3638,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Ícone ilustrado: carimbo",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "icone-sacola",
+      "arquivo": "public/assets/brand/ilustracoes/icone-sacola.webp",
+      "sha256": "88650bfabcba29110a6e879081d6d01fe266c1705b805243e415f0e1204723eb",
+      "bytes": 6668,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Ícone ilustrado: sacola",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "icone-chapeu",
+      "arquivo": "public/assets/brand/ilustracoes/icone-chapeu.webp",
+      "sha256": "30d70ec4c6aef166238fe7b650ec30b7953bd58e28e1ce8b9ce0006c6edb2973",
+      "bytes": 1572,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Ícone ilustrado: touca",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    },
+    {
+      "id": "icone-megafone",
+      "arquivo": "public/assets/brand/ilustracoes/icone-megafone.webp",
+      "sha256": "d332c80340a1fb74f22860982cb998450eae3730926aa59bce5cad2be0896de1",
+      "bytes": 1886,
+      "origem": "recorte do artefato D16 (derivado das referências 01–07 enviadas pela proprietária e do Documento Mestre); não redesenhado",
+      "finalidade": "Ícone ilustrado: megafone",
+      "aprovacao": "aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026)"
+    }
+  ]
+}

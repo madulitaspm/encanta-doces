@@ -1,30 +1,32 @@
 {
   "versao": "1.0",
-  "aviso": "NENHUM arquivo foi APROVADO como ativo oficial da marca: todo identificador tem arquivo null e aparece como espaço reservado até a arte original ser recebida e aprovada. Existem no repositório, em apps/web/public/assets/identidade-visual/, 7 imagens de REFERÊNCIA enviadas pela proprietária e 2 GIFs de ESTUDO (não oficiais); eles NÃO são ativos aprovados e a interface não os usa (inventário e hashes em docs/ATIVOS_VISUAIS_MANIFESTO.json; análise em docs/AUDITORIA_ATIVOS_VISUAIS.md). Não criar, redesenhar nem substituir artes.",
+  "aviso": "Ativos D16 registrados com aprovação visual da proprietária (protótipo D16 v4/v5, 08/12/2026), derivados por recorte das referências enviadas por ela e do Documento Mestre — não foram redesenhados. Inventário, origem e hashes em docs/ATIVOS_D16_MANIFESTO.json. Ativo sem arquivo continua como espaço reservado; os 7 arquivos de referência e 2 GIFs de estudo em assets/identidade-visual/ seguem preservados e não oficiais.",
   "pastas": {
     "logo": "assets/brand/logos/",
     "mascote": "assets/brand/mascotes/",
     "guardiao": "assets/guardioes/",
-    "emblema": "assets/brand/emblemas/"
+    "emblema": "assets/brand/emblemas/",
+    "cenario": "assets/cenarios/",
+    "ilustracao": "assets/brand/ilustracoes/"
   },
   "ativos": [
     {
       "id": "logo-principal",
       "tipo": "logo",
       "nome": "Logotipo principal (wordmark retrô)",
-      "arquivo": null
+      "arquivo": "assets/brand/logos/logo-principal.webp"
     },
     {
       "id": "logo-selo-institucional",
       "tipo": "logo",
       "nome": "Selo institucional circular com mascote",
-      "arquivo": null
+      "arquivo": "assets/brand/logos/logo-selo-institucional.webp"
     },
     {
       "id": "logo-horizontal",
       "tipo": "logo",
       "nome": "Logotipo horizontal",
-      "arquivo": null
+      "arquivo": "assets/brand/logos/logo-horizontal.webp"
     },
     {
       "id": "logo-circular-sem-mascote",
@@ -42,7 +44,7 @@
       "id": "logo-monograma",
       "tipo": "logo",
       "nome": "Monograma E com coração e brilhos",
-      "arquivo": null
+      "arquivo": "assets/brand/logos/logo-monograma.webp"
     },
     {
       "id": "logo-assinatura-slogan",
@@ -54,67 +56,67 @@
       "id": "mascote-potinho-feliz",
       "tipo": "mascote",
       "nome": "Potinho — feliz",
-      "arquivo": null
+      "arquivo": "assets/brand/mascotes/mascote-potinho-feliz.webp"
     },
     {
       "id": "mascote-potinho-piscando",
       "tipo": "mascote",
       "nome": "Potinho — piscando",
-      "arquivo": null
+      "arquivo": "assets/brand/mascotes/mascote-potinho-piscando.webp"
     },
     {
       "id": "mascote-potinho-apaixonado",
       "tipo": "mascote",
       "nome": "Potinho — apaixonado",
-      "arquivo": null
+      "arquivo": "assets/brand/mascotes/mascote-potinho-apaixonado.webp"
     },
     {
       "id": "mascote-coxinha",
       "tipo": "mascote",
       "nome": "Coxinha (nome definitivo a confirmar)",
-      "arquivo": null
+      "arquivo": "assets/brand/mascotes/mascote-coxinha.webp"
     },
     {
       "id": "guardiao-precificacao",
       "tipo": "guardiao",
       "nome": "Alquimista do Lucro",
-      "arquivo": null
+      "arquivo": "assets/guardioes/guardiao-precificacao.webp"
     },
     {
       "id": "guardiao-financeiro",
       "tipo": "guardiao",
       "nome": "Protetor do Tesouro",
-      "arquivo": null
+      "arquivo": "assets/guardioes/guardiao-financeiro.webp"
     },
     {
       "id": "guardiao-producao",
       "tipo": "guardiao",
       "nome": "Mestre das Receitas",
-      "arquivo": null
+      "arquivo": "assets/guardioes/guardiao-producao.webp"
     },
     {
       "id": "guardiao-atendimento",
       "tipo": "guardiao",
       "nome": "Mensageiro dos Encantos",
-      "arquivo": null
+      "arquivo": "assets/guardioes/guardiao-atendimento.webp"
     },
     {
       "id": "guardiao-conteudo",
       "tipo": "guardiao",
       "nome": "Feiticeiro da Criatividade",
-      "arquivo": null
+      "arquivo": "assets/guardioes/guardiao-conteudo.webp"
     },
     {
       "id": "guardiao-vendas",
       "tipo": "guardiao",
       "nome": "Estrategista das Conquistas",
-      "arquivo": null
+      "arquivo": "assets/guardioes/guardiao-vendas.webp"
     },
     {
       "id": "guardiao-planner",
       "tipo": "guardiao",
       "nome": "Sábio do Tempo e da Memória",
-      "arquivo": null
+      "arquivo": "assets/guardioes/guardiao-planner.webp"
     },
     {
       "id": "emblema-planner",
@@ -126,19 +128,163 @@
       "id": "emblema-conselho",
       "tipo": "emblema",
       "nome": "Emblema do Conselho dos Sete Guardiões",
-      "arquivo": null
+      "arquivo": "assets/brand/emblemas/emblema-conselho.webp"
     },
     {
       "id": "brasao-conselho",
       "tipo": "emblema",
       "nome": "Brasão do Conselho",
-      "arquivo": null
+      "arquivo": "assets/brand/emblemas/brasao-conselho.webp"
     },
     {
       "id": "tabula-redonda",
-      "tipo": "emblema",
+      "tipo": "cenario",
       "nome": "Tábula Redonda (mesa dos Guardiões)",
-      "arquivo": null
+      "arquivo": "assets/cenarios/tabula-redonda.webp"
+    },
+    {
+      "id": "mascote-potinho-completo",
+      "tipo": "mascote",
+      "nome": "Potinho — corpo inteiro",
+      "arquivo": "assets/brand/mascotes/mascote-potinho-completo.webp"
+    },
+    {
+      "id": "emblema-guardiao-precificacao",
+      "tipo": "emblema",
+      "nome": "Emblema — Alquimista do Lucro",
+      "arquivo": "assets/brand/emblemas/emblema-guardiao-precificacao.webp"
+    },
+    {
+      "id": "emblema-guardiao-financeiro",
+      "tipo": "emblema",
+      "nome": "Emblema — Protetor do Tesouro",
+      "arquivo": "assets/brand/emblemas/emblema-guardiao-financeiro.webp"
+    },
+    {
+      "id": "emblema-guardiao-producao",
+      "tipo": "emblema",
+      "nome": "Emblema — Mestre das Receitas",
+      "arquivo": "assets/brand/emblemas/emblema-guardiao-producao.webp"
+    },
+    {
+      "id": "emblema-guardiao-atendimento",
+      "tipo": "emblema",
+      "nome": "Emblema — Mensageiro dos Encantos",
+      "arquivo": "assets/brand/emblemas/emblema-guardiao-atendimento.webp"
+    },
+    {
+      "id": "emblema-guardiao-conteudo",
+      "tipo": "emblema",
+      "nome": "Emblema — Feiticeiro da Criatividade",
+      "arquivo": "assets/brand/emblemas/emblema-guardiao-conteudo.webp"
+    },
+    {
+      "id": "emblema-guardiao-vendas",
+      "tipo": "emblema",
+      "nome": "Emblema — Estrategista das Conquistas",
+      "arquivo": "assets/brand/emblemas/emblema-guardiao-vendas.webp"
+    },
+    {
+      "id": "emblema-guardiao-planner",
+      "tipo": "emblema",
+      "nome": "Emblema — Sábio do Tempo e da Memória",
+      "arquivo": "assets/brand/emblemas/emblema-guardiao-planner.webp"
+    },
+    {
+      "id": "brasao-ordem-tabula",
+      "tipo": "emblema",
+      "nome": "Brasão da Ordem dos Sete Guardiões (Tábula)",
+      "arquivo": "assets/brand/emblemas/brasao-ordem-tabula.webp"
+    },
+    {
+      "id": "cenario-salao",
+      "tipo": "cenario",
+      "nome": "Salão do Conselho (cenário)",
+      "arquivo": "assets/cenarios/cenario-salao.webp"
+    },
+    {
+      "id": "cenario-sala-alquimista",
+      "tipo": "cenario",
+      "nome": "Sala do Alquimista (cenário)",
+      "arquivo": "assets/cenarios/cenario-sala-alquimista.webp"
+    },
+    {
+      "id": "faixa-conselho",
+      "tipo": "ilustracao",
+      "nome": "Faixa decorativa do Conselho",
+      "arquivo": "assets/brand/ilustracoes/faixa-conselho.webp"
+    },
+    {
+      "id": "faixa-mascote-a",
+      "tipo": "ilustracao",
+      "nome": "Faixa de boas-vindas com mascote A",
+      "arquivo": "assets/brand/ilustracoes/faixa-mascote-a.webp"
+    },
+    {
+      "id": "faixa-mascote-b",
+      "tipo": "ilustracao",
+      "nome": "Faixa de boas-vindas com mascote B",
+      "arquivo": "assets/brand/ilustracoes/faixa-mascote-b.webp"
+    },
+    {
+      "id": "faixa-mascote-c",
+      "tipo": "ilustracao",
+      "nome": "Faixa de boas-vindas com mascote C",
+      "arquivo": "assets/brand/ilustracoes/faixa-mascote-c.webp"
+    },
+    {
+      "id": "faixa-onda",
+      "tipo": "ilustracao",
+      "nome": "Faixa de onda decorativa",
+      "arquivo": "assets/brand/ilustracoes/faixa-onda.webp"
+    },
+    {
+      "id": "menu-onda",
+      "tipo": "ilustracao",
+      "nome": "Onda do menu lateral",
+      "arquivo": "assets/brand/ilustracoes/menu-onda.webp"
+    },
+    {
+      "id": "icone-calendario",
+      "tipo": "ilustracao",
+      "nome": "Ícone ilustrado: calendário",
+      "arquivo": "assets/brand/ilustracoes/icone-calendario.webp"
+    },
+    {
+      "id": "icone-prancheta",
+      "tipo": "ilustracao",
+      "nome": "Ícone ilustrado: prancheta",
+      "arquivo": "assets/brand/ilustracoes/icone-prancheta.webp"
+    },
+    {
+      "id": "icone-prancheta-2",
+      "tipo": "ilustracao",
+      "nome": "Ícone ilustrado: prancheta com coração",
+      "arquivo": "assets/brand/ilustracoes/icone-prancheta-2.webp"
+    },
+    {
+      "id": "icone-carimbo",
+      "tipo": "ilustracao",
+      "nome": "Ícone ilustrado: carimbo",
+      "arquivo": "assets/brand/ilustracoes/icone-carimbo.webp"
+    },
+    {
+      "id": "icone-sacola",
+      "tipo": "ilustracao",
+      "nome": "Ícone ilustrado: sacola",
+      "arquivo": "assets/brand/ilustracoes/icone-sacola.webp"
+    },
+    {
+      "id": "icone-chapeu",
+      "tipo": "ilustracao",
+      "nome": "Ícone ilustrado: touca",
+      "arquivo": "assets/brand/ilustracoes/icone-chapeu.webp"
+    },
+    {
+      "id": "icone-megafone",
+      "tipo": "ilustracao",
+      "nome": "Ícone ilustrado: megafone",
+      "arquivo": "assets/brand/ilustracoes/icone-megafone.webp"
     }
   ]
 }

@@ -15,25 +15,24 @@ async function abrir(caminho: string) {
 }
 
 describe('D16 — dois universos', () => {
-  it('Conselho e Tábula usam o universo medieval, com os lugares da arte oficial reservados', async () => {
+  it('Conselho e Tábula usam o universo medieval, com o emblema e o brasão aprovados', async () => {
     await abrir('/conselho');
     const c = await screen.findByLabelText('Universo do Conselho: Conselho dos Guardiões');
     expect(c.getAttribute('data-universo')).toBe('conselho');
     expect(
-      screen.getAllByRole('img', {
-        name: /Espaço reservado: (Emblema do Conselho|Brasão do Conselho)/,
-      }).length,
+      screen.getAllByRole('img', { name: /(Emblema do Conselho|Brasão do Conselho)/ }).length,
     ).toBeGreaterThanOrEqual(2);
   });
-  it('Tábula mostra a Tábula Redonda como arte pendente; Planner não usa o universo do Conselho', async () => {
+  it('Tábula mostra a Tábula Redonda aprovada; Planner não usa o universo do Conselho', async () => {
     await abrir('/tabula');
-    expect(
-      await screen.findByRole('img', { name: /Tábula Redonda.*arte original pendente/ }),
-    ).toBeTruthy();
+    expect(await screen.findByRole('img', { name: /Tábula Redonda/ })).toHaveAttribute(
+      'src',
+      '/assets/cenarios/tabula-redonda.webp',
+    );
     document.body.innerHTML = '';
     await abrir('/planner');
     await screen.findByRole('heading', { name: 'Planner' });
     expect(document.querySelector('.universo-conselho')).toBeNull();
-    expect(screen.getByRole('img', { name: /Emblema do Planner/ })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Emblema do Planner/ })).toBeTruthy(); // ainda sem arte: espaço reservado
   });
 });
