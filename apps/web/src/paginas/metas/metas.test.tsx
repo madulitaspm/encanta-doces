@@ -32,3 +32,21 @@ describe('Metas e conquistas', () => {
     expect(api.contar('/api/metas')).toBe(0);
   });
 });
+
+describe('Metas × histórico (F07)', () => {
+  it('abre o histórico de versões da meta sob demanda', async () => {
+    document.documentElement.lang = 'pt-BR';
+    irPara('/metas');
+    renderizarApp(criarApiFalsa());
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
+    );
+    await userEvent.click(
+      (await screen.findAllByRole('button', { name: 'Ver histórico de versões' }))[0]!,
+    );
+    expect(
+      await screen.findByRole('list', { name: 'Histórico de versões da meta' }),
+    ).toHaveTextContent('Versão 1');
+  });
+});

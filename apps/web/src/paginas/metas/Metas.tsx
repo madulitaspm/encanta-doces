@@ -1,5 +1,7 @@
 import { useConsulta } from '../../api/useConsulta';
-import { validarMetas, type MetaItem } from '../../api/validadoresConclusao';
+import { useState } from 'react';
+import { Botao } from '../../componentes/Botao';
+import { validarHistorico, validarMetas, type MetaItem } from '../../api/validadoresConclusao';
 import { Link } from '../../app/roteador';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
@@ -28,7 +30,26 @@ export function valorDaMeta(m: Pick<MetaItem, 'categoria' | 'unidade'>, v: numbe
   return `${v} ${unidade}`.trim();
 }
 
+function HistoricoMeta({ id }: { id: string }) {
+  const { estado, recarregar } = useConsulta(`/api/metas/${id}/historico`, validarHistorico);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando histórico da meta">
+      {(versoes) => (
+        <ul className="lista-simples" aria-label="Histórico de versões da meta">
+          {versoes.map((v) => (
+            <li key={v.versao}>
+              Versão {v.versao}: {String(v.dados.nome ?? '')} —{' '}
+              {STATUS[String(v.dados.status ?? '')] ?? String(v.dados.status ?? '')}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Carga>
+  );
+}
+
 function CartaoMeta({ m }: { m: MetaItem }) {
+  const [historico, setHistorico] = useState(false);
   return (
     <li className="cartao">
       <header className="cartao-topo">
@@ -49,6 +70,10 @@ function CartaoMeta({ m }: { m: MetaItem }) {
       <p className="cartao-fonte">
         Fonte: resultados já registrados (calculado pelo sistema, sem IA)
       </p>
+      <Botao variante="secundario" onClick={() => setHistorico((h) => !h)}>
+        {historico ? 'Ocultar histórico' : 'Ver histórico de versões'}
+      </Botao>
+      {historico ? <HistoricoMeta id={m.id} /> : null}
     </li>
   );
 }

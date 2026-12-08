@@ -190,3 +190,21 @@ describe('Planner × rotinas recorrentes (F06)', () => {
     expect(await violacoesAxe(document.body)).toEqual([]);
   });
 });
+
+describe('Planner × redes e sugestões automáticas (F07)', () => {
+  it('mostra o painel das redes, as sugestões e deixa claro que integrações estão desativadas', async () => {
+    await abrir('dev-proprietaria');
+    expect(await screen.findByText(/Integrações externas desativadas/)).toBeInTheDocument();
+    const sugestoes = await screen.findByRole('list', { name: 'Sugestões automáticas' });
+    expect(sugestoes).toHaveTextContent('Mensagem de cliente sem resposta');
+    expect(within(sugestoes).getByRole('link', { name: 'Ver clientes' })).toHaveAttribute(
+      'href',
+      '/atendimento',
+    );
+    expect(screen.getByRole('list', { name: 'Publicações por situação' })).toHaveTextContent(
+      'Resultado incerto: 1',
+    );
+    expect(screen.getByText(/Alcance real registrado: sem dado real/)).toBeInTheDocument();
+    expect(screen.getByText(/nenhuma tendência é inventada/)).toBeInTheDocument();
+  });
+});

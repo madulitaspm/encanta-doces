@@ -25,6 +25,7 @@ import {
 } from '../../api/validadoresConclusao';
 import { pode } from '../../sessao/permissoes';
 import { CalendarioEditorial } from './CalendarioEditorial';
+import { RedesESugestoes } from './RedesESugestoes';
 
 const DIAS = 14;
 
@@ -50,6 +51,7 @@ export function Planner() {
         prioridades, fale com o <Link para="/conselho/planner">Sábio do Tempo e da Memória</Link>.
       </p>
       <Lembretes />
+      {pode(sessao, 'conteudo:ler') ? <RedesESugestoes /> : null}
       {pode(sessao, 'conteudo:ler') ? <CalendarioEditorial /> : null}
       {pode(sessao, 'conteudo:ler') ? <PublicacoesPrevistas hoje={hoje} /> : null}
       <Rotinas hoje={hoje} />

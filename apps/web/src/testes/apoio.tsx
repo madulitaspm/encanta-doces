@@ -297,6 +297,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/materiais/mat-1': 'conteudo:ler',
   '/api/campanhas/conferencia': 'conteudo:ler',
   '/api/metas': 'financeiro:ler',
+  '/api/metas/meta-1/historico': 'financeiro:ler',
   '/api/comercial/inteligencia': 'financeiro:ler',
   '/api/fechamentos': 'indicadores:ler',
   '/api/fechamentos-comparar': 'indicadores:ler',
@@ -312,6 +313,8 @@ const EXIGE: Record<string, Permissao> = {
   '/api/social/contas': 'conteudo:ler',
   '/api/social/publicacoes': 'conteudo:ler',
   '/api/social/painel': 'conteudo:ler',
+  '/api/social/metricas': 'conteudo:ler',
+  '/api/social/tendencias': 'conteudo:ler',
   '/api/atendimento/central': 'clientes:ler',
   '/api/social/whatsapp/conversa': 'clientes:ler',
   '/api/social/whatsapp/enviar': 'clientes:ler',
@@ -447,6 +450,28 @@ export function criarApiFalsa(): ApiFalsa {
     status: 'ativo',
     versao: 1,
   };
+  respostas.set('/api/social/painel', {
+    modo: 'simulado',
+    aviso: 'Integrações externas desativadas: nada é publicado nem enviado fora do sistema.',
+    publicacoes_por_estado: { agendada: 2, incerta: 1 },
+    exigem_decisao: 1,
+    mensagens_novas: 3,
+    tokens_a_renovar: [],
+    sugestoes: [
+      { tipo: 'mensagem_sem_resposta', item_id: 'sm-1', detalhes: {} },
+      { tipo: 'recompra_em_atraso', item_id: 'cli-1', detalhes: {} },
+    ],
+    proximas: [],
+  });
+  respostas.set('/api/social/metricas', {
+    metricas: [{ origem: 'simulado', alcance: 10 }],
+    total_real: null,
+    aviso: 'Dados "simulado" ficam fora dos totais.',
+  });
+  respostas.set('/api/social/tendencias', {
+    disponivel: false,
+    explicacao: 'Pesquisa externa desativada: nenhuma tendência é inventada.',
+  });
   respostas.set('/api/rotinas', {
     hoje: '2027-01-04',
     rotinas: [
@@ -948,6 +973,16 @@ export function criarApiFalsa(): ApiFalsa {
         pedidos_com_evidencia: 1,
         vendas_atribuidas_centavos: 5000,
         leitura: 'Coincidência de datas, não prova de que a campanha causou as vendas.',
+      },
+    ],
+  });
+  respostas.set('/api/metas/meta-1/historico', {
+    versoes: [
+      {
+        versao: 1,
+        dados: { nome: 'Meta fictícia de faturamento', status: 'ativa' },
+        proposta_id: 'p',
+        criado_em: 1,
       },
     ],
   });

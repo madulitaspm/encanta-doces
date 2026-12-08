@@ -1272,3 +1272,25 @@ export const validarRotinas = (bruto: unknown): RotinaAgenda[] =>
       })),
     };
   });
+
+export interface MetricasSociais {
+  totalRealAlcance: number | null;
+  registros: number;
+  simulados: number;
+  aviso: string;
+}
+export function validarMetricasSociais(bruto: unknown): MetricasSociais {
+  const o = obj(bruto);
+  const real = o.total_real === null || o.total_real === undefined ? null : obj(o.total_real);
+  const itens = lista(o.metricas ?? []).map((m) => obj(m));
+  return {
+    totalRealAlcance: real ? inteiro(real.alcance) : null,
+    registros: itens.length,
+    simulados: itens.filter((m) => m.origem !== 'api').length,
+    aviso: texto(o.aviso),
+  };
+}
+export const validarTendencias = (bruto: unknown): { disponivel: boolean; explicacao: string } => {
+  const o = obj(bruto);
+  return { disponivel: o.disponivel === true, explicacao: texto(o.explicacao) };
+};
