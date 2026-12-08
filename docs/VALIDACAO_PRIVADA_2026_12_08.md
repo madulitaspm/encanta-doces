@@ -22,8 +22,14 @@ O recorte não altera telas, ativos, Guardiões, permissões do negócio ou migr
 1. Não disparar a fase D enquanto a execução no mesmo commit e o bloqueio externo
    do acesso anônimo não estiverem definidos e verificados. O workflow manual
    só aparece para disparo quando existe na branch padrão do GitHub. A versão
-   atual só está na branch autorizada. Não alterar a `main`. Uma via futura
-   pode usar um disparo deliberado da branch protegida, sem deploy em todo push.
+   atual só está na branch autorizada. Não alterar a `main`. O workflow
+   `publicacao-privada-branch` permite o disparo deliberado: preparar um commit
+   na branch autorizada adicionando/alterando `.github/validacao/encanta-publicacao.txt`
+   sem dados ou segredos, cadastrar o SHA completo desse commit em Settings →
+   Secrets and variables → Actions → Variables como `ENCANTA_VALIDACAO_COMMIT`,
+   e só então enviar o commit (não incluir o sinal neste recorte). O acionamento
+   roda a bateria primeiro e usa a aprovação do Environment nas fases remotas.
+   Remover a variável após validar. Pushes comuns não acionam publicação.
 2. Conferir exclusivamente o Worker `encanta-doces-teste` e o D1
    `encanta-doces-test` antes de escrita. A fase B exige bookmark, confere a empresa
    de teste antes de escrever e recusa histórico divergente. Não reaplicar na força

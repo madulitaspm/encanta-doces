@@ -24,6 +24,17 @@ on:
         description: 'Código de autorização da fase (ex.: AUTORIZADO-B), só se executar'
         type: string
         required: false
+  workflow_call:
+    inputs:
+      fase:
+        type: string
+        required: true
+      executar:
+        type: boolean
+        required: true
+      autorizacao:
+        type: string
+        required: true
 permissions:
   contents: read
 # Uma execução por vez (fases em sequência não podem se sobrepor); nunca cancela uma em andamento.
@@ -95,7 +106,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Falta o segredo do ambiente de revisão"; exit 1; }
-          if [ "$FASE" = D ]; then
+          if [ "$FASE" = B ] || [ "$FASE" = D ]; then
             [ -n "$ACCESS_ORIGEM" ] || { echo "Falta ENCANTA_ACCESS_ORIGEM"; exit 1; }
           fi
           echo "::add-mask::$CLOUDFLARE_API_TOKEN"

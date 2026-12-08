@@ -31,6 +31,7 @@ import {
   faseDesativar,
   faseE,
   faseVerificar,
+  fumacaPrivada,
   gravarEstadoFase,
   hashJson,
   lerEstadoFase,
@@ -185,6 +186,17 @@ export async function principal(
   let resumo;
   if (fase === 'verificar') resumo = await faseVerificar({ cliente, log });
   else if (fase === 'B') {
+    const accessOrigem = args['access-origem'];
+    if (accessOrigem || process.env.GITHUB_ACTIONS === 'true') {
+      const { subdominio, workerExiste } = await faseVerificar({ cliente, log });
+      if (!workerExiste)
+        throw new Divergencia('Worker de validação protegido ainda não disponível');
+      await fumacaPrivada({
+        buscarPublico: buscar,
+        origem: `https://${ALVO.worker}.${subdominio}.workers.dev`,
+        accessOrigem,
+      });
+    }
     const migs = migracoes();
     const seed = readFileSync(join(raiz, 'apps/api/seed/remoto-teste.sql'), 'utf8');
     resumo = await faseB({ cliente, log, migracoes: migs, seed });

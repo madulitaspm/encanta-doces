@@ -887,7 +887,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     });
 
   it('cada fase roda como execução nova (sem arquivo local) e só avança com a anterior', async () => {
-    const f = cloudflareFalsa();
+    const f = cloudflareFalsa({ workerExiste: true });
     await expect(rodar(f, 'C', ctx())).rejects.toThrow(/ausente/);
     await rodar(f, 'B', ctx());
     await expect(rodar(f, 'D', ctx())).rejects.toThrow(/ausente/);
@@ -897,7 +897,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     expect([...f.d1.estado.keys()].sort()).toEqual(['B', 'C', 'D']);
   });
   it('commit diferente entre B e C aborta; a configuração alterada entre C e D aborta', async () => {
-    const f = cloudflareFalsa();
+    const f = cloudflareFalsa({ workerExiste: true });
     await rodar(f, 'B', ctx());
     await expect(rodar(f, 'C', ctx({ commit: OUTRO_SHA }))).rejects.toThrow(/outro commit/);
     await rodar(f, 'C', ctx());
@@ -909,13 +909,24 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     await expect(rodar(g, 'D', ctx())).rejects.toThrow(/configuração mudou/);
   });
   it('branch errada ou commit ausente interrompe antes de qualquer chamada de escrita', async () => {
-    const f = cloudflareFalsa();
+    const f = cloudflareFalsa({ workerExiste: true });
     await expect(rodar(f, 'B', ctx({ branch: 'main' }))).rejects.toThrow(/só na branch/);
     await expect(rodar(f, 'B', ctx({ commit: '' }))).rejects.toThrow(/Commit/);
     expect(f.chamadas.length).toBe(0);
   });
+  it('a fase B sem proteção privada para antes de migrar o banco de validação', async () => {
+    const f = cloudflareFalsa({ workerExiste: true });
+    await expect(
+      rodar(f, 'B', ctx(), {
+        buscar: (url, init) =>
+          url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : publicoBom(url),
+      }),
+    ).rejects.toThrow(/Proteção privada REPROVADA/);
+    expect(f.d1.migracoes).toEqual([]);
+    expect(f.d1.estado.size).toBe(0);
+  });
   it('a fase D sem proteção privada NÃO publica nem grava estado (o convite continua bloqueado)', async () => {
-    const f = cloudflareFalsa();
+    const f = cloudflareFalsa({ workerExiste: true });
     await rodar(f, 'B', ctx());
     await rodar(f, 'C', ctx());
     const falha = async (url, init) =>

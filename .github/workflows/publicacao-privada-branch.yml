@@ -1,0 +1,56 @@
+# A branch comum não publica: o disparo exige um arquivo-sinal deliberado e o SHA completo
+# aprovado em uma variável do repositório. Nunca gravar token ou dados no arquivo-sinal.
+name: publicacao-privada-branch
+on:
+  push:
+    branches: [claude/conclusao-integral]
+    paths:
+      - .github/validacao/encanta-publicacao.txt
+permissions:
+  contents: read
+concurrency:
+  group: encanta-publicacao-privada-branch
+  cancel-in-progress: false
+jobs:
+  verificar:
+    if: ${{ github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' && github.sha == vars.ENCANTA_VALIDACAO_COMMIT }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm verificar
+  preflight:
+    needs: verificar
+    uses: ./.github/workflows/ambiente-teste.yml
+    with:
+      fase: verificar
+      executar: true
+      autorizacao: AUTORIZADO-LEITURA
+  banco:
+    needs: preflight
+    uses: ./.github/workflows/ambiente-teste.yml
+    with:
+      fase: B
+      executar: true
+      autorizacao: AUTORIZADO-B
+  configuracao:
+    needs: banco
+    uses: ./.github/workflows/ambiente-teste.yml
+    with:
+      fase: C
+      executar: true
+      autorizacao: AUTORIZADO-C
+  worker:
+    needs: configuracao
+    uses: ./.github/workflows/ambiente-teste.yml
+    with:
+      fase: D
+      executar: true
+      autorizacao: AUTORIZADO-D
