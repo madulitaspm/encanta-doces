@@ -1232,3 +1232,43 @@ export function validarUrlTemporaria(bruto: unknown): { url: string; tipo: 'imag
   if ((tipo !== 'imagem' && tipo !== 'video') || !/^https:\/\//.test(url)) throw new Error('forma');
   return { url, tipo };
 }
+
+export interface RotinaAgenda {
+  id: string;
+  tipo: 'tarefa' | 'lembrete';
+  titulo: string;
+  frequencia: string;
+  intervalo: number;
+  inicio: string;
+  fim: string | null;
+  antecedenciaDias: number | null;
+  estado: 'ativa' | 'pausada' | 'encerrada';
+  versao: number;
+  ocorrencias: { data: string; situacao: string; lembrarEm: string | null }[];
+}
+export const validarRotinas = (bruto: unknown): RotinaAgenda[] =>
+  lista(obj(bruto).rotinas).map((r) => {
+    const x = obj(r);
+    const tipo = texto(x.tipo);
+    const estado = texto(x.estado);
+    if (tipo !== 'tarefa' && tipo !== 'lembrete') throw new Error('tipo');
+    if (estado !== 'ativa' && estado !== 'pausada' && estado !== 'encerrada')
+      throw new Error('estado');
+    return {
+      id: texto(x.id),
+      tipo,
+      titulo: texto(x.titulo),
+      frequencia: texto(x.frequencia),
+      intervalo: inteiro(x.intervalo),
+      inicio: texto(x.inicio),
+      fim: textoOuNulo(x.fim ?? null),
+      antecedenciaDias: inteiroOuNuloTolerante(x.antecedencia_dias),
+      estado,
+      versao: inteiro(x.versao),
+      ocorrencias: lista(x.ocorrencias).map((o) => ({
+        data: texto(obj(o).data),
+        situacao: texto(obj(o).situacao),
+        lembrarEm: textoOuNulo(obj(o).lembrar_em ?? null),
+      })),
+    };
+  });

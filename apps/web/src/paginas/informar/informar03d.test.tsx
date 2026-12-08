@@ -170,6 +170,8 @@ describe('Informar: quem vê o quê (Política A)', () => {
     await screen.findByRole('heading', { name: 'Informar' });
     expect(opcoesDoTipo()).toEqual([
       'Novo compromisso ou prazo',
+      'Nova rotina (tarefa ou lembrete recorrente)',
+      'Registrar ocorrência, pausar ou encerrar uma rotina',
       'Concluir compromisso',
       'Cancelar compromisso',
       'Perda, descarte ou ajuste de lote',

@@ -25,6 +25,7 @@ const PRODUCAO = [
   'compromisso',
   'compromisso_conclusao',
   'compromisso_cancelamento',
+  'rotina',
   'inventario_abertura',
   'inventario_contagem',
   'inventario_encerramento',

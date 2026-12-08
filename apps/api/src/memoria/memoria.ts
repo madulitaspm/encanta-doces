@@ -1073,6 +1073,25 @@ export class MemoriaEmpresa {
       .first<CompromissoMemoria>();
   }
 
+  /** F06: rotina recorrente (mesmo escopo `prazos` do compromisso; sem ferramenta nova). */
+  async rotina(id: string) {
+    this.exigir('prazos');
+    return this.db
+      .prepare(`SELECT * FROM rotinas WHERE empresa_id = ? AND id = ?`)
+      .bind(this.empresaId, id)
+      .first<{
+        id: string;
+        estado: 'ativa' | 'pausada' | 'encerrada';
+        versao: number;
+        inicio: string;
+        fim: string | null;
+        frequencia: string;
+        intervalo: number;
+        dias_semana: string | null;
+        dia_do_mes: number | null;
+      }>();
+  }
+
   // ---------------- conteúdo e metas (leitura por escopo do guardião) ----------------
   private registro(
     tabela:

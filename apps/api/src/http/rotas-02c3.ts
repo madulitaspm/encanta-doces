@@ -1,4 +1,5 @@
 import type { Context, Hono, MiddlewareHandler } from 'hono';
+import { ocorrenciasEntre, somarDiasData, textoParaDiasSemana } from '../planner/rotinas';
 import { z } from 'zod';
 import { fracao, POLITICA_PROVISORIA, simularPromocao } from '@encanta/domain';
 import type { Configuracao, Env } from '../config';
@@ -156,6 +157,76 @@ export function registrarRotas02C3(
       .bind(u(c).empresaId, todos ? 1 : 0)
       .all();
     return c.json({ compromissos: r.results });
+  });
+
+  /**
+   * F06: rotinas recorrentes e as ocorrências do período (cálculo determinístico, sem IA). `data` = hoje
+   * (informado pela tela, no fuso da empresa); a janela de exibição é `dias` (1–60) para frente.
+   * Atrasada = ocorrência passada sem conclusão nem dispensa. Lembrete avisa `antecedencia_dias` antes.
+   */
+  app.get('/api/rotinas', autenticado, permissao('alertas:ler'), async (c) => {
+    const hoje = c.req.query('data') ?? new Date().toISOString().slice(0, 10);
+    const dias = Number(c.req.query('dias') ?? 14);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(hoje) || !Number.isInteger(dias) || dias < 1 || dias > 60)
+      throw new ErroCentral(400, 'PERIODO_INVALIDO');
+    const e = u(c).empresaId;
+    const limite = somarDiasData(hoje, dias);
+    const rotinas = await db(c)
+      .prepare(`SELECT * FROM rotinas WHERE empresa_id = ? ORDER BY estado, titulo, id LIMIT 200`)
+      .bind(e)
+      .all<Record<string, string | number | null>>();
+    const feitas = await db(c)
+      .prepare(
+        `SELECT rotina_id, data, estado FROM rotinas_ocorrencias WHERE empresa_id = ? AND data >= ? ORDER BY data LIMIT 2000`,
+      )
+      .bind(e, somarDiasData(hoje, -60))
+      .all<{ rotina_id: string; data: string; estado: string }>();
+    const registro = new Map(feitas.results.map((x) => [`${x.rotina_id}|${x.data}`, x.estado]));
+    return c.json({
+      calculado_sem_ia: true,
+      hoje,
+      rotinas: rotinas.results.map((r) => {
+        const def = {
+          frequencia: r.frequencia as 'diaria' | 'semanal' | 'mensal' | 'personalizada',
+          intervalo: Number(r.intervalo),
+          diasSemana: textoParaDiasSemana(r.dias_semana as string | null),
+          diaDoMes: r.dia_do_mes as number | null,
+          inicio: r.inicio as string,
+          fim: r.fim as string | null,
+        };
+        const ocorrencias =
+          r.estado === 'ativa'
+            ? ocorrenciasEntre(def, somarDiasData(hoje, -60), limite).map((data) => {
+                const feito = registro.get(`${r.id as string}|${data}`);
+                return {
+                  data,
+                  situacao:
+                    feito ?? (data < hoje ? 'atrasada' : data === hoje ? 'hoje' : 'prevista'),
+                  lembrar_em:
+                    r.antecedencia_dias === null
+                      ? null
+                      : somarDiasData(data, -Number(r.antecedencia_dias)),
+                };
+              })
+            : [];
+        return {
+          id: r.id,
+          tipo: r.tipo,
+          titulo: r.titulo,
+          descricao: r.descricao,
+          frequencia: r.frequencia,
+          intervalo: r.intervalo,
+          dias_semana: r.dias_semana,
+          dia_do_mes: r.dia_do_mes,
+          inicio: r.inicio,
+          fim: r.fim,
+          antecedencia_dias: r.antecedencia_dias,
+          estado: r.estado,
+          versao: r.versao,
+          ocorrencias,
+        };
+      }),
+    });
   });
 
   // Alertas por domínio, mantidos SEPARADOS; financeiro só com financeiro:ler.

@@ -18,7 +18,11 @@ import { dataNoFuso, formatarData } from '../minha-empresa/periodo';
 import { rotuloDoDia, somarDias } from '../minha-empresa/painel/datas';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import { STATUS as ROTULO_CONTEUDO } from '../conteudo/Conteudo';
-import { validarConteudos, validarHistoricoAutomacao } from '../../api/validadoresConclusao';
+import {
+  validarConteudos,
+  validarHistoricoAutomacao,
+  validarRotinas,
+} from '../../api/validadoresConclusao';
 import { pode } from '../../sessao/permissoes';
 import { CalendarioEditorial } from './CalendarioEditorial';
 
@@ -39,7 +43,7 @@ export function Planner() {
         <Ativo id="emblema-planner" tamanho={40} />
         <h1>Planner</h1>
       </div>
-      <AtalhosDeRegistro rotulo="Registrar no planner" ids={['compromisso']} />
+      <AtalhosDeRegistro rotulo="Registrar no planner" ids={['compromisso', 'rotina']} />
       <p className="nota">
         Seus compromissos pendentes, do que está atrasado ao que vem pela frente. Para registrar um
         novo compromisso use <Link para="/informar">Informar</Link>; para conversar sobre prazos e
@@ -48,6 +52,7 @@ export function Planner() {
       <Lembretes />
       {pode(sessao, 'conteudo:ler') ? <CalendarioEditorial /> : null}
       {pode(sessao, 'conteudo:ler') ? <PublicacoesPrevistas hoje={hoje} /> : null}
+      <Rotinas hoje={hoje} />
       <Agenda hoje={hoje} />
       {pode(sessao, 'auditoria:ler') ? <ExecucoesAutomaticas /> : null}
     </PortaoProtecao>
@@ -281,6 +286,87 @@ function ExecucoesAutomaticas() {
                 ))}
               </ul>
             </>
+          )
+        }
+      </Carga>
+    </Secao>
+  );
+}
+
+const FREQUENCIA: Record<string, string> = {
+  diaria: 'Diária',
+  semanal: 'Semanal',
+  mensal: 'Mensal',
+  personalizada: 'Personalizada',
+};
+const SITUACAO: Record<string, string> = {
+  atrasada: 'Atrasada',
+  hoje: 'Hoje',
+  prevista: 'Prevista',
+  concluida: 'Concluída',
+  dispensada: 'Dispensada',
+};
+
+/**
+ * F06: rotinas recorrentes (tarefas e lembretes) e as ocorrências dos próximos dias, calculadas pelo
+ * servidor a partir do que a proprietária definiu (nada é presumido). Concluir, dispensar, pausar e
+ * encerrar abrem o formulário do Informar; a decisão é da Central.
+ */
+function Rotinas({ hoje }: { hoje: string }) {
+  const { estado, recarregar } = useConsulta(
+    `/api/rotinas?data=${hoje}&dias=${DIAS}`,
+    validarRotinas,
+  );
+  const alvo = (r: { id: string; versao: number }, data?: string) =>
+    `/informar?form=rotina_acao&alvo=${r.id}&versao=${r.versao}${data ? `&data=${data}` : ''}`;
+  return (
+    <Secao titulo="Rotinas e lembretes">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando rotinas">
+        {(rotinas) =>
+          rotinas.length === 0 ? (
+            <EstadoVazio>
+              Nenhuma rotina criada. Use “Registrar no planner” para criar uma tarefa ou lembrete
+              recorrente: frequência, dias, início e fim são você quem escolhe.
+            </EstadoVazio>
+          ) : (
+            <ul className="lista-simples" aria-label="Rotinas">
+              {rotinas.map((r) => (
+                <li key={r.id}>
+                  <strong>{r.titulo}</strong> · {r.tipo === 'lembrete' ? 'Lembrete' : 'Tarefa'} ·{' '}
+                  {FREQUENCIA[r.frequencia] ?? r.frequencia} · de {formatarData(r.inicio)}
+                  {r.fim ? ` até ${formatarData(r.fim)}` : ' (sem data de encerramento)'} ·{' '}
+                  {r.estado === 'ativa'
+                    ? 'Ativa'
+                    : r.estado === 'pausada'
+                      ? 'Pausada'
+                      : 'Encerrada'}
+                  {r.estado !== 'encerrada' ? (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <Link para={alvo(r)}>
+                        {r.estado === 'ativa' ? 'Pausar ou encerrar' : 'Retomar ou encerrar'}
+                      </Link>
+                    </>
+                  ) : null}
+                  {r.ocorrencias.length > 0 ? (
+                    <ul aria-label={`Ocorrências de ${r.titulo}`}>
+                      {r.ocorrencias
+                        .filter((o) => o.situacao !== 'concluida' && o.situacao !== 'dispensada')
+                        .map((o) => (
+                          <li key={o.data}>
+                            {formatarData(o.data)} · {SITUACAO[o.situacao] ?? o.situacao}
+                            {o.lembrarEm && o.lembrarEm !== o.data
+                              ? ` · avisar em ${formatarData(o.lembrarEm)}`
+                              : ''}{' '}
+                            · <Link para={alvo(r, o.data)}>Concluir ou dispensar</Link>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
           )
         }
       </Carga>

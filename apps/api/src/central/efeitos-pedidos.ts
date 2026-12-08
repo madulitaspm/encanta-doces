@@ -959,6 +959,94 @@ export function instrucoesPedidos(
         ],
       };
 
+    case 'rotina.criar':
+      return {
+        guardas: [],
+        escritas: [
+          db
+            .prepare(
+              `INSERT INTO rotinas (id, empresa_id, tipo, titulo, descricao, responsavel, frequencia, intervalo, dias_semana, dia_do_mes, inicio, fim, antecedencia_dias, estado, versao, proposta_id, criado_em, atualizado_em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativa', 1, ?, ?, ?)`,
+            )
+            .bind(
+              d.id,
+              emp,
+              d.tipo,
+              d.titulo,
+              n(d.descricao),
+              d.responsavel,
+              d.frequencia,
+              d.intervalo,
+              n(d.diasSemana),
+              n(d.diaDoMes),
+              d.inicio,
+              n(d.fim),
+              n(d.antecedenciaDias),
+              p.id,
+              agora,
+              agora,
+            ),
+          audit('rotina.criada', 'rotinas', d.id as string, {
+            tipo: d.tipo,
+            frequencia: d.frequencia,
+            inicio: d.inicio,
+            fim: d.fim,
+          }),
+        ],
+      };
+
+    case 'rotina.estado':
+      return {
+        guardas: [
+          g(
+            'rotina_versao',
+            `SELECT 1 FROM rotinas WHERE empresa_id = ? AND id = ? AND versao = ? AND estado <> 'encerrada'`,
+            emp,
+            d.id,
+            d.versaoEsperada,
+          ),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `UPDATE rotinas SET estado = ?, versao = versao + 1, atualizado_em = ? WHERE empresa_id = ? AND id = ?`,
+            )
+            .bind(d.estado, agora, emp, d.id),
+          audit(`rotina.${d.estado as string}`, 'rotinas', d.id as string, {}),
+        ],
+      };
+
+    case 'rotina.ocorrencia':
+      return {
+        guardas: [
+          g(
+            'rotina_ativa',
+            `SELECT 1 FROM rotinas WHERE empresa_id = ? AND id = ? AND versao = ? AND estado = 'ativa'`,
+            emp,
+            d.id,
+            d.versaoEsperada,
+          ),
+          g(
+            'ocorrencia_nao_registrada',
+            `SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM rotinas_ocorrencias WHERE empresa_id = ? AND rotina_id = ? AND data = ?)`,
+            emp,
+            d.id,
+            d.data,
+          ),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `INSERT INTO rotinas_ocorrencias (empresa_id, rotina_id, data, estado, evidencia, motivo, proposta_id, criado_em)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(emp, d.id, d.data, d.estado, n(d.evidencia), n(d.motivo), p.id, agora),
+          audit(`rotina.ocorrencia_${d.estado as string}`, 'rotinas', d.id as string, {
+            data: d.data,
+          }),
+        ],
+      };
+
     case 'compromisso.encerrar':
       return {
         guardas: [

@@ -670,6 +670,39 @@ export const EncerramentoCompromissoEntrada = z
   })
   .strict();
 
+/**
+ * F06: rotina recorrente (tarefa ou lembrete). NENHUM valor de negócio tem padrão: frequência, intervalo,
+ * dias, início e fim são sempre informados. `ocorrencia_*` registra o que aconteceu numa data (evidência/motivo).
+ */
+export const RotinaEntrada = z
+  .object({
+    tipo: z.literal('rotina'),
+    acao: z.enum([
+      'criar',
+      'pausar',
+      'retomar',
+      'encerrar',
+      'concluir_ocorrencia',
+      'dispensar_ocorrencia',
+    ]),
+    rotina_id: idE.optional(),
+    versao_esperada: z.number().int().positive().optional(),
+    tipo_rotina: z.enum(['tarefa', 'lembrete']).optional(),
+    titulo: z.string().trim().min(3).max(200).optional(),
+    descricao: z.string().trim().min(1).max(500).optional(),
+    frequencia: z.enum(['diaria', 'semanal', 'mensal', 'personalizada']).optional(),
+    intervalo: z.number().int().min(1).max(365).optional(),
+    dias_semana: z.array(z.number().int().min(0).max(6)).min(1).max(7).optional(),
+    dia_do_mes: z.number().int().min(1).max(31).optional(),
+    inicio: data.optional(),
+    fim: data.optional(),
+    antecedencia_dias: z.number().int().min(0).max(30).optional(),
+    data_ocorrencia: data.optional(),
+    evidencia: evidencia.optional(),
+    motivo: motivo.optional(),
+  })
+  .strict();
+
 export const FechamentoEntrada = z
   .object({
     tipo: z.literal('fechamento'),
@@ -1039,6 +1072,7 @@ export const ConteudoEntrada = z
     RenegociacaoEntrada,
     CompromissoEntrada,
     EncerramentoCompromissoEntrada,
+    RotinaEntrada,
     FechamentoEntrada,
     ConteudoRegistroEntrada,
     MetaEntrada,
@@ -1136,6 +1170,29 @@ export const ConteudoEntrada = z
       )
     )
       erro('Preço acordado exige motivo (e vice-versa)');
+    if (c.tipo === 'rotina') {
+      if (c.acao === 'criar') {
+        if (!c.tipo_rotina || !c.titulo || !c.frequencia || !c.inicio)
+          erro('Informe tipo, título, frequência e data de início');
+        else {
+          if (c.frequencia === 'personalizada' && !c.intervalo)
+            erro('Frequência personalizada exige o intervalo em dias');
+          if (c.frequencia === 'semanal' && !c.dias_semana)
+            erro('Frequência semanal exige os dias da semana');
+          if (c.frequencia === 'mensal' && !c.dia_do_mes)
+            erro('Frequência mensal exige o dia do mês');
+          if (c.fim && c.fim < c.inicio) erro('O encerramento não pode ser antes do início');
+          if (c.antecedencia_dias !== undefined && c.tipo_rotina !== 'lembrete')
+            erro('Antecedência só vale para lembrete');
+        }
+      } else {
+        if (!c.rotina_id || !c.versao_esperada) erro('Informe a rotina e a versão');
+        if (c.acao === 'concluir_ocorrencia' && (!c.data_ocorrencia || !c.evidencia))
+          erro('Conclusão exige a data da ocorrência e a evidência');
+        if (c.acao === 'dispensar_ocorrencia' && (!c.data_ocorrencia || !c.motivo))
+          erro('Dispensa exige a data da ocorrência e o motivo');
+      }
+    }
     if (c.tipo === 'compromisso_conclusao' && !c.evidencia) erro('Conclusão exige evidência');
     if (c.tipo === 'compromisso_cancelamento' && !c.motivo) erro('Cancelamento exige motivo');
     if (c.tipo === 'transferencia' && c.conta_origem_id === c.conta_destino_id)
@@ -1202,5 +1259,6 @@ export type MaterialVinculoEntrada = z.infer<typeof MaterialVinculoEntrada>;
 export type ClienteEntrada = z.infer<typeof ClienteEntrada>;
 export type AtendimentoEntrada = z.infer<typeof AtendimentoEntrada>;
 export type CompromissoEntrada = z.infer<typeof CompromissoEntrada>;
+export type RotinaEntrada = z.infer<typeof RotinaEntrada>;
 export type EncerramentoCompromissoEntrada = z.infer<typeof EncerramentoCompromissoEntrada>;
 export type FechamentoEntrada = z.infer<typeof FechamentoEntrada>;

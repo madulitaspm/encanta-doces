@@ -113,6 +113,7 @@ import {
 import { proporAjusteTitulo, proporCompra, proporTituloReceber } from '../guardioes/financeiro';
 import { proporPrecoAcordado } from '../guardioes/precificacao';
 import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/compromissos';
+import { proporRotina } from '../guardioes/rotinas';
 import {
   proporAtendimento,
   proporPedidoCliente,
@@ -845,6 +846,10 @@ async function montarRascunhos(
     case 'compromisso_cancelamento':
       titulo = 'Encerramento de compromisso';
       rascunhos.push(await proporEncerramentoCompromisso(plannerCtx, c));
+      break;
+    case 'rotina':
+      titulo = `Rotina: ${c.titulo ?? c.acao}`;
+      rascunhos.push(await proporRotina(plannerCtx, c));
       break;
     case 'conteudo':
       titulo = `${c.categoria === 'campanha' ? 'Campanha' : 'Publicação'}: ${c.titulo}`;

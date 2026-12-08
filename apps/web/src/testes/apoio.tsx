@@ -292,6 +292,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',
   '/api/metricas-conteudo': 'conteudo:ler',
+  '/api/rotinas': 'alertas:ler',
   '/api/materiais': 'conteudo:ler',
   '/api/materiais/mat-1': 'conteudo:ler',
   '/api/campanhas/conferencia': 'conteudo:ler',
@@ -446,6 +447,30 @@ export function criarApiFalsa(): ApiFalsa {
     status: 'ativo',
     versao: 1,
   };
+  respostas.set('/api/rotinas', {
+    hoje: '2027-01-04',
+    rotinas: [
+      {
+        id: 'rot-1',
+        tipo: 'lembrete',
+        titulo: 'Conferir validade dos lotes (fictício)',
+        descricao: null,
+        frequencia: 'semanal',
+        intervalo: 1,
+        dias_semana: '1',
+        dia_do_mes: null,
+        inicio: '2027-01-04',
+        fim: null,
+        antecedencia_dias: 1,
+        estado: 'ativa',
+        versao: 2,
+        ocorrencias: [
+          { data: '2027-01-04', situacao: 'hoje', lembrar_em: '2027-01-03' },
+          { data: '2027-01-11', situacao: 'prevista', lembrar_em: '2027-01-10' },
+        ],
+      },
+    ],
+  });
   respostas.set('/api/materiais', {
     materiais: [
       MATERIAL,

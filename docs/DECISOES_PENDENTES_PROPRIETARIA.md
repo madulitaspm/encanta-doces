@@ -117,3 +117,7 @@ Nada abaixo foi feito; cada item exige autorização específica: criar o app Me
 - Autorizar (ou não) a ativação do webhook público do WhatsApp (`WHATSAPP_WEBHOOK_ATIVO`, empresa/conta fixas, segredo, token de verificação). Hoje desligado.
 - Aprovar a ferramenta de leitura `ver_inteligencia_comercial` para o Estrategista (ver `CONTRATO_LEITURA_COMERCIAL.md`).
 - Definir frequências e limiares para lembretes recorrentes, recompra e metas próximas do prazo (nada foi inventado).
+
+## Rodada final (2026-12-08)
+- Sugestões automáticas por limiar (cliente sem resposta, recompra, meta próxima do prazo, conteúdo sem data): quais limiares usar? Nada foi inventado.
+- Ativar o armazenamento privado de mídias (R2) quando for o momento: hoje o envio fica só simulado.

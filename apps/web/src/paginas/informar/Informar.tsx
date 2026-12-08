@@ -206,6 +206,8 @@ export function Informar() {
     return {
       form: disponiveis.some((f) => f.id === form) ? form : '',
       alvo: ID_VALIDO.test(alvo) ? alvo : '',
+      versao: /^\d{1,6}$/.test(q.get('versao') ?? '') ? (q.get('versao') ?? '') : '',
+      data: /^\d{4}-\d{2}-\d{2}$/.test(q.get('data') ?? '') ? (q.get('data') ?? '') : '',
       rascunho: q.get('rascunho') === '1',
       arquivo: q.get('arquivo') === '1',
       midias: q.get('midias') === '1',
@@ -298,14 +300,19 @@ export function Informar() {
             inicial={
               formulario.id === 'conteudo' && pre.rascunho
                 ? rascunhoDoEstudio()
-                : iniciaisDaBiblioteca(formulario.id, pre)
-                  ? (iniciaisDaBiblioteca(formulario.id, pre) ?? {})
-                  : pre.alvo &&
-                      formulario.id === pre.form &&
-                      (['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '') ||
-                        formulario.id === 'conciliacao')
-                    ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
-                    : {}
+                : formulario.id === 'rotina_acao' && pre.alvo && pre.versao
+                  ? {
+                      rotina: `${pre.alvo}@${pre.versao}`,
+                      ...(pre.data ? { data_ocorrencia: pre.data } : {}),
+                    }
+                  : iniciaisDaBiblioteca(formulario.id, pre)
+                    ? (iniciaisDaBiblioteca(formulario.id, pre) ?? {})
+                    : pre.alvo &&
+                        formulario.id === pre.form &&
+                        (['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '') ||
+                          formulario.id === 'conciliacao')
+                      ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
+                      : {}
             }
             destino={(conteudo, chave) => ({
               caminho: '/api/entradas',

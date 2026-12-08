@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 100 rotas.
+Total: 122 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -102,28 +102,29 @@ Total: 100 rotas.
 | GET | `/api/metas/:id/historico` | `financeiro:ler` | texto_livre |  |
 | GET | `/api/fechamentos` | `indicadores:ler` | — |  |
 | GET | `/api/campanhas/conferencia` | `conteudo:ler` | — |  |
-| GET | `/api/social/contas` | `conteudo:ler` | — | Contas simuladas (M01–M03). |
-| GET | `/api/social/publicacoes` | `conteudo:ler` | texto_livre | Versões aprovadas e estados da fila. |
-| GET | `/api/social/painel` | `conteudo:ler` | — | Situação da fila e pendências. |
-| GET | `/api/social/metricas` | `conteudo:ler` | — | Origem simulada fica fora dos totais. |
-| GET | `/api/social/tendencias` | `conteudo:ler` | — | Indisponível enquanto Tavily estiver desativado. |
-| GET | `/api/atendimento/central` | `clientes:ler` | cliente, texto_livre | Caixa unificada com busca FTS5. |
-| POST | `/api/social/copy` | `conteudo:ler` | texto_livre | Roteiro de legenda sem IA; nada gravado. |
-| POST | `/api/social/copy/estudio` | `conteudo:ler` | texto_livre, preco_venda | Estúdio de copy sem IA; preço só se a política do perfil permitir; nada gravado. |
-| POST | `/api/materiais/arquivos/validar` | `conteudo:ler` (+ criar entradas) | — | Valida tipo pelos bytes, tamanho e SHA-256 no servidor; grava só com o binding privado. |
+| GET | `/api/social/contas` | `conteudo:ler` | — |  |
+| GET | `/api/social/publicacoes` | `conteudo:ler` | texto_livre |  |
+| GET | `/api/social/painel` | `conteudo:ler` | — |  |
+| GET | `/api/social/metricas` | `conteudo:ler` | — |  |
+| GET | `/api/social/tendencias` | `conteudo:ler` | — |  |
+| GET | `/api/atendimento/central` | `clientes:ler` | cliente, texto_livre |  |
+| POST | `/api/social/copy` | `conteudo:ler` | texto_livre | Roteiro de legenda calculado sem IA; nada é gravado. |
+| POST | `/api/social/copy/estudio` | `conteudo:ler` | texto_livre, preco_venda | Estúdio de copy sem IA; preço só se a política do perfil permitir; nada é gravado. |
+| GET | `/api/social/whatsapp/resumo` | `clientes:ler` | — |  |
+| GET | `/api/social/whatsapp/conversa` | `clientes:ler` | cliente, texto_livre |  |
+| POST | `/api/social/whatsapp/enviar` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; registra e decide, não envia; modelos tarifados bloqueados. |
+| POST | `/api/social/whatsapp/atendimento` | `clientes:ler` | cliente |  |
+| POST | `/api/social/simulador/token` | `conteudo:ler` | — | Só no modo simulado; só metadados de validade, nunca o token. |
+| POST | `/api/materiais/arquivos/validar` | `conteudo:ler` | — | Valida tipo pelos bytes, tamanho e SHA-256; grava só com o binding privado. |
 | POST | `/api/materiais/arquivos/confirmar` | `conteudo:ler` | — | Confirma o objeto pelo binding do R2. |
-| GET | `/api/materiais/arquivos/:sha256/url` | `conteudo:ler` | — | URL temporária só de ativo aprovado e ativo. |
-| GET | `/api/social/whatsapp/conversa` | `clientes:ler` | cliente, texto_livre | Histórico recebido/enviado de um contato. |
-| POST | `/api/social/whatsapp/enviar` | `clientes:ler` (+ criar entradas) | cliente, texto_livre | Só simulado: decide e registra; modelos tarifados bloqueados. |
-| POST | `/api/social/whatsapp/atendimento` | `clientes:ler` (+ criar entradas) | cliente | Passa a conversa entre assistente e pessoa. |
-| POST | `/api/social/simulador/token` | `conteudo:ler` (+ criar entradas) | — | Só simulado; só metadados de validade. |
-| GET | `/api/social/whatsapp/resumo` | `clientes:ler` | — | Janela de 24 h, atendimento humano, entrega e custos informados pela Meta. |
-| POST | `/api/social/simulador/webhook-whatsapp` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; exige assinatura HMAC; webhook público desativado. |
-| POST | `/api/social/simulador/mensagem` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; webhook real desativado. |
+| GET | `/api/materiais/arquivos/:sha256/url` | `conteudo:ler` | — | Só ativo aprovado e ativo da própria empresa; URL de 15 min. |
+| POST | `/api/social/simulador/webhook-whatsapp` | `clientes:ler` | cliente, texto_livre | Só no modo simulado; exige assinatura HMAC; o webhook público segue desativado. |
+| POST | `/api/social/simulador/mensagem` | `clientes:ler` | cliente, texto_livre | Só no modo simulado: registra mensagem FICTÍCIA recebida (equivale ao webhook, desativado). |
 | GET | `/api/fechamentos-comparar` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id` | `indicadores:ler` | — |  |
 | GET | `/api/fechamentos/:id/operacao` | `indicadores:ler` | — |  |
 | GET | `/api/compromissos` | `alertas:ler` | texto_livre |  |
+| GET | `/api/rotinas` | `alertas:ler` | texto_livre |  |
 | GET | `/api/alertas/prazos` | `alertas:ler` | texto_livre |  |
 | POST | `/api/simulacoes/equilibrio-mix` | `financeiro:ler` | — | Simulação do ponto de equilíbrio por mix (histórico ou cenário informado); sem texto livre. |
 | POST | `/api/simulacoes/promocao` | `indicadores:ler` | — | Simulação sobre dados da empresa; sem texto livre. |

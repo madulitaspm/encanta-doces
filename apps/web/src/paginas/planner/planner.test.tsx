@@ -171,3 +171,22 @@ describe('Planner × calendário editorial', () => {
     expect(api.contar('/api/social/publicacoes')).toBe(0);
   });
 });
+
+describe('Planner × rotinas recorrentes (F06)', () => {
+  it('mostra rotinas e ocorrências calculadas pelo servidor, com atalhos para a Central', async () => {
+    await abrir('dev-proprietaria');
+    const lista = await screen.findByRole('list', { name: 'Rotinas' });
+    expect(lista).toHaveTextContent('Conferir validade dos lotes (fictício)');
+    expect(lista).toHaveTextContent('Semanal');
+    expect(lista).toHaveTextContent('sem data de encerramento');
+    const ocorrencias = within(lista).getByRole('list', {
+      name: 'Ocorrências de Conferir validade dos lotes (fictício)',
+    });
+    expect(ocorrencias).toHaveTextContent('Hoje');
+    expect(ocorrencias).toHaveTextContent('avisar em');
+    expect(
+      within(ocorrencias).getAllByRole('link', { name: 'Concluir ou dispensar' })[0],
+    ).toHaveAttribute('href', '/informar?form=rotina_acao&alvo=rot-1&versao=2&data=2027-01-04');
+    expect(await violacoesAxe(document.body)).toEqual([]);
+  });
+});
