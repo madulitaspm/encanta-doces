@@ -326,6 +326,9 @@ export function Conteudo() {
   return (
     <>
       <h1>Conteúdo</h1>
+      <p className="nota">
+        Precisa de texto? Use o <Link para="/copy">Estúdio de copy</Link>.
+      </p>
       <AtalhosDeRegistro rotulo="Registrar conteúdo" ids={['conteudo', 'metrica_conteudo']} />
       <p className="nota">
         Produtos para divulgar. Para ideias de posts, legendas e campanhas

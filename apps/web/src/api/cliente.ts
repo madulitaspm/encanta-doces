@@ -33,6 +33,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/aprovacoes\/grupos\/[A-Za-z0-9-]{1,64}\/correcao$/,
   /^\/api\/simulacoes\/equilibrio-mix$/, // simulação pura: calcula no servidor, não grava
   /^\/api\/entradas$/,
+  /^\/api\/social\/copy\/estudio$/, // só calcula o texto; nada é gravado
   /^\/api\/social\/whatsapp\/(enviar|atendimento)$/, // envio SIMULADO e troca assistente/pessoa; nada sai do sistema
   /^\/api\/conversas$/,
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/mensagens$/,

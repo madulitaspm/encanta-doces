@@ -109,6 +109,7 @@ Total: 100 rotas.
 | GET | `/api/social/tendencias` | `conteudo:ler` | — | Indisponível enquanto Tavily estiver desativado. |
 | GET | `/api/atendimento/central` | `clientes:ler` | cliente, texto_livre | Caixa unificada com busca FTS5. |
 | POST | `/api/social/copy` | `conteudo:ler` | texto_livre | Roteiro de legenda sem IA; nada gravado. |
+| POST | `/api/social/copy/estudio` | `conteudo:ler` | texto_livre, preco_venda | Estúdio de copy sem IA; preço só se a política do perfil permitir; nada gravado. |
 | POST | `/api/materiais/arquivos/validar` | `conteudo:ler` (+ criar entradas) | — | Valida tipo pelos bytes, tamanho e SHA-256 no servidor; grava só com o binding privado. |
 | POST | `/api/materiais/arquivos/confirmar` | `conteudo:ler` | — | Confirma o objeto pelo binding do R2. |
 | GET | `/api/materiais/arquivos/:sha256/url` | `conteudo:ler` | — | URL temporária só de ativo aprovado e ativo. |

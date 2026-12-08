@@ -48,6 +48,10 @@ export function Vendas() {
     <>
       <h1>Vendas</h1>
       <p className="nota">
+        Veja combos, recompra e ritmo contra a meta na{' '}
+        <Link para="/comercial">inteligência comercial</Link>.
+      </p>
+      <p className="nota">
         Quantos pedidos há em cada situação e por onde chegaram. Valores e faturamento estão no{' '}
         <Link para="/financeiro">Financeiro</Link>; o detalhe de cada pedido, em{' '}
         <Link para="/pedidos">Pedidos</Link>. Ideias de promoção e metas: converse com o{' '}

@@ -5,7 +5,8 @@ import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
 import { consultaFts } from '../agentes/memoria';
 import { criarPesquisaSeAutorizada } from '../agentes/pesquisa-tavily';
-import { montarCopy } from '../social/copy';
+import { politicaDoPerfil } from '../protecao/politica';
+import { montarCopy, montarEstudio, revisarTexto } from '../social/copy';
 import { decidirEnvio, TARIFADAS_BLOQUEADAS } from '../social/whatsapp';
 import { situacaoDoContato } from '../social/whatsapp-ingestao';
 import { estadoDoToken } from '../social/token-meta';
@@ -592,6 +593,95 @@ export function registrarRotasSocial(
         detalhe: corpo.data.detalhe ?? null,
       }),
     );
+  });
+
+  /**
+   * F01: Estúdio de Copywriting. Formatos × estruturas (AIDA/PAS/BAB/FAB), revisão e variação.
+   * Só lê dados do sistema (produto, preço vigente, campanha) e o que foi informado; não grava.
+   */
+  app.post('/api/social/copy/estudio', autenticado, permissao('conteudo:ler'), async (c) => {
+    const corpo = z
+      .object({
+        acao: z.enum(['criar', 'variar', 'revisar']).default('criar'),
+        formato: z
+          .enum(['legenda', 'reels', 'stories', 'carrossel', 'venda', 'whatsapp', 'objecao'])
+          .default('legenda'),
+        estrutura: z.enum(['livre', 'aida', 'pas', 'bab', 'fab']).default('livre'),
+        objetivo: z.enum(['divulgar', 'promocao', 'recompra', 'combo']).default('divulgar'),
+        plataforma: z.enum(PLATAFORMAS).default('instagram'),
+        produto_id: z.string().min(1).max(64).optional(),
+        campanha_id: z.string().min(1).max(64).optional(),
+        publico: z.string().trim().min(2).max(120).optional(),
+        tom: z.enum(['carinhoso', 'direto', 'festivo']).default('carinhoso'),
+        detalhe: z.string().trim().min(3).max(500).optional(),
+        objecao: z.string().trim().min(3).max(300).optional(),
+        incluir_preco: z.boolean().default(false),
+        texto: z.string().trim().min(1).max(4000).optional(),
+      })
+      .strict()
+      .safeParse(await c.req.json().catch(() => null));
+    if (!corpo.success) throw new ErroCentral(400, 'CORPO_INVALIDO');
+    const d = corpo.data;
+    if (d.acao === 'revisar') {
+      if (!d.texto) throw new ErroCentral(400, 'CORPO_INVALIDO');
+      return c.json({ acao: 'revisar', ...revisarTexto(d.texto, d.plataforma) });
+    }
+    const emp = u(c).empresaId;
+    if ((d.produto_id || d.incluir_preco) && !pode(u(c), 'cardapio:ler'))
+      throw new ErroCentral(403, 'SEM_PERMISSAO');
+    // N2: preço de venda só para quem a política de proteção permite.
+    if (d.incluir_preco && !politicaDoPerfil(u(c).perfil).precoDeVenda)
+      throw new ErroCentral(403, 'SEM_PERMISSAO');
+    const produto = d.produto_id
+      ? await db(c)
+          .prepare(
+            `SELECT p.nome, (SELECT preco_centavos FROM precos_produto x WHERE x.empresa_id = p.empresa_id AND x.produto_id = p.id ORDER BY registrado_em DESC, id DESC LIMIT 1) AS preco
+               FROM produtos p WHERE p.empresa_id = ? AND p.id = ?`,
+          )
+          .bind(emp, d.produto_id)
+          .first<{ nome: string; preco: number | null }>()
+      : null;
+    if (d.produto_id && !produto) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const campanha = d.campanha_id
+      ? await db(c)
+          .prepare(
+            `SELECT titulo FROM conteudos WHERE empresa_id = ? AND id = ? AND categoria = 'campanha'`,
+          )
+          .bind(emp, d.campanha_id)
+          .first<{ titulo: string }>()
+      : null;
+    if (d.campanha_id && !campanha) throw new ErroCentral(404, 'NAO_ENCONTRADO');
+    const empresa = await db(c)
+      .prepare(`SELECT nome FROM empresas WHERE id = ?`)
+      .bind(emp)
+      .first<{ nome: string }>();
+    const preco = d.incluir_preco ? (produto?.preco ?? null) : null;
+    const base = {
+      objetivo: d.objetivo,
+      plataforma: d.plataforma,
+      produto: produto?.nome ?? null,
+      empresa: empresa?.nome ?? null,
+      detalhe: d.detalhe ?? null,
+      formato: d.formato,
+      estrutura: d.estrutura,
+      publico: d.publico ?? null,
+      campanha: campanha?.titulo ?? null,
+      precoCentavos: preco,
+      objecao: d.objecao ?? null,
+    };
+    const aviso =
+      d.incluir_preco && preco === null
+        ? 'O produto não tem preço vigente registrado: o preço não foi incluído (nada foi inventado).'
+        : null;
+    if (d.acao === 'variar') {
+      const tons = ['carinhoso', 'direto', 'festivo'] as const;
+      return c.json({
+        acao: 'variar',
+        aviso,
+        variacoes: tons.map((tom) => ({ tom, ...montarEstudio({ ...base, tom }) })),
+      });
+    }
+    return c.json({ acao: 'criar', aviso, ...montarEstudio({ ...base, tom: d.tom }) });
   });
 
   /** Tendências (M12): usa os controles existentes do Tavily; sem ativação não consulta nada. */

@@ -10,7 +10,10 @@ describe('Estoque — Inventário (D11)', () => {
     document.documentElement.lang = 'pt-BR';
     irPara('/estoque');
     renderizarApp(criarApiFalsa());
-    await userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), 'dev-proprietaria');
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
+    );
     await userEvent.click(await screen.findByRole('button', { name: 'Inventário' }));
     expect(await screen.findByRole('table', { name: 'Lotes do inventário' })).toBeTruthy();
     expect(screen.getByText('Divergente')).toBeTruthy();

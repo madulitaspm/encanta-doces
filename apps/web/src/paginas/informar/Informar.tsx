@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { lerRascunho } from '../copy/rascunho';
 import { ErroApi } from '../../api/erros';
 import { validarEntradaAcompanhada, type EntradaAcompanhada } from '../../api/validadores03d';
 import { useAgora } from '../../app/relogio';
@@ -157,6 +158,20 @@ function Acompanhamento({
  * foi enviado. Sem texto livre, voz, foto ou anexo (IA real e anexos seguem bloqueados). Nenhum
  * valor é calculado aqui; o servidor valida e a proprietária decide.
  */
+/** Rascunho levado do Estúdio de copy (só campos simples; o servidor valida tudo de novo). */
+function rascunhoDoEstudio(): Record<string, string> {
+  const o = lerRascunho();
+  return o
+    ? {
+        categoria: 'publicacao',
+        titulo: o.titulo.slice(0, 200),
+        plataforma: o.plataforma.slice(0, 60),
+        formato: o.formato.slice(0, 60),
+        legenda: o.legenda.slice(0, 2200),
+      }
+    : {};
+}
+
 export function Informar() {
   const { sessao, cliente } = useSessaoAtiva();
   const agora = useAgora();
@@ -169,6 +184,7 @@ export function Informar() {
     return {
       form: disponiveis.some((f) => f.id === form) ? form : '',
       alvo: ID_VALIDO.test(alvo) ? alvo : '',
+      rascunho: q.get('rascunho') === '1',
     };
   });
   const [escolhido, setEscolhido] = useState(pre.form);
@@ -256,12 +272,14 @@ export function Informar() {
             key={`${formulario.id}-${versao}`}
             formulario={formulario}
             inicial={
-              pre.alvo &&
-              formulario.id === pre.form &&
-              (['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '') ||
-                formulario.id === 'conciliacao')
-                ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
-                : {}
+              formulario.id === 'conteudo' && pre.rascunho
+                ? rascunhoDoEstudio()
+                : pre.alvo &&
+                    formulario.id === pre.form &&
+                    (['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '') ||
+                      formulario.id === 'conciliacao')
+                  ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
+                  : {}
             }
             destino={(conteudo, chave) => ({
               caminho: '/api/entradas',

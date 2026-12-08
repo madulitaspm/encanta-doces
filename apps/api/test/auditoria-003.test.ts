@@ -209,6 +209,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'POST /api/entradas',
         'POST /api/simulacoes/equilibrio-mix',
         'POST /api/social/copy',
+        'POST /api/social/copy/estudio',
         'POST /api/social/simulador/mensagem',
         'POST /api/social/simulador/webhook-whatsapp',
         'POST /api/social/whatsapp/enviar',

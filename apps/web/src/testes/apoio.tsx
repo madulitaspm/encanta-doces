@@ -314,6 +314,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/atendimento/central': 'clientes:ler',
   '/api/social/whatsapp/conversa': 'clientes:ler',
   '/api/social/whatsapp/enviar': 'clientes:ler',
+  '/api/social/copy/estudio': 'conteudo:ler',
   '/api/social/whatsapp/atendimento': 'clientes:ler',
   '/api/estoque/inventarios': 'estoque:ler',
   '/api/estoque/inventarios/inv-1': 'estoque:ler',
@@ -499,6 +500,22 @@ export function criarApiFalsa(): ApiFalsa {
     estado: 'simulada',
     explicacao: null,
     simulado: true,
+  });
+  respostas.set('/api/social/copy/estudio', {
+    acao: 'criar',
+    aviso: null,
+    disponivel: true,
+    formato: 'legenda',
+    estrutura: 'aida',
+    partes: [
+      { rotulo: 'Atenção', texto: 'Um carinho em forma de doce: Bolo fictício.' },
+      { rotulo: 'Ação', texto: 'Chame no direct para encomendar.' },
+    ],
+    texto: 'Um carinho em forma de doce: Bolo fictício.\n\nChame no direct para encomendar.',
+    limite: 2200,
+    caracteres: 80,
+    hashtags: [],
+    dados_usados: ['produto'],
   });
   respostas.set('/api/social/whatsapp/atendimento', { atendimento: 'humano' });
   respostas.set('/api/social/contas', {

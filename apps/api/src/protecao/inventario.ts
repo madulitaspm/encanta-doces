@@ -307,6 +307,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     ['texto_livre'],
     'Roteiro de legenda calculado sem IA; nada é gravado.',
   ),
+  P(
+    '/api/social/copy/estudio',
+    'conteudo:ler',
+    ['texto_livre', 'preco_venda'],
+    'Estúdio de copy sem IA; preço só se a política do perfil permitir; nada é gravado.',
+  ),
   G('/api/social/whatsapp/resumo', 'clientes:ler'),
   G('/api/social/whatsapp/conversa', 'clientes:ler', ['cliente', 'texto_livre']),
   P(

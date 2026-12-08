@@ -98,7 +98,8 @@ describe('F02 — formatos e mídias', () => {
       m,
       agendar(x, { formato: 'carrossel', materiais_ids: [x.b, x.a] }),
     );
-    const hash = (g: typeof g1) => JSON.stringify(g.propostas[0]!.depois);
+    const hash = (g: typeof g1) =>
+      JSON.stringify((g.propostas[0] as unknown as { depois: unknown }).depois);
     expect(hash(g1)).not.toEqual(hash(g2));
   });
 

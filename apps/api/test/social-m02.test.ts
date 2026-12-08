@@ -1,6 +1,7 @@
 /** M04/M06/M12 + D06: caixa unificada, busca FTS5, roteiro de legenda e tendências. DADOS FICTÍCIOS. */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { montarCopy } from '../src/social/copy';
+import { cenarioProduto } from './apoio-02c';
 import { aprovarGrupo, criarMundo, enviarEProcessar, type Mundo } from './apoio-02a';
 
 let m: Mundo;
@@ -222,5 +223,65 @@ describe('M10 — sugestões por regras (fila D1 + Cron)', () => {
     await enfileirarSugestoesDoDia(m.db, m.relogio.agora);
     await m.cron(3);
     expect(await tipos()).toEqual(['conteudo_sem_agenda']);
+  });
+});
+
+describe('F01 — Estúdio de Copywriting', () => {
+  const post = (corpo: unknown, u = 'dona') =>
+    m.json<Record<string, any>>('POST', '/api/social/copy/estudio', u, corpo);
+
+  it('exige dados informados, revisa texto e recusa campos desconhecidos e preço sem permissão', async () => {
+    expect((await post({ formato: 'reels' })).corpo.disponivel).toBe(false);
+    expect((await post({ estrutura: 'fab' })).corpo.faltantes.join()).toMatch(/produto/);
+    const rev = await post({
+      acao: 'revisar',
+      texto: 'PROMOÇÃO 30% PROMOÇÃO PROMOÇÃO PROMOÇÃO',
+      plataforma: 'instagram',
+    });
+    expect(rev.corpo.aprovado).toBe(false);
+    expect(rev.corpo.problemas.join(' ')).toMatch(/chamada/);
+    expect(rev.corpo.problemas.join(' ')).toMatch(/preço ou desconto/);
+    expect((await post({ formato: 'reels', extra: 1 })).status).toBe(400);
+    expect((await post({ incluir_preco: true }, 'dev-marketing')).status).toBe(403);
+  });
+
+  it('usa produto e preço reais do sistema; formatos e estruturas; variação em três tons', async () => {
+    const { produto } = await cenarioProduto(m, 5);
+    const r = await post({
+      produto_id: produto,
+      formato: 'carrossel',
+      estrutura: 'aida',
+      publico: 'festas infantis',
+      incluir_preco: true,
+      detalhe: 'Feito sob encomenda.',
+    });
+    expect(r.corpo.disponivel).toBe(true);
+    expect(r.corpo.partes.map((x: { rotulo: string }) => x.rotulo)).toEqual(
+      expect.arrayContaining(['Capa', 'Slide 2 (Interesse)', 'Slide 4 (Ação)']),
+    );
+    expect(r.corpo.texto).toContain('R$ 12,90');
+    expect(r.corpo.dados_usados).toEqual(
+      expect.arrayContaining(['preço vigente', 'público informado']),
+    );
+    const semPreco = await post({ produto_id: produto, formato: 'whatsapp' });
+    expect(semPreco.corpo.texto).not.toContain('R$');
+    const v = await post({
+      produto_id: produto,
+      acao: 'variar',
+      formato: 'stories',
+      estrutura: 'pas',
+    });
+    expect(v.corpo.variacoes.map((x: { tom: string }) => x.tom)).toEqual([
+      'carinhoso',
+      'direto',
+      'festivo',
+    ]);
+    const ob = await post({
+      produto_id: produto,
+      formato: 'objecao',
+      detalhe: 'Sob encomenda.',
+      objecao: 'Está caro',
+    });
+    expect(ob.corpo.partes[0].texto).toContain('Está caro');
   });
 });

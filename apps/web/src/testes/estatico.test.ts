@@ -54,10 +54,10 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     const usaFetch = producao.filter((f) => /\bfetch\(/.test(leitura(f)));
     expect(rel(usaFetch)).toEqual(['api/cliente.ts']);
     // Lista fechada: Central de Aprovações (decisão, retomada, lote, correção de grupo) + entradas.
-    expect(ROTAS_DE_ESCRITA.length).toBe(19); // Inclui retomada da conversa, feedback privado e as duas rotas do WhatsApp (envio e atendimento).
+    expect(ROTAS_DE_ESCRITA.length).toBe(20); // Inclui retomada da conversa, feedback privado e as duas rotas do WhatsApp (envio e atendimento).
     for (const r of ROTAS_DE_ESCRITA)
       expect(r.source).toMatch(
-        /aprovacoes|entradas|conversas|acesso|tabula|simulacoes|minha-memoria|whatsapp/,
+        /aprovacoes|entradas|conversas|acesso|tabula|simulacoes|minha-memoria|whatsapp|copy/,
       );
   });
 

@@ -1132,3 +1132,52 @@ export function validarInteligenciaComercial(bruto: unknown): InteligenciaComerc
 const falhaForma = (): never => {
   throw new Error('forma inesperada');
 };
+
+// ---------- F01: Estúdio de copy (resultado calculado pelo servidor) ----------
+export interface ResultadoEstudio {
+  disponivel: boolean;
+  faltantes: string[];
+  aviso: string | null;
+  partes: { rotulo: string; texto: string }[];
+  texto: string;
+  limite: number;
+  caracteres: number;
+  dadosUsados: string[];
+  variacoes: { tom: string; texto: string; disponivel: boolean }[];
+  revisao: { aprovado: boolean; problemas: string[] } | null;
+}
+export function validarResultadoEstudio(bruto: unknown): ResultadoEstudio {
+  const o = obj(bruto);
+  const disponivel = o.disponivel === true;
+  const partes = (v: unknown) =>
+    Array.isArray(v)
+      ? v.map((p) => {
+          const x = obj(p);
+          return { rotulo: texto(x.rotulo), texto: texto(x.texto) };
+        })
+      : [];
+  return {
+    disponivel,
+    faltantes: Array.isArray(o.faltantes) ? o.faltantes.map(texto) : [],
+    aviso: textoOuNulo(o.aviso ?? null),
+    partes: partes(o.partes),
+    texto: o.texto === undefined ? '' : texto(o.texto),
+    limite: o.limite === undefined ? 0 : inteiro(o.limite),
+    caracteres: o.caracteres === undefined ? 0 : inteiro(o.caracteres),
+    dadosUsados: Array.isArray(o.dados_usados) ? o.dados_usados.map(texto) : [],
+    variacoes: Array.isArray(o.variacoes)
+      ? o.variacoes.map((v) => {
+          const x = obj(v);
+          return {
+            tom: texto(x.tom),
+            texto: x.texto === undefined ? '' : texto(x.texto),
+            disponivel: x.disponivel === true,
+          };
+        })
+      : [],
+    revisao:
+      o.acao === 'revisar'
+        ? { aprovado: o.aprovado === true, problemas: lista(o.problemas).map(texto) }
+        : null,
+  };
+}

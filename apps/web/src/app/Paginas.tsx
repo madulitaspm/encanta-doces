@@ -14,6 +14,7 @@ import { Conteudo } from '../paginas/conteudo/Conteudo';
 import { Usuarios } from '../paginas/usuarios/Usuarios';
 import { Memoria } from '../paginas/memoria/Memoria';
 import { Materiais } from '../paginas/materiais/Materiais';
+import { EstudioDeCopy } from '../paginas/copy/EstudioDeCopy';
 import { Comercial } from '../paginas/comercial/Comercial';
 import { Metas } from '../paginas/metas/Metas';
 import { Tabula } from '../paginas/tabula/Tabula';
@@ -86,6 +87,8 @@ export function Paginas() {
       return <Materiais />;
     case 'metas':
       return <Metas />;
+    case 'copy':
+      return <EstudioDeCopy />;
     case 'comercial':
       return <Comercial />;
     case 'conteudo':

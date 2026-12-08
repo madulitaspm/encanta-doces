@@ -87,7 +87,8 @@ describe('Atendimento — D05 clientes recorrentes e duplicidades', () => {
     const api = await abrir('dev-proprietaria', (falsa) => {
       const fetchOrig = falsa.fetch;
       falsa.fetch = async (entrada, init) => {
-        if (new URL(String(entrada), 'http://localhost').pathname !== caminho) return fetchOrig(entrada, init);
+        if (new URL(String(entrada), 'http://localhost').pathname !== caminho)
+          return fetchOrig(entrada, init);
         falsa.chamadas.push({
           caminho,
           metodo: 'GET',
