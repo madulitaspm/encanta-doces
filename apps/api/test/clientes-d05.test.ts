@@ -274,11 +274,15 @@ describe('D06 — respostas rápidas e variáveis autorizadas', () => {
         await enviarEProcessar(m, {
           tipo: 'resposta_rapida',
           titulo: 'Confirmação',
-          texto: 'Oi {{nome_cliente}}! Seu pedido ({{produto}}) está confirmado para {{data_entrega}}.',
+          texto:
+            'Oi {{nome_cliente}}! Seu pedido ({{produto}}) está confirmado para {{data_entrega}}.',
           canal: 'whatsapp',
         }),
       );
-      const lista = await m.json<{ respostas: { id: string; titulo: string }[] }>('GET', '/api/respostas-rapidas');
+      const lista = await m.json<{ respostas: { id: string; titulo: string }[] }>(
+        'GET',
+        '/api/respostas-rapidas',
+      );
       expect(lista.corpo.respostas).toHaveLength(1);
       const id = lista.corpo.respostas[0]!.id;
       const sem = await m.json<{ texto: string; faltando: string[]; preparado_sem_envio: boolean }>(
@@ -289,7 +293,11 @@ describe('D06 — respostas rápidas e variáveis autorizadas', () => {
       expect(sem.corpo.faltando.sort()).toEqual(['data_entrega', 'nome_cliente', 'produto']);
       expect(sem.corpo.texto).toContain('{{nome_cliente}}');
       // título repetido é bloqueado; alteração exige a versão
-      const dup = await enviarEProcessar(m, { tipo: 'resposta_rapida', titulo: 'Confirmação', texto: 'Outro texto fictício' });
+      const dup = await enviarEProcessar(m, {
+        tipo: 'resposta_rapida',
+        titulo: 'Confirmação',
+        texto: 'Outro texto fictício',
+      });
       expect(JSON.stringify(dup)).toMatch(/Já existe uma resposta rápida/);
       expect(await m.contar('respostas_rapidas_historico')).toBe(1);
     } finally {
@@ -303,7 +311,11 @@ describe('D06 — respostas rápidas e variáveis autorizadas', () => {
     await aprovarGrupo(m, await enviarEProcessar(m, pedido(c.produto, 1, { cliente_id: ana })));
     const vinculado = await pedidoCriado(m);
     await aprovarGrupo(m, await enviarEProcessar(m, pedido(c.produto, 1)));
-    const semVinculo = await um<{ id: string }>(m, 'SELECT id FROM pedidos WHERE id <> ?', vinculado.id);
+    const semVinculo = await um<{ id: string }>(
+      m,
+      'SELECT id FROM pedidos WHERE id <> ?',
+      vinculado.id,
+    );
     await aprovarGrupo(
       m,
       await enviarEProcessar(m, {
@@ -313,7 +325,8 @@ describe('D06 — respostas rápidas e variáveis autorizadas', () => {
       }),
     );
     const { id, versao } = await um<{ id: string; versao: number }>(
-      m, 'SELECT id, versao FROM respostas_rapidas',
+      m,
+      'SELECT id, versao FROM respostas_rapidas',
     );
     const rota = `/api/respostas-rapidas/${id}/preparar`;
     const comPedido = `${rota}?pedido_id=${vinculado.id}`;
@@ -323,7 +336,9 @@ describe('D06 — respostas rápidas e variáveis autorizadas', () => {
     expect(certo.headers.get('cache-control')).toBe('no-store');
     expect(await certo.json()).toMatchObject({ texto: expect.stringContaining('Ana Fictícia') });
     expect((await m.json('GET', comPedido)).corpo.texto).toContain('Ana Fictícia');
-    expect((await m.json('GET', `${rota}?cliente_id=${bia}`)).corpo.texto).toContain('Bia Fictícia');
+    expect((await m.json('GET', `${rota}?cliente_id=${bia}`)).corpo.texto).toContain(
+      'Bia Fictícia',
+    );
     expect((await m.json('GET', sem)).corpo).toMatchObject({
       preparado_sem_envio: true,
       texto: expect.stringContaining('{{nome_cliente}}'),
@@ -337,11 +352,15 @@ describe('D06 — respostas rápidas e variáveis autorizadas', () => {
     expect((await m.req('GET', comPedido, 'dev-marketing')).status).toBe(403);
     await aprovarGrupo(
       m,
-      await enviarEProcessar(m, { tipo: 'resposta_rapida', resposta_id: id, versao_esperada: versao, ativa: false }),
+      await enviarEProcessar(m, {
+        tipo: 'resposta_rapida',
+        resposta_id: id,
+        versao_esperada: versao,
+        ativa: false,
+      }),
     );
     const desativada = await m.json('GET', comPedido);
     expect(desativada.status).toBe(404);
     expect(desativada.corpo).not.toHaveProperty('texto');
   });
-
 });

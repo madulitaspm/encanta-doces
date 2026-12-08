@@ -5,6 +5,10 @@ const yml = readFileSync(
   new URL('../../.github/workflows/ambiente-teste.yml', import.meta.url),
   'utf8',
 );
+const wrapper = readFileSync(
+  new URL('../../.github/workflows/publicacao-privada-branch.yml', import.meta.url),
+  'utf8',
+);
 const sem = yml.replace(/^\s*#.*$/gm, '');
 const bloco = (nome) => {
   const i = sem.indexOf(`\n  ${nome}:\n`);
@@ -36,8 +40,27 @@ describe('B06 — workflow do ambiente de teste', () => {
     expect(sem).not.toMatch(/echo[^\n]*\$CLOUDFLARE_API_TOKEN(?!")/);
     expect(sem).not.toMatch(/set -x|--debug/);
   });
+  it('não injeta entradas no shell, não gera convites nem chama IA e compila a interface', () => {
+    expect(sem).not.toMatch(/\[ -n .*inputs\.autorizacao/);
+    expect(sem).not.toMatch(/options:.*(?:convite|, E,)/);
+    expect((sem.match(/pnpm --filter @encanta\/web build/g) ?? []).length).toBe(2);
+  });
   it('concorrência serializa sem cancelar e as permissões são só leitura', () => {
     expect(sem).toMatch(/group: ambiente-teste\s+cancel-in-progress: false/);
     expect(sem).toMatch(/permissions:\s+contents: read/);
+  });
+});
+
+describe('gatilho deliberado sem a branch padrão', () => {
+  it('exige branch, arquivo-sinal e SHA aprovado; reaproveita os portões e exclui IA e convite', () => {
+    expect(wrapper).toMatch(/branches: \[claude\/conclusao-integral\]/);
+    expect(wrapper).toContain('.github/validacao/encanta-publicacao.txt');
+    expect(wrapper).toContain('github.sha == vars.ENCANTA_VALIDACAO_COMMIT');
+    expect(wrapper).toContain('run: pnpm verificar');
+    expect((wrapper.match(/uses: \.\/\.github\/workflows\/ambiente-teste.yml/g) ?? []).length).toBe(
+      4,
+    );
+    expect(wrapper).not.toMatch(/secrets: inherit|fase: convite|fase: E/);
+    expect(sem).toMatch(/workflow_call:/);
   });
 });

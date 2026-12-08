@@ -4,7 +4,7 @@
 #   - simulacao: sem ambiente, SEM segredo e sem rede (executar desmarcado);
 #   - executar: usa o ambiente `ambiente-teste` (revisores obrigatórios) e o segredo do token,
 #     só com "executar" marcado e o código de autorização da fase.
-# O token vem de SEGREDO do repositório, só é exposto ao passo que roda o script, é mascarado
+# O token vem de SEGREDO do ambiente, só é exposto ao passo que roda o script, é mascarado
 # nos logs e validado em formato (erro 6111). Ver docs/INFRAESTRUTURA_AMBIENTE_PRIVADO.md.
 name: ambiente-teste
 on:
@@ -15,7 +15,7 @@ on:
         type: choice
         required: true
         default: verificar
-        options: [verificar, B, C, D, convite, E, desativar]
+        options: [verificar, B, C, D, desativar]
       executar:
         description: 'Executar de verdade (desmarcado = simulação, sem rede e sem segredo)'
         type: boolean
@@ -24,6 +24,17 @@ on:
         description: 'Código de autorização da fase (ex.: AUTORIZADO-B), só se executar'
         type: string
         required: false
+  workflow_call:
+    inputs:
+      fase:
+        type: string
+        required: true
+      executar:
+        type: boolean
+        required: true
+      autorizacao:
+        type: string
+        required: true
 permissions:
   contents: read
 # Uma execução por vez (fases em sequência não podem se sobrepor); nunca cancela uma em andamento.
@@ -48,6 +59,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Testes do script (API Cloudflare simulada)
         run: pnpm exec vitest run scripts/publicacao
+      - name: Compilar interface para simular o pacote
+        if: ${{ inputs.fase == 'D' }}
+        run: pnpm --filter @encanta/web build
       - name: Simulação da fase (sem segredo, sem rede)
         env:
           FASE: ${{ inputs.fase }}
@@ -62,11 +76,15 @@ jobs:
     environment: ambiente-teste
     steps:
       - name: Conferir branch e repositório (defesa adicional)
+        env:
+          AUTORIZACAO: ${{ inputs.autorizacao }}
+          FASE: ${{ inputs.fase }}
         run: |
           set -euo pipefail
           [ "$GITHUB_REF" = "$BRANCH_AUTORIZADA" ] || { echo "Branch não autorizada: $GITHUB_REF"; exit 1; }
           [ "$GITHUB_REPOSITORY" = "$REPOSITORIO" ] || { echo "Repositório não autorizado"; exit 1; }
-          [ -n "${{ inputs.autorizacao }}" ] || { echo "Execução exige o código de autorização da fase"; exit 1; }
+          [ -n "$AUTORIZACAO" ] || { echo "Execução exige o código de autorização da fase"; exit 1; }
+          case "$FASE" in verificar|B|C|D|desativar) ;; *) echo "Fase indisponível neste workflow"; exit 1 ;; esac
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -76,12 +94,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Testes do script (API Cloudflare simulada)
         run: pnpm exec vitest run scripts/publicacao
+      - name: Compilar interface para o pacote
+        if: ${{ inputs.fase == 'D' }}
+        run: pnpm --filter @encanta/web build
       - name: Fase ${{ inputs.fase }} (execução real autorizada)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ENCANTA_PROPRIETARIA_EMAIL: ${{ secrets.ENCANTA_PROPRIETARIA_EMAIL }}
+          ACCESS_ORIGEM: ${{ vars.ENCANTA_ACCESS_ORIGEM }}
+          PRIVACIDADE: ${{ vars.ENCANTA_PRIVACIDADE || 'passkey' }}
           FASE: ${{ inputs.fase }}
           AUTORIZACAO: ${{ inputs.autorizacao }}
         run: |
           set -euo pipefail
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Falta o segredo do ambiente de revisão"; exit 1; }
+          case "$PRIVACIDADE" in passkey|access) ;; *) echo "Modo de privacidade inválido"; exit 1 ;; esac
+          if [ "$PRIVACIDADE" = access ] && { [ "$FASE" = B ] || [ "$FASE" = D ]; }; then
+            [ -n "$ACCESS_ORIGEM" ] || { echo "Falta ENCANTA_ACCESS_ORIGEM"; exit 1; }
+          fi
           echo "::add-mask::$CLOUDFLARE_API_TOKEN"
-          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar "--autorizacao=$AUTORIZACAO"
+          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar "--autorizacao=$AUTORIZACAO" "--access-origem=$ACCESS_ORIGEM" "--privacidade=$PRIVACIDADE"

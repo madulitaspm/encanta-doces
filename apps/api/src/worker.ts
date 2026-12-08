@@ -1,6 +1,5 @@
 import { criarAdaptador } from './social/adaptadores';
 import { CAMINHO_WEBHOOK_WHATSAPP, tratarWebhookWhatsapp } from './social/webhook-publico';
-import { enfileirarSugestoesDoDia } from './social/automacao';
 import { enfileirarPublicacoesDevidas } from './social/publicador';
 import { validarConfiguracao, type Configuracao, type Env } from './config';
 import { criarApp } from './http/app';

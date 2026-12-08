@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Ativo } from '../../componentes/EspacoReservado';
 import { apresentacaoDe } from './guardioes';
 
@@ -77,19 +77,18 @@ export function CartaGuardiao({
   const g = apresentacaoDe(guardiao);
   const [virada, setVirada] = useState(false);
   const [brilho, setBrilho] = useState(false);
-  const anterior = useRef<EstadoCarta>(estado);
+  const [anterior, setAnterior] = useState(estado);
 
   // Brilho dourado só na TRANSIÇÃO para "concluído" (nunca no primeiro desenho).
+  if (anterior !== estado) {
+    setAnterior(estado);
+    setBrilho(anterior === 'analisando' && estado === 'concluido');
+  }
   useEffect(() => {
-    if (anterior.current === 'analisando' && estado === 'concluido') {
-      setBrilho(true);
-      const t = setTimeout(() => setBrilho(false), 1600);
-      anterior.current = estado;
-      return () => clearTimeout(t);
-    }
-    anterior.current = estado;
-    return undefined;
-  }, [estado]);
+    if (!brilho) return;
+    const t = setTimeout(() => setBrilho(false), 1600);
+    return () => clearTimeout(t);
+  }, [brilho]);
 
   if (!g) return null;
 

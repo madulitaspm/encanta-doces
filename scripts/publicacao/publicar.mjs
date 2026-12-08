@@ -31,6 +31,9 @@ import {
   faseDesativar,
   faseE,
   faseVerificar,
+  fumacaPrivada,
+  EMAIL_PROPRIETARIA,
+  vincularProprietariaDeValidacao,
   gravarEstadoFase,
   hashJson,
   lerEstadoFase,
@@ -90,12 +93,21 @@ function migracoes() {
 
 export async function principal(
   argv,
-  { buscar = fetch, saida = console.log, contexto, agora = () => new Date(), esperar } = {},
+  {
+    buscar = fetch,
+    saida = console.log,
+    contexto,
+    agora = () => new Date(),
+    esperar,
+    empacotar = construirPacote,
+    ambiente = process.env,
+  } = {},
 ) {
   const args = lerArgumentos(argv);
   const fase = args._[0];
+  const emailProprietaria = ambiente.ENCANTA_PROPRIETARIA_EMAIL;
   const log = criarLog({
-    segredos: process.env.CLOUDFLARE_API_TOKEN ? [process.env.CLOUDFLARE_API_TOKEN] : [],
+    segredos: [ambiente.CLOUDFLARE_API_TOKEN, emailProprietaria].filter(Boolean),
     saida: (l) => {
       saida(l);
       try {
@@ -109,12 +121,14 @@ export async function principal(
   if (!FASES.includes(fase))
     throw new Divergencia(`Uso: publicar.mjs <${FASES.join('|')}> [--executar --autorizacao=...]`);
   const executar = args.executar === true;
+  if (executar && ambiente.GITHUB_ACTIONS === 'true' && ['convite', 'E'].includes(fase))
+    throw new Divergencia('Convite e IA real não são permitidos no workflow de validação');
   checarPortoes({ fase, executar, autorizacao: args.autorizacao, agora: agora() });
 
   // Alvo: na execução é obrigatório declará-lo; na simulação, se declarado, também precisa conferir.
   if (executar || args.conta || args.worker || args['d1-id'])
     validarAlvoDeclarado({ conta: args.conta, worker: args.worker, d1Id: args['d1-id'] });
-  if (process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_ACCOUNT_ID !== ALVO.conta)
+  if (ambiente.CLOUDFLARE_ACCOUNT_ID && ambiente.CLOUDFLARE_ACCOUNT_ID !== ALVO.conta)
     throw new Divergencia('CLOUDFLARE_ACCOUNT_ID do ambiente diverge da conta acordada');
 
   const toml = readFileSync(join(raiz, 'apps/api/wrangler.toml'), 'utf8');
@@ -139,7 +153,7 @@ export async function principal(
         `ler o subdomínio da conta e definir ${VARIAVEIS_PERMITIDAS.length} variáveis (ACESSO_ORIGEM calculada)`,
       );
     if (fase === 'D') {
-      const p = construirPacote({ raiz });
+      const p = empacotar({ raiz });
       log.registrar(fase, 'pacote local montado', JSON.stringify(p.resumo));
     }
     return { simulacao: true };
@@ -147,16 +161,17 @@ export async function principal(
 
   // No GitHub Actions o token vem de um segredo do repositório (CLOUDFLARE_API_TOKEN); no ambiente
   // com proxy de credencial ele não é definido e o proxy injeta o cabeçalho.
-  const token = process.env.CLOUDFLARE_API_TOKEN;
+  const token = ambiente.CLOUDFLARE_API_TOKEN;
   const cliente = criarCliente({
     buscar,
     log,
     fase,
-    ...(token ? { token, segredos: [token] } : {}),
+    ...(token ? { token } : {}),
+    segredos: [token, emailProprietaria].filter(Boolean),
   });
   // Estado persistente (B01): só as fases B, C e D (e as que dependem delas) usam o contexto.
   const usaEstado = ['B', 'C', 'D', 'convite', 'E'].includes(fase);
-  const ctx = usaEstado ? validarContexto(contexto ?? contextoDeExecucao()) : null;
+  const ctx = usaEstado ? validarContexto(contexto ?? contextoDeExecucao(ambiente)) : null;
   const instante = agora();
   if (['C', 'D', 'convite', 'E'].includes(fase)) {
     // Confirma o ambiente ANTES de ler o estado (o estado mora no D1 acordado).
@@ -176,6 +191,17 @@ export async function principal(
   let resumo;
   if (fase === 'verificar') resumo = await faseVerificar({ cliente, log });
   else if (fase === 'B') {
+    const accessOrigem = args['access-origem'];
+    if (args.privacidade !== 'passkey' && (accessOrigem || ambiente.GITHUB_ACTIONS === 'true')) {
+      const { subdominio, workerExiste } = await faseVerificar({ cliente, log });
+      if (!workerExiste)
+        throw new Divergencia('Worker de validação protegido ainda não disponível');
+      await fumacaPrivada({
+        buscarPublico: buscar,
+        origem: `https://${ALVO.worker}.${subdominio}.workers.dev`,
+        accessOrigem,
+      });
+    }
     const migs = migracoes();
     const seed = readFileSync(join(raiz, 'apps/api/seed/remoto-teste.sql'), 'utf8');
     resumo = await faseB({ cliente, log, migracoes: migs, seed });
@@ -192,8 +218,19 @@ export async function principal(
       agora: instante,
     });
   } else if (fase === 'D') {
+    const passkey = args.privacidade === 'passkey';
+    const accessOrigem = passkey ? undefined : args['access-origem'];
+    if (!passkey && !/^https:\/\/[a-z0-9-]{1,63}\.cloudflareaccess\.com$/.test(accessOrigem ?? ''))
+      throw new Divergencia(
+        'D exige --access-origem com a equipe Cloudflare Access já configurada',
+      );
+    if (
+      (emailProprietaria || ambiente.GITHUB_ACTIONS === 'true') &&
+      !EMAIL_PROPRIETARIA.test(emailProprietaria ?? '')
+    )
+      throw new Divergencia('Configure o segredo ENCANTA_PROPRIETARIA_EMAIL para a validação');
     const c = await configurarConferindo();
-    const pacote = construirPacote({ raiz });
+    const pacote = empacotar({ raiz });
     log.registrar('D', 'pacote', JSON.stringify(pacote.resumo));
     resumo = await faseD({
       cliente,
@@ -201,9 +238,15 @@ export async function principal(
       pacote,
       variaveis: c.variaveis,
       origem: c.origem,
+      accessOrigem,
+      passkey,
       buscarPublico: buscar,
       ...(esperar ? { esperar, esperaMs: 0 } : {}),
     });
+    if (emailProprietaria) {
+      await vincularProprietariaDeValidacao({ cliente, email: emailProprietaria });
+      log.registrar('D', 'proprietária vinculada', 'nenhum convite emitido');
+    }
     await gravarEstadoFase(cliente, ctx, 'D', {
       entradas: pacote.resumo,
       resumo,
@@ -211,11 +254,16 @@ export async function principal(
     });
   } else if (fase === 'convite') {
     const c = await configurarConferindo();
-    const ident = typeof args.usuario === 'string' ? args.usuario : 'teste-proprietaria';
+    const email =
+      typeof args['email-proprietaria'] === 'string' ? args['email-proprietaria'] : undefined;
+    if (args['email-proprietaria'] !== undefined && !email)
+      throw new Divergencia('Informe o e-mail exato já vinculado à proprietária');
+    const ident = email ?? (typeof args.usuario === 'string' ? args.usuario : 'teste-proprietaria');
     const r = await faseConvite({
       cliente,
       log,
       identificador: ident,
+      somenteProprietaria: email !== undefined,
       origem: c.origem,
       minutos: args.minutos ? Number(args.minutos) : 15,
       gerar: () => ({

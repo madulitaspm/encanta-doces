@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import {
   ALVO,
   Divergencia,
@@ -20,6 +21,7 @@ import {
   montarVariaveis,
   redigir,
   sqlDeConvite,
+  vincularProprietariaDeValidacao,
   validarAlvoDeclarado,
   validarFormatoDoToken,
   fumaca,
@@ -295,10 +297,16 @@ describe('fase B (backup, migrações, seed)', () => {
     expect(f.d1.migracoes).toEqual([]);
   });
   it('empresa que não é a fictícia de teste aborta', async () => {
-    const f = preparar({ empresas: [{ id: 'emp-real', ficticia: 0 }] });
+    const f = preparar({
+      empresas: [{ id: 'emp-real', ficticia: 0 }],
+      tabelas: ['empresas', 'd1_migrations'],
+    });
     await expect(
-      faseB({ cliente: f.cliente, log: f.log, migracoes: [], seed: '' }),
+      faseB({ cliente: f.cliente, log: f.log, migracoes: migracoesFalsas, seed: seedFalso }),
     ).rejects.toThrow(Divergencia);
+    const consultas = f.chamadas.filter((c) => c.caminho.endsWith('/query'));
+    expect(consultas).toHaveLength(2);
+    expect(consultas.every((c) => /^SELECT /i.test(JSON.parse(c.corpo).sql))).toBe(true);
   });
   it('falha numa instrução interrompe e informa o ponto de restauração', async () => {
     const f = preparar({ falharEm: 'CREATE TABLE usuarios' });
@@ -307,12 +315,52 @@ describe('fase B (backup, migrações, seed)', () => {
     ).rejects.toThrow(/bm-123/);
     expect(f.d1.migracoes).toEqual([]);
   });
+  it('preserva todo o esquema ao preparar cada instrução das migrações separadamente', () => {
+    const diretorio = new URL('../../apps/api/migrations/', import.meta.url);
+    const inteiro = new DatabaseSync(':memory:');
+    const separado = new DatabaseSync(':memory:');
+    try {
+      for (const arquivo of readdirSync(diretorio)
+        .filter((n) => /^\d{4}_.+\.sql$/.test(n))
+        .sort()) {
+        const sql = readFileSync(new URL(arquivo, diretorio), 'utf8');
+        inteiro.exec(sql);
+        for (const instrucao of dividirSql(sql)) separado.prepare(instrucao).run();
+      }
+      const esquema = (db) =>
+        db
+          .prepare('SELECT name, type, sql FROM sqlite_master ORDER BY name')
+          .all()
+          .map((x) => ({
+            ...x,
+            sql:
+              x.sql
+                ?.split('\n')
+                .filter((linha) => !linha.trim().startsWith('--'))
+                .join('\n')
+                .replace(/\s+/g, ' ')
+                .trim() ?? null,
+          }));
+      expect(esquema(separado)).toEqual(esquema(inteiro));
+    } finally {
+      separado.close();
+      inteiro.close();
+    }
+  });
   it('divide SQL respeitando triggers e comentários (migrações reais)', () => {
     const t = readFileSync(
       new URL('../../apps/api/migrations/0017_acesso_passkey.sql', import.meta.url),
       'utf8',
     );
     expect(dividirSql(t).length).toBeGreaterThan(3);
+    const pesquisa = readFileSync(
+      new URL('../../apps/api/migrations/0033_pesquisa_cache_fontes.sql', import.meta.url),
+      'utf8',
+    );
+    const triggers = dividirSql(pesquisa).filter((sql) => /^CREATE TRIGGER/i.test(sql));
+    expect(triggers).toHaveLength(2);
+    expect(triggers[0]).not.toContain('pesquisa_fontes_sem_apagar');
+    expect(triggers[1]).toContain('pesquisa_fontes_sem_apagar');
     expect(
       dividirSql('-- c\nCREATE TRIGGER x AFTER INSERT ON a BEGIN\n SELECT 1;\nEND;\nSELECT 2;')
         .length,
@@ -338,11 +386,19 @@ describe('fase C (configuração) e variáveis', () => {
   });
   it('limite de neurons só pode ser reduzido; segredos e variáveis estranhas são recusados', () => {
     expect(
-      montarVariaveis({ doToml, subdominio: 'a', limiteNeurons: '4000' }).IA_LIMITE_NEURONS_DIA,
+      montarVariaveis({
+        doToml: { ...doToml, IA_LIMITE_NEURONS_DIA: '8000' },
+        subdominio: 'a',
+        limiteNeurons: '4000',
+      }).IA_LIMITE_NEURONS_DIA,
     ).toBe('4000');
-    expect(() => montarVariaveis({ doToml, subdominio: 'a', limiteNeurons: '9000' })).toThrow(
-      Divergencia,
-    );
+    expect(() =>
+      montarVariaveis({
+        doToml: { ...doToml, IA_LIMITE_NEURONS_DIA: '8000' },
+        subdominio: 'a',
+        limiteNeurons: '9000',
+      }),
+    ).toThrow(Divergencia);
     expect(() =>
       montarVariaveis({ doToml: { ...doToml, CODIGO_ACESSO_TESTE: 'x' }, subdominio: 'a' }),
     ).toThrow(Divergencia);
@@ -350,7 +406,7 @@ describe('fase C (configuração) e variáveis', () => {
       montarVariaveis({ doToml: { ...doToml, AUTH_MODE: 'dev' }, subdominio: 'a' }),
     ).toThrow(Divergencia);
   });
-  it('metadados: D1 e IA por binding, sem rotas, sem segredos', () => {
+  it('metadados: apenas D1 no ambiente de validação, sem IA, rotas ou segredos', () => {
     const m = montarMetadados({
       variaveis: { ...doToml, ACESSO_ORIGEM: 'https://encanta-doces-teste.a.workers.dev' },
       compatibilityDate: '2025-10-01',
@@ -360,7 +416,8 @@ describe('fase C (configuração) e variáveis', () => {
       name: 'DB',
       id: ALVO.d1Id,
     });
-    expect(m.bindings.find((b) => b.type === 'ai')).toBeTruthy();
+    expect(m.bindings.find((b) => b.type === 'ai')).toBeUndefined();
+    expect(doToml.AI_PROVIDER).toBe('nenhum');
     expect(JSON.stringify(m)).not.toMatch(/routes|secret_text|cfat_/);
   });
 });
@@ -394,6 +451,53 @@ describe('fase D (deploy)', () => {
     );
     expect(escrita.every((c) => c.caminho.includes(`/workers/scripts/${ALVO.worker}`))).toBe(true);
     expect(escrita.some((c) => c.metodo === 'PUT' && c.caminho.endsWith('/schedules'))).toBe(true);
+  });
+  const publicoPasskey = async (url) => {
+    const caminho = new URL(url).pathname;
+    if (caminho === '/api/saude')
+      return Response.json({ status: 'ok', autenticacao: 'SESSAO (TESTES)', ia: 'DESATIVADA' });
+    if (caminho.startsWith('/api/'))
+      return Response.json(
+        { erro: 'NAO_AUTENTICADO' },
+        { status: 401, headers: { 'cache-control': 'no-store' } },
+      );
+    if (caminho === '/webhooks/whatsapp') return new Response(null, { status: 404 });
+    return new Response('<html>Entrar</html>', { headers: { 'content-type': 'text/html' } });
+  };
+  it('modo Passkey tem dados fechados, desativa integrações e não exige Cloudflare Access', async () => {
+    const f = preparar();
+    const r = await faseD({
+      cliente: f.cliente,
+      log: f.log,
+      pacote,
+      passkey: true,
+      variaveis: { ...variaveis, AI_PROVIDER: 'nenhum' },
+      origem: variaveis.ACESSO_ORIGEM,
+      buscarPublico: publicoPasskey,
+    });
+    expect(r.fumaca.passkey).toBe(true);
+  });
+  it('fecha o hostname de teste e não agenda cron se uma resposta de negócio for pública', async () => {
+    const f = preparar();
+    await expect(
+      faseD({
+        cliente: f.cliente,
+        log: f.log,
+        pacote,
+        passkey: true,
+        variaveis: { ...variaveis, AI_PROVIDER: 'nenhum' },
+        origem: variaveis.ACESSO_ORIGEM,
+        buscarPublico: async (url) =>
+          url.endsWith('/api/clientes') ? Response.json({}) : publicoPasskey(url),
+      }),
+    ).rejects.toThrow(/REPROVADA/);
+    const fechamento = f.chamadas.findLast(
+      (c) => c.metodo === 'POST' && c.caminho.endsWith('/subdomain'),
+    );
+    expect(JSON.parse(fechamento.corpo)).toEqual({ enabled: false, previews_enabled: false });
+    expect(f.chamadas.some((c) => c.metodo === 'PUT' && c.caminho.endsWith('/schedules'))).toBe(
+      false,
+    );
   });
   it('aborta se as pré-visualizações ficarem ligadas ou se a API responder por outro Worker', async () => {
     await expect(
@@ -447,6 +551,50 @@ describe('fase D (deploy)', () => {
 });
 
 describe('convite, fase E e desativação', () => {
+  it('vincula e-mail só à proprietária de validação sem convite nem credencial prévia', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      db.exec(`CREATE TABLE usuarios (id TEXT, empresa_id TEXT, perfil TEXT, ativo INTEGER, identificador TEXT);
+        CREATE TABLE credenciais_acesso (usuario_id TEXT);
+        CREATE TABLE convites_acesso (usuario_id TEXT);
+        INSERT INTO usuarios VALUES ('usr-teste-proprietaria','emp-teste','proprietaria',1,'teste-proprietaria');
+        INSERT INTO usuarios VALUES ('fora','empresa-real','proprietaria',1,'outro');`);
+      const cliente = {
+        chamar: async (op, { json }) => {
+          expect(op).toBe('d1Consulta');
+          const r = db.prepare(json.sql).run(...json.params);
+          return { ok: true, json: { result: [{ meta: r }] } };
+        },
+      };
+      await vincularProprietariaDeValidacao({ cliente, email: 'dona@example.test' });
+      await vincularProprietariaDeValidacao({ cliente, email: 'dona@example.test' });
+      await expect(
+        vincularProprietariaDeValidacao({ cliente, email: 'outra@example.test' }),
+      ).rejects.toThrow(/não confirmado/);
+      expect(
+        db
+          .prepare('SELECT identificador FROM usuarios ORDER BY id')
+          .all()
+          .map((u) => u.identificador),
+      ).toEqual(['outro', 'dona@example.test']);
+    } finally {
+      db.close();
+    }
+  });
+  it('convite por e-mail limita a emissão ao perfil de proprietária da empresa de teste', () => {
+    const email = 'proprietaria@example.test';
+    const sql = sqlDeConvite({
+      identificador: email,
+      somenteProprietaria: true,
+      agora: 1,
+      token: 'T'.repeat(43),
+      id: 'exemplo',
+    });
+    expect(sql).toContain("u.perfil = 'proprietaria'");
+    expect(sql).toContain("u.empresa_id = 'emp-teste'");
+    expect(sql).toContain(email);
+    expect(sql).not.toContain('T'.repeat(43));
+  });
   it('convite grava somente o hash, limitado à empresa de teste, e devolve o link', async () => {
     const f = preparar();
     const r = await faseConvite({
@@ -797,6 +945,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     `--conta=${ALVO.conta}`,
     `--worker=${ALVO.worker}`,
     `--d1-id=${ALVO.d1Id}`,
+    '--access-origem=https://encanta-validacao.cloudflareaccess.com',
   ];
   const CODIGO = {
     B: 'AUTORIZADO-B',
@@ -804,19 +953,41 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     D: 'AUTORIZADO-D',
     convite: 'AUTORIZADO-C-CONVITE',
   };
+  const privado = () =>
+    new Response(null, {
+      status: 302,
+      headers: {
+        location: 'https://encanta-validacao.cloudflareaccess.com/cdn-cgi/access/login/validacao',
+      },
+    });
   const roteador = (f) => async (url, init) =>
-    url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : publicoBom(url);
+    url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : privado();
+  // A orquestração não depende do build: o pacote real é verificado em uma simulação D separada.
+  const pacoteFalso = () => ({
+    compatibilityDate: '2025-10-01',
+    modulos: [{ nome: 'worker.js', conteudo: 'export default {}' }],
+    resumo: { sha256: 'fake' },
+  });
   const rodar = (f, fase, contexto, extra = {}) =>
     principal(comAutorizacao(fase), {
       buscar: roteador(f),
       saida: () => {},
       contexto,
       esperar: semEspera,
+      empacotar: pacoteFalso,
+      ambiente: {},
       ...extra,
     });
 
-  it('cada fase roda como execução nova (sem arquivo local) e só avança com a anterior', async () => {
+  it('a execução em Actions não divulga convites nem dispara IA real', async () => {
     const f = cloudflareFalsa();
+    await expect(
+      rodar(f, 'convite', ctx(), { ambiente: { GITHUB_ACTIONS: 'true' } }),
+    ).rejects.toThrow(/não são permitidos/);
+    expect(f.chamadas).toHaveLength(0);
+  });
+  it('cada fase roda como execução nova (sem arquivo local) e só avança com a anterior', async () => {
+    const f = cloudflareFalsa({ workerExiste: true });
     await expect(rodar(f, 'C', ctx())).rejects.toThrow(/ausente/);
     await rodar(f, 'B', ctx());
     await expect(rodar(f, 'D', ctx())).rejects.toThrow(/ausente/);
@@ -826,7 +997,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     expect([...f.d1.estado.keys()].sort()).toEqual(['B', 'C', 'D']);
   });
   it('commit diferente entre B e C aborta; a configuração alterada entre C e D aborta', async () => {
-    const f = cloudflareFalsa();
+    const f = cloudflareFalsa({ workerExiste: true });
     await rodar(f, 'B', ctx());
     await expect(rodar(f, 'C', ctx({ commit: OUTRO_SHA }))).rejects.toThrow(/outro commit/);
     await rodar(f, 'C', ctx());
@@ -838,13 +1009,24 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     await expect(rodar(g, 'D', ctx())).rejects.toThrow(/configuração mudou/);
   });
   it('branch errada ou commit ausente interrompe antes de qualquer chamada de escrita', async () => {
-    const f = cloudflareFalsa();
+    const f = cloudflareFalsa({ workerExiste: true });
     await expect(rodar(f, 'B', ctx({ branch: 'main' }))).rejects.toThrow(/só na branch/);
     await expect(rodar(f, 'B', ctx({ commit: '' }))).rejects.toThrow(/Commit/);
     expect(f.chamadas.length).toBe(0);
   });
-  it('a fase D reprovada pela verificação pública NÃO grava estado (o convite continua bloqueado)', async () => {
-    const f = cloudflareFalsa();
+  it('a fase B sem proteção privada para antes de migrar o banco de validação', async () => {
+    const f = cloudflareFalsa({ workerExiste: true });
+    await expect(
+      rodar(f, 'B', ctx(), {
+        buscar: (url, init) =>
+          url.startsWith('https://api.cloudflare.com') ? f.buscar(url, init) : publicoBom(url),
+      }),
+    ).rejects.toThrow(/Proteção privada REPROVADA/);
+    expect(f.d1.migracoes).toEqual([]);
+    expect(f.d1.estado.size).toBe(0);
+  });
+  it('a fase D sem proteção privada NÃO publica nem grava estado (o convite continua bloqueado)', async () => {
+    const f = cloudflareFalsa({ workerExiste: true });
     await rodar(f, 'B', ctx());
     await rodar(f, 'C', ctx());
     const falha = async (url, init) =>
@@ -857,9 +1039,14 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
         saida: () => {},
         contexto: ctx(),
         esperar: semEspera,
+        empacotar: pacoteFalso,
+        ambiente: {},
       }),
     ).rejects.toThrow(/REPROVADA/);
     expect(f.d1.estado.has('D')).toBe(false);
+    expect(f.chamadas.some((c) => c.metodo === 'PUT' && c.caminho.includes('/workers/'))).toBe(
+      false,
+    );
     await expect(rodar(f, 'convite', ctx())).rejects.toThrow(/ausente/);
   });
 });

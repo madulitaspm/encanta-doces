@@ -1,4 +1,4 @@
-import { useState, type FocusEvent } from 'react';
+import { useState, type FocusEvent, type KeyboardEvent } from 'react';
 import type { Sala } from '../../api/validadores03e';
 import { Link } from '../../app/roteador';
 import { Ativo } from '../../componentes/EspacoReservado';
@@ -75,6 +75,9 @@ export function CenaTabula({
   const aoSair = (e: FocusEvent<HTMLElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget)) setAberto(null);
   };
+  const aoPressionar = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'Escape') setAberto(null);
+  };
   return (
     <figure className="tabula-cena" aria-label="Tábula Redonda: os Guardiões à mesa">
       <div className="tabula-palco-area">
@@ -99,9 +102,6 @@ export function CenaTabula({
                 onMouseLeave={() => setAberto((a) => (a === s.id ? null : a))}
                 onFocus={() => setAberto(s.id)}
                 onBlur={aoSair}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') setAberto(null);
-                }}
               >
                 <button
                   type="button"
@@ -110,6 +110,7 @@ export function CenaTabula({
                   aria-describedby={aberto === s.id ? id : undefined}
                   aria-expanded={aberto === s.id}
                   onClick={() => setAberto((a) => (a === s.id ? null : s.id))}
+                  onKeyDown={aoPressionar}
                 >
                   <span className="tabula-ponto" aria-hidden="true" />
                 </button>
@@ -124,7 +125,9 @@ export function CenaTabula({
                         ? ' (fora desta pauta)'
                         : ''}
                     </span>
-                    <Link para={`/conselho/${s.id}`}>Conversar a sós com {g.nome}</Link>
+                    <Link para={`/conselho/${s.id}`} onKeyDown={aoPressionar}>
+                      Conversar a sós com {g.nome}
+                    </Link>
                   </div>
                 ) : null}
               </div>

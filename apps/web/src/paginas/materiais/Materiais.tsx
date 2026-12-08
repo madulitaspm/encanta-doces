@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Botao } from '../../componentes/Botao';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { Tabela } from '../../componentes/Tabela';
@@ -28,6 +28,7 @@ const NATUREZA: Readonly<Record<string, string>> = {
 
 /** Prévia pelo armazenamento privado (URL temporária, só ativo aprovado e ativo). Desativado = aviso. */
 function PreviaPrivada({ sha256, nome }: { sha256: string; nome: string }) {
+  const avisoId = useId();
   const { estado } = useConsulta(`/api/materiais/arquivos/${sha256}/url`, validarUrlTemporaria);
   if (estado.tipo !== 'ok')
     return (
@@ -38,12 +39,20 @@ function PreviaPrivada({ sha256, nome }: { sha256: string; nome: string }) {
       </p>
     );
   return estado.dados.tipo === 'video' ? (
-    <video
-      src={estado.dados.url}
-      controls
-      style={{ maxWidth: '16rem' }}
-      aria-label={`Vídeo ${nome}`}
-    />
+    <>
+      {/* A resposta do armazenamento não fornece faixa de legendas; não inventar uma. */}
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+      <video
+        src={estado.dados.url}
+        controls
+        style={{ maxWidth: '16rem' }}
+        aria-label={`Vídeo ${nome}`}
+        aria-describedby={avisoId}
+      />
+      <p id={avisoId} className="nota">
+        Não há faixa de legendas separada para esta prévia.
+      </p>
+    </>
   ) : (
     <img
       src={estado.dados.url}

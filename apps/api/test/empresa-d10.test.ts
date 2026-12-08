@@ -75,7 +75,11 @@ describe('D10 — configuração centralizada', () => {
   it('versão desatualizada é bloqueada; campo fora do domínio e horário inválido são rejeitados', async () => {
     await aprovarGrupo(
       m,
-      await enviarEProcessar(m, { tipo: 'empresa_config', dominio: 'comunicacao', assinatura_padrao: 'Equipe fictícia' }),
+      await enviarEProcessar(m, {
+        tipo: 'empresa_config',
+        dominio: 'comunicacao',
+        assinatura_padrao: 'Equipe fictícia',
+      }),
     );
     const velho = await enviarEProcessar(m, {
       tipo: 'empresa_config',

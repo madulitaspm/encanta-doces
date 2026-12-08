@@ -7,6 +7,8 @@
  * é arquivo estático e qualquer outra navegação cai em `index.html` (aplicação de página única).
  * Os cabeçalhos de segurança vêm de `apps/web/public/_headers` (a mesma CSP restrita).
  */
+import { CAMINHO_WEBHOOK_WHATSAPP } from '../social/webhook-publico';
+
 export interface AtivoEmbutido {
   tipo: string;
   /** Conteúdo em base64 (decodificado sob demanda e guardado em memória). */
@@ -29,7 +31,12 @@ function decodificar(b64: string): Uint8Array {
 
 /** Caminhos entregues pela API (nunca pelo servidor estático). */
 export function caminhoDaApi(caminho: string): boolean {
-  return caminho === '/api' || caminho.startsWith('/api/') || caminho === '/__scheduled';
+  return (
+    caminho === '/api' ||
+    caminho.startsWith('/api/') ||
+    caminho === '/__scheduled' ||
+    caminho === CAMINHO_WEBHOOK_WHATSAPP
+  );
 }
 
 export function criarServidorEstatico(manifesto: ManifestoEstatico) {
