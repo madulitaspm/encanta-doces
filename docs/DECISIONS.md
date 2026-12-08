@@ -162,3 +162,11 @@ Autorizado: desenvolvimento local com adaptadores simulados e dados fictícios; 
 - **Segue pendente de decisão da proprietária:** receita composta 100% de sub-receitas; ativação do R2 e do webhook público do WhatsApp; Q7.
 - **Falha preexistente registrada:** o teste B03 de isolamento (`avaliacao-ia-veredito.test.ts`) falhava em `precificacao/ver_fechamentos` porque comparava só o escopo e ignorava `soGuardioes` (restrição intencional da ferramenta). Não era falha de segurança do servidor: o teste foi corrigido para respeitar `soGuardioes`.
 - **Validação em navegador real pendente:** o recorte real de imagens (canvas) não roda em jsdom; deve ser validado em navegador na etapa final com a proprietária.
+
+## D16 — Incorporação do front-end (identidade visual aprovada)
+- **Mesmo front-end:** a identidade (v4/v5) foi incorporada ao app React existente (`apps/web`), por tokens (`tokens.json` → CSS gerado), sem alterar rotas, contratos, permissões ou backend. Nenhum botão funcional removido.
+- **C1 — Conselho:** tema próprio (esmeralda, ouro envelhecido, pergaminho, títulos Cinzel), distinto do Planner.
+- **Carta do Guardião:** um único componente (`CartaGuardiao`) para os sete. Estado vem do servidor (resposta pendente → Analisando; respondida → Concluído; falhou/indisponível → Falha; IA não configurada → Pendente de configuração). Nada é simulado. Capacidades mostradas = catálogo do servidor (teste de deriva `d16-capacidades-guardioes.test.ts`); `ver_rotinas` fora e `ver_inteligencia_comercial` só do Estrategista.
+- **Tábula:** cena aprovada com sete assentos; identificação por foco/toque/mouse. "Consultando outro Guardião" e "Apresentando parecer" NÃO são exibidos porque o servidor não informa esses momentos (não inventados).
+- **Movimento reduzido:** respeitado (sistema ou Preferências); o estado continua escrito em texto.
+- **Pendências:** captura de gráficos (rótulo de contraste) e revisão fina de FullCalendar seguem na etapa de polimento/auditoria; fora do escopo: merge, deploy, Meta/WhatsApp/Tavily/R2/IA real.

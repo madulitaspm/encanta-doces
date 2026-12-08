@@ -341,3 +341,12 @@ Licenças e origens: `docs/LICENCAS_TERCEIROS.md`.
 | Falta | F03 concluída até onde o ambiente simulado permite (envio real ao R2 depende de ativação); F06: sugestões por limiar dependem de definição da proprietária; F07: varredura de lacunas (botões sem ação, rotas sem tela) não concluída; ferramenta de Guardião para inteligência comercial (decisão); bateria completa e auditoria independente. |
 
 | F07 Lacunas | Fechadas (08/12/2026): histórico de atividades (`/api/auditoria`, `auditoria:ler`, só campos estruturais) no Planner; detalhe da entrega (`/api/entregas/:id`) no pedido, com evidência só para quem vê texto livre e valores/faturamento só para quem vê valores; resumo do WhatsApp no Atendimento; limites das sugestões automáticas configuráveis pela Central (inativas sem configuração); varredura rota×tela concluída (sobram só rotas internas/escrita sem tela própria: `/api/tarefas`, `/api/saude`, rotas de decisão da Central e da Tábula). `ver_rotinas` preparada fora do catálogo. Dependem da proprietária: receita 100% composta, ativação R2/webhook, Q7. Pendências técnicas: recorte real de imagens a validar em navegador; falha preexistente `ver_fechamentos` do teste B03 era defeito do teste (corrigido). |
+
+## D16 — front-end incorporado (status)
+| Item | Situação | Evidência |
+|---|---|---|
+| D16.1 tokens, fontes, ativos | feito | commits e360802, f8c1ca5; testes de tokens/ativos |
+| D16.2/3 casca, menu, telas | feito (varredura 25 rotas × 6 larguras sem rolagem horizontal) | script de varredura, capturas |
+| D16.4 Salão, sala 3 colunas, carta | feito | `carta-guardiao.test.tsx`, teste de deriva da API |
+| D16.5 Tábula | feito | `cena-tabula.test.tsx` |
+| D16.7/8 polimento, auditoria independente | parcial; auditoria pelo Codex | — |
