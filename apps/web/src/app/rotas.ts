@@ -68,6 +68,9 @@ export const ROTAS: readonly DefRota[] = [
   ativa('materiais', '/materiais', 'Biblioteca de materiais', ['conteudo:ler'], { noMenu: true }),
   ativa('copy', '/copy', 'Estúdio de copy', ['conteudo:ler'], { noMenu: true }),
   ativa('comercial', '/comercial', 'Inteligência comercial', ['financeiro:ler'], { noMenu: true }),
+  ativa('caderneta', '/caderneta', 'Caderneta Encantada', ['financeiro:ler', 'clientes:ler'], {
+    noMenu: true,
+  }),
   ativa('metas', '/metas', 'Metas e conquistas', ['financeiro:ler'], { noMenu: true }),
   ativa('memoria', '/memoria', 'Memória dos Guardiões', ['sessao:ler'], { noMenu: true }),
   ativa('usuarios', '/usuarios', 'Usuários e acessos', ['configuracoes:alterar'], {

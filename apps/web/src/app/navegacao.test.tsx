@@ -43,6 +43,7 @@ describe('menu e rotas derivados das permissões (03A-6)', () => {
       'materiais',
       'copy',
       'comercial',
+      'caderneta',
       'metas',
       'memoria',
       'usuarios',

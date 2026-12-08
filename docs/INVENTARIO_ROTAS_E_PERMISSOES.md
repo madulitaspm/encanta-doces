@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 123 rotas.
+Total: 126 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -91,6 +91,9 @@ Total: 123 rotas.
 | GET | `/api/estoque/inventarios` | `estoque:ler` | — |  |
 | GET | `/api/estoque/inventarios/:id` | `estoque:ler` | texto_livre |  |
 | GET | `/api/empresa/configuracao` | `sessao:ler` | texto_livre |  |
+| GET | `/api/caderneta` | `clientes:ler` | cliente | Caderneta Encantada (leitura): exige também financeiro:ler. |
+| GET | `/api/caderneta/pix` | `clientes:ler` | — | Gera o código Pix (sem gravar a chave); exige também financeiro:ler. |
+| GET | `/api/caderneta/clientes/:id` | `clientes:ler` | cliente | Caderneta Encantada (leitura): exige também financeiro:ler. |
 | GET | `/api/clientes/analise` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/clientes/:id/historico` | `clientes:ler` | cliente, texto_livre |  |
 | GET | `/api/materiais/:id` | `conteudo:ler` | texto_livre |  |

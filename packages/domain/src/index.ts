@@ -20,3 +20,4 @@ export * from './lucro';
 export * from './subreceitas';
 export * from './equilibrio';
 export * from './rentabilidade';
+export * from './pix';

@@ -1,4 +1,5 @@
 import { EstadoSemPermissao } from '../componentes/estados';
+import { Caderneta } from '../paginas/caderneta/Caderneta';
 import { Central } from '../paginas/central/Central';
 import { ContaDetalhe, TituloDetalhe } from '../paginas/financeiro/FinanceiroDetalhes';
 import { Financeiro } from '../paginas/financeiro/Financeiro';
@@ -85,6 +86,8 @@ export function Paginas() {
       return <Memoria />;
     case 'materiais':
       return <Materiais />;
+    case 'caderneta':
+      return <Caderneta />;
     case 'metas':
       return <Metas />;
     case 'copy':
