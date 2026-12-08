@@ -136,7 +136,12 @@ export function CartaGuardiao({
               ) : null}
             </p>
           </section>
-          <section className="carta-face carta-verso" inert={!virada}>
+          <section
+            className="carta-face carta-verso"
+            inert={!virada}
+            tabIndex={0}
+            aria-label={`Capacidades de ${g.nome}`}
+          >
             <h3 className="carta-nome">{g.nome}</h3>
             <p className="carta-especialidade">{g.descricao}</p>
             <h4>Pode fazer (catálogo autorizado)</h4>

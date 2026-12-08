@@ -24,6 +24,7 @@ import {
   ROTULO_EXECUCAO,
   TOM_DECISAO,
   TOM_EXECUCAO,
+  moduloDaAcao,
 } from './rotulos';
 import { useEnvio, type Coordenacao } from './useEnvio';
 import { ValorJson } from './ValorJson';
@@ -143,6 +144,13 @@ function Corpo({
         Aprovar não é executar: a execução é um estado à parte, feito pelo servidor depois da
         decisão.
       </p>
+      {p.estadoExecucao === 'concluida' && moduloDaAcao(p.tipoAcao) ? (
+        <p>
+          <Link className="link-alvo" para={moduloDaAcao(p.tipoAcao)!.caminho}>
+            Ver o resultado em {moduloDaAcao(p.tipoAcao)!.nome}
+          </Link>
+        </p>
+      ) : null}
       <MotivoDoEstado p={p} grupo={grupo} />
       {p.revisaoDe ? (
         <p className="nota">

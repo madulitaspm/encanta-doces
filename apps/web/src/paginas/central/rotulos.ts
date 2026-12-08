@@ -314,3 +314,37 @@ export function mensagemDeErro(e: ErroApi): MensagemErro {
       };
   }
 }
+
+/**
+ * Módulo onde o efeito de uma proposta aprovada e executada aparece (atalho de navegação; não
+ * decide nem executa nada). Tipos sem módulo próprio não ganham atalho.
+ */
+const MODULO_POR_PREFIXO: readonly (readonly [string, string, string])[] = [
+  ['receita.', '/receitas', 'Receitas'],
+  ['produto.', '/receitas', 'Receitas'],
+  ['ficha_tecnica.', '/receitas', 'Receitas'],
+  ['insumo.', '/estoque', 'Estoque'],
+  ['estoque.', '/estoque', 'Estoque'],
+  ['lote.', '/estoque', 'Estoque'],
+  ['inventario.', '/estoque', 'Estoque'],
+  ['preco.', '/precificacao', 'Precificação'],
+  ['parametros.', '/precificacao', 'Precificação'],
+  ['custo.', '/precificacao', 'Precificação'],
+  ['compra.', '/compras', 'Compras'],
+  ['fornecedor.', '/compras', 'Compras'],
+  ['producao.', '/producao', 'Produção'],
+  ['pedido.', '/pedidos', 'Pedidos'],
+  ['venda.', '/pedidos', 'Pedidos'],
+  ['parcela.', '/financeiro', 'Financeiro'],
+  ['fechamento.', '/fechamentos', 'Fechamentos'],
+  ['compromisso.', '/planner', 'Planner'],
+  ['rotina.', '/planner', 'Planner'],
+  ['conteudo.', '/conteudo', 'Conteúdo'],
+  ['meta.', '/metas', 'Metas'],
+  ['cliente.', '/atendimento', 'Atendimento'],
+  ['atendimento.', '/atendimento', 'Atendimento'],
+];
+export const moduloDaAcao = (tipo: string): { caminho: string; nome: string } | null => {
+  const m = MODULO_POR_PREFIXO.find(([prefixo]) => tipo.startsWith(prefixo));
+  return m ? { caminho: m[1], nome: m[2] } : null;
+};

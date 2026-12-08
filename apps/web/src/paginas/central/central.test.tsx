@@ -644,3 +644,13 @@ describe('Central — acessibilidade (axe)', () => {
     expect(await violacoesAxe(document.body)).toEqual([]);
   });
 });
+
+describe('atalho para o módulo da proposta executada', () => {
+  it('mapeia o tipo de ação ao módulo, sem inventar destino', async () => {
+    const { moduloDaAcao } = await import('./rotulos');
+    expect(moduloDaAcao('receita.criar')).toEqual({ caminho: '/receitas', nome: 'Receitas' });
+    expect(moduloDaAcao('compromisso.registrar')?.caminho).toBe('/planner');
+    expect(moduloDaAcao('preco.alterar')?.caminho).toBe('/precificacao');
+    expect(moduloDaAcao('tipo.desconhecido')).toBeNull();
+  });
+});

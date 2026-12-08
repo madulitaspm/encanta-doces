@@ -48,6 +48,8 @@ export function AcoesProposta({
   ocupado,
   dependencias,
   aoTentarDependencias,
+  rotulos = {},
+  somente,
 }: {
   proposta: PropostaCompleta;
   efeitos: readonly Efeito[];
@@ -58,7 +60,12 @@ export function AcoesProposta({
   /** Estado das dependências da proposta (grupo): sem elas, não se decide. */
   dependencias: 'ok' | 'carregando' | 'erro';
   aoTentarDependencias: () => void;
+  /** Rótulos alternativos dos botões (central rápida: "Pedir ajustes", "Recusar"). */
+  rotulos?: Partial<Record<AcaoDecisao, string>>;
+  /** Restringe as ações OFERECIDAS (a regra de quem pode continua no servidor). */
+  somente?: readonly AcaoDecisao[];
 }) {
+  const rotuloDe = (a: AcaoDecisao) => rotulos[a] ?? ROTULO_ACAO[a];
   const { sessao } = useSessaoAtiva();
   const [pendente, setPendente] = useState<Pendente | null>(null);
   const [motivo, setMotivo] = useState('');
@@ -74,8 +81,11 @@ export function AcoesProposta({
   if (!pode(sessao, 'aprovacoes:decidir'))
     return <p className="nota">Seu perfil pode ler a Central, mas não decidir.</p>;
 
-  const acoes: AcaoDecisao[] = [...ACOES_POR_ESTADO[proposta.estadoDecisao]];
+  const acoes: AcaoDecisao[] = ACOES_POR_ESTADO[proposta.estadoDecisao].filter(
+    (a) => !somente || somente.includes(a),
+  );
   if (
+    !somente &&
     proposta.estadoDecisao === 'pendente' &&
     efeitos.some((e) => e.excluivel && e.estado === 'pendente')
   )
@@ -188,7 +198,7 @@ export function AcoesProposta({
                   disabled={enviando || semDependencias || motivoBloqueio !== null}
                   onClick={() => abrirConfirmacao(a)}
                 >
-                  {ROTULO_ACAO[a]}
+                  {rotuloDe(a)}
                 </Botao>
                 {motivoBloqueio ? <p className="nota">{motivoBloqueio}</p> : null}
               </div>
@@ -208,8 +218,7 @@ export function AcoesProposta({
         <div className="confirmacao" role="group" aria-labelledby={`${idMotivo}-t`}>
           <div ref={painel} tabIndex={-1}>
             <h4 id={`${idMotivo}-t`}>
-              Confirmar:{' '}
-              {pendente === 'retomar_execucao' ? 'Retomar execução' : ROTULO_ACAO[pendente]}
+              Confirmar: {pendente === 'retomar_execucao' ? 'Retomar execução' : rotuloDe(pendente)}
             </h4>
             <p>{TEXTO_CONFIRMACAO[pendente]}</p>
           </div>
