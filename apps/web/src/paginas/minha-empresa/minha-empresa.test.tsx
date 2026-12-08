@@ -59,7 +59,9 @@ describe('Minha empresa — leitura da proprietária (03A-7)', () => {
     expect(within(caixa).getByText('Incompleto')).toBeInTheDocument();
     const lucro = cartao('Lucro e margem');
     expect(lucro).toHaveTextContent('Sem informação');
-    expect(lucro).toHaveTextContent('Q7');
+    expect(lucro).toHaveTextContent('Parâmetros financeiros não configurados');
+    expect(lucro).not.toHaveTextContent('Q7');
+    expect(cartao('Despesas do período')).toHaveTextContent('R$ 234,50');
     expect(lucro).not.toHaveTextContent(brl('0,00'));
   });
 

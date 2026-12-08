@@ -142,7 +142,7 @@ export const INDICADORES_PADRAO = {
     proximos_30_dias_centavos: 0,
   },
   contas_a_pagar: { aberto_centavos: 45000, vencido_centavos: 0, proximos_30_dias_centavos: 0 },
-  despesas_competencia_centavos: 0,
+  despesas_competencia_centavos: 23450,
   nao_alocado: { movimentos: 0, valor_centavos: 0 },
   resultado: { lucro: null, margem: null, motivo: 'Q7_PENDENTE', observacao: 'texto do servidor' },
   fatos: {},

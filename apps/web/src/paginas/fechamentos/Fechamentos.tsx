@@ -35,7 +35,7 @@ export function Fechamentos() {
       <p className="nota">
         Fechamentos semanais e mensais preparados pelo sistema e aprovados na{' '}
         <Link para="/central">Central de aprovações</Link>. Cada revisão guarda o resultado
-        anterior; nada é apagado. Lucro e margem aguardam a decisão Q7.
+        anterior; nada é apagado. Lucro e margem aguardam a configuração dos parâmetros financeiros.
       </p>
       <Carga estado={estado} recarregar={recarregar} rotulo="Carregando fechamentos">
         {(lista) => <Corpo lista={lista} />}

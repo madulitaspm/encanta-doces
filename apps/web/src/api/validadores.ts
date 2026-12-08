@@ -59,6 +59,8 @@ export interface IndicadoresPeriodo {
   faturamento: { reconhecidoCentavos: number; devolucoesCentavos: number; liquidoCentavos: number };
   contasAReceber: ValoresAbertos;
   contasAPagar: ValoresAbertos;
+  /** Despesas registradas no Financeiro por competência no período (nulo se o servidor não informar). */
+  despesasCentavos: number | null;
   caixa: {
     variacaoCentavos: number;
     qualidade: 'confirmado' | 'incompleto';
@@ -97,6 +99,10 @@ export function validarIndicadores(bruto: unknown): IndicadoresPeriodo {
     },
     contasAReceber: abertos(o.contas_a_receber),
     contasAPagar: abertos(o.contas_a_pagar),
+    despesasCentavos:
+      o.despesas_competencia_centavos === undefined
+        ? null
+        : inteiroOuNulo(o.despesas_competencia_centavos),
     caixa: {
       variacaoCentavos: inteiro(caixa.variacao_centavos),
       qualidade,

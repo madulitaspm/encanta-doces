@@ -27,7 +27,7 @@ function ParametrosFinanceiros({ l }: { l: Lucro }) {
   if (l.parametros.length === 0) return null;
   const faltam = l.parametros.filter((p) => !p.configurado);
   return (
-    <Secao titulo="Configurações financeiras (Q7)">
+    <Secao titulo="Parâmetros financeiros">
       <p className="nota">
         Sem estas informações o sistema não calcula lucro líquido nem ponto de equilíbrio: o
         indicador fica indisponível, nunca com valor inventado. Quem decide e altera os valores é

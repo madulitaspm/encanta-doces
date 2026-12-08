@@ -35,7 +35,9 @@ describe('Fechamentos', () => {
   it('detalhe: resultado aprovado, pendências com texto legível, lucro indisponível e complemento operacional', async () => {
     await abrir('dev-proprietaria', '/fechamentos/detalhe/fech-1');
     expect(await screen.findByText(/Faturamento líquido/)).toBeInTheDocument();
-    expect(screen.getByText(/Q7 estiver pendente/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/parâmetros financeiros não estiverem configurados/),
+    ).toBeInTheDocument();
     expect(
       await screen.findByText(/Movimentos financeiros não conciliados: 2/),
     ).toBeInTheDocument();

@@ -10,6 +10,7 @@ import { Campo } from '../../componentes/Campo';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { EstadoCarregando, EstadoErro, SemInformacao } from '../../componentes/estados';
 import { formatarCentavos } from '../../formato/centavos';
+import { MotivoResultado } from './ParametrosFinanceiros';
 import {
   dataNoFuso,
   descreverPendencia,
@@ -115,6 +116,19 @@ export function CartoesIndicadores({
             </dl>
           </CartaoIndicador>
           <CartaoIndicador
+            titulo="Despesas do período"
+            valor={
+              d.despesasCentavos === null ? (
+                <SemInformacao motivo="o servidor não informou as despesas" />
+              ) : (
+                formatarCentavos(d.despesasCentavos)
+              )
+            }
+            fonte={FONTE}
+          >
+            <p className="nota">Despesas registradas no Financeiro, por competência no período.</p>
+          </CartaoIndicador>
+          <CartaoIndicador
             titulo="Caixa no período"
             valor={formatarCentavos(d.caixa.variacaoCentavos)}
             selo={
@@ -133,15 +147,7 @@ export function CartoesIndicadores({
           </CartaoIndicador>
           <CartaoIndicador
             titulo="Lucro e margem"
-            valor={
-              <SemInformacao
-                motivo={
-                  d.resultado.motivo === 'Q7_PENDENTE'
-                    ? 'regra de custo pendente de decisão (Q7)'
-                    : d.resultado.motivo
-                }
-              />
-            }
+            valor={<MotivoResultado motivo={d.resultado.motivo} />}
             fonte={FONTE}
           >
             <p className="nota">Não é calculado nem estimado nesta tela.</p>

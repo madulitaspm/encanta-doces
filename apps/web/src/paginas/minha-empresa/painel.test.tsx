@@ -220,17 +220,22 @@ describe('Pedidos do dia, Produção e Financeiro (só dados que a pessoa pode v
     expect(document.body.textContent).not.toContain(SENTINELA.evidencia);
   });
 
-  it('Financeiro do mês: receitas do servidor; despesas e resultado "Sem informação", sem estimar (Q7)', async () => {
+  it('Financeiro do mês: receitas e despesas registradas vêm do servidor; só o resultado depende dos parâmetros financeiros', async () => {
     await abrir('dev-proprietaria');
     const bloco = await screen.findByRole('region', { name: 'Financeiro do mês' });
     const receitas = await within(bloco).findByRole('region', { name: 'Receitas' });
     await waitFor(() => expect(receitas).toHaveTextContent('R$ 1.450,00'));
     expect(within(bloco).getByRole('region', { name: 'Resultado' })).toHaveTextContent(
-      /Sem informação.*Q7/,
+      /Sem informação.*Parâmetros financeiros não configurados/,
     );
-    expect(within(bloco).getByRole('region', { name: 'Despesas' })).toHaveTextContent(
-      'Sem informação',
+    expect(within(bloco).getByRole('link', { name: 'Configurar parâmetros' })).toHaveAttribute(
+      'href',
+      '/informar?form=parametros',
     );
+    const despesas = within(bloco).getByRole('region', { name: 'Despesas' });
+    expect(despesas).toHaveTextContent('R$ 234,50');
+    expect(despesas).not.toHaveTextContent('Q7');
+    expect(despesas).not.toHaveTextContent('Parâmetros financeiros');
   });
 
   it('Produção só vê produção e pedidos; sem Financeiro, sem indicadores e sem requisição a eles', async () => {

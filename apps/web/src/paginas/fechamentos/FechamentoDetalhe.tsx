@@ -154,8 +154,8 @@ function Corpo({ d }: { d: Detalhe }) {
       </p>
       <p className="nota">
         Resultado aprovado e imutável, calculado pelo servidor sem IA. Dado ausente aparece como
-        pendência, nunca como zero. Lucro e margem não são calculados enquanto a decisão Q7 estiver
-        pendente.
+        pendência, nunca como zero. Lucro e margem não são calculados enquanto os parâmetros
+        financeiros não estiverem configurados.
       </p>
       <Secao titulo="Faturamento e caixa">
         <Campos
@@ -197,7 +197,8 @@ function Corpo({ d }: { d: Detalhe }) {
       </Secao>
       <Secao titulo="Resultado (lucro e margem)">
         <p className="nota">
-          Indisponível: decisão Q7 pendente. Nada foi estimado nem apresentado como zero.
+          Indisponível: parâmetros financeiros não configurados. Nada foi estimado nem apresentado
+          como zero.
         </p>
       </Secao>
       <Secao titulo="Pendências do fechamento">

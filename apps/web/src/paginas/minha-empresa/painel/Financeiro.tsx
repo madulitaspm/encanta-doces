@@ -1,6 +1,7 @@
 import { Link } from '../../../app/roteador';
 import { CartaoIndicador } from '../../../componentes/CartaoIndicador';
 import { SemInformacao } from '../../../componentes/estados';
+import { MotivoResultado } from '../ParametrosFinanceiros';
 import { formatarCentavos } from '../../../formato/centavos';
 import type { IndicadoresPeriodo } from '../../../api/validadores';
 import type { Carga } from './dados';
@@ -9,8 +10,9 @@ import { ComCarga, SecaoPainel } from './SecaoPainel';
 /**
  * Financeiro do mês: três leituras, cada uma com a sua honestidade.
  *  - Receitas: faturamento líquido do servidor.
- *  - Despesas: a tela ainda não tem a apuração de despesas do mês; mostra só as contas a pagar.
- *  - Resultado: depende da regra de custo (Q7), pendente de decisão — nunca calculado aqui.
+ *  - Despesas: as efetivamente registradas no Financeiro (competência do período), sem depender
+ *    dos parâmetros financeiros; ausência vira "sem informação", nunca zero.
+ *  - Resultado: depende dos parâmetros financeiros (Q7) — nunca calculado aqui.
  */
 export function FinanceiroDoMes({ carga }: { carga: Carga<IndicadoresPeriodo> }) {
   return (
@@ -31,9 +33,16 @@ export function FinanceiroDoMes({ carga }: { carga: Carga<IndicadoresPeriodo> })
               </CartaoIndicador>
               <CartaoIndicador
                 titulo="Despesas"
-                valor={<SemInformacao motivo="apuração do mês ainda não disponível aqui" />}
+                valor={
+                  d.despesasCentavos === null ? (
+                    <SemInformacao motivo="o servidor não informou as despesas" />
+                  ) : (
+                    formatarCentavos(d.despesasCentavos)
+                  )
+                }
                 fonte="Indicadores (/api/indicadores)"
               >
+                <p className="nota">Despesas registradas no Financeiro neste período.</p>
                 <dl className="linhas">
                   <div className="linha">
                     <dt>A pagar em aberto</dt>
@@ -49,15 +58,7 @@ export function FinanceiroDoMes({ carga }: { carga: Carga<IndicadoresPeriodo> })
               </CartaoIndicador>
               <CartaoIndicador
                 titulo="Resultado"
-                valor={
-                  <SemInformacao
-                    motivo={
-                      d.resultado.motivo === 'Q7_PENDENTE'
-                        ? 'regra de custo pendente de decisão (Q7)'
-                        : d.resultado.motivo
-                    }
-                  />
-                }
+                valor={<MotivoResultado motivo={d.resultado.motivo} />}
                 fonte="Indicadores (/api/indicadores)"
               >
                 <p className="nota">Não é calculado nem estimado nesta tela.</p>
