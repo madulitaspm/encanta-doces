@@ -17,7 +17,7 @@ export interface ClienteApi {
   obter<T>(caminho: string, validar: Validador<T>): Promise<T>;
   enviar<T>(caminho: string, corpo: unknown, validar: Validador<T>): Promise<T>;
   /** Envio de UM arquivo para validação no servidor (rota única; nada é gravado sem `guardar=1`). */
-  enviarArquivo?<T>(arquivo: File, validar: Validador<T>): Promise<T>;
+  enviarArquivo?<T>(arquivo: File, validar: Validador<T>, guardar?: boolean): Promise<T>;
 }
 
 const ROTA_DE_VALIDACAO_DE_ARQUIVO = '/api/materiais/arquivos/validar';
@@ -153,10 +153,14 @@ export function criarCliente(opcoes: OpcoesCliente): ClienteApi {
     }
   }
 
-  async function enviarArquivo<T>(arquivo: File, validar: Validador<T>): Promise<T> {
+  async function enviarArquivo<T>(
+    arquivo: File,
+    validar: Validador<T>,
+    guardar = false,
+  ): Promise<T> {
     let resposta: Response;
     try {
-      resposta = await executar(ROTA_DE_VALIDACAO_DE_ARQUIVO, {
+      resposta = await executar(`${ROTA_DE_VALIDACAO_DE_ARQUIVO}${guardar ? '?guardar=1' : ''}`, {
         method: 'POST',
         headers: {
           accept: 'application/json',

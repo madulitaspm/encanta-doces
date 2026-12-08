@@ -601,6 +601,10 @@ export function registrarRotasConclusao(
             AND (? IS NULL OR m.categoria = ?) AND (? IS NULL OR m.natureza = ?) AND (? IS NULL OR m.status = ?)
             AND (? = '' OR lower(m.nome || ' ' || COALESCE(m.descricao, '') || ' ' || COALESCE(m.etiquetas, '')) LIKE ? ESCAPE '\\')
             AND (? IS NULL OR EXISTS (SELECT 1 FROM conteudo_materiais v WHERE v.empresa_id = m.empresa_id AND v.material_id = m.id AND v.conteudo_id = ?))
+            AND (? IS NULL OR EXISTS (SELECT 1 FROM conteudo_materiais v JOIN conteudos k ON k.empresa_id = v.empresa_id AND k.id = v.conteudo_id
+                  WHERE v.empresa_id = m.empresa_id AND v.material_id = m.id AND k.produto_id = ?))
+            AND (? IS NULL OR EXISTS (SELECT 1 FROM conteudo_materiais v JOIN conteudos k ON k.empresa_id = v.empresa_id AND k.id = v.conteudo_id
+                  WHERE v.empresa_id = m.empresa_id AND v.material_id = m.id AND (k.id = ? OR k.campanha_id = ?)))
           ORDER BY m.categoria, m.nome LIMIT 500`,
       )
       .bind(
@@ -615,6 +619,11 @@ export function registrarRotasConclusao(
         padrao,
         q('conteudo_id'),
         q('conteudo_id'),
+        q('produto_id'),
+        q('produto_id'),
+        q('campanha_id'),
+        q('campanha_id'),
+        q('campanha_id'),
       )
       .all();
     return c.json({ materiais: r.results });

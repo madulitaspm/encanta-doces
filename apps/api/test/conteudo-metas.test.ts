@@ -342,6 +342,10 @@ describe('D03 — biblioteca de materiais', () => {
     ).toBe(true);
     await aprovarGrupo(m, await enviarEProcessar(m, vinc(ativo)));
     expect(await lista(`?conteudo_id=${cid}`)).toHaveLength(1);
+    // F03: organização por campanha/produto vem do vínculo com o conteúdo (sem tabela nova)
+    expect(await lista(`?campanha_id=${cid}`)).toHaveLength(1);
+    expect(await lista(`?campanha_id=${crypto.randomUUID()}`)).toHaveLength(0);
+    expect(await lista(`?produto_id=${crypto.randomUUID()}`)).toHaveLength(0);
     await aprovarGrupo(m, await enviarEProcessar(m, vinc(ativo, 'desvincular')));
     expect(await lista(`?conteudo_id=${cid}`)).toHaveLength(0);
     expect(await lista()).toHaveLength(2); // o material continua na biblioteca

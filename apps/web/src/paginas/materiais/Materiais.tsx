@@ -10,11 +10,14 @@ import {
   CATEGORIAS_MATERIAL,
   validarDetalheMaterial,
   validarMateriais,
+  validarUrlTemporaria,
+  validarConteudos,
   type MaterialItem,
 } from '../../api/validadoresConclusao';
 import { Link } from '../../app/roteador';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
+import { guardarSelecao, type SelecaoDeMidias } from './selecao';
 import { caminhoDePrevia, conferirIntegridade } from './integridade';
 import { ZonaDeArquivos } from '../../componentes/ZonaDeArquivos';
 
@@ -22,6 +25,33 @@ const NATUREZA: Readonly<Record<string, string>> = {
   aprovado: 'Ativo aprovado',
   referencia: 'Só referência',
 };
+
+/** Prévia pelo armazenamento privado (URL temporária, só ativo aprovado e ativo). Desativado = aviso. */
+function PreviaPrivada({ sha256, nome }: { sha256: string; nome: string }) {
+  const { estado } = useConsulta(`/api/materiais/arquivos/${sha256}/url`, validarUrlTemporaria);
+  if (estado.tipo !== 'ok')
+    return (
+      <p className="nota" role="status">
+        {estado.tipo === 'carregando'
+          ? 'Buscando a prévia…'
+          : 'Prévia indisponível: o armazenamento privado ainda não está ativado.'}
+      </p>
+    );
+  return estado.dados.tipo === 'video' ? (
+    <video
+      src={estado.dados.url}
+      controls
+      style={{ maxWidth: '16rem' }}
+      aria-label={`Vídeo ${nome}`}
+    />
+  ) : (
+    <img
+      src={estado.dados.url}
+      alt={`Prévia de ${nome}`}
+      style={{ maxWidth: '16rem', height: 'auto' }}
+    />
+  );
+}
 
 function Detalhe({ id }: { id: string }) {
   const { estado, recarregar } = useConsulta(`/api/materiais/${id}`, validarDetalheMaterial);
@@ -53,10 +83,12 @@ function Detalhe({ id }: { id: string }) {
                 alt={`Prévia de ${m.nome}`}
                 style={{ maxWidth: '16rem', height: 'auto' }}
               />
+            ) : m.natureza === 'aprovado' && m.status === 'ativo' && m.sha256 ? (
+              <PreviaPrivada sha256={m.sha256} nome={m.nome} />
             ) : (
               <p className="nota">
-                Sem prévia: o sistema só exibe arquivos da pasta oficial de identidade visual. O
-                original nunca é alterado por aqui.
+                Sem prévia: o sistema só exibe arquivos da pasta oficial de identidade visual ou
+                ativos aprovados no armazenamento privado. O original nunca é alterado por aqui.
               </p>
             )}
             {previa && m.sha256 ? (
@@ -111,7 +143,12 @@ function Lista() {
   const [categoria, setCategoria] = useState('');
   const [natureza, setNatureza] = useState('');
   const [aberto, setAberto] = useState<string | null>(null);
+  const [campanha, setCampanha] = useState('');
+  const [escolhidos, setEscolhidos] = useState<MaterialItem[]>([]);
+  const [formato, setFormato] = useState<SelecaoDeMidias['formato']>('imagem');
+  const campanhas = useConsulta('/api/conteudos', validarConteudos);
   const q = new URLSearchParams();
+  if (campanha) q.set('campanha_id', campanha);
   if (busca.trim()) q.set('busca', busca.trim());
   if (categoria) q.set('categoria', categoria);
   if (natureza) q.set('natureza', natureza);
@@ -139,6 +176,17 @@ function Lista() {
             <option value="">Todos</option>
             <option value="aprovado">Ativos aprovados</option>
             <option value="referencia">Só referências</option>
+          </select>
+        </label>{' '}
+        <label>
+          Campanha ou conteúdo{' '}
+          <select value={campanha} onChange={(e) => setCampanha(e.target.value)}>
+            <option value="">Todos</option>
+            {(campanhas.estado.tipo === 'ok' ? campanhas.estado.dados : []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.titulo}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -172,6 +220,32 @@ function Lista() {
                 },
                 { id: 'tags', titulo: 'Etiquetas', celula: (m) => m.etiquetas ?? 'Sem informação' },
                 {
+                  id: 'sel',
+                  titulo: 'Usar em publicação',
+                  celula: (m) =>
+                    m.natureza === 'aprovado' && m.status === 'ativo' ? (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={escolhidos.some((x) => x.id === m.id)}
+                          onChange={(e) =>
+                            setEscolhidos((l) =>
+                              e.target.checked
+                                ? l.some((x) => x.id === m.id) || l.length >= 10
+                                  ? l
+                                  : [...l, m]
+                                : l.filter((x) => x.id !== m.id),
+                            )
+                          }
+                          aria-label={`Selecionar ${m.nome}`}
+                        />{' '}
+                        Selecionar
+                      </label>
+                    ) : (
+                      <span className="nota">Só ativo aprovado</span>
+                    ),
+                },
+                {
                   id: 'ver',
                   titulo: 'Detalhes',
                   celula: (m) => (
@@ -188,6 +262,67 @@ function Lista() {
           )
         }
       </Carga>
+      {escolhidos.length > 0 ? (
+        <Secao titulo={`Mídias escolhidas (${escolhidos.length} de 10)`}>
+          <p className="nota">
+            A ordem abaixo é a ordem de publicação (no carrossel, a ordem dos slides). Nada é
+            publicado daqui: o envio vai para a Central de aprovações.
+          </p>
+          <ol aria-label="Ordem das mídias escolhidas">
+            {escolhidos.map((m, i) => (
+              <li key={m.id}>
+                {m.nome}{' '}
+                <Botao
+                  variante="secundario"
+                  disabled={i === 0}
+                  onClick={() =>
+                    setEscolhidos((l) => {
+                      const n = [...l];
+                      [n[i - 1], n[i]] = [n[i]!, n[i - 1]!];
+                      return n;
+                    })
+                  }
+                >
+                  Subir
+                </Botao>{' '}
+                <Botao
+                  variante="secundario"
+                  disabled={i === escolhidos.length - 1}
+                  onClick={() =>
+                    setEscolhidos((l) => {
+                      const n = [...l];
+                      [n[i], n[i + 1]] = [n[i + 1]!, n[i]!];
+                      return n;
+                    })
+                  }
+                >
+                  Descer
+                </Botao>
+              </li>
+            ))}
+          </ol>
+          <label>
+            Formato da publicação{' '}
+            <select
+              value={formato}
+              onChange={(e) => setFormato(e.target.value as SelecaoDeMidias['formato'])}
+            >
+              <option value="imagem">Imagem</option>
+              <option value="carrossel">Carrossel (só Instagram)</option>
+              <option value="reels">Reels</option>
+              <option value="story">Story</option>
+              <option value="video">Vídeo</option>
+            </select>
+          </label>{' '}
+          <Link
+            para="/informar?form=social_agendar&midias=1"
+            onClick={() => guardarSelecao({ ids: escolhidos.map((m) => m.id), formato })}
+          >
+            Agendar publicação com estas mídias
+          </Link>{' '}
+          · <Link para="/copy">Escrever a legenda no Estúdio de copy</Link>
+        </Secao>
+      ) : null}
       {aberto ? <Detalhe id={aberto} /> : null}
     </>
   );
@@ -216,16 +351,32 @@ export function Materiais() {
 
 /** Confere arquivos deste aparelho contra os ativos aprovados (hash). Nada é enviado nem gravado. */
 function Conferir() {
+  const [guardar, setGuardar] = useState(false);
   const { estado } = useConsulta('/api/materiais?natureza=aprovado', validarMateriais);
   const { cliente } = useSessaoAtiva();
   const biblioteca = estado.tipo === 'ok' ? estado.dados : [];
   const validar = cliente.enviarArquivo
     ? (f: File) =>
-        cliente.enviarArquivo!(f, (b) => {
-          const x = b as { sha256?: unknown; tipo?: unknown };
-          if (typeof x.sha256 !== 'string' || typeof x.tipo !== 'string') throw new Error('forma');
-          return { sha256: x.sha256, tipo: x.tipo };
-        })
+        cliente.enviarArquivo!(
+          f,
+          (b) => {
+            const x = b as {
+              sha256?: unknown;
+              tipo?: unknown;
+              guardado?: unknown;
+              aviso?: unknown;
+            };
+            if (typeof x.sha256 !== 'string' || typeof x.tipo !== 'string')
+              throw new Error('forma');
+            return {
+              sha256: x.sha256,
+              tipo: x.tipo,
+              guardado: x.guardado === true,
+              aviso: typeof x.aviso === 'string' ? x.aviso : null,
+            };
+          },
+          guardar,
+        )
     : undefined;
   return (
     <Secao titulo="Conferir um arquivo com a biblioteca">
@@ -233,6 +384,10 @@ function Conferir() {
         Escolha uma imagem ou vídeo do seu aparelho: o sistema calcula a assinatura (SHA-256) aqui
         mesmo e diz se ele é um dos ativos aprovados. O arquivo não sai do aparelho.
       </p>
+      <label>
+        <input type="checkbox" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />{' '}
+        Guardar também no armazenamento privado (só funciona quando ele estiver ativado)
+      </label>
       <ZonaDeArquivos
         rotulo="Escolher arquivos para conferir"
         biblioteca={biblioteca}

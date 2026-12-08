@@ -1224,3 +1224,11 @@ export function validarHistoricoAutomacao(bruto: unknown): HistoricoAutomacao {
     }),
   };
 }
+
+export function validarUrlTemporaria(bruto: unknown): { url: string; tipo: 'imagem' | 'video' } {
+  const o = obj(bruto);
+  const tipo = texto(o.tipo);
+  const url = texto(o.url);
+  if ((tipo !== 'imagem' && tipo !== 'video') || !/^https:\/\//.test(url)) throw new Error('forma');
+  return { url, tipo };
+}

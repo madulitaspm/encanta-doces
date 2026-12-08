@@ -458,6 +458,13 @@ export function criarApiFalsa(): ApiFalsa {
         localizacao: 'https://exemplo.invalido/x.png',
         sha256: null,
       },
+      {
+        ...MATERIAL,
+        id: 'mat-3',
+        nome: 'Foto aprovada fictícia',
+        categoria: 'fotografia',
+        sha256: 'b'.repeat(64),
+      },
     ],
   });
   respostas.set('/api/materiais/mat-1', {

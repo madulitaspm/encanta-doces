@@ -2,6 +2,9 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { criarApiFalsa, irPara, renderizarApp, violacoesAxe } from '../../testes/apoio';
+import { RecorteDeImagem } from '../../componentes/RecorteDeImagem';
+import { render } from '@testing-library/react';
+import { lerSelecao } from './selecao';
 import { caminhoDePrevia, conferirIntegridade, sha256Hex } from './integridade';
 
 const entrar = (usuario: string) =>
@@ -78,5 +81,30 @@ describe('integridade do original', () => {
     expect(
       await conferirIntegridade('/x', hash, vi.fn().mockRejectedValue(new Error('rede'))),
     ).toBe('indisponivel');
+  });
+});
+
+describe('F03: seleção, ordem e recortes', () => {
+  it('seleciona só ativos aprovados, reordena e leva a ordem ao formulário de publicação', async () => {
+    await abrir('dev-marketing');
+    await screen.findByRole('table', { name: 'Biblioteca de materiais' });
+    expect(screen.queryByRole('checkbox', { name: /Referência fictícia/ })).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', { name: /Selecionar Potinho/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Selecionar Foto aprovada/ }));
+    const ordem = screen.getByRole('list', { name: 'Ordem das mídias escolhidas' });
+    expect(ordem.textContent).toMatch(/Potinho.*Foto aprovada/s);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Subir' })[1]!);
+    expect(ordem.textContent).toMatch(/Foto aprovada.*Potinho/s);
+    await userEvent.selectOptions(screen.getByLabelText('Formato da publicação'), 'carrossel');
+    const link = screen.getByRole('link', { name: 'Agendar publicação com estas mídias' });
+    expect(link).toHaveAttribute('href', '/informar?form=social_agendar&midias=1');
+    await userEvent.click(link);
+    expect(lerSelecao()).toEqual({ ids: ['mat-3', 'mat-1'], formato: 'carrossel' });
+  });
+
+  it('mostra os recortes 1:1, 4:5 e 9:16 sem alterar o arquivo', () => {
+    render(<RecorteDeImagem url="blob:fictício" nome="foto.png" />);
+    const lista = screen.getByRole('list', { name: 'Recortes de foto.png' });
+    expect(lista.querySelectorAll('.recorte-1-1, .recorte-4-5, .recorte-9-16')).toHaveLength(3);
   });
 });

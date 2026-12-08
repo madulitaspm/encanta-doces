@@ -3,6 +3,9 @@ import { formatarTamanho } from '../formato/arquivo';
 import { useDropzone, type FileRejection } from 'react-dropzone';
 import { Botao } from './Botao';
 import { Etiqueta } from './Etiqueta';
+import { RecorteDeImagem } from './RecorteDeImagem';
+import { Link } from '../app/roteador';
+import { guardarArquivo } from '../paginas/materiais/selecao';
 import { sha256Hex } from '../paginas/materiais/integridade';
 import type { MaterialItem } from '../api/validadoresConclusao';
 
@@ -34,11 +37,17 @@ export interface ArquivoLido {
   /** Resultado da validação NO SERVIDOR (tipo pelos bytes e hash calculado lá). */
   servidor: 'validando' | 'ok' | 'recusado' | 'indisponivel';
   servidorMotivo?: string;
+  guardado?: boolean;
+  /** Motivo de não ter sido guardado (ex.: armazenamento desativado). */
+  avisoArmazenamento?: string;
 }
 
 export interface ResultadoServidor {
   sha256: string;
   tipo: string;
+  /** Gravado no armazenamento privado (só se pedido e se o binding estiver ativo). */
+  guardado?: boolean;
+  aviso?: string | null;
 }
 
 const MENSAGEM: Readonly<Record<string, string>> = {
@@ -107,10 +116,14 @@ export function ZonaDeArquivos({
           if (url) urls.current.push(url);
           let servidor: ArquivoLido['servidor'] = 'indisponivel';
           let servidorMotivo: string | undefined;
+          let guardado = false;
+          let avisoArmazenamento: string | undefined;
           if (validarNoServidor) {
             try {
               const r = await validarNoServidor(f);
               servidor = r.sha256 === sha ? 'ok' : 'recusado';
+              guardado = r.guardado === true;
+              if (r.aviso) avisoArmazenamento = r.aviso;
               if (servidor === 'recusado') servidorMotivo = 'o servidor calculou outra assinatura';
             } catch {
               servidor = 'recusado';
@@ -128,6 +141,8 @@ export function ZonaDeArquivos({
             correspondencia: aprovados.current.find((m) => m.sha256 === sha) ?? null,
             servidor,
             ...(servidorMotivo ? { servidorMotivo } : {}),
+            ...(guardado ? { guardado } : {}),
+            ...(avisoArmazenamento ? { avisoArmazenamento } : {}),
           });
         }
         setLidos((antes) => {
@@ -215,6 +230,31 @@ export function ZonaDeArquivos({
                 ) : (
                   <Etiqueta tom="atencao">Não está na biblioteca como ativo aprovado</Etiqueta>
                 )
+              ) : null}{' '}
+              {a.guardado ? (
+                <Etiqueta tom="sucesso">Guardado no armazenamento privado</Etiqueta>
+              ) : a.avisoArmazenamento ? (
+                <Etiqueta tom="atencao">Não guardado: armazenamento desativado</Etiqueta>
+              ) : null}{' '}
+              {!a.correspondencia && a.servidor === 'ok' ? (
+                <Link
+                  para="/informar?form=material&arquivo=1"
+                  onClick={() =>
+                    guardarArquivo({
+                      nome: a.nome,
+                      sha256: a.sha256,
+                      formatoArquivo: (a.nome.split('.').pop() ?? '').slice(0, 10).toUpperCase(),
+                    })
+                  }
+                >
+                  Cadastrar na biblioteca
+                </Link>
+              ) : null}
+              {a.previa ? (
+                <details>
+                  <summary>Ver recortes 1:1, 4:5 e 9:16</summary>
+                  <RecorteDeImagem url={a.previa} nome={a.nome} />
+                </details>
               ) : null}
             </li>
           ))}

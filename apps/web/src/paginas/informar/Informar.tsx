@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { lerRascunho } from '../copy/rascunho';
+import { lerArquivo, lerSelecao } from '../materiais/selecao';
 import { ErroApi } from '../../api/erros';
 import { validarEntradaAcompanhada, type EntradaAcompanhada } from '../../api/validadores03d';
 import { useAgora } from '../../app/relogio';
@@ -172,6 +173,27 @@ function rascunhoDoEstudio(): Record<string, string> {
     : {};
 }
 
+/** Levados da biblioteca de mídias: arquivo conferido (cadastro) ou mídias escolhidas, na ordem (publicação). */
+function iniciaisDaBiblioteca(formId: string, q: { arquivo: boolean; midias: boolean }) {
+  if (formId === 'material' && q.arquivo) {
+    const a = lerArquivo();
+    return a
+      ? {
+          nome: a.nome.slice(0, 200),
+          sha256: a.sha256,
+          formato_arquivo: a.formatoArquivo,
+        }
+      : null;
+  }
+  if (formId === 'social_agendar' && q.midias) {
+    const s = lerSelecao();
+    return s
+      ? { formato: s.formato, midias: JSON.stringify(s.ids.map((id) => ({ material: id }))) }
+      : null;
+  }
+  return null;
+}
+
 export function Informar() {
   const { sessao, cliente } = useSessaoAtiva();
   const agora = useAgora();
@@ -185,6 +207,8 @@ export function Informar() {
       form: disponiveis.some((f) => f.id === form) ? form : '',
       alvo: ID_VALIDO.test(alvo) ? alvo : '',
       rascunho: q.get('rascunho') === '1',
+      arquivo: q.get('arquivo') === '1',
+      midias: q.get('midias') === '1',
     };
   });
   const [escolhido, setEscolhido] = useState(pre.form);
@@ -274,12 +298,14 @@ export function Informar() {
             inicial={
               formulario.id === 'conteudo' && pre.rascunho
                 ? rascunhoDoEstudio()
-                : pre.alvo &&
-                    formulario.id === pre.form &&
-                    (['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '') ||
-                      formulario.id === 'conciliacao')
-                  ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
-                  : {}
+                : iniciaisDaBiblioteca(formulario.id, pre)
+                  ? (iniciaisDaBiblioteca(formulario.id, pre) ?? {})
+                  : pre.alvo &&
+                      formulario.id === pre.form &&
+                      (['compromisso', 'produto'].includes(formulario.campos[0]?.tipo ?? '') ||
+                        formulario.id === 'conciliacao')
+                    ? { [formulario.campos[0]?.id ?? '']: pre.alvo }
+                    : {}
             }
             destino={(conteudo, chave) => ({
               caminho: '/api/entradas',
