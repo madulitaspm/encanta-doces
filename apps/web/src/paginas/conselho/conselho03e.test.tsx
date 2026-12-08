@@ -153,7 +153,7 @@ describe('Conselho: salas por perfil (D1) e aviso de IA simulada', () => {
   it('proprietária vê os sete guardiões; Produção só o Mestre das Receitas; aviso de IA simulada sempre visível', async () => {
     await abrir('dev-proprietaria');
     const lista = await screen.findByRole('list', { name: 'Guardiões' });
-    expect(within(lista).getAllByRole('listitem')).toHaveLength(7);
+    expect(lista.querySelectorAll(':scope > li.cartao-guardiao')).toHaveLength(7);
     expect(
       screen
         .getAllByRole('note')
@@ -165,7 +165,7 @@ describe('Conselho: salas por perfil (D1) e aviso de IA simulada', () => {
   it('Produção: uma sala só', async () => {
     await abrir('dev-producao');
     const lista = await screen.findByRole('list', { name: 'Guardiões' });
-    expect(within(lista).getAllByRole('listitem')).toHaveLength(1);
+    expect(lista.querySelectorAll(':scope > li.cartao-guardiao')).toHaveLength(1);
     expect(lista).toHaveTextContent('Mestre das Receitas');
   });
 

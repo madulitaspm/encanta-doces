@@ -25,6 +25,8 @@ import { UniversoConselho } from '../../componentes/UniversoConselho';
 import { EstadoVazio } from '../../componentes/estados';
 import { pode } from '../../sessao/permissoes';
 import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
+import { CartaGuardiao, estadoDaCarta, type EstadoCarta } from './CartaGuardiao';
+import { apresentacaoDe } from './guardioes';
 import { idCurto } from '../comum/rotulos03c';
 import { formatarInstante } from '../minha-empresa/periodo';
 
@@ -438,7 +440,17 @@ function Historico({
   );
 }
 
-function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () => void }) {
+function Conversa({
+  id,
+  sala,
+  aoMudar,
+  aoEstado,
+}: {
+  id: string;
+  sala: Sala;
+  aoMudar: () => void;
+  aoEstado: (e: EstadoCarta) => void;
+}) {
   const { cliente } = useSessaoAtiva();
   const { estado, recarregar } = useConsulta(`/api/conversas/${id}`, validarConversaDetalhe);
   // Resposta do guardião em preparação: a tela se atualiza sozinha (no máximo 60 vezes, ~4 s cada).
@@ -462,6 +474,11 @@ function Conversa({ id, sala, aoMudar }: { id: string; sala: Sala; aoMudar: () =
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const trava = useRef(false);
+  const respostas = estado.tipo === 'ok' ? estado.dados.mensagens.map((m) => m.resposta) : null;
+  const estadoCarta = respostas ? estadoDaCarta(respostas, enviando) : null;
+  useEffect(() => {
+    if (estadoCarta) aoEstado(estadoCarta);
+  }, [estadoCarta, aoEstado]);
 
   const enviar = async () => {
     if (trava.current) return;
@@ -574,6 +591,10 @@ function SalaConversas({ sala }: { sala: Sala }) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [estadoCarta, setEstadoCarta] = useState<EstadoCarta>('aguardando');
+  useEffect(() => {
+    if (!aberta) setEstadoCarta('aguardando');
+  }, [aberta]);
 
   const criar = async () => {
     if (criando) return;
@@ -597,52 +618,66 @@ function SalaConversas({ sala }: { sala: Sala }) {
   };
 
   return (
-    <section aria-labelledby="sala-titulo">
-      <h2 id="sala-titulo">Sala: {sala.nome}</h2>
+    <section aria-labelledby="sala-titulo" className="sala3">
+      <h2 id="sala-titulo" className="sala3-titulo">
+        Sala: {sala.nome}
+      </h2>
       <Carga estado={lista.estado} recarregar={lista.recarregar} rotulo="Carregando suas conversas">
         {(p) => {
           const daSala = p.itens.filter((c) => c.sala === sala.id);
           return (
             <>
-              <div className="linha-botoes">
-                <Botao disabled={criando} onClick={() => void criar()}>
-                  {criando ? 'Criando…' : 'Nova conversa'}
-                </Botao>
+              <div className="sala3-historico">
+                <div className="linha-botoes">
+                  <Botao disabled={criando} onClick={() => void criar()}>
+                    {criando ? 'Criando…' : 'Nova conversa'}
+                  </Botao>
+                </div>
+                {erro ? (
+                  <p className="campo-erro" role="alert">
+                    {erro}
+                  </p>
+                ) : null}
+                {p.proximoCursor !== null ? (
+                  <p className="nota">Mostrando as 100 conversas mais recentes; há mais antigas.</p>
+                ) : null}
+                {daSala.length === 0 ? (
+                  <EstadoVazio>Você ainda não tem conversas nesta sala.</EstadoVazio>
+                ) : (
+                  <ul className="lista-simples" aria-label="Suas conversas">
+                    {daSala.map((c) => (
+                      <li key={c.id}>
+                        <Botao
+                          variante="secundario"
+                          onClick={() => setAberta(c.id)}
+                          aria-pressed={aberta === c.id}
+                        >
+                          Conversa #{idCurto(c.id)} · {formatarInstante(c.criadoEm, fuso)} ·{' '}
+                          {c.totalMensagens} mensagem(ns){c.oculta ? ' · conteúdo oculto' : ''}
+                        </Botao>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
-              {erro ? (
-                <p className="campo-erro" role="alert">
-                  {erro}
-                </p>
-              ) : null}
-              {p.proximoCursor !== null ? (
-                <p className="nota">Mostrando as 100 conversas mais recentes; há mais antigas.</p>
-              ) : null}
-              {daSala.length === 0 ? (
-                <EstadoVazio>Você ainda não tem conversas nesta sala.</EstadoVazio>
-              ) : (
-                <ul className="lista-simples" aria-label="Suas conversas">
-                  {daSala.map((c) => (
-                    <li key={c.id}>
-                      <Botao
-                        variante="secundario"
-                        onClick={() => setAberta(c.id)}
-                        aria-pressed={aberta === c.id}
-                      >
-                        Conversa #{idCurto(c.id)} · {formatarInstante(c.criadoEm, fuso)} ·{' '}
-                        {c.totalMensagens} mensagem(ns){c.oculta ? ' · conteúdo oculto' : ''}
-                      </Botao>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {aberta ? (
-                <Conversa
-                  key={aberta}
-                  id={aberta}
-                  sala={sala}
-                  aoMudar={() => setTentativa((t) => t + 1)}
-                />
-              ) : null}
+              <div className="sala3-conversa">
+                {aberta ? (
+                  <Conversa
+                    key={aberta}
+                    id={aberta}
+                    sala={sala}
+                    aoMudar={() => setTentativa((t) => t + 1)}
+                    aoEstado={setEstadoCarta}
+                  />
+                ) : (
+                  <EstadoVazio>
+                    Abra uma conversa ou crie uma nova para falar com {sala.nome}.
+                  </EstadoVazio>
+                )}
+              </div>
+              <div className="sala3-carta">
+                <CartaGuardiao guardiao={sala.id} estado={estadoCarta} />
+              </div>
             </>
           );
         }}
@@ -720,21 +755,39 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
           ) : (
             <>
               <ul className="grade-cartoes" aria-label="Guardiões">
-                {lista.map((s) => (
-                  <li key={s.id} className="cartao-guardiao">
-                    <Ativo id={`guardiao-${s.id}`} tamanho={72} />
-                    <p>
-                      <strong>{s.nome}</strong>
-                    </p>
-                    <Botao
-                      variante="secundario"
-                      aria-pressed={escolhida === s.id}
-                      onClick={() => setEscolhida(s.id)}
-                    >
-                      Entrar na sala
-                    </Botao>
-                  </li>
-                ))}
+                {lista.map((s) => {
+                  const g = apresentacaoDe(s.id);
+                  return (
+                    <li key={s.id} className="cartao-guardiao">
+                      <Ativo id={`guardiao-${s.id}`} tamanho={96} />
+                      <h3 className="salao-nome">{g?.nome ?? s.nome}</h3>
+                      {g ? (
+                        <>
+                          <p className="salao-especialidade">{g.especialidade}</p>
+                          <p className="salao-descricao">{g.descricao}</p>
+                          <p className="salao-memoria">Memória individual: só deste Guardião.</p>
+                          <details className="salao-capacidades">
+                            <summary>Capacidades autorizadas ({g.ferramentas.length})</summary>
+                            <ul>
+                              {g.ferramentas.map((f) => (
+                                <li key={f.nome}>
+                                  <code>{f.nome}</code>
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        </>
+                      ) : null}
+                      <Botao
+                        variante="secundario"
+                        aria-pressed={escolhida === s.id}
+                        onClick={() => setEscolhida(s.id)}
+                      >
+                        Entrar na sala
+                      </Botao>
+                    </li>
+                  );
+                })}
               </ul>
               {escolhida && salaDaUrl === escolhida && !lista.some((s) => s.id === escolhida) ? (
                 <EstadoVazio>Esta sala não está disponível para o seu perfil.</EstadoVazio>

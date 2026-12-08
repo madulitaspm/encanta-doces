@@ -308,3 +308,372 @@ body {
   height: 3.5rem;
   object-fit: contain;
 }
+
+/* ===== D16.4 — Salão e sala do Conselho (3 colunas) + carta do Guardião ===== */
+.grade-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: var(--e4);
+  list-style: none;
+  padding: 0;
+}
+.cartao-guardiao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e2);
+  text-align: center;
+  padding: var(--e4);
+  background: var(--superficie);
+  border-radius: 14px;
+}
+.salao-nome {
+  margin: 0;
+  font-family: var(--font-conselho);
+  color: var(--tinta);
+}
+.salao-especialidade {
+  margin: 0;
+  font-weight: 700;
+  color: var(--tinta);
+}
+.salao-descricao,
+.salao-memoria {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 0.9rem;
+}
+.salao-capacidades {
+  width: 100%;
+  text-align: left;
+  font-size: 0.85rem;
+}
+.salao-capacidades summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--tinta);
+}
+.salao-capacidades ul {
+  margin: 0;
+  padding-left: var(--e4);
+  overflow-wrap: anywhere;
+}
+
+.sala3 {
+  display: grid;
+  gap: var(--e4);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+}
+.sala3-titulo {
+  grid-column: 1 / -1;
+}
+.sala3 > * {
+  min-width: 0;
+}
+@media (min-width: 1101px) {
+  .sala3 {
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr) minmax(260px, 320px);
+    align-items: start;
+  }
+}
+.sala3-carta {
+  min-width: 0;
+}
+@media (min-width: 1101px) {
+  .sala3-carta {
+    position: sticky;
+    top: var(--e4);
+  }
+}
+
+.carta-lugar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--e3);
+  perspective: 900px;
+}
+.carta {
+  --inc-x: 0deg;
+  --inc-y: 0deg;
+  width: min(100%, 300px);
+  min-height: 460px;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--inc-x)) rotateY(var(--inc-y));
+  transition: transform 0.25s ease-out;
+  animation: carta-levitar 5s ease-in-out infinite;
+}
+@media (hover: hover) {
+  .carta:hover:not(.carta-virada) {
+    --inc-x: -4deg;
+    --inc-y: 7deg;
+  }
+}
+.carta::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--sombra-papel);
+  opacity: 0.5;
+  filter: blur(6px);
+  z-index: -1;
+  animation: carta-sombra 5s ease-in-out infinite;
+}
+.carta-miolo {
+  position: relative;
+  min-height: inherit;
+  transform-style: preserve-3d;
+  transition: transform 0.7s ease;
+}
+.carta-virada .carta-miolo {
+  transform: rotateY(180deg);
+}
+.carta-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e2);
+  padding: var(--e4);
+  overflow: auto;
+  border: 3px solid var(--ouro);
+  border-radius: 16px;
+  background: var(--superficie);
+  color: var(--tinta);
+  box-shadow:
+    inset 0 0 0 4px var(--superficie),
+    inset 0 0 0 5px var(--ouro),
+    var(--sombra-papel);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.carta-verso {
+  transform: rotateY(180deg);
+}
+.carta-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.carta-numero {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--tinta);
+}
+.carta-retrato {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+}
+.carta-aura {
+  position: absolute;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ouro) 0%, transparent 70%);
+  opacity: 0.35;
+  animation: carta-aura 4s ease-in-out infinite;
+}
+.carta-retrato img,
+.carta-retrato > :not(.carta-aura):not(.carta-particulas) {
+  position: relative;
+  z-index: 1;
+}
+.carta-nome {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-conselho);
+  font-size: 1.15rem;
+}
+.carta-especialidade {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  color: var(--tinta-suave);
+}
+.carta-competencias {
+  margin: 0;
+  padding-left: var(--e4);
+  font-size: 0.85rem;
+}
+.carta-frase {
+  margin: 0;
+  text-align: center;
+  font-style: italic;
+  color: var(--tinta-suave);
+  font-size: 0.85rem;
+}
+.carta-estado {
+  margin: auto 0 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--e2);
+  align-items: center;
+  font-size: 0.85rem;
+}
+.carta-estado-texto {
+  grid-column: 1 / -1;
+  color: var(--tinta-suave);
+}
+.carta-estado-ponto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--contorno);
+}
+.carta-analisando .carta-estado-ponto {
+  background: var(--ouro);
+  animation: carta-pulso 1.2s ease-in-out infinite;
+}
+.carta-concluido .carta-estado-ponto {
+  background: var(--sucesso-tinta);
+}
+.carta-falha .carta-estado-ponto {
+  background: var(--critico);
+}
+.carta-pendente-config .carta-estado-ponto {
+  background: var(--atencao-tinta);
+}
+.carta-analisando .carta-face {
+  animation: carta-brilho-pulsante 1.6s ease-in-out infinite;
+}
+.carta-brilho .carta-face {
+  animation: carta-brilho-final 1.6s ease-out 1;
+}
+.carta-particulas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: none;
+}
+.carta-analisando .carta-particulas {
+  display: block;
+}
+.carta-particulas i {
+  position: absolute;
+  bottom: 10%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ouro);
+  opacity: 0;
+  animation: carta-particula 2.4s ease-in infinite;
+}
+.carta-particulas i:nth-child(1) {
+  left: 20%;
+  animation-delay: 0s;
+}
+.carta-particulas i:nth-child(2) {
+  left: 35%;
+  animation-delay: 0.5s;
+}
+.carta-particulas i:nth-child(3) {
+  left: 50%;
+  animation-delay: 1s;
+}
+.carta-particulas i:nth-child(4) {
+  left: 65%;
+  animation-delay: 1.5s;
+}
+.carta-particulas i:nth-child(5) {
+  left: 80%;
+  animation-delay: 2s;
+}
+.carta-ferramentas {
+  margin: 0;
+  padding-left: var(--e4);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.carta-ferramentas span {
+  color: var(--tinta-suave);
+}
+.carta-nota {
+  margin: auto 0 0;
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
+}
+@keyframes carta-levitar {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -8px;
+  }
+}
+@keyframes carta-sombra {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scaleX(0.8);
+    opacity: 0.3;
+  }
+}
+@keyframes carta-aura {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.5;
+  }
+}
+@keyframes carta-pulso {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.6);
+  }
+}
+@keyframes carta-brilho-pulsante {
+  0%,
+  100% {
+    filter: none;
+  }
+  50% {
+    filter: drop-shadow(0 0 10px var(--ouro));
+  }
+}
+@keyframes carta-brilho-final {
+  0% {
+    filter: drop-shadow(0 0 22px var(--ouro));
+  }
+  100% {
+    filter: none;
+  }
+}
+@keyframes carta-particula {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-120px);
+    opacity: 0;
+  }
+}
+@media (max-width: 1100px) {
+  .carta {
+    min-height: 420px;
+  }
+}
