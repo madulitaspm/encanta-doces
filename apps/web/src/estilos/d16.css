@@ -1171,7 +1171,7 @@ main .campo > label > select {
   flex-direction: column;
   gap: var(--e1);
   padding: var(--e3);
-  background: var(--superficie-destaque);
+  background: var(--superficie);
   color: var(--tinta);
   border: 3px double var(--ouro);
   border-radius: 14px;
@@ -1180,17 +1180,66 @@ main .campo > label > select {
   transform: translate(var(--bx), var(--by));
   animation: balao-entrar 0.35s ease-out;
 }
-.tabula-balao.b-esq {
-  --bx: -20%;
-}
-.tabula-balao.b-dir {
-  --bx: -80%;
-}
 .tabula-balao.b-acima {
-  --by: calc(-100% - 34px);
+  --by: calc(-100% - 30px);
 }
 .tabula-balao.b-abaixo {
-  --by: 34px;
+  --by: 30px;
+}
+.tabula-balao.b-esq.b-acima,
+.tabula-balao.b-esq.b-abaixo {
+  --bx: -8%;
+  --cauda: 8%;
+}
+.tabula-balao.b-dir.b-acima,
+.tabula-balao.b-dir.b-abaixo {
+  --bx: -92%;
+  --cauda: 92%;
+}
+.tabula-balao.b-meio {
+  --cauda: 50%;
+}
+.tabula-balao.b-lado {
+  --by: -50%;
+}
+.tabula-balao.b-lado.b-esq {
+  --bx: 38px;
+}
+.tabula-balao.b-lado.b-dir {
+  --bx: calc(-100% - 38px);
+}
+.tabula-balao::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: var(--superficie);
+  border: 3px double var(--ouro);
+  transform: rotate(45deg);
+}
+.tabula-balao.b-acima::after {
+  left: var(--cauda);
+  bottom: -10px;
+  border-top-color: transparent;
+  border-left-color: transparent;
+}
+.tabula-balao.b-abaixo::after {
+  left: var(--cauda);
+  top: -10px;
+  border-bottom-color: transparent;
+  border-right-color: transparent;
+}
+.tabula-balao.b-lado.b-esq::after {
+  left: -10px;
+  top: calc(50% - 8px);
+  border-top-color: transparent;
+  border-right-color: transparent;
+}
+.tabula-balao.b-lado.b-dir::after {
+  right: -10px;
+  top: calc(50% - 8px);
+  border-bottom-color: transparent;
+  border-left-color: transparent;
 }
 .tabula-balao.ampliado {
   width: min(460px, 80%);
@@ -1239,6 +1288,9 @@ li.fala-atual {
   outline-offset: 2px;
 }
 @media (max-width: 700px) {
+  .tabula-balao::after {
+    display: none;
+  }
   .tabula-balao,
   .tabula-balao.ampliado {
     position: static;

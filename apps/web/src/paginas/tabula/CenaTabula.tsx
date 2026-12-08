@@ -32,6 +32,17 @@ const ASSENTO: Readonly<Record<string, readonly [number, number]>> = {
   vendas: [32.6, 71.7],
 };
 
+/**
+ * Onde o balão fica em relação ao assento (x e y em % do palco). Acima do Guardião sempre que
+ * houver lugar; nos assentos do alto ele desce para o lado da mesa e nos laterais vai para o
+ * centro — assim não cobre os outros Guardiões.
+ */
+export function posicaoDoBalao(x: number, y: number): string {
+  const horiz = x < 40 ? 'esq' : x > 60 ? 'dir' : 'meio';
+  const vert = y > 50 ? 'acima' : y < 35 ? 'abaixo' : 'lado';
+  return `b-${horiz} b-${vert}`;
+}
+
 export function estadoDoLugar(
   sala: string,
   etapa: string | null,
@@ -124,7 +135,7 @@ export function CenaTabula({
           <BalaoDaReuniao
             key={fala.ordem}
             passo={fala}
-            posicao={`b-${ASSENTO[fala.sala]![0] < 30 ? 'esq' : ASSENTO[fala.sala]![0] > 70 ? 'dir' : 'meio'} b-${ASSENTO[fala.sala]![1] > 50 ? 'acima' : 'abaixo'}`}
+            posicao={posicaoDoBalao(ASSENTO[fala.sala]![0], ASSENTO[fala.sala]![1])}
             x={ASSENTO[fala.sala]![0]}
             y={ASSENTO[fala.sala]![1]}
           />
