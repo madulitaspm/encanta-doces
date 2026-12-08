@@ -62,6 +62,9 @@ importers:
       hono:
         specifier: ~4.9.0
         version: 4.9.12
+      rrule:
+        specifier: 2.8.0
+        version: 2.8.0
       zod:
         specifier: ~3.25.76
         version: 3.25.76
@@ -105,9 +108,15 @@ importers:
       react-dropzone:
         specifier: 20.2.1
         version: 20.2.1(@types/react@19.1.17)(react@19.1.10)
+      react-image-crop:
+        specifier: 11.1.2
+        version: 11.1.2(react@19.1.10)
       recharts:
         specifier: 3.11.3
         version: 3.11.3(@types/react@19.1.17)(react-dom@19.1.10(react@19.1.10))(react-is@17.0.2)(react@19.1.10)(redux@5.0.1)
+      yet-another-react-lightbox:
+        specifier: 3.30.1
+        version: 3.30.1(@types/react-dom@19.1.11(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
     devDependencies:
       '@testing-library/dom':
         specifier: ~10.4.2
@@ -2434,6 +2443,11 @@ packages:
       '@types/react':
         optional: true
 
+  react-image-crop@11.1.2:
+    resolution: {integrity: sha512-+0Pc2fxpwKL4u4oLmdKBw8XSwUceFbXbKEHvFOlsl/MGB1OVNic4uBlAPmEHGXYgoJIq+b63xHbc/aJMG0AVkA==}
+    peerDependencies:
+      react: '>=16.13.1'
+
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
 
@@ -2507,6 +2521,9 @@ packages:
     resolution: {integrity: sha512-IHx4DeeTGhoAPke6p1Wlg0JEQFyQoZQQjEe1iD+nhEERk7eoeHK9zyOpVJiGc54Z1MCgI96rN1tD7Ttub8XyPA==}
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
+
+  rrule@2.8.0:
+    resolution: {integrity: sha512-R5JkvnorENztxWjXTnY8F95xJeYtauL3MSp6/+rXG0LigE/T4SPUf4ziuws+XR81goNsFuzGFlnyrXPxq+Uc9A==}
 
   rrweb-cssom@0.8.0:
     resolution: {integrity: sha512-guoltQEx+9aMf2gDZ0s62EcV8lsXR+0w8915TC3ITdn2YueuNjdAYh/levpU9nFaoChh9RUS5ZdQMrKfVEN9tw==}
@@ -2965,6 +2982,20 @@ packages:
 
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
+
+  yet-another-react-lightbox@3.30.1:
+    resolution: {integrity: sha512-VYy9UZbBtHkuU6FnABF9G9UCAr56TPUcb3uFXHpgMd+FhqvPQDTbfSmwsax3cdMtSc/udu5ycfHz8jwFeWMP3g==}
+    engines: {node: '>=14'}
+    peerDependencies:
+      '@types/react': ^16 || ^17 || ^18 || ^19
+      '@types/react-dom': ^16 || ^17 || ^18 || ^19
+      react: ^16.8.0 || ^17 || ^18 || ^19
+      react-dom: ^16.8.0 || ^17 || ^18 || ^19
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      '@types/react-dom':
+        optional: true
 
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
@@ -5298,6 +5329,10 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.1.17
 
+  react-image-crop@11.1.2(react@19.1.10):
+    dependencies:
+      react: 19.1.10
+
   react-is@17.0.2: {}
 
   react-redux@9.3.1(@types/react@19.1.17)(react@19.1.10)(redux@5.0.1):
@@ -5403,6 +5438,10 @@ snapshots:
       '@rollup/rollup-win32-x64-gnu': 4.68.8
       '@rollup/rollup-win32-x64-msvc': 4.68.8
       fsevents: 2.3.3
+
+  rrule@2.8.0:
+    dependencies:
+      tslib: 2.9.1
 
   rrweb-cssom@0.8.0: {}
 
@@ -5954,6 +5993,14 @@ snapshots:
   xmlchars@2.2.0: {}
 
   yallist@3.1.1: {}
+
+  yet-another-react-lightbox@3.30.1(@types/react-dom@19.1.11(@types/react@19.1.17))(@types/react@19.1.17)(react-dom@19.1.10(react@19.1.10))(react@19.1.10):
+    dependencies:
+      react: 19.1.10
+      react-dom: 19.1.10(react@19.1.10)
+    optionalDependencies:
+      '@types/react': 19.1.17
+      '@types/react-dom': 19.1.11(@types/react@19.1.17)
 
   yocto-queue@0.1.0: {}
 

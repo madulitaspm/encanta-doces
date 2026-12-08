@@ -102,9 +102,13 @@ describe('F03: seleção, ordem e recortes', () => {
     expect(lerSelecao()).toEqual({ ids: ['mat-3', 'mat-1'], formato: 'carrossel' });
   });
 
-  it('mostra os recortes 1:1, 4:5 e 9:16 sem alterar o arquivo', () => {
-    render(<RecorteDeImagem url="blob:fictício" nome="foto.png" />);
-    const lista = screen.getByRole('list', { name: 'Recortes de foto.png' });
-    expect(lista.querySelectorAll('.recorte-1-1, .recorte-4-5, .recorte-9-16')).toHaveLength(3);
+  it('o recortador oferece 1:1, 4:5 e 9:16 e só gera arquivo depois de escolher a área', () => {
+    render(
+      <RecorteDeImagem url="blob:fictício" nome="foto.png" tipo="image/png" aoGerar={() => {}} />,
+    );
+    expect(
+      screen.getAllByRole('radio').map((r) => r.closest('label')?.textContent?.trim()),
+    ).toEqual(['1:1 (quadrado)', '4:5 (retrato do feed)', '9:16 (Stories e Reels)']);
+    expect(screen.getByRole('button', { name: /Gerar arquivo recortado/ })).toBeDisabled();
   });
 });

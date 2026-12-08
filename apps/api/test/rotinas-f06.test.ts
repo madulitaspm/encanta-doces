@@ -1,6 +1,7 @@
 /** F06: rotinas recorrentes (tarefas e lembretes). DADOS FICTÍCIOS; nenhum valor de negócio é presumido. */
 import { afterEach, describe, expect, it } from 'vitest';
 import { ocorrenciasEntre, type DefinicaoRotina } from '../src/planner/rotinas';
+import { gerarAlertasRotinas } from '../src/alertas/rotinas';
 import { aprovarGrupo, criarMundo, enviarEProcessar, type Mundo } from './apoio-02a';
 
 const def = (x: Partial<DefinicaoRotina>): DefinicaoRotina => ({
@@ -162,5 +163,44 @@ describe('rotinas pela Central', () => {
         (p) => p.bloqueios.length > 0,
       ),
     ).toBe(true);
+  });
+});
+
+describe('Cron: alertas das rotinas (idempotente, com histórico)', () => {
+  it('gera hoje/atrasada/lembrete uma única vez e resolve quando a ocorrência é concluída', async () => {
+    m = await criarMundo();
+    await aprovarGrupo(m, await enviarEProcessar(m, rotina()));
+    const id = (await ler('2027-01-20'))[0]!.id;
+    const agora = Date.parse('2027-01-11T15:00:00Z'); // segunda: hoje = 11/01; 04/01 ficou atrasada
+    const abertos = async () =>
+      (
+        await m.db
+          .prepare(
+            `SELECT data_ocorrencia AS d, janela AS j FROM alertas_rotinas WHERE estado = 'aberto' ORDER BY d`,
+          )
+          .all<{ d: string; j: string }>()
+      ).results;
+    await gerarAlertasRotinas(m.db, 'emp-a', agora);
+    await gerarAlertasRotinas(m.db, 'emp-a', agora); // reexecução do Cron: nada duplica
+    expect(await abertos()).toEqual([
+      { d: '2027-01-04', j: 'atrasada' },
+      { d: '2027-01-11', j: 'hoje' },
+    ]);
+    await aprovarGrupo(
+      m,
+      await enviarEProcessar(m, {
+        tipo: 'rotina',
+        acao: 'concluir_ocorrencia',
+        rotina_id: id,
+        versao_esperada: 1,
+        data_ocorrencia: '2027-01-04',
+        evidencia: 'Feito conforme a lista',
+      }),
+    );
+    await gerarAlertasRotinas(m.db, 'emp-a', agora);
+    expect(await abertos()).toEqual([{ d: '2027-01-11', j: 'hoje' }]);
+    // véspera da próxima (antecedência 1): lembrete
+    await gerarAlertasRotinas(m.db, 'emp-a', Date.parse('2027-01-17T15:00:00Z'));
+    expect((await abertos()).some((x) => x.j === 'lembrete' && x.d === '2027-01-18')).toBe(true);
   });
 });

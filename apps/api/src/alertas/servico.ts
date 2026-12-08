@@ -6,6 +6,7 @@ import {
   conhecido,
   desconhecido,
 } from '@encanta/domain';
+import { gerarAlertasRotinas } from './rotinas';
 import { hojeDaEmpresa } from '../central/consultas';
 import { SQL_LOTE_LIBERADO, SQL_NAO_APLICAVEL_VIGENTE } from '../central/efeitos-estoque';
 
@@ -270,5 +271,6 @@ export async function gerarAlertas(db: D1Database, agora: number) {
   for (const e of empresas.results) {
     await gerarAlertasEmpresa(db, e.id, agora);
     await gerarAlertasPrazos(db, e.id, agora);
+    await gerarAlertasRotinas(db, e.id, agora);
   }
 }

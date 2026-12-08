@@ -5,6 +5,7 @@ import { fracao, POLITICA_PROVISORIA, simularPromocao } from '@encanta/domain';
 import type { Configuracao, Env } from '../config';
 import { pode, type Permissao, type PrincipalUsuario } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
+import { hojeDaEmpresa } from '../central/consultas';
 import { ContextoGuardiao } from '../guardioes/contexto';
 import { complementoOperacional } from '../fechamentos/operacao';
 import { compararFechamentos, type GrupoMetrica } from '../fechamentos/comparacao';
@@ -165,7 +166,7 @@ export function registrarRotas02C3(
    * Atrasada = ocorrência passada sem conclusão nem dispensa. Lembrete avisa `antecedencia_dias` antes.
    */
   app.get('/api/rotinas', autenticado, permissao('alertas:ler'), async (c) => {
-    const hoje = c.req.query('data') ?? new Date().toISOString().slice(0, 10);
+    const hoje = c.req.query('data') ?? (await hojeDaEmpresa(db(c), u(c).empresaId, Date.now()));
     const dias = Number(c.req.query('dias') ?? 14);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(hoje) || !Number.isInteger(dias) || dias < 1 || dias > 60)
       throw new ErroCentral(400, 'PERIODO_INVALIDO');
@@ -181,10 +182,17 @@ export function registrarRotas02C3(
       )
       .bind(e, somarDiasData(hoje, -60))
       .all<{ rotina_id: string; data: string; estado: string }>();
+    const alertas = await db(c)
+      .prepare(
+        `SELECT rotina_id, data_ocorrencia, janela FROM alertas_rotinas WHERE empresa_id = ? AND estado = 'aberto' ORDER BY data_ocorrencia, id LIMIT 200`,
+      )
+      .bind(e)
+      .all();
     const registro = new Map(feitas.results.map((x) => [`${x.rotina_id}|${x.data}`, x.estado]));
     return c.json({
       calculado_sem_ia: true,
       hoje,
+      alertas: alertas.results,
       rotinas: rotinas.results.map((r) => {
         const def = {
           frequencia: r.frequencia as 'diaria' | 'semanal' | 'mensal' | 'personalizada',

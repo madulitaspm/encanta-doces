@@ -4,6 +4,9 @@ import { useDropzone, type FileRejection } from 'react-dropzone';
 import { Botao } from './Botao';
 import { Etiqueta } from './Etiqueta';
 import { RecorteDeImagem } from './RecorteDeImagem';
+import Lightbox from 'yet-another-react-lightbox';
+import Video from 'yet-another-react-lightbox/plugins/video';
+import 'yet-another-react-lightbox/styles.css';
 import { Link } from '../app/roteador';
 import { guardarArquivo } from '../paginas/materiais/selecao';
 import { sha256Hex } from '../paginas/materiais/integridade';
@@ -32,6 +35,8 @@ export interface ArquivoLido {
   tamanho: number;
   sha256: string;
   previa: string | null;
+  /** Pré-visualização é de vídeo (MP4/MOV), não de imagem. */
+  ehVideo?: boolean;
   /** Ativo aprovado e ativo da biblioteca com o MESMO hash (a publicação só aceita estes). */
   correspondencia: MaterialItem | null;
   /** Resultado da validação NO SERVIDOR (tipo pelos bytes e hash calculado lá). */
@@ -85,6 +90,7 @@ export function ZonaDeArquivos({
   const [erros, setErros] = useState<string[]>([]);
   const [lendo, setLendo] = useState(false);
   const urls = useRef<string[]>([]);
+  const [aberta, setAberta] = useState<number | null>(null);
   const aprovados = useRef<MaterialItem[]>([]);
   aprovados.current = biblioteca.filter(
     (m) => m.natureza === 'aprovado' && m.status === 'ativo' && m.sha256,
@@ -110,7 +116,8 @@ export function ZonaDeArquivos({
         for (const f of aceitos) {
           const sha = await sha256Hex(await lerBytes(f));
           const url =
-            f.type.startsWith('image/') && typeof URL.createObjectURL === 'function'
+            (f.type.startsWith('image/') || f.type.startsWith('video/')) &&
+            typeof URL.createObjectURL === 'function'
               ? URL.createObjectURL(f)
               : null;
           if (url) urls.current.push(url);
@@ -138,6 +145,7 @@ export function ZonaDeArquivos({
             tamanho: f.size,
             sha256: sha,
             previa: url,
+            ...(f.type.startsWith('video/') ? { ehVideo: true } : {}),
             correspondencia: aprovados.current.find((m) => m.sha256 === sha) ?? null,
             servidor,
             ...(servidorMotivo ? { servidorMotivo } : {}),
@@ -205,11 +213,22 @@ export function ZonaDeArquivos({
           {lidos.map((a) => (
             <li key={a.chave}>
               {a.previa ? (
-                <img
-                  src={a.previa}
-                  alt={`Prévia de ${a.nome}`}
-                  style={{ maxWidth: '6rem', height: 'auto' }}
-                />
+                <button
+                  type="button"
+                  className="botao-previa"
+                  onClick={() => setAberta(lidos.findIndex((x) => x.chave === a.chave))}
+                  aria-label={`Ampliar ${a.nome}`}
+                >
+                  {a.ehVideo ? (
+                    <span aria-hidden="true">🎬</span>
+                  ) : (
+                    <img
+                      src={a.previa}
+                      alt={`Prévia de ${a.nome}`}
+                      style={{ maxWidth: '6rem', height: 'auto' }}
+                    />
+                  )}
+                </button>
               ) : (
                 <span aria-hidden="true">🎬</span>
               )}{' '}
@@ -250,16 +269,35 @@ export function ZonaDeArquivos({
                   Cadastrar na biblioteca
                 </Link>
               ) : null}
-              {a.previa ? (
+              {a.previa && !a.ehVideo ? (
                 <details>
-                  <summary>Ver recortes 1:1, 4:5 e 9:16</summary>
-                  <RecorteDeImagem url={a.previa} nome={a.nome} />
+                  <summary>Recortar em 1:1, 4:5 ou 9:16</summary>
+                  <RecorteDeImagem
+                    url={a.previa}
+                    nome={a.nome}
+                    tipo={a.tipo}
+                    aoGerar={(f) => void aoSoltar([f], [])}
+                  />
                 </details>
               ) : null}
             </li>
           ))}
         </ul>
       ) : null}
+      <Lightbox
+        open={aberta !== null}
+        close={() => setAberta(null)}
+        index={aberta ?? 0}
+        plugins={[Video]}
+        slides={lidos
+          .filter((a) => a.previa)
+          .map((a) =>
+            a.ehVideo
+              ? { type: 'video' as const, sources: [{ src: a.previa!, type: a.tipo }] }
+              : { src: a.previa!, alt: a.nome },
+          )}
+        carousel={{ finite: true }}
+      />
     </div>
   );
 }

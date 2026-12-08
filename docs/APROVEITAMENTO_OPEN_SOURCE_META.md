@@ -52,3 +52,24 @@ Nenhum arquivo foi copiado literalmente (o código do meta-tools e do SDK foi re
 
 ## F01–F06
 Reaproveitados sem novas dependências: verificação HMAC e extração de eventos do WhatsApp (webhook público), fila D1/Cron (histórico), Recharts/Pragmatic DnD/FullCalendar (telas existentes).
+
+## Rodada de incorporação F03/F06 (08/12/2026)
+
+Fonte lida no código (clone raso de cada repositório); versões e commits abaixo.
+
+| Repositório | Commit lido | Licença | Resultado |
+|---|---|---|---|
+| dominictobias/react-image-crop | `2cd4d49` (11.1.2) | ISC | **Dependência instalada** (`react-image-crop@11.1.2`) + **trecho adaptado** (`canvasPreview` → `apps/web/src/formato/recorte.ts`) |
+| origin-space/image-cropper | `561819a` (0.1.9) | MIT | Comparado e descartado: componente único de 632 linhas, recorte livre/zoom, sem trava 1:1/4:5/9:16 pronta; copiá-lo exigiria mais adaptação que instalar a biblioteca |
+| ValentinH/react-easy-crop | `6016058` (6.2.5) | MIT | Comparado e descartado: pensado para zoom/arrastar da imagem (exige `normalize-wheel` e uma função `getCroppedImg` à parte); `react-image-crop` tem dimensão por proporção travada, teclado e zero dependências |
+| igordanchenko/yet-another-react-lightbox | `3e951ec` | MIT | **Dependência instalada** (`3.30.1`, plugin Video): ampliação/carrossel de imagens e vídeos selecionados em `ZonaDeArquivos` |
+| jkbrzt/rrule | `1626fd8` (2.8.0) | BSD-3-Clause | **Dependência instalada** (`rrule@2.8.0`) em `apps/api`; nenhum arquivo copiado. Mantida (commits em 11/2026). FullCalendar nativo cobre só `daysOfWeek`/`startRecur`/`endRecur` (sem intervalo, mensal ou "último dia"), por isso o cálculo usa `rrule`; o plugin `@fullcalendar/rrule` NÃO foi instalado porque o servidor já entrega as ocorrências calculadas (evita um segundo motor no navegador) |
+| j-256/d1-r2-starter-wrangler | `44bb86e` | MIT | **Lido, nada copiado.** `features/documents/` (CRUD simples de metadados + R2): a busca com `LIKE … ESCAPE` já existe em `GET /api/materiais`; a compensação "gravou o objeto, falhou o metadado → apaga o objeto" não se aplica (nossos objetos são endereçados pelo SHA-256 e o metadado só nasce pela Central de Aprovações); upload/validação já temos mais estritos (bytes reais, SHA-256, binding privado) |
+
+### Adaptações
+- `formato/recorte.ts`: de `canvasPreview` (ISC) removidos rotação, escala e `devicePixelRatio`; recorte nos pixels REAIS da imagem; exportação `canvas.toBlob` → `File` (JPEG para JPEG, PNG para os demais); proporções 1:1, 4:5 e 9:16.
+- `componentes/RecorteDeImagem.tsx`: componente próprio sobre `ReactCrop` (identidade visual por tokens; proporção em `fieldset` com rádios; botão "Gerar arquivo recortado"). O arquivo gerado entra no mesmo fluxo de qualquer outro (SHA-256, validação no servidor, cadastro e aprovação na Central).
+- `planner/rotinas.ts`: a regra (`RRule`) é montada a partir dos campos da rotina; mensal acima do dia 28 usa `bymonthday` 28..d + `bysetpos -1`.
+
+### O que foi desenvolvido internamente (sem equivalente pronto)
+Entrada `rotina` pela Central, migrações 0045/0046, alertas pelo Cron (`alertas/rotinas.ts`), agenda no Planner, formulários, filtro por campanha/produto, seleção/ordem de mídias e cadastro a partir do arquivo conferido.

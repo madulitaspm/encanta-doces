@@ -69,6 +69,7 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
         !f.endsWith('formato/centavos.ts') &&
         !f.endsWith('formato/quantidade.ts') &&
         !f.endsWith('formato/arquivo.ts') &&
+        !f.endsWith('formato/recorte.ts') &&
         // Parser de entrada de moeda e separador de milhar: só apresentação/entrada, sem regra de negócio.
         !f.endsWith('informar/formularios.ts') &&
         !f.endsWith('precificacao/HistoricoPrecosInsumo.tsx') &&

@@ -1,46 +1,97 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import ReactCrop, { centerCrop, makeAspectCrop, type Crop, type PixelCrop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
+import { Botao } from './Botao';
+import { PROPORCOES_DE_RECORTE, recorteParaArquivo, type IdProporcao } from '../formato/recorte';
 
 /**
- * Recortes 1:1, 4:5 e 9:16 com recursos NATIVOS (CSS `aspect-ratio`, `object-fit` e `object-position`).
- * É só enquadramento para conferir como a imagem fica em cada formato: o arquivo original NÃO é
- * alterado nem gerado de novo (um recorte exportado seria outro arquivo, com outro hash, e precisaria
- * ser aprovado como ativo). Nenhuma conta é feita aqui: o ajuste é o valor do controle, em percentual.
+ * Recorte REAL em 1:1, 4:5 ou 9:16. Usa `react-image-crop` (ISC, instalado como dependência; sem
+ * dependências próprias) com proporção travada e teclado; o arquivo recortado é gerado em Canvas
+ * (`formato/recorte.ts`) e devolvido como NOVO arquivo: o original nunca é alterado. O novo arquivo
+ * segue o mesmo caminho de qualquer outro (SHA-256, validação no servidor, cadastro e aprovação).
  */
-export const PROPORCOES = [
-  { id: '1-1', rotulo: '1:1 (quadrado)' },
-  { id: '4-5', rotulo: '4:5 (retrato do feed)' },
-  { id: '9-16', rotulo: '9:16 (Stories e Reels)' },
-] as const;
+export function RecorteDeImagem({
+  url,
+  nome,
+  tipo,
+  aoGerar,
+}: {
+  url: string;
+  nome: string;
+  tipo: string;
+  aoGerar: (arquivo: File) => void;
+}) {
+  const imagem = useRef<HTMLImageElement>(null);
+  const [proporcao, setProporcao] = useState<IdProporcao>('1:1');
+  const [crop, setCrop] = useState<Crop>();
+  const [area, setArea] = useState<PixelCrop>();
+  const [erro, setErro] = useState<string | null>(null);
+  const razao = PROPORCOES_DE_RECORTE.find((p) => p.id === proporcao)!.razao;
 
-export function RecorteDeImagem({ url, nome }: { url: string; nome: string }) {
-  const [x, setX] = useState('50');
+  const centralizar = (r: number) => {
+    const el = imagem.current;
+    if (!el) return;
+    setCrop(
+      centerCrop(
+        makeAspectCrop({ unit: '%', width: 90 }, r, el.width, el.height),
+        el.width,
+        el.height,
+      ),
+    );
+  };
+
   return (
     <div className="recortes">
-      <label>
-        Ajustar o enquadramento (esquerda ↔ direita){' '}
-        <input
-          type="range"
-          min="0"
-          max="100"
-          value={x}
-          onChange={(e) => setX(e.target.value)}
-          aria-label={`Enquadramento horizontal de ${nome}`}
-        />
-      </label>
-      <ul className="recortes-lista" aria-label={`Recortes de ${nome}`}>
-        {PROPORCOES.map((p) => (
-          <li key={p.id}>
-            <div className={`recorte recorte-${p.id}`}>
-              <img
-                src={url}
-                alt={`${nome} em ${p.rotulo}`}
-                style={{ objectPosition: `${x}% 50%` }}
-              />
-            </div>
-            <span className="nota">{p.rotulo}</span>
-          </li>
+      <fieldset>
+        <legend>Proporção do recorte</legend>
+        {PROPORCOES_DE_RECORTE.map((p) => (
+          <label key={p.id}>
+            <input
+              type="radio"
+              name={`proporcao-${nome}`}
+              checked={proporcao === p.id}
+              onChange={() => {
+                setProporcao(p.id);
+                centralizar(p.razao);
+              }}
+            />{' '}
+            {p.rotulo}{' '}
+          </label>
         ))}
-      </ul>
+      </fieldset>
+      <ReactCrop
+        {...(crop ? { crop } : {})}
+        aspect={razao}
+        keepSelection
+        onChange={(_, porcentagem) => setCrop(porcentagem)}
+        onComplete={(px) => setArea(px)}
+      >
+        <img
+          ref={imagem}
+          src={url}
+          alt={`Imagem ${nome} para recorte`}
+          style={{ maxWidth: '100%', maxHeight: '24rem' }}
+          onLoad={() => centralizar(razao)}
+        />
+      </ReactCrop>
+      <Botao
+        variante="secundario"
+        disabled={!area || area.width < 1}
+        onClick={() => {
+          setErro(null);
+          if (imagem.current && area)
+            recorteParaArquivo(imagem.current, area, nome, tipo, proporcao)
+              .then(aoGerar)
+              .catch(() => setErro('Não foi possível gerar o recorte neste aparelho.'));
+        }}
+      >
+        Gerar arquivo recortado ({proporcao})
+      </Botao>
+      {erro ? <p role="alert">{erro}</p> : null}
+      <p className="nota">
+        O recorte vira um arquivo novo, com assinatura (SHA-256) própria; o original continua
+        intacto. Para publicar, ele precisa ser cadastrado e aprovado como ativo.
+      </p>
     </div>
   );
 }

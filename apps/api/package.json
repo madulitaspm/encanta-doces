@@ -17,6 +17,7 @@
     "@simplewebauthn/server": "14.1.0",
     "aws4fetch": "1.0.20",
     "hono": "~4.9.0",
+    "rrule": "2.8.0",
     "zod": "~3.25.76"
   },
   "devDependencies": {
