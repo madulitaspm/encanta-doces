@@ -862,6 +862,8 @@ export interface PublicacaoSocial {
   agendadaPara: number;
   estado: string;
   observacao: string | null;
+  formato: string;
+  totalMidias: number;
 }
 export function validarPublicacoesSociais(bruto: unknown): {
   modo: string;
@@ -881,6 +883,8 @@ export function validarPublicacoesSociais(bruto: unknown): {
         agendadaPara: inteiro(x.agendada_para),
         estado: texto(x.estado),
         observacao: textoOuNulo(x.observacao ?? null),
+        formato: x.formato === undefined ? 'imagem' : texto(x.formato),
+        totalMidias: x.total_midias === undefined ? 0 : inteiro(x.total_midias),
       };
     }),
   };

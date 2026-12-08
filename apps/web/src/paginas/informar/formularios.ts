@@ -2139,11 +2139,28 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       { id: 'conteudo', rotulo: 'Conteúdo (com legenda)', tipo: 'conteudoItem', obrigatorio: true },
       { id: 'conta', rotulo: 'Conta', tipo: 'contaSocial', obrigatorio: true },
       {
-        id: 'material',
-        rotulo: 'Mídia (ativo aprovado)',
-        tipo: 'material',
+        id: 'formato',
+        rotulo: 'Formato',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'imagem', rotulo: 'Imagem' },
+          { valor: 'carrossel', rotulo: 'Carrossel (2 a 10 imagens, só Instagram)' },
+          { valor: 'reels', rotulo: 'Reels (um vídeo)' },
+          { valor: 'story', rotulo: 'Story (imagem ou vídeo)' },
+          { valor: 'video', rotulo: 'Vídeo' },
+        ],
+      },
+      {
+        id: 'midias',
+        rotulo: 'Mídias aprovadas, na ordem de publicação',
+        tipo: 'itens',
         obrigatorio: false,
-        ajuda: 'Obrigatória no Instagram.',
+        minimoLinhas: 0,
+        maximoLinhas: 10,
+        colunas: [
+          { id: 'material', rotulo: 'Mídia (ativo aprovado)', tipo: 'material', obrigatorio: true },
+        ],
       },
       { id: 'data', rotulo: 'Data', tipo: 'data', obrigatorio: true },
       {
@@ -2159,7 +2176,10 @@ export const FORMULARIOS: readonly FormularioDef[] = [
       acao: 'agendar',
       conteudo_id: dividir(v.conteudo)?.id,
       conta_id: v.conta,
-      ...(v.material ? { material_id: dividir(v.material)?.id } : {}),
+      formato: v.formato,
+      ...(linhasDe(v.midias).length
+        ? { materiais_ids: linhasDe(v.midias).map((l) => dividir(l.material)?.id) }
+        : {}),
       data: v.data,
       hora: v.hora,
     }),

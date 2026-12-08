@@ -756,6 +756,9 @@ export const SocialEntrada = z
     conteudo_id: idE.optional(),
     conta_id: idE.optional(),
     material_id: idE.optional(),
+    /** F02: formato e mídias ordenadas (carrossel até 10). Sem isto vale `material_id` (uma imagem). */
+    formato: z.enum(['imagem', 'carrossel', 'reels', 'story', 'video']).optional(),
+    materiais_ids: z.array(idE).min(1).max(10).optional(),
     /** Data e hora local da empresa (AAAA-MM-DD e HH:MM). */
     data: data.optional(),
     hora: z

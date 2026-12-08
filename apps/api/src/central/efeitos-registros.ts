@@ -297,6 +297,15 @@ export function instrucoesRegistros(
                   ),
                 ]
               : []),
+            ...((d.midias as { id: string; sha256: string }[] | undefined) ?? []).map((x, i) =>
+              g(
+                `social_midia_${i}_inalterada`,
+                `SELECT 1 FROM materiais WHERE empresa_id = ? AND id = ? AND sha256 = ? AND natureza = 'aprovado' AND status = 'ativo'`,
+                emp,
+                x.id,
+                x.sha256,
+              ),
+            ),
             g('social_horario_futuro', `SELECT 1 WHERE ? > ?`, d.agendadaPara, agora),
             g(
               'social_sem_duplicidade',
@@ -309,8 +318,8 @@ export function instrucoesRegistros(
           escritas: [
             db
               .prepare(
-                `INSERT INTO social_publicacoes (id, empresa_id, conteudo_id, conteudo_versao, conta_id, plataforma, legenda, material_id, material_sha256, agendada_para, hash_aprovado, estado, proposta_id, criado_em, atualizado_em)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'agendada', ?, ?, ?)`,
+                `INSERT INTO social_publicacoes (id, empresa_id, conteudo_id, conteudo_versao, conta_id, plataforma, legenda, material_id, material_sha256, agendada_para, hash_aprovado, estado, proposta_id, criado_em, atualizado_em, formato)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'agendada', ?, ?, ?, ?)`,
               )
               .bind(
                 d.id,
@@ -327,7 +336,15 @@ export function instrucoesRegistros(
                 p.id,
                 agora,
                 agora,
+                (d.formato as string | undefined) ?? 'imagem',
               ),
+            ...((d.midias as { id: string; sha256: string }[] | undefined) ?? []).map((x, i) =>
+              db
+                .prepare(
+                  `INSERT INTO social_publicacao_midias (publicacao_id, empresa_id, ordem, material_id, sha256) VALUES (?, ?, ?, ?, ?)`,
+                )
+                .bind(d.id, emp, i + 1, x.id, x.sha256),
+            ),
             audit('social.publicacao_agendada', 'social_publicacoes', d.id as string, {
               conteudo: d.conteudoId,
               hash: d.hash,

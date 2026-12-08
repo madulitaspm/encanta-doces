@@ -12,7 +12,14 @@ export function impressaoPublicacao(v: {
   legenda: string;
   materialSha256: string | null;
   agendadaPara: number;
+  /** Só entra na impressão quando difere do padrão (hashes antigos continuam válidos). */
+  formato?: string;
+  midiasSha256?: readonly string[];
 }): Promise<string> {
+  const extra =
+    (v.formato && v.formato !== 'imagem') || (v.midiasSha256 && v.midiasSha256.length > 0)
+      ? [v.formato ?? 'imagem', v.midiasSha256 ?? []]
+      : [];
   return sha256Hex(
     JSON.stringify([
       v.conteudoId,
@@ -22,6 +29,7 @@ export function impressaoPublicacao(v: {
       v.legenda,
       v.materialSha256,
       v.agendadaPara,
+      ...extra,
     ]),
   );
 }

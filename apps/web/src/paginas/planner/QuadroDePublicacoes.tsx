@@ -43,6 +43,30 @@ export function transicaoPermitida(estado: string, destino: ColunaId): Transicao
   return null;
 }
 
+const FORMATO: Readonly<Record<string, { rotulo: string; proporcao: string }>> = {
+  imagem: { rotulo: 'Imagem', proporcao: '1 / 1' },
+  carrossel: { rotulo: 'Carrossel', proporcao: '1 / 1' },
+  reels: { rotulo: 'Reels', proporcao: '9 / 16' },
+  story: { rotulo: 'Story', proporcao: '9 / 16' },
+  video: { rotulo: 'Vídeo', proporcao: '16 / 9' },
+};
+
+/** Moldura de pré-visualização na proporção do formato; só mostra o que foi aprovado (legenda e nº de mídias). */
+export function PreviaDoFormato({ p }: { p: PublicacaoSocial }) {
+  const f = FORMATO[p.formato] ?? FORMATO.imagem!;
+  return (
+    <figure className="previa-formato" aria-label={`Pré-visualização ${f.rotulo}`}>
+      <div className="previa-moldura" style={{ aspectRatio: f.proporcao }}>
+        <span>
+          {f.rotulo}
+          {p.totalMidias > 1 ? ` · ${p.totalMidias} mídias` : ''}
+        </span>
+      </div>
+      <figcaption>{p.legenda.slice(0, 120)}</figcaption>
+    </figure>
+  );
+}
+
 function Cartao({
   p,
   aoPropor,
@@ -70,6 +94,7 @@ function Cartao({
         <strong>{p.titulo ?? 'Publicação'}</strong> ({p.plataforma})
       </p>
       <Etiqueta tom="neutro">{ROTULO_ESTADO_SOCIAL[p.estado] ?? p.estado}</Etiqueta>
+      <PreviaDoFormato p={p} />
       {t ? (
         <button
           type="button"

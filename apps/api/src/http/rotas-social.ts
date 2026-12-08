@@ -65,7 +65,8 @@ export function registrarRotasSocial(
     const r = await db(c)
       .prepare(
         `SELECT p.id, p.conteudo_id, p.conta_id, p.plataforma, p.legenda, p.material_id, p.agendada_para, p.estado,
-                p.id_externo, p.motivo AS observacao, p.hash_aprovado, k.titulo
+                p.id_externo, p.motivo AS observacao, p.hash_aprovado, k.titulo, p.formato,
+                (SELECT COUNT(*) FROM social_publicacao_midias x WHERE x.publicacao_id = p.id) AS total_midias
            FROM social_publicacoes p LEFT JOIN conteudos k ON k.empresa_id = p.empresa_id AND k.id = p.conteudo_id
           WHERE p.empresa_id = ? ORDER BY p.agendada_para DESC LIMIT 500`,
       )

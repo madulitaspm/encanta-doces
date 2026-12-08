@@ -67,6 +67,7 @@ interface Linha {
   material_id: string | null;
   material_sha256: string | null;
   agendada_para: number;
+  formato: string;
   hash_aprovado: string;
   estado: string;
 }
@@ -84,6 +85,14 @@ export function criarManipuladorPublicar(
     if (!pub || pub.estado !== 'agendada') return; // já tratada (idempotente)
     if (!adaptador) return; // integração desativada: nada é chamado; a linha continua agendada
     const agora = ctx.agora();
+    const lista = (
+      await db
+        .prepare(
+          `SELECT material_id, sha256 FROM social_publicacao_midias WHERE publicacao_id = ? ORDER BY ordem`,
+        )
+        .bind(pub.id)
+        .all<{ material_id: string; sha256: string }>()
+    ).results;
     // A versão aprovada tem de ser exatamente a que está gravada.
     const impressao = await impressaoPublicacao({
       conteudoId: pub.conteudo_id,
@@ -93,6 +102,8 @@ export function criarManipuladorPublicar(
       legenda: pub.legenda,
       materialSha256: pub.material_sha256,
       agendadaPara: pub.agendada_para,
+      formato: pub.formato,
+      midiasSha256: lista.map((x) => x.sha256),
     });
     const conta = await db
       .prepare(`SELECT 1 AS ok FROM social_contas WHERE empresa_id = ? AND id = ? AND ativa = 1`)
@@ -106,12 +117,20 @@ export function criarManipuladorPublicar(
           .bind(pub.empresa_id, pub.material_id, pub.material_sha256)
           .first()
       : { ok: 1 };
+    let todasAsMidias = true;
+    for (const x of lista)
+      todasAsMidias &&= !!(await db
+        .prepare(
+          `SELECT 1 AS ok FROM materiais WHERE empresa_id = ? AND id = ? AND sha256 = ? AND natureza = 'aprovado' AND status = 'ativo'`,
+        )
+        .bind(pub.empresa_id, x.material_id, x.sha256)
+        .first());
     const impedimento =
       impressao !== pub.hash_aprovado
         ? 'Versão divergente da aprovada.'
         : !conta
           ? 'Conta desativada.'
-          : !midia
+          : !midia || !todasAsMidias
             ? 'A mídia aprovada mudou ou foi arquivada.'
             : null;
     if (impedimento) {
@@ -138,6 +157,8 @@ export function criarManipuladorPublicar(
         plataforma: pub.plataforma as 'instagram' | 'facebook' | 'whatsapp',
         legenda: pub.legenda,
         midiaSha256: pub.material_sha256,
+        formato: pub.formato as 'imagem' | 'carrossel' | 'reels' | 'story' | 'video',
+        midiasSha256: lista.map((x) => x.sha256),
       });
     } catch {
       resultado = { status: 'incerta' as const, motivo: 'Exceção durante a chamada.' };

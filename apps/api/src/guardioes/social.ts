@@ -5,6 +5,13 @@ import { montarRascunho } from './rascunho';
 import { impressaoPublicacao } from '../social/hash';
 import { instanteLocal } from '../social/tempo';
 
+const tipoDeMidia = (f: unknown): 'imagem' | 'video' | null =>
+  ['jpg', 'jpeg', 'png', 'webp'].includes(String(f ?? '').toLowerCase())
+    ? 'imagem'
+    : ['mp4', 'mov'].includes(String(f ?? '').toLowerCase())
+      ? 'video'
+      : null;
+
 /**
  * M01–M14: o Feiticeiro (`propor_conteudo`) só PROPÕE. Aprovar a proposta aprova a versão exata da
  * publicação; quem publica é a fila (Cron), nunca o Guardião. Integrações externas seguem desativadas.
@@ -45,6 +52,7 @@ export async function proporSocial(
     if (conta && conta.ativa !== 1) bloqueios.push('Conta desativada.');
     let legenda = '';
     let material: Record<string, unknown> | null = null;
+    const midias: { id: string; sha256: string; versao: number }[] = [];
     if (conteudo) {
       if (conteudo.categoria !== 'publicacao')
         bloqueios.push('Só publicações (não campanhas) são agendadas.');
@@ -57,14 +65,42 @@ export async function proporSocial(
     }
     if (conta?.plataforma === 'whatsapp')
       bloqueios.push('WhatsApp Business não publica conteúdo: use a central de mensagens.');
-    if (e.material_id) {
-      material = await m.materialPorId(e.material_id);
-      if (!material) bloqueios.push('Material inexistente nesta empresa.');
-      else if (material.natureza !== 'aprovado' || material.status !== 'ativo' || !material.sha256)
+    // F02: formato e mídias ordenadas. `material_id` (uma imagem) segue valendo; os dois juntos, não.
+    const formato = e.formato ?? 'imagem';
+    if (e.material_id && e.materiais_ids)
+      bloqueios.push('Informe `material_id` ou `materiais_ids`, não os dois.');
+    const ids = e.materiais_ids ?? (e.material_id ? [e.material_id] : []);
+    if (new Set(ids).size !== ids.length) bloqueios.push('Há mídia repetida na lista.');
+    const tipos: string[] = [];
+    for (const mid of ids) {
+      const mat = await m.materialPorId(mid);
+      if (!mat) bloqueios.push('Material inexistente nesta empresa.');
+      else if (mat.natureza !== 'aprovado' || mat.status !== 'ativo' || !mat.sha256)
         bloqueios.push('Só um ativo aprovado e ativo (com hash) pode acompanhar a publicação.');
-    } else if (conta?.plataforma === 'instagram') {
-      bloqueios.push('Instagram exige uma mídia aprovada.');
+      else {
+        midias.push({ id: String(mat.id), sha256: String(mat.sha256), versao: Number(mat.versao) });
+        const t = tipoDeMidia(mat.formato_arquivo);
+        if (!t) bloqueios.push('Formato de arquivo da mídia não aceito para publicação.');
+        else tipos.push(t);
+      }
     }
+    if (conta?.plataforma !== 'instagram' && formato === 'carrossel')
+      bloqueios.push('Carrossel só está disponível no Instagram.');
+    if (formato === 'carrossel' && (ids.length < 2 || tipos.includes('video')))
+      bloqueios.push('Carrossel exige de 2 a 10 imagens.');
+    if (formato !== 'carrossel' && ids.length > 1)
+      bloqueios.push('Este formato aceita uma única mídia.');
+    if (['reels', 'video'].includes(formato) && (ids.length !== 1 || tipos[0] !== 'video'))
+      bloqueios.push('Reels e vídeo exigem exatamente um vídeo.');
+    if (['imagem'].includes(formato) && tipos.includes('video'))
+      bloqueios.push('Formato imagem não aceita vídeo.');
+    if (!ids.length && conta?.plataforma === 'instagram')
+      bloqueios.push('Instagram exige uma mídia aprovada.');
+    else if (!ids.length && ['story', 'reels', 'video'].includes(formato))
+      bloqueios.push('Este formato exige mídia aprovada.');
+    material = midias[0]
+      ? { id: midias[0].id, sha256: midias[0].sha256, versao: midias[0].versao }
+      : null;
     let agendadaPara = 0;
     if (e.data && e.hora) {
       const t = instanteLocal(e.data, e.hora, await m.fusoDaEmpresa());
@@ -88,6 +124,8 @@ export async function proporSocial(
         materialId: material ? material.id : null,
         materialSha256: materialSha,
         materialVersao: material ? material.versao : null,
+        formato,
+        midias,
         agendadaPara,
         hash: await impressaoPublicacao({
           conteudoId: String(conteudo.id),
@@ -97,6 +135,8 @@ export async function proporSocial(
           legenda,
           materialSha256: materialSha,
           agendadaPara,
+          formato,
+          midiasSha256: midias.map((x) => x.sha256),
         }),
       };
       premissas.push(

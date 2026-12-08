@@ -15,9 +15,11 @@ export interface PedidoPublicacao {
   /** Mídia aprovada (identificada por hash); o adaptador real receberia uma URL assinada. */
   midiaSha256: string | null;
   /** Formato da publicação (padrão: imagem). */
-  formato?: FormatoPublicacao;
+  formato?: FormatoPublicacao | 'story';
   /** Mídias já resolvidas (URLs temporárias); se ausente, o adaptador resolve pelo hash. */
   midias?: MidiaGraph[];
+  /** Todas as mídias aprovadas, em ordem (carrossel); o adaptador resolve cada hash. */
+  midiasSha256?: readonly string[];
 }
 
 export type ResultadoPublicacao =
@@ -116,11 +118,26 @@ export function adaptadorGraph(plataforma: Plataforma, cfg: ConfigGraph): Adapta
         return { status: 'rejeitada', motivo: 'WhatsApp não publica: só conversa.' };
       try {
         const midias: MidiaGraph[] = p.midias ?? [];
-        if (!midias.length && p.midiaSha256 && cfg.resolverMidia) {
-          const m = await cfg.resolverMidia(p.midiaSha256);
-          if (m) midias.push(m);
-        }
-        const formato = p.formato ?? 'imagem';
+        if (!midias.length && cfg.resolverMidia)
+          for (const h of p.midiasSha256?.length
+            ? p.midiasSha256
+            : p.midiaSha256
+              ? [p.midiaSha256]
+              : []) {
+            const m = await cfg.resolverMidia(h);
+            if (!m)
+              return {
+                status: 'rejeitada',
+                motivo: 'Mídia aprovada indisponível para publicação.',
+              };
+            midias.push(m);
+          }
+        const formato: FormatoPublicacao =
+          p.formato === 'story'
+            ? midias[0]?.tipo === 'video'
+              ? 'story_video'
+              : 'story_imagem'
+            : (p.formato ?? 'imagem');
         if (plataforma === 'instagram' && !midias.length)
           return { status: 'rejeitada', motivo: 'Instagram exige mídia aprovada.' };
         const r =
