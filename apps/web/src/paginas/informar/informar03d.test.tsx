@@ -188,6 +188,7 @@ describe('Informar: quem vê o quê (Política A)', () => {
       'Cadastrar ou alterar material da biblioteca',
       'Vincular ou desvincular material de um conteúdo',
       'Vincular pedido a um cliente cadastrado',
+      'Registrar a origem de um pedido (campanha)',
       'Configurar um canal de atendimento',
       'Configurar a empresa',
       'Abrir inventário (contagem física)',

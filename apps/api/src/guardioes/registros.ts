@@ -8,6 +8,7 @@ import type {
   MaterialEntrada,
   MaterialVinculoEntrada,
   PedidoClienteEntrada,
+  PedidoOrigemEntrada,
   CanalConfigEntrada,
   EmpresaConfigEntrada,
   RespostaRapidaEntrada,
@@ -380,6 +381,45 @@ export async function proporPedidoCliente(
   });
 }
 
+/**
+ * F05: registra a ORIGEM verificável de um pedido (cupom, referência registrada ou link rastreado)
+ * ligada a uma campanha. É a única base para atribuir venda a campanha. Só propõe; a campanha é
+ * conferida de novo na decisão (guarda do efeito). Definitivo por pedido.
+ */
+export async function proporPedidoOrigem(
+  ctx: ContextoGuardiao,
+  e: PedidoOrigemEntrada,
+): Promise<PropostaRascunho> {
+  ctx.usar('propor_cliente');
+  const pedido = await ctx.memoria.pedido(e.pedido_id);
+  const bloqueios: string[] = [];
+  if (!pedido) bloqueios.push('Pedido inexistente nesta empresa.');
+  const dados = {
+    pedidoId: e.pedido_id,
+    campanhaId: e.campanha_id,
+    evidenciaTipo: e.evidencia_tipo,
+    referencia: e.referencia,
+  };
+  return montarRascunho(ctx, {
+    chave: 'pedido_origem',
+    actionType: 'pedido.registrar_origem',
+    objetoTipo: 'pedido',
+    objetoId: e.pedido_id,
+    expectedVersion: pedido?.versao ?? 0,
+    antes: null,
+    depois: dados,
+    bloqueios,
+    faltantes: [],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'pedido_origem.registrar', obrigatorio: true, dados }],
+    dependencias: [],
+    premissas: [
+      'A origem é uma evidência registrada (cupom, referência ou link rastreado); definitiva por pedido. Coincidência de datas não é evidência.',
+    ],
+  });
+}
+
 /** Cliente (Mensageiro, `propor_cliente`): só PROPÕE; dados pessoais seguem na proposta da Central. */
 export async function proporCliente(
   ctx: ContextoGuardiao,
@@ -467,7 +507,12 @@ export async function proporEmpresaConfig(
 ): Promise<PropostaRascunho> {
   ctx.usar('propor_prazo');
   const atual = await ctx.memoria.empresaConfig(e.dominio);
-  const bloqueios = await alteracao(atual, atual ? 'x' : undefined, e.versao_esperada, 'Configuração');
+  const bloqueios = await alteracao(
+    atual,
+    atual ? 'x' : undefined,
+    e.versao_esperada,
+    'Configuração',
+  );
   if (!atual && e.versao_esperada !== undefined)
     bloqueios.push('Domínio ainda não configurado: não informe versão esperada.');
   const antigo = (atual ? JSON.parse(atual.dados) : {}) as Record<string, unknown>;
@@ -509,7 +554,12 @@ export async function proporRespostaRapida(
 ): Promise<PropostaRascunho> {
   ctx.usar('propor_cliente');
   const atual = e.resposta_id ? await ctx.memoria.respostaRapida(e.resposta_id) : null;
-  const bloqueios = await alteracao(atual, e.resposta_id ? 'x' : undefined, e.versao_esperada, 'Resposta rápida');
+  const bloqueios = await alteracao(
+    atual,
+    e.resposta_id ? 'x' : undefined,
+    e.versao_esperada,
+    'Resposta rápida',
+  );
   if (e.resposta_id && !atual) bloqueios.push('Resposta rápida inexistente nesta empresa.');
   const titulo = e.titulo ?? atual?.titulo ?? '';
   if (!e.resposta_id) {
@@ -534,7 +584,9 @@ export async function proporRespostaRapida(
     depois: dados,
     bloqueios,
     faltantes: [],
-    efeitos: bloqueios.length ? [] : [{ etapa: 1, tipo: 'resposta_rapida.salvar', obrigatorio: true, dados }],
+    efeitos: bloqueios.length
+      ? []
+      : [{ etapa: 1, tipo: 'resposta_rapida.salvar', obrigatorio: true, dados }],
     dependencias: [],
     premissas: ['Modelo de texto: nada é enviado a ninguém. Variáveis só as autorizadas.'],
   });

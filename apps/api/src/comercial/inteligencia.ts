@@ -361,8 +361,8 @@ export async function oportunidadesDeEstoque(
 
 /**
  * Campanhas × pedidos: compara a janela após a data prevista com a janela anterior de mesmo tamanho.
- * É CORRELAÇÃO temporal. Sem vínculo pedido↔campanha registrado, `vendas_atribuidas_centavos` é sempre 0
- * e `atribuicao` é 'nao_comprovada'.
+ * As janelas são CORRELAÇÃO temporal. Só pedidos com origem verificável registrada (`pedido_origens`: cupom,
+ * referência ou link rastreado) entram em `vendas_atribuidas_centavos`; sem eles vale 0 e 'nao_comprovada'.
  */
 export async function analiseDeCampanhas(db: D1Database, empresaId: string, janelaDias = 7) {
   const camp = await db
@@ -393,6 +393,17 @@ export async function analiseDeCampanhas(db: D1Database, empresaId: string, jane
           .first<{ pedidos: number; valor: number }>(),
       ),
     );
+    const prova = await db
+      .prepare(
+        `SELECT COUNT(DISTINCT p.id) AS pedidos, COALESCE(SUM(it.total_centavos), 0) AS valor
+           FROM pedido_origens o
+           JOIN pedidos p ON p.id = o.pedido_id AND p.empresa_id = o.empresa_id
+           LEFT JOIN pedido_itens it ON it.pedido_id = p.id AND it.empresa_id = p.empresa_id
+          WHERE o.empresa_id = ? AND o.campanha_id = ? AND p.estado IN ${ESTADOS_VALIDOS}`,
+      )
+      .bind(empresaId, c.id)
+      .first<{ pedidos: number; valor: number }>();
+    const comprovados = prova?.pedidos ?? 0;
     out.push({
       campanha_id: c.id,
       titulo: c.titulo,
@@ -403,8 +414,10 @@ export async function analiseDeCampanhas(db: D1Database, empresaId: string, jane
       pedidos_depois: depois?.pedidos ?? 0,
       valor_antes_centavos: antes?.valor ?? 0,
       valor_depois_centavos: depois?.valor ?? 0,
-      vendas_atribuidas_centavos: 0,
-      atribuicao: 'nao_comprovada' as const,
+      pedidos_com_evidencia: comprovados,
+      vendas_atribuidas_centavos: comprovados > 0 ? (prova?.valor ?? 0) : 0,
+      atribuicao:
+        comprovados > 0 ? ('comprovada_por_evidencia' as const) : ('nao_comprovada' as const),
       evidencia: 'correlacao' as const,
       leitura:
         'Coincidência de datas, não prova de que a campanha causou as vendas. Para comprovar, registre a origem no pedido.',

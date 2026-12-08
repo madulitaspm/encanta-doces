@@ -495,7 +495,14 @@ export function Atendimento() {
       <h1>Atendimento</h1>
       <AtalhosDeRegistro
         rotulo="Registrar no atendimento"
-        ids={['cliente', 'atendimento', 'pedido_cliente', 'canal_config', 'resposta_rapida']}
+        ids={[
+          'cliente',
+          'atendimento',
+          'pedido_cliente',
+          'pedido_origem',
+          'canal_config',
+          'resposta_rapida',
+        ]}
       />
       <p className="nota">
         Pedidos que ainda pedem contato e ocorrências de entrega por resolver.

@@ -12,7 +12,11 @@ describe('D05 — RFM (determinístico, tercis da própria base)', () => {
   const r = Object.fromEntries(calcularRfm(base).map((x) => [x.id, x]));
   it('ticket médio = valor ÷ pedidos (centavos inteiros); sem pedidos = sem segmento nem zero', () => {
     expect(r.a!.ticket_medio_centavos).toBe(10_000);
-    expect(r.e).toMatchObject({ segmento: 'sem_pedidos', valor_centavos: null, ticket_medio_centavos: null });
+    expect(r.e).toMatchObject({
+      segmento: 'sem_pedidos',
+      valor_centavos: null,
+      ticket_medio_centavos: null,
+    });
   });
   it('segmentos pela posição relativa na base', () => {
     expect(r.a!.segmento).toBe('melhores');

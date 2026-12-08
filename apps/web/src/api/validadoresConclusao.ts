@@ -1047,6 +1047,8 @@ export interface InteligenciaComercial {
     janelaDias: number;
     pedidosAntes: number;
     pedidosDepois: number;
+    pedidosComEvidencia: number;
+    vendasAtribuidasCentavos: number;
     leitura: string;
   }[];
 }
@@ -1124,6 +1126,10 @@ export function validarInteligenciaComercial(bruto: unknown): InteligenciaComerc
         janelaDias: inteiro(x.janela_dias),
         pedidosAntes: inteiro(x.pedidos_antes),
         pedidosDepois: inteiro(x.pedidos_depois),
+        pedidosComEvidencia:
+          x.pedidos_com_evidencia === undefined ? 0 : inteiro(x.pedidos_com_evidencia),
+        vendasAtribuidasCentavos:
+          x.vendas_atribuidas_centavos === undefined ? 0 : inteiro(x.vendas_atribuidas_centavos),
         leitura: texto(x.leitura),
       };
     }),

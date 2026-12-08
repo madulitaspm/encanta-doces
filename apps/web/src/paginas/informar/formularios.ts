@@ -1341,6 +1341,49 @@ export const FORMULARIOS: readonly FormularioDef[] = [
     }),
   },
   {
+    id: 'pedido_origem',
+    titulo: 'Registrar a origem de um pedido (campanha)',
+    resumo:
+      'Liga um pedido a uma campanha por uma EVIDÊNCIA: cupom usado, referência registrada ou link rastreado. Só assim a venda é atribuída à campanha. Definitivo; vale depois da sua aprovação.',
+    exige: ['clientes:ler'],
+    campos: [
+      {
+        id: 'pedido_id',
+        rotulo: 'Pedido',
+        tipo: 'pedido',
+        obrigatorio: true,
+        vazioAjuda: 'Nenhum pedido registrado.',
+      },
+      { id: 'campanha', rotulo: 'Campanha', tipo: 'conteudoItem', obrigatorio: true },
+      {
+        id: 'evidencia_tipo',
+        rotulo: 'Tipo de evidência',
+        tipo: 'selecao',
+        obrigatorio: true,
+        opcoes: [
+          { valor: 'cupom', rotulo: 'Cupom usado' },
+          { valor: 'referencia', rotulo: 'Referência registrada' },
+          { valor: 'link_rastreado', rotulo: 'Link rastreado' },
+        ],
+      },
+      {
+        id: 'referencia',
+        rotulo: 'Código, referência ou link',
+        tipo: 'texto',
+        obrigatorio: true,
+        minimo: 3,
+        maximo: 120,
+      },
+    ],
+    montar: (v) => ({
+      tipo: 'pedido_origem',
+      pedido_id: v.pedido_id,
+      campanha_id: dividir(v.campanha)?.id,
+      evidencia_tipo: v.evidencia_tipo,
+      referencia: v.referencia?.trim(),
+    }),
+  },
+  {
     id: 'canal_config',
     titulo: 'Configurar um canal de atendimento',
     resumo:

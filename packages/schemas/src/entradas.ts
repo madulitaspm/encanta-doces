@@ -855,6 +855,17 @@ export const PedidoClienteEntrada = z
   })
   .strict();
 
+/** F05: origem verificável de um pedido numa campanha (cupom, referência registrada ou link rastreado). */
+export const PedidoOrigemEntrada = z
+  .object({
+    tipo: z.literal('pedido_origem'),
+    pedido_id: idE,
+    campanha_id: idE,
+    evidencia_tipo: z.enum(['cupom', 'referencia', 'link_rastreado']),
+    referencia: z.string().trim().min(3).max(120),
+  })
+  .strict();
+
 export const CANAIS_CONFIGURAVEIS = ['whatsapp', 'instagram', 'email'] as const;
 const textoCanal = (max: number) => z.string().trim().max(max);
 
@@ -1036,6 +1047,7 @@ export const ConteudoEntrada = z
     MaterialEntrada,
     MaterialVinculoEntrada,
     PedidoClienteEntrada,
+    PedidoOrigemEntrada,
     CanalConfigEntrada,
     EmpresaConfigEntrada,
     RespostaRapidaEntrada,
@@ -1178,6 +1190,7 @@ export type MetaEntrada = z.infer<typeof MetaEntrada>;
 export type MetaRegistroEntrada = z.infer<typeof MetaRegistroEntrada>;
 export type MetricaConteudoEntrada = z.infer<typeof MetricaConteudoEntrada>;
 export type PedidoClienteEntrada = z.infer<typeof PedidoClienteEntrada>;
+export type PedidoOrigemEntrada = z.infer<typeof PedidoOrigemEntrada>;
 export type CanalConfigEntrada = z.infer<typeof CanalConfigEntrada>;
 export type RespostaRapidaEntrada = z.infer<typeof RespostaRapidaEntrada>;
 export type EmpresaConfigEntrada = z.infer<typeof EmpresaConfigEntrada>;

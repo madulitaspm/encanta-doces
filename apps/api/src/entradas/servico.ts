@@ -38,6 +38,7 @@ export function permissaoDoTipo(tipo: string): Permissao | null {
     tipo === 'cliente' ||
     tipo === 'atendimento' ||
     tipo === 'pedido_cliente' ||
+    tipo === 'pedido_origem' ||
     tipo === 'canal_config' ||
     tipo === 'resposta_rapida'
   )
@@ -115,6 +116,7 @@ import { proporCompromisso, proporEncerramentoCompromisso } from '../guardioes/c
 import {
   proporAtendimento,
   proporPedidoCliente,
+  proporPedidoOrigem,
   proporCanalConfig,
   proporEmpresaConfig,
   proporRespostaRapida,
@@ -895,6 +897,10 @@ async function montarRascunhos(
     case 'pedido_cliente':
       titulo = 'Vincular pedido a cliente';
       rascunhos.push(await proporPedidoCliente(atendimento, c));
+      break;
+    case 'pedido_origem':
+      titulo = 'Origem verificável do pedido';
+      rascunhos.push(await proporPedidoOrigem(atendimento, c));
       break;
     case 'cliente':
       titulo = 'Cadastro de cliente';

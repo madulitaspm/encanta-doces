@@ -52,6 +52,7 @@ export type TipoEfeito =
   | 'material.salvar'
   | 'material.vincular'
   | 'pedido_cliente.vincular'
+  | 'pedido_origem.registrar'
   | 'canal_config.salvar'
   | 'receita_composicao.salvar'
   | 'social.salvar'

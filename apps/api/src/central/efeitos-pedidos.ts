@@ -106,6 +106,36 @@ export function instrucoesPedidos(
         ],
       };
 
+    case 'pedido_origem.registrar':
+      return {
+        guardas: [
+          g(
+            'pedido_sem_origem',
+            `SELECT 1 FROM pedidos p WHERE p.empresa_id = ? AND p.id = ?
+               AND NOT EXISTS (SELECT 1 FROM pedido_origens o WHERE o.empresa_id = p.empresa_id AND o.pedido_id = p.id)`,
+            emp,
+            d.pedidoId,
+          ),
+          g(
+            'campanha_existente',
+            `SELECT 1 FROM conteudos WHERE empresa_id = ? AND id = ? AND categoria = 'campanha' AND status <> 'cancelado'`,
+            emp,
+            d.campanhaId,
+          ),
+        ],
+        escritas: [
+          db
+            .prepare(
+              `INSERT INTO pedido_origens (empresa_id, pedido_id, campanha_id, evidencia_tipo, referencia, proposta_id, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(emp, d.pedidoId, d.campanhaId, d.evidenciaTipo, d.referencia, p.id, agora),
+          audit('pedido.origem_registrada', 'pedido_origens', d.pedidoId as string, {
+            campanha: d.campanhaId,
+            tipo: d.evidenciaTipo,
+          }),
+        ],
+      };
+
     case 'pedido.criar': {
       const itens = d.itens as {
         id: string;

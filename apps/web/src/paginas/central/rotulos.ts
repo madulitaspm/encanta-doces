@@ -92,6 +92,7 @@ const ACOES_CONHECIDAS: Readonly<Record<string, string>> = {
   'inventario.encerrar': 'Encerrar inventário',
   'receita.definir_composicao': 'Definir composição da receita',
   'pedido.vincular_cliente': 'Vincular pedido a cliente',
+  'pedido.registrar_origem': 'Registrar origem (campanha) do pedido',
   'conteudo.alterar': 'Alterar publicação ou campanha',
   'meta.definir': 'Definir meta',
   'cliente.registrar': 'Cadastrar cliente',

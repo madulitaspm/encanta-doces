@@ -167,7 +167,21 @@ export function Comercial() {
                       { chave: 'depois', rotulo: 'Depois', cor: CORES_GRAFICO.verde },
                     ]}
                   />
-                  <p className="nota">{d.campanhas[0]!.leitura}</p>
+                  <ul aria-label="Vendas comprovadas por campanha" className="lista-simples">
+                    {d.campanhas.map((c) => (
+                      <li key={c.id}>
+                        {c.titulo}:{' '}
+                        {c.pedidosComEvidencia > 0
+                          ? `${c.pedidosComEvidencia} pedido(s) com origem comprovada, ${formatarCentavos(c.vendasAtribuidasCentavos)}`
+                          : 'nenhuma venda comprovada (sem cupom, referência ou link registrado)'}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="nota">
+                    {d.campanhas[0]!.leitura} Para comprovar, use{' '}
+                    <Link para="/informar?form=pedido_origem">Registrar a origem de um pedido</Link>
+                    .
+                  </p>
                 </>
               )}
             </Secao>

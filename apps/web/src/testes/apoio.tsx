@@ -913,6 +913,8 @@ export function criarApiFalsa(): ApiFalsa {
         janela_dias: 7,
         pedidos_antes: 1,
         pedidos_depois: 2,
+        pedidos_com_evidencia: 1,
+        vendas_atribuidas_centavos: 5000,
         leitura: 'Coincidência de datas, não prova de que a campanha causou as vendas.',
       },
     ],

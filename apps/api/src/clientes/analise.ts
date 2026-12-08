@@ -128,7 +128,13 @@ export interface EntradaRfm {
   /** Soma dos itens dos pedidos vigentes (valor COMBINADO; não é faturamento). null = sem permissão de valores. */
   valor_centavos: number | null;
 }
-export type SegmentoCliente = 'melhores' | 'novos' | 'em_risco' | 'dormentes' | 'regulares' | 'sem_pedidos';
+export type SegmentoCliente =
+  | 'melhores'
+  | 'novos'
+  | 'em_risco'
+  | 'dormentes'
+  | 'regulares'
+  | 'sem_pedidos';
 export interface ResultadoRfm {
   id: string;
   recencia_dias: number | null;
@@ -160,12 +166,22 @@ export function calcularRfm(clientes: readonly EntradaRfm[]): ResultadoRfm[] {
   return clientes.map((c) => {
     if (c.pedidos === 0)
       return {
-        id: c.id, recencia_dias: null, frequencia: 0, valor_centavos: null, ticket_medio_centavos: null,
-        nota_r: null, nota_f: null, nota_m: null, segmento: 'sem_pedidos',
+        id: c.id,
+        recencia_dias: null,
+        frequencia: 0,
+        valor_centavos: null,
+        ticket_medio_centavos: null,
+        nota_r: null,
+        nota_f: null,
+        nota_m: null,
+        segmento: 'sem_pedidos',
       };
     const r = base ? notaPorTercil(c.dias_desde_ultimo ?? 0, rs, true) : null;
     const f = base ? notaPorTercil(c.pedidos, fs, false) : null;
-    const m = base && c.valor_centavos !== null && ms.length >= 3 ? notaPorTercil(c.valor_centavos, ms, false) : null;
+    const m =
+      base && c.valor_centavos !== null && ms.length >= 3
+        ? notaPorTercil(c.valor_centavos, ms, false)
+        : null;
     const segmento: SegmentoCliente =
       r === null || f === null
         ? 'regulares'
@@ -183,14 +199,21 @@ export function calcularRfm(clientes: readonly EntradaRfm[]): ResultadoRfm[] {
       recencia_dias: c.dias_desde_ultimo,
       frequencia: c.pedidos,
       valor_centavos: c.valor_centavos,
-      ticket_medio_centavos: c.valor_centavos === null ? null : Math.round(c.valor_centavos / c.pedidos),
-      nota_r: r, nota_f: f, nota_m: m, segmento,
+      ticket_medio_centavos:
+        c.valor_centavos === null ? null : Math.round(c.valor_centavos / c.pedidos),
+      nota_r: r,
+      nota_f: f,
+      nota_m: m,
+      segmento,
     };
   });
 }
 
 /** Valor combinado (soma dos itens) dos pedidos vigentes por cliente. */
-export async function valoresDePedidosPorCliente(db: D1Database, empresaId: string): Promise<Map<string, number>> {
+export async function valoresDePedidosPorCliente(
+  db: D1Database,
+  empresaId: string,
+): Promise<Map<string, number>> {
   const r = await db
     .prepare(
       `SELECT v.cliente_id AS cliente_id, COALESCE(SUM(i.total_centavos), 0) AS total

@@ -199,3 +199,47 @@ describe('R07: histórico da automação', () => {
     expect(JSON.stringify(r.corpo)).not.toContain('erro interno');
   });
 });
+
+describe('F05: venda atribuída só com evidência verificável', () => {
+  it('pedido_origem passa pela Central; sem evidência nada é atribuído; origem é imutável', async () => {
+    const { aprovarGrupo, enviarEProcessar } = await import('./apoio-02a');
+    await produto('p1', 'Brigadeiro', 'doces', 500);
+    await run(
+      `INSERT INTO conteudos (id, empresa_id, categoria, titulo, plataforma, formato, data_prevista, status, proposta_id, criado_em, atualizado_em)
+       VALUES ('c1', 'emp-a', 'campanha', 'Páscoa fictícia', 'instagram', 'feed', '2027-01-10', 'rascunho', 'x', 1, 1)`,
+    );
+    await pedidoCom('d1', '2027-01-11', 'confirmado', ['p1']);
+    let [c] = await analiseDeCampanhas(m.db, 'emp-a', 7);
+    expect(c).toMatchObject({ vendas_atribuidas_centavos: 0, atribuicao: 'nao_comprovada' });
+    const g = await enviarEProcessar(m, {
+      tipo: 'pedido_origem',
+      pedido_id: 'd1',
+      campanha_id: 'c1',
+      evidencia_tipo: 'cupom',
+      referencia: 'PASCOA10',
+    });
+    expect(await m.contar('pedido_origens')).toBe(0); // nada vale antes da aprovação
+    await aprovarGrupo(m, g);
+    expect(await m.contar('pedido_origens')).toBe(1);
+    [c] = await analiseDeCampanhas(m.db, 'emp-a', 7);
+    expect(c).toMatchObject({
+      pedidos_com_evidencia: 1,
+      vendas_atribuidas_centavos: 1000,
+      atribuicao: 'comprovada_por_evidencia',
+      evidencia: 'correlacao',
+    });
+    await expect(m.db.prepare(`UPDATE pedido_origens SET campanha_id = 'x'`).run()).rejects.toThrow(
+      /HISTORICO_IMUTAVEL/,
+    );
+    const dup = await enviarEProcessar(m, {
+      tipo: 'pedido_origem',
+      pedido_id: 'd1',
+      campanha_id: 'c1',
+      evidencia_tipo: 'cupom',
+      referencia: 'OUTRO10',
+    });
+    const rej = await aprovarGrupo(m, dup);
+    expect((rej as { status: number }).status).toBe(409);
+    expect(await m.contar('pedido_origens')).toBe(1);
+  });
+});

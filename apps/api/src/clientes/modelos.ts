@@ -19,9 +19,13 @@ export function prepararMensagem(
   const usadas = [...new Set(variaveisDoTexto(modelo))];
   const autorizadas = new Set<string>(VARIAVEIS_MENSAGEM);
   const nao_autorizadas = usadas.filter((v) => !autorizadas.has(v));
-  const faltando = usadas.filter((v) => autorizadas.has(v) && !(valores as Record<string, string | null | undefined>)[v]);
+  const faltando = usadas.filter(
+    (v) => autorizadas.has(v) && !(valores as Record<string, string | null | undefined>)[v],
+  );
   const texto = modelo.replace(/\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g, (inteiro, nome: string) => {
-    const v = autorizadas.has(nome) ? (valores as Record<string, string | null | undefined>)[nome] : undefined;
+    const v = autorizadas.has(nome)
+      ? (valores as Record<string, string | null | undefined>)[nome]
+      : undefined;
     return v ? v : inteiro;
   });
   return { texto, usadas, faltando, nao_autorizadas };
