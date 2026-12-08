@@ -112,3 +112,8 @@ Nada abaixo foi feito; cada item exige autorização específica: criar o app Me
 - **Inteligência comercial para os Guardiões:** hoje só a proprietária vê `/comercial` (permissão `financeiro:ler`). Para o Estrategista consultar esses números é preciso decidir uma ferramenta/permissão; nada foi ampliado sem sua decisão.
 - **Atribuição de vendas a campanhas:** sem registrar a origem no pedido, o sistema só mostra coincidência de datas (nunca vendas "atribuídas"). Decidir se o pedido passa a guardar a origem/campanha.
 - **Ativação (nada feito):** app Meta e permissões, segredos (`WHATSAPP_APP_SECRET`, `WHATSAPP_TARIFADAS_AUTORIZADAS`, `R2_*`), bucket R2 (pode haver cobrança), aprovação de modelos do WhatsApp, confirmação dos contratos Graph/WhatsApp e das tarifas atuais na documentação oficial, decisão sobre a rota pública do webhook.
+
+## F04–F06 (2026-12-08)
+- Autorizar (ou não) a ativação do webhook público do WhatsApp (`WHATSAPP_WEBHOOK_ATIVO`, empresa/conta fixas, segredo, token de verificação). Hoje desligado.
+- Aprovar a ferramenta de leitura `ver_inteligencia_comercial` para o Estrategista (ver `CONTRATO_LEITURA_COMERCIAL.md`).
+- Definir frequências e limiares para lembretes recorrentes, recompra e metas próximas do prazo (nada foi inventado).

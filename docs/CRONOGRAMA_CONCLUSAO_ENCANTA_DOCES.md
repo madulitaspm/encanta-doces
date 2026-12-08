@@ -282,3 +282,6 @@ Commits desta rodada: `b96f872` (continuidade D01–D16) e `837a838` (evolução
 
 ## 06/12/2026 — Incorporação definitiva R01–R09
 - R01/R02/R03 (commits `d5efd84`, `3519545`, `06b910b`, `03da6f6`), R04/R08 (`5d571d9`), R05/R06/R07 (`339f957`). Verificação apenas pontual; sem bateria completa nem auditoria (Codex audita depois).
+
+## F01–F06 (2026-12-08)
+Concluídos: F01, F02, F04 (webhook isolado, desligado), F05 (origem verificável), F06 (histórico no Planner). Restam: F03 (biblioteca de mídias: organização/recortes/envio real ao R2), F07 (varredura de lacunas), auditoria independente.

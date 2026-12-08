@@ -49,3 +49,6 @@ Detalhes, commits e avisos de licença: `docs/LICENCAS_TERCEIROS.md`.
 **Inteligência comercial (R04/R08, SQL + TypeScript, sem ML):** co-ocorrência, combos, venda cruzada, upsell, recompra/retenção, ritmo × meta, estoque × margem e campanhas como *correlação* (nunca venda atribuída sem prova) — `apps/api/src/comercial/inteligencia.ts`, rota `GET /api/comercial/inteligencia`, tela `/comercial`. **Automação (R07):** histórico `GET /api/automacao/historico` sobre a fila D1 + Cron já existente (lease, idempotência, reconciliação); nenhum Redis/BullMQ/n8n.
 
 Nenhum arquivo foi copiado literalmente (o código do meta-tools e do SDK foi reescrito sobre os mesmos contratos, por serem MCP/axios e ky). Contratos da Graph API/WhatsApp **não confirmados** na documentação oficial: o domínio developers.facebook.com é bloqueado neste ambiente. Conferir antes de ativar.
+
+## F01–F06
+Reaproveitados sem novas dependências: verificação HMAC e extração de eventos do WhatsApp (webhook público), fila D1/Cron (histórico), Recharts/Pragmatic DnD/FullCalendar (telas existentes).

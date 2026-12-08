@@ -18,7 +18,7 @@ import { dataNoFuso, formatarData } from '../minha-empresa/periodo';
 import { rotuloDoDia, somarDias } from '../minha-empresa/painel/datas';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 import { STATUS as ROTULO_CONTEUDO } from '../conteudo/Conteudo';
-import { validarConteudos } from '../../api/validadoresConclusao';
+import { validarConteudos, validarHistoricoAutomacao } from '../../api/validadoresConclusao';
 import { pode } from '../../sessao/permissoes';
 import { CalendarioEditorial } from './CalendarioEditorial';
 
@@ -49,6 +49,7 @@ export function Planner() {
       {pode(sessao, 'conteudo:ler') ? <CalendarioEditorial /> : null}
       {pode(sessao, 'conteudo:ler') ? <PublicacoesPrevistas hoje={hoje} /> : null}
       <Agenda hoje={hoje} />
+      {pode(sessao, 'auditoria:ler') ? <ExecucoesAutomaticas /> : null}
     </PortaoProtecao>
   );
 }
@@ -236,5 +237,53 @@ function Agenda({ hoje }: { hoje: string }) {
         );
       }}
     </Carga>
+  );
+}
+
+const ROTULO_EXECUCAO: Record<string, string> = {
+  pendente: 'Na fila',
+  executando: 'Em andamento',
+  concluida: 'Concluída',
+  falhou: 'Falhou',
+  cancelada: 'Cancelada',
+};
+
+/**
+ * F06: histórico das execuções automáticas (fila + Cron). Só leitura, sem payload nem texto de erro.
+ * Tarefa interrompida é retomada sozinha pelo Cron (efeitos idempotentes); aqui só se mostra.
+ */
+function ExecucoesAutomaticas() {
+  const { sessao } = useSessaoAtiva();
+  const { estado, recarregar } = useConsulta('/api/automacao/historico', validarHistoricoAutomacao);
+  return (
+    <Secao titulo="Execuções automáticas (histórico)">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando execuções">
+        {(h) =>
+          h.tarefas.length === 0 ? (
+            <EstadoVazio>Nenhuma execução automática registrada ainda.</EstadoVazio>
+          ) : (
+            <>
+              {h.interrompidas > 0 ? (
+                <p className="nota" role="status">
+                  {h.interrompidas} tarefa(s) foram interrompidas e serão retomadas automaticamente;
+                  nada é executado duas vezes.
+                </p>
+              ) : null}
+              <ul className="lista-simples" aria-label="Execuções automáticas">
+                {h.tarefas.slice(0, 20).map((t) => (
+                  <li key={t.id}>
+                    <strong>{t.tipo}</strong> · {ROTULO_EXECUCAO[t.status] ?? t.status} ·{' '}
+                    {formatarData(dataNoFuso(new Date(t.atualizadoEm), sessao.fuso))} · tentativa{' '}
+                    {t.tentativas} de {t.maxTentativas}
+                    {t.interrompida ? ' · interrompida (será retomada)' : ''}
+                    {t.comErro ? ' · houve erro (detalhes só na auditoria)' : ''}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )
+        }
+      </Carga>
+    </Secao>
   );
 }

@@ -1187,3 +1187,40 @@ export function validarResultadoEstudio(bruto: unknown): ResultadoEstudio {
         : null,
   };
 }
+
+export interface HistoricoAutomacao {
+  porStatus: Record<string, number>;
+  interrompidas: number;
+  tarefas: {
+    id: string;
+    tipo: string;
+    status: string;
+    tentativas: number;
+    maxTentativas: number;
+    atualizadoEm: number;
+    comErro: boolean;
+    interrompida: boolean;
+  }[];
+}
+export function validarHistoricoAutomacao(bruto: unknown): HistoricoAutomacao {
+  const o = obj(bruto);
+  const porStatus: Record<string, number> = {};
+  for (const [k, v] of Object.entries(obj(o.por_status))) porStatus[k] = inteiro(v);
+  return {
+    porStatus,
+    interrompidas: inteiro(o.interrompidas),
+    tarefas: lista(o.tarefas).map((t) => {
+      const x = obj(t);
+      return {
+        id: texto(x.id),
+        tipo: texto(x.tipo),
+        status: texto(x.status),
+        tentativas: inteiro(x.tentativas),
+        maxTentativas: inteiro(x.max_tentativas),
+        atualizadoEm: inteiro(x.atualizado_em),
+        comErro: x.com_erro === true,
+        interrompida: x.interrompida === true,
+      };
+    }),
+  };
+}
