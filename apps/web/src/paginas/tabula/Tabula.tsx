@@ -12,6 +12,8 @@ import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { nomeDoGuardiao } from '../central/rotulos';
 import { CenaTabula } from './CenaTabula';
+import { passosDaReuniao } from './reuniao';
+import { ControlesReuniao, useReuniao } from './ReuniaoTabula';
 
 const SALA_SINTESE = 'planner';
 const ESPERA_MS = 3000;
@@ -85,13 +87,28 @@ const validarAvanco = (b: unknown) => ({
   falas: validarFalas(b),
 });
 
-function ListaFalas({ falas, rotulo }: { falas: FalaGuardada[]; rotulo: string }) {
+function ListaFalas({
+  falas,
+  rotulo,
+  destaque,
+  aoVerNaMesa,
+}: {
+  falas: FalaGuardada[];
+  rotulo: string;
+  /** `ordem` da fala que a mesa destaca agora. */
+  destaque?: number | null;
+  aoVerNaMesa?: (ordem: number) => void;
+}) {
   const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
   if (falas.length === 0) return <EstadoVazio>Nenhum parecer registrado ainda.</EstadoVazio>;
   return (
     <ol aria-label={rotulo} className="lista-cartoes">
       {falas.map((f) => (
-        <li key={f.ordem} className="cartao">
+        <li
+          key={f.ordem}
+          className={`cartao${destaque === f.ordem ? ' fala-atual' : ''}`}
+          {...(destaque === f.ordem ? { 'aria-current': 'true' as const } : {})}
+        >
           <strong>{f.sintese ? 'Síntese (Sábio)' : nomeDoGuardiao(f.sala)}</strong>
           <p className="texto-livre">{f.texto ?? f.estado.replaceAll('_', ' ')}</p>
           {f.fontes.length > 0 ? (
@@ -105,6 +122,11 @@ function ListaFalas({ falas, rotulo }: { falas: FalaGuardada[]; rotulo: string }
                 ))}
               </ul>
             </details>
+          ) : null}
+          {aoVerNaMesa && f.texto !== null ? (
+            <Botao variante="secundario" onClick={() => aoVerNaMesa(f.ordem)}>
+              Mostrar esta fala na mesa
+            </Botao>
           ) : null}
           {f.propostaEncaminhada && veCentral ? (
             <Link para="/central">Consultar proposta na Central</Link>
@@ -130,7 +152,13 @@ const rotuloEstado: Record<string, string> = {
   concluida: 'Concluída',
 };
 
-function RodadasAnteriores({ retomar }: { retomar: (id: string) => void }) {
+function RodadasAnteriores({
+  retomar,
+  rever,
+}: {
+  retomar: (id: string) => void;
+  rever: (id: string) => void;
+}) {
   const { estado, recarregar } = useConsulta('/api/tabula/rodadas', validarRodadas);
   const [aberta, setAberta] = useState<string | null>(null);
   return (
@@ -149,6 +177,9 @@ function RodadasAnteriores({ retomar }: { retomar: (id: string) => void }) {
                     onClick={() => setAberta(aberta === r.id ? null : r.id)}
                   >
                     {aberta === r.id ? 'Fechar' : 'Ver rodada'}
+                  </Botao>{' '}
+                  <Botao variante="secundario" onClick={() => rever(r.id)}>
+                    Rever na mesa
                   </Botao>{' '}
                   {r.estado !== 'concluida' ? (
                     <Botao variante="secundario" onClick={() => retomar(r.id)}>
@@ -189,6 +220,13 @@ export function Tabula() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [etapa, setEtapa] = useState<string | null>(null);
   const [etapaSala, setEtapaSala] = useState<string | null>(null);
+  const [relida, setRelida] = useState<{ id: string; falas: FalaGuardada[] } | null>(null);
+  const [erroRelida, setErroRelida] = useState(false);
+  const falasDaMesa = relida ? relida.falas : falas;
+  const reuniao = useReuniao(
+    passosDaReuniao(falasDaMesa, nomeDoGuardiao),
+    relida ? `rever:${relida.id}` : 'ao-vivo',
+  );
   const viva = useRef(true);
   const emCurso = useRef(false);
   useEffect(() => {
@@ -205,6 +243,7 @@ export function Tabula() {
     setEtapa(null);
     setEtapaSala(null);
     setFalas([]);
+    setRelida(null);
     setRodando(true);
     try {
       const id = await abrir();
@@ -243,6 +282,18 @@ export function Tabula() {
     }
   }
 
+  /** Releitura de uma rodada registrada: só leitura (GET), sem chamar a IA. */
+  const rever = async (id: string) => {
+    if (emCurso.current) return;
+    setErroRelida(false);
+    try {
+      const f = await cliente.obter(`/api/tabula/rodadas/${encodeURIComponent(id)}`, validarFalas);
+      if (viva.current) setRelida({ id, falas: f });
+    } catch {
+      if (viva.current) setErroRelida(true);
+    }
+  };
+
   const convocar = () => {
     const t = pergunta.trim();
     if (!t) return setAviso('Escreva a pergunta para a mesa.');
@@ -273,7 +324,14 @@ export function Tabula() {
             <EstadoVazio>Nenhum guardião disponível para o seu perfil.</EstadoVazio>
           ) : (
             <>
-              <CenaTabula salas={lista} etapa={etapaSala} falas={falas} convocados={ordem} />
+              <CenaTabula
+                salas={lista}
+                etapa={etapaSala}
+                falas={falasDaMesa}
+                convocados={ordem}
+                fala={reuniao.atual}
+              />
+              <ControlesReuniao r={reuniao} />
               <form
                 noValidate
                 onSubmit={(e) => {
@@ -347,13 +405,35 @@ export function Tabula() {
       </Carga>
       {etapa ? <p role="status">Aguardando parecer de {etapa}.</p> : null}
       {aviso ? <p role="status">{aviso}</p> : null}
-      {falas.length ? (
+      {erroRelida ? <p role="status">Não foi possível reabrir essa rodada agora.</p> : null}
+      {relida ? (
+        <p role="status">
+          Relendo uma rodada registrada. Nada é enviado à IA.{' '}
+          <Botao variante="secundario" onClick={() => setRelida(null)}>
+            Voltar à mesa atual
+          </Botao>
+        </p>
+      ) : null}
+      {falasDaMesa.length ? (
         <Secao titulo="O que a mesa disse">
-          <ListaFalas falas={falas} rotulo="Falas da Tábula" />
+          <ListaFalas
+            falas={falasDaMesa}
+            rotulo="Falas da Tábula"
+            destaque={reuniao.atual?.ordem ?? null}
+            aoVerNaMesa={(ordem) =>
+              reuniao.despachar({
+                tipo: 'ir',
+                indice: reuniao.passos.findIndex((p) => p.ordem === ordem),
+              })
+            }
+          />
         </Secao>
       ) : null}
       {rodando ? null : (
-        <RodadasAnteriores retomar={(id) => void acompanhar(async () => id, true)} />
+        <RodadasAnteriores
+          retomar={(id) => void acompanhar(async () => id, true)}
+          rever={(id) => void rever(id)}
+        />
       )}
     </UniversoConselho>
   );

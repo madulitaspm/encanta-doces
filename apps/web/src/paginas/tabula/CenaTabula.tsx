@@ -4,6 +4,8 @@ import { Link } from '../../app/roteador';
 import { Ativo } from '../../componentes/EspacoReservado';
 import { ROTULO_ESTADO_CARTA, type EstadoCarta } from '../conselho/CartaGuardiao';
 import { apresentacaoDe } from '../conselho/guardioes';
+import type { Passo } from './reuniao';
+import { BalaoDaReuniao } from './ReuniaoTabula';
 
 /**
  * D16 — cena da Tábula Redonda: os Guardiões sentados em volta da mesa, voltados ao centro. A
@@ -48,12 +50,15 @@ export function CenaTabula({
   etapa,
   falas,
   convocados,
+  fala = null,
 }: {
   salas: readonly Sala[];
   /** Id da sala cujo parecer está em andamento agora, se houver. */
   etapa: string | null;
   falas: readonly FalaDaCena[];
   convocados: readonly string[];
+  /** Fala que a reprodução visual destaca agora (balão + aura no Guardião). */
+  fala?: Passo | null;
 }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const aoSair = (e: FocusEvent<HTMLElement>) => {
@@ -61,56 +66,69 @@ export function CenaTabula({
   };
   return (
     <figure className="tabula-cena" aria-label="Tábula Redonda: os Guardiões à mesa">
-      <div className="tabula-palco">
-        <Ativo id="tabula-redonda" tamanho={1100} />
-        {salas.map((s) => {
-          const g = apresentacaoDe(s.id);
-          const pos = ASSENTO[s.id];
-          if (!g || !pos) return null;
-          const estado = estadoDoLugar(s.id, etapa, falas);
-          const id = `tabula-dica-${s.id}`;
-          const lado = pos[0] < 30 ? 'esq' : pos[0] > 70 ? 'dir' : 'meio';
-          const vert = pos[1] > 50 ? 'acima' : 'abaixo';
-          return (
-            <div
-              key={s.id}
-              className={`tabula-lugar tabula-lugar-${estado} dica-${lado} dica-${vert}`}
-              style={{ left: `${pos[0]}%`, top: `${pos[1]}%` }}
-              onMouseEnter={() => setAberto(s.id)}
-              onMouseLeave={() => setAberto((a) => (a === s.id ? null : a))}
-              onFocus={() => setAberto(s.id)}
-              onBlur={aoSair}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setAberto(null);
-              }}
-            >
-              <button
-                type="button"
-                className="tabula-assento"
-                aria-label={`${g.nome}: ${ROTULO_ESTADO_CARTA[estado]}`}
-                aria-describedby={aberto === s.id ? id : undefined}
-                aria-expanded={aberto === s.id}
-                onClick={() => setAberto((a) => (a === s.id ? null : s.id))}
+      <div className="tabula-palco-area">
+        <div className="tabula-palco">
+          <Ativo id="tabula-redonda" tamanho={1100} />
+          {salas.map((s) => {
+            const g = apresentacaoDe(s.id);
+            const pos = ASSENTO[s.id];
+            if (!g || !pos) return null;
+            const estado = estadoDoLugar(s.id, etapa, falas);
+            const id = `tabula-dica-${s.id}`;
+            const lado = pos[0] < 30 ? 'esq' : pos[0] > 70 ? 'dir' : 'meio';
+            const vert = pos[1] > 50 ? 'acima' : 'abaixo';
+            return (
+              <div
+                key={s.id}
+                className={`tabula-lugar tabula-lugar-${estado} dica-${lado} dica-${vert}${
+                  fala?.sala === s.id ? ' tabula-lugar-falando' : ''
+                }`}
+                style={{ left: `${pos[0]}%`, top: `${pos[1]}%` }}
+                onMouseEnter={() => setAberto(s.id)}
+                onMouseLeave={() => setAberto((a) => (a === s.id ? null : a))}
+                onFocus={() => setAberto(s.id)}
+                onBlur={aoSair}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setAberto(null);
+                }}
               >
-                <span className="tabula-ponto" aria-hidden="true" />
-              </button>
-              {aberto === s.id ? (
-                <div role="tooltip" id={id} className="tabula-dica">
-                  <strong>{g.nome}</strong>
-                  <span>{g.especialidade}</span>
-                  <span>{g.descricao}</span>
-                  <span>
-                    Estado: <b>{ROTULO_ESTADO_CARTA[estado]}</b>
-                    {convocados.length > 0 && !convocados.includes(s.id)
-                      ? ' (fora desta pauta)'
-                      : ''}
-                  </span>
-                  <Link para={`/conselho/${s.id}`}>Conversar a sós com {g.nome}</Link>
-                </div>
-              ) : null}
-            </div>
-          );
-        })}
+                <button
+                  type="button"
+                  className="tabula-assento"
+                  aria-label={`${g.nome}: ${ROTULO_ESTADO_CARTA[estado]}`}
+                  aria-describedby={aberto === s.id ? id : undefined}
+                  aria-expanded={aberto === s.id}
+                  onClick={() => setAberto((a) => (a === s.id ? null : s.id))}
+                >
+                  <span className="tabula-ponto" aria-hidden="true" />
+                </button>
+                {aberto === s.id ? (
+                  <div role="tooltip" id={id} className="tabula-dica">
+                    <strong>{g.nome}</strong>
+                    <span>{g.especialidade}</span>
+                    <span>{g.descricao}</span>
+                    <span>
+                      Estado: <b>{ROTULO_ESTADO_CARTA[estado]}</b>
+                      {convocados.length > 0 && !convocados.includes(s.id)
+                        ? ' (fora desta pauta)'
+                        : ''}
+                    </span>
+                    <Link para={`/conselho/${s.id}`}>Conversar a sós com {g.nome}</Link>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        {fala && ASSENTO[fala.sala] ? (
+          <BalaoDaReuniao
+            key={fala.ordem}
+            passo={fala}
+            posicao={`b-${ASSENTO[fala.sala]![0] < 30 ? 'esq' : ASSENTO[fala.sala]![0] > 70 ? 'dir' : 'meio'} b-${ASSENTO[fala.sala]![1] > 50 ? 'acima' : 'abaixo'}`}
+            x={ASSENTO[fala.sala]![0]}
+            y={ASSENTO[fala.sala]![1]}
+          />
+        ) : null}
       </div>
       <figcaption className="tabula-legenda">Os Guardiões recomendam. Maduh decide.</figcaption>
     </figure>

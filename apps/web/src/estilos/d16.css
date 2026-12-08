@@ -1132,3 +1132,119 @@ main .campo > label > select {
   width: 100%;
   text-align: center;
 }
+
+/* ===== D16 final — Reunião da Tábula: balão, aura e controles ===== */
+.tabula-palco-area {
+  position: relative;
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.tabula-palco-area .tabula-palco {
+  max-width: none;
+}
+.tabula-lugar-falando::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 96px;
+  height: 96px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ouro) 0%, transparent 70%);
+  opacity: 0.75;
+  pointer-events: none;
+  animation: carta-pulso 1.6s ease-in-out infinite;
+}
+.tabula-lugar-falando .tabula-assento {
+  box-shadow: 0 0 0 3px var(--ouro);
+}
+.tabula-balao {
+  --bx: -50%;
+  --by: 0;
+  position: absolute;
+  z-index: 4;
+  width: min(300px, 42%);
+  max-height: 11rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--e1);
+  padding: var(--e3);
+  background: var(--superficie-destaque);
+  color: var(--tinta);
+  border: 3px double var(--ouro);
+  border-radius: 14px;
+  box-shadow: var(--sombra-papel);
+  font-size: 0.85rem;
+  transform: translate(var(--bx), var(--by));
+  animation: balao-entrar 0.35s ease-out;
+}
+.tabula-balao.b-esq {
+  --bx: -20%;
+}
+.tabula-balao.b-dir {
+  --bx: -80%;
+}
+.tabula-balao.b-acima {
+  --by: calc(-100% - 34px);
+}
+.tabula-balao.b-abaixo {
+  --by: 34px;
+}
+.tabula-balao.ampliado {
+  width: min(460px, 80%);
+  max-height: 20rem;
+  z-index: 6;
+}
+.tabula-balao-autor {
+  margin: 0;
+  font-family: var(--font-conselho);
+  font-weight: 700;
+}
+.tabula-balao-texto {
+  margin: 0;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tabula-balao-ampliar {
+  align-self: flex-end;
+  min-height: 32px;
+  padding: 0 var(--e2);
+  background: transparent;
+  color: var(--tinta);
+  border: 1px solid var(--ouro);
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+@keyframes balao-entrar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.tabula-controles {
+  margin-block: var(--e3);
+  text-align: center;
+}
+.tabula-controles .linha-botoes {
+  justify-content: center;
+}
+li.fala-atual {
+  outline: 3px solid var(--ouro);
+  outline-offset: 2px;
+}
+@media (max-width: 700px) {
+  .tabula-balao,
+  .tabula-balao.ampliado {
+    position: static;
+    width: auto;
+    max-height: 16rem;
+    transform: none;
+    margin-top: var(--e3);
+  }
+}
