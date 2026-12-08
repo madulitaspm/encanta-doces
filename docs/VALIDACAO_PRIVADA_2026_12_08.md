@@ -35,20 +35,24 @@ O recorte não altera telas, ativos, Guardiões, permissões do negócio ou migr
    de teste antes de escrever e recusa histórico divergente. Não reaplicar na força
    se houve execução parcial; conferir estado, inclusive as duas triggers da 0033,
    e decidir recuperação antes de nova tentativa.
-3. Se a política for site inteiro privado, restringir especificamente o Worker
-   de validação, sem política global. A fase D real exige Access configurado
-   antes de qualquer upload e verifica redirecionamento de acesso em tela inicial
-   e API, antes e depois; não abre o hostname nem prévias. No Environment
-   `ambiente-teste`, configure `ENCANTA_ACCESS_ORIGEM` como variável com a
-   origem exata `https://<equipe>.cloudflareaccess.com`, sem caminho. Não é segredo.
-   Passkey de aplicação continua separada da barreira externa; testar também
-   com uma sessão autorizada antes de emitir o convite.
+3. Passkey é a proteção obrigatória da aplicação. No modo padrão `passkey`,
+   só a tela de entrada/convite, ativos estáticos sem dados e saúde técnica
+   são públicos; toda API de negócio exige sessão. No modo opcional `access`,
+   só se já disponível sem cobrança ou cartão, a barreira externa deve ser
+   configurada antes em um único Worker, nunca globalmente. Nesse modo,
+   defina no Environment `ENCANTA_PRIVACIDADE=access` e
+   `ENCANTA_ACCESS_ORIGEM=https://<equipe>.cloudflareaccess.com`, sem caminho.
+   Em ambos os modos a fase D verifica a proteção remota antes de aprovar o
+   ambiente, e não libera prévias, IA ou webhook. O convite só deve ser emitido
+   depois de verificar o HTTPS e o perfil da proprietária.
 4. Configurar um token de conta Cloudflare de curta duração (por exemplo, sete
    dias), só na conta da Encanta Doces. Usar Workers Scripts Write, D1 Write e
    Account Settings Read para o fluxo existente, sem AI, DNS, R2 ou billing.
    No GitHub, em Settings → Environments → `ambiente-teste`, limitar à branch
    `claude/conclusao-integral`, exigir aprovação de ambiente e cadastrar o token
-   em Environment secrets como `CLOUDFLARE_API_TOKEN`. O Account ID já está
+   em Environment secrets como `CLOUDFLARE_API_TOKEN`. Cadastrar também o e-mail
+   autorizado em `ENCANTA_PROPRIETARIA_EMAIL`, sem encaminhá-lo para o repositório.
+   O Account ID já está
    fixado no script. Nunca colocar o token em chat, commit, issue ou log.
 5. Convite de proprietária não deve sair por log/artefato do GitHub. Só emitir
    quando a origem HTTPS privada estiver confirmada e houver conta ativa de
@@ -56,6 +60,11 @@ O recorte não altera telas, ativos, Guardiões, permissões do negócio ou migr
    Guardar somente o hash, entregar o link de uso único pela conversa privada
    e a proprietária cria a Passkey pessoalmente no dispositivo escolhido. Não
    enviar e-mail nem usar uma conta fictícia como se fosse a conta da proprietária.
+   O modo do operador `convite --email-proprietaria=<endereço>` aceita apenas
+   o identificador que já estiver vinculado a uma proprietária ativa no D1 alvo,
+   sem colocar o e-mail no repositório. Após o smoke remoto, o workflow vincula
+   apenas o perfil inicial de teste se ele ainda não foi usado ou se já está
+   vinculado ao mesmo e-mail. Não usar o GitHub Actions para transmitir o link.
 
 Referências oficiais: [workflow manual do GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow),
 [ambientes do GitHub](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments),

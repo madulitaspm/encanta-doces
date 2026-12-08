@@ -21,6 +21,7 @@ import {
   montarVariaveis,
   redigir,
   sqlDeConvite,
+  vincularProprietariaDeValidacao,
   validarAlvoDeclarado,
   validarFormatoDoToken,
   fumaca,
@@ -451,6 +452,53 @@ describe('fase D (deploy)', () => {
     expect(escrita.every((c) => c.caminho.includes(`/workers/scripts/${ALVO.worker}`))).toBe(true);
     expect(escrita.some((c) => c.metodo === 'PUT' && c.caminho.endsWith('/schedules'))).toBe(true);
   });
+  const publicoPasskey = async (url) => {
+    const caminho = new URL(url).pathname;
+    if (caminho === '/api/saude')
+      return Response.json({ status: 'ok', autenticacao: 'SESSAO (TESTES)', ia: 'DESATIVADA' });
+    if (caminho.startsWith('/api/'))
+      return Response.json(
+        { erro: 'NAO_AUTENTICADO' },
+        { status: 401, headers: { 'cache-control': 'no-store' } },
+      );
+    if (caminho === '/webhooks/whatsapp') return new Response(null, { status: 404 });
+    return new Response('<html>Entrar</html>', { headers: { 'content-type': 'text/html' } });
+  };
+  it('modo Passkey tem dados fechados, desativa integrações e não exige Cloudflare Access', async () => {
+    const f = preparar();
+    const r = await faseD({
+      cliente: f.cliente,
+      log: f.log,
+      pacote,
+      passkey: true,
+      variaveis: { ...variaveis, AI_PROVIDER: 'nenhum' },
+      origem: variaveis.ACESSO_ORIGEM,
+      buscarPublico: publicoPasskey,
+    });
+    expect(r.fumaca.passkey).toBe(true);
+  });
+  it('fecha o hostname de teste e não agenda cron se uma resposta de negócio for pública', async () => {
+    const f = preparar();
+    await expect(
+      faseD({
+        cliente: f.cliente,
+        log: f.log,
+        pacote,
+        passkey: true,
+        variaveis: { ...variaveis, AI_PROVIDER: 'nenhum' },
+        origem: variaveis.ACESSO_ORIGEM,
+        buscarPublico: async (url) =>
+          url.endsWith('/api/clientes') ? Response.json({}) : publicoPasskey(url),
+      }),
+    ).rejects.toThrow(/REPROVADA/);
+    const fechamento = f.chamadas.findLast(
+      (c) => c.metodo === 'POST' && c.caminho.endsWith('/subdomain'),
+    );
+    expect(JSON.parse(fechamento.corpo)).toEqual({ enabled: false, previews_enabled: false });
+    expect(f.chamadas.some((c) => c.metodo === 'PUT' && c.caminho.endsWith('/schedules'))).toBe(
+      false,
+    );
+  });
   it('aborta se as pré-visualizações ficarem ligadas ou se a API responder por outro Worker', async () => {
     await expect(
       faseD({
@@ -503,6 +551,50 @@ describe('fase D (deploy)', () => {
 });
 
 describe('convite, fase E e desativação', () => {
+  it('vincula e-mail só à proprietária de validação sem convite nem credencial prévia', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      db.exec(`CREATE TABLE usuarios (id TEXT, empresa_id TEXT, perfil TEXT, ativo INTEGER, identificador TEXT);
+        CREATE TABLE credenciais_acesso (usuario_id TEXT);
+        CREATE TABLE convites_acesso (usuario_id TEXT);
+        INSERT INTO usuarios VALUES ('usr-teste-proprietaria','emp-teste','proprietaria',1,'teste-proprietaria');
+        INSERT INTO usuarios VALUES ('fora','empresa-real','proprietaria',1,'outro');`);
+      const cliente = {
+        chamar: async (op, { json }) => {
+          expect(op).toBe('d1Consulta');
+          const r = db.prepare(json.sql).run(...json.params);
+          return { ok: true, json: { result: [{ meta: r }] } };
+        },
+      };
+      await vincularProprietariaDeValidacao({ cliente, email: 'dona@example.test' });
+      await vincularProprietariaDeValidacao({ cliente, email: 'dona@example.test' });
+      await expect(
+        vincularProprietariaDeValidacao({ cliente, email: 'outra@example.test' }),
+      ).rejects.toThrow(/não confirmado/);
+      expect(
+        db
+          .prepare('SELECT identificador FROM usuarios ORDER BY id')
+          .all()
+          .map((u) => u.identificador),
+      ).toEqual(['outro', 'dona@example.test']);
+    } finally {
+      db.close();
+    }
+  });
+  it('convite por e-mail limita a emissão ao perfil de proprietária da empresa de teste', () => {
+    const email = 'proprietaria@example.test';
+    const sql = sqlDeConvite({
+      identificador: email,
+      somenteProprietaria: true,
+      agora: 1,
+      token: 'T'.repeat(43),
+      id: 'exemplo',
+    });
+    expect(sql).toContain("u.perfil = 'proprietaria'");
+    expect(sql).toContain("u.empresa_id = 'emp-teste'");
+    expect(sql).toContain(email);
+    expect(sql).not.toContain('T'.repeat(43));
+  });
   it('convite grava somente o hash, limitado à empresa de teste, e devolve o link', async () => {
     const f = preparar();
     const r = await faseConvite({
@@ -883,9 +975,17 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
       contexto,
       esperar: semEspera,
       empacotar: pacoteFalso,
+      ambiente: {},
       ...extra,
     });
 
+  it('a execução em Actions não divulga convites nem dispara IA real', async () => {
+    const f = cloudflareFalsa();
+    await expect(
+      rodar(f, 'convite', ctx(), { ambiente: { GITHUB_ACTIONS: 'true' } }),
+    ).rejects.toThrow(/não são permitidos/);
+    expect(f.chamadas).toHaveLength(0);
+  });
   it('cada fase roda como execução nova (sem arquivo local) e só avança com a anterior', async () => {
     const f = cloudflareFalsa({ workerExiste: true });
     await expect(rodar(f, 'C', ctx())).rejects.toThrow(/ausente/);
@@ -940,6 +1040,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
         contexto: ctx(),
         esperar: semEspera,
         empacotar: pacoteFalso,
+        ambiente: {},
       }),
     ).rejects.toThrow(/REPROVADA/);
     expect(f.d1.estado.has('D')).toBe(false);

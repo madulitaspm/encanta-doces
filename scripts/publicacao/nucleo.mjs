@@ -452,6 +452,7 @@ export async function faseD({
   esperar,
   esperaMs,
   accessOrigem,
+  passkey = false,
 }) {
   await verificarIdentidade(cliente, log, 'D');
   if (accessOrigem) {
@@ -466,6 +467,8 @@ export async function faseD({
       );
     await fumacaPrivada({ buscarPublico, origem, accessOrigem });
   }
+  if (passkey && (variaveis.AUTH_MODE !== 'sessao' || variaveis.AI_PROVIDER !== 'nenhum'))
+    throw new Divergencia('Publicação Passkey exige sessão autenticada e IA desligada');
   const metadados = montarMetadados({ variaveis, compatibilityDate: pacote.compatibilityDate });
   const form = montarFormulario({ metadados, modulos: pacote.modulos });
   const envio = await cliente.chamar('workerEnviar', { corpo: form });
@@ -480,27 +483,77 @@ export async function faseD({
     });
     if (!sub.ok) throw new Error(`Habilitar workers.dev falhou (HTTP ${sub.status})`);
   }
+
+  const resumo = { enviado: true, workersDev: false, previsoes: false, origem };
+  try {
+    const conferencia = await cliente.chamar('workerSubdominioLer');
+    resumo.workersDev = conferencia.json?.result?.enabled === true;
+    resumo.previsoes = conferencia.json?.result?.previews_enabled === true;
+    if (!conferencia.ok || !resumo.workersDev)
+      throw new Divergencia('workers.dev NÃO está habilitado para o Worker: publicação reprovada');
+    if (
+      resumo.previsoes ||
+      ((accessOrigem || passkey) && conferencia.json?.result?.previews_enabled !== false)
+    )
+      throw new Divergencia('As URLs de pré-visualização não estão comprovadamente desligadas');
+    // Nenhuma credencial vai ao smoke da origem fixa.
+    resumo.fumaca = accessOrigem
+      ? await fumacaPrivada({ buscarPublico, origem, accessOrigem })
+      : passkey
+        ? await fumacaPasskey({ buscarPublico, origem, log, esperar, esperaMs })
+        : await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
+  } catch (erro) {
+    if (passkey) {
+      const fechada = await cliente.chamar('workerSubdominio', {
+        json: { enabled: false, previews_enabled: false },
+      });
+      if (!fechada.ok)
+        throw new Divergencia('Falha ao fechar o hostname de validação; verificar imediatamente');
+    }
+    throw erro;
+  }
   const agenda = await cliente.chamar('workerAgenda', { json: [{ cron: '*/10 * * * *' }] });
   if (!agenda.ok) throw new Error(`Agendamento falhou (HTTP ${agenda.status})`);
-  const conferencia = await cliente.chamar('workerSubdominioLer');
-  const resumo = {
-    enviado: true,
-    workersDev: conferencia.json?.result?.enabled === true,
-    previsoes: conferencia.json?.result?.previews_enabled === true,
-    origem,
-  };
-  if (!conferencia.ok || !resumo.workersDev)
-    throw new Divergencia('workers.dev NÃO está habilitado para o Worker: publicação reprovada');
-  if (resumo.previsoes || (accessOrigem && conferencia.json?.result?.previews_enabled !== false))
-    throw new Divergencia(
-      'As URLs de pré-visualização ficaram ligadas: desligar antes de continuar',
-    );
-  // Verificação pública (fora da API Cloudflare): só a origem acordada. Qualquer reprovação interrompe.
-  resumo.fumaca = accessOrigem
-    ? await fumacaPrivada({ buscarPublico, origem, accessOrigem })
-    : await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
   log.registrar('D', 'resumo', JSON.stringify(resumo));
   return resumo;
+}
+
+/** Smoke da política Passkey: a tela de entrada é pública; os registros não. */
+export async function fumacaPasskey({ buscarPublico, origem, log, esperar, esperaMs }) {
+  const basico = await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
+  const requisitar = (caminho) =>
+    buscarPublico(origem + caminho, {
+      redirect: 'manual',
+      // eslint-disable-next-line no-undef -- global do Node 20+
+      signal: AbortSignal.timeout(10_000),
+    });
+  const saude = await requisitar('/api/saude');
+  const cfg = await saude.json().catch(() => null);
+  if (saude.status !== 200 || cfg?.autenticacao !== 'SESSAO (TESTES)' || cfg?.ia !== 'DESATIVADA')
+    throw new Divergencia('Validação REPROVADA: sessão Passkey e IA desligada não confirmadas');
+  for (const caminho of [
+    '/api/sessao',
+    '/api/clientes',
+    '/api/financeiro/contas',
+    '/api/estoque',
+    '/api/conversas',
+    '/api/auditoria',
+    '/api/acesso/aparelhos',
+  ]) {
+    const r = await requisitar(caminho);
+    const corpo = await r.json().catch(() => null);
+    if (
+      r.status !== 401 ||
+      corpo?.erro !== 'NAO_AUTENTICADO' ||
+      Object.keys(corpo).length !== 1 ||
+      !r.headers.get('cache-control')?.includes('no-store')
+    )
+      throw new Divergencia(`Validação REPROVADA: ${caminho} não negou o acesso anônimo sem dados`);
+  }
+  if ((await requisitar('/webhooks/whatsapp')).status !== 404)
+    throw new Divergencia('Validação REPROVADA: webhook de WhatsApp não está desativado');
+  log.registrar('D', 'privacidade Passkey', 'sessão obrigatória, IA e webhook desligados');
+  return { ...basico, passkey: true };
 }
 
 /** Confere o controle externo sem credenciais, sem seguir redirecionamentos e sem registrar tokens. */
@@ -634,8 +687,37 @@ export async function fumaca({
 }
 
 /* ---------- Convite (operador) ---------- */
-export function sqlDeConvite({ identificador, minutos = 15, agora, token, id }) {
-  if (!/^[\w.-]{1,64}$/.test(identificador)) throw new Divergencia('Identificador inválido');
+export const EMAIL_PROPRIETARIA = /^[a-z0-9._+%-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,20}$/i;
+
+/** Vínculo inicial da proprietária de TESTE, sem alterar conta em uso e sem registrar o e-mail. */
+export async function vincularProprietariaDeValidacao({ cliente, email }) {
+  if (!EMAIL_PROPRIETARIA.test(email ?? ''))
+    throw new Divergencia('E-mail da proprietária inválido');
+  const r = await cliente.chamar('d1Consulta', {
+    json: {
+      sql: `UPDATE usuarios AS u SET identificador = ?
+        WHERE u.id = 'usr-teste-proprietaria' AND u.empresa_id = ? AND u.perfil = 'proprietaria'
+          AND u.ativo = 1 AND (u.identificador = ? OR
+            (u.identificador = 'teste-proprietaria'
+             AND NOT EXISTS (SELECT 1 FROM credenciais_acesso c WHERE c.usuario_id = u.id)
+             AND NOT EXISTS (SELECT 1 FROM convites_acesso c WHERE c.usuario_id = u.id)))`,
+      params: [email, ALVO.empresa, email],
+    },
+  });
+  if (!r.ok || r.json?.result?.[0]?.meta?.changes !== 1)
+    throw new Divergencia('Vínculo da proprietária não confirmado; não emitir convite');
+}
+
+export function sqlDeConvite({
+  identificador,
+  minutos = 15,
+  agora,
+  token,
+  id,
+  somenteProprietaria = false,
+}) {
+  const formato = somenteProprietaria ? EMAIL_PROPRIETARIA : /^[\w.-]{1,64}$/;
+  if (!formato.test(identificador)) throw new Divergencia('Identificador inválido');
   if (!Number.isInteger(minutos) || minutos < 1 || minutos > 60)
     throw new Divergencia('Validade de 1 a 60 minutos');
   const hash = createHash('sha256').update(token).digest('base64url');
@@ -643,13 +725,22 @@ export function sqlDeConvite({ identificador, minutos = 15, agora, token, id }) 
   return (
     `INSERT INTO convites_acesso (id, usuario_id, perfil_na_emissao, token_hash, criado_por, criado_em, expira_em) ` +
     `SELECT ${q(id)}, u.id, u.perfil, ${q(hash)}, 'operador', ${agora}, ${agora + minutos * 60_000} ` +
-    `FROM usuarios u WHERE u.identificador = ${q(identificador)} AND u.ativo = 1 AND u.empresa_id = ${q(ALVO.empresa)}`
+    `FROM usuarios u WHERE u.identificador = ${q(identificador)} AND u.ativo = 1 AND u.empresa_id = ${q(ALVO.empresa)}` +
+    (somenteProprietaria ? " AND u.perfil = 'proprietaria'" : '')
   );
 }
-export async function faseConvite({ cliente, log, identificador, origem, minutos, gerar }) {
+export async function faseConvite({
+  cliente,
+  log,
+  identificador,
+  origem,
+  minutos,
+  gerar,
+  somenteProprietaria = false,
+}) {
   await verificarIdentidade(cliente, log, 'convite');
   const { token, id, agora } = gerar();
-  const sql = sqlDeConvite({ identificador, minutos, agora, token, id });
+  const sql = sqlDeConvite({ identificador, minutos, agora, token, id, somenteProprietaria });
   const r = await cliente.chamar('d1Consulta', { json: { sql } });
   const alteracoes = r.json?.result?.[0]?.meta?.changes;
   if (!r.ok || alteracoes !== 1)
@@ -657,7 +748,7 @@ export async function faseConvite({ cliente, log, identificador, origem, minutos
   log.registrar(
     'convite',
     'convite gravado (somente o hash)',
-    `usuário=${identificador} validade=${minutos ?? 15} min`,
+    `perfil=${somenteProprietaria ? 'proprietária' : 'operador'} validade=${minutos ?? 15} min`,
   );
   return { link: `${origem}/convite#${token}` }; // o link só é impresso na tela, nunca registrado
 }
