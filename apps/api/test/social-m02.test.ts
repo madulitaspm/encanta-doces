@@ -323,6 +323,6 @@ describe('F01 — Estúdio de Copywriting', () => {
       detalhe: 'Sob encomenda.',
       objecao: 'Está caro',
     });
-    expect(ob.corpo.partes[0].texto).toContain('Está caro');
+    expect(ob.corpo.partes[0]?.texto).toContain('Está caro');
   });
 });
