@@ -1,4 +1,5 @@
 import { criarAdaptador } from './social/adaptadores';
+import { CAMINHO_WEBHOOK_WHATSAPP, tratarWebhookWhatsapp } from './social/webhook-publico';
 import { enfileirarSugestoesDoDia } from './social/automacao';
 import { enfileirarPublicacoesDevidas } from './social/publicador';
 import { validarConfiguracao, type Configuracao, type Env } from './config';
@@ -52,6 +53,9 @@ export default {
     // Plano gratuito: 50 consultas ao D1 por invocação. Conta todas (requisição + fila em segundo plano).
     const contado = bruto.DB ? contarD1(bruto.DB) : null;
     const env: Env = contado ? { ...bruto, DB: contado.db } : bruto;
+    // Webhook público do WhatsApp: caminho exato, fora de /api/*, desligado por padrão.
+    if (new URL(req.url).pathname === CAMINHO_WEBHOOK_WHATSAPP)
+      return tratarWebhookWhatsapp(req, env);
     const res = await app.fetch(req, env, ctx);
     if (req.method === 'POST' && res.status < 300) {
       const r = validarConfiguracao(env);
