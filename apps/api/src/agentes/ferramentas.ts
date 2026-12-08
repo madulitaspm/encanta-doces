@@ -664,6 +664,28 @@ async function resumoCurto(t: string): Promise<string> {
     .join('');
 }
 
+/**
+ * F05: PREPARADA, NÃO AUTORIZADA. Fica FORA de `FERRAMENTAS` (o catálogo autorizado tem 39) e nenhum
+ * Guardião a recebe. Autorizar exige aprovação expressa da proprietária (docs/CONTRATO_LEITURA_COMERCIAL.md):
+ * registrar em docs/DECISIONS.md, incluir esta definição em `FERRAMENTAS` com `soGuardioes` e ajustar os testes.
+ * Usa só a rota de leitura existente; a permissão da pessoa (`financeiro:ler`) continua valendo no servidor.
+ */
+export const FERRAMENTA_PREPARADA_INTELIGENCIA_COMERCIAL: DefinicaoFerramenta = rota(
+  'ver_inteligencia_comercial',
+  'Inteligência comercial calculada pelo servidor (sem IA): combos, venda cruzada, recompra, ritmo × meta, estoque × margem e campanhas. Cada bloco separa o COMPROVADO (pedido com origem registrada), a ESTIMATIVA e a CORRELAÇÃO (coincidência de datas, nunca conversão provada). Leitura.',
+  ['vendas'],
+  z
+    .object({
+      inicio: data.optional(),
+      fim: data.optional(),
+      janela: z.number().int().min(1).max(31).optional(),
+    })
+    .strict(),
+  '{"inicio"?: AAAA-MM-DD, "fim"?: AAAA-MM-DD, "janela"?: dias 1-31}',
+  (a: { inicio?: string; fim?: string; janela?: number }) =>
+    `/api/comercial/inteligencia${qs({ inicio: a.inicio, fim: a.fim, janela: a.janela === undefined ? undefined : String(a.janela) })}`,
+);
+
 export const TODAS_AS_FERRAMENTAS = FERRAMENTAS;
 
 /**
