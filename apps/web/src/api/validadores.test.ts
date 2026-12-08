@@ -105,3 +105,37 @@ describe('indicadores', () => {
     expect(() => validarIndicadores(o)).toThrow();
   });
 });
+
+describe('validarAtividades — fonte nula do servidor', () => {
+  it('aceita fonte null sem derrubar a lista', async () => {
+    const { validarAtividades } = await import('./validadoresConclusao');
+    const r = validarAtividades({
+      registros: [
+        {
+          id: 'a',
+          ocorrido_em: 1,
+          ator_tipo: 'guardiao',
+          acao: 'grupo.consolidado',
+          entidade: 'grupos_aprovacao',
+          fonte: null,
+        },
+      ],
+    });
+    expect(r[0]?.fonte).toBe('não informada');
+  });
+});
+
+describe('compras com total não informado', () => {
+  it('lista e detalhe aceitam total null sem virar zero', async () => {
+    const { validarCompras, validarCompraDetalhe } = await import('./validadoresCompras');
+    const c = {
+      id: 'c',
+      fornecedor_id: 'f',
+      numero_normalizado: '1',
+      data_compra: '2026-12-08',
+      total_centavos: null,
+    };
+    expect(validarCompras({ compras: [c] })[0]?.totalCentavos).toBeNull();
+    expect(validarCompraDetalhe({ compra: c, itens: [] }).totalCentavos).toBeNull();
+  });
+});

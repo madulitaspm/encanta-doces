@@ -1317,7 +1317,8 @@ export function validarAtividades(bruto: unknown): AtividadeRegistrada[] {
       ator: texto(x.ator_tipo),
       acao: texto(x.acao),
       entidade: texto(x.entidade),
-      fonte: texto(x.fonte),
+      // O servidor devolve `fonte: null` em ações internas (ex.: consolidação de grupo).
+      fonte: x.fonte === null || x.fonte === undefined ? 'não informada' : texto(x.fonte),
     };
   });
 }

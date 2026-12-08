@@ -41,6 +41,21 @@ export function estadoDaCarta(
   return 'concluido';
 }
 
+/**
+ * Consultas a outros Guardiões JÁ REGISTRADAS pelo servidor na última resposta (pareceres). O
+ * servidor não informa "consultando agora" nem "apresentando parecer" como fases ao vivo (a
+ * orquestração só grava o parecer depois de pronto): por isso a carta mostra apenas o fato
+ * registrado ("já consultou ..."), nunca uma fase simulada.
+ */
+export function consultasDaCarta(
+  respostas: readonly ({ pareceres: readonly { destino: string }[] } | null)[],
+): string[] {
+  const ultima = respostas.filter((r) => r !== null).at(-1);
+  if (!ultima) return [];
+  const nomes = ultima.pareceres.map((p) => apresentacaoDe(p.destino)?.nome ?? p.destino);
+  return [...new Set(nomes)];
+}
+
 const ROTULO_TIPO: Readonly<Record<string, string>> = {
   leitura: 'Consulta',
   calculo: 'Cálculo',
@@ -49,7 +64,16 @@ const ROTULO_TIPO: Readonly<Record<string, string>> = {
   memoria: 'Memória',
 };
 
-export function CartaGuardiao({ guardiao, estado }: { guardiao: string; estado: EstadoCarta }) {
+export function CartaGuardiao({
+  guardiao,
+  estado,
+  consultou = [],
+}: {
+  guardiao: string;
+  estado: EstadoCarta;
+  /** Nomes dos Guardiões que o servidor registrou como consultados na última resposta. */
+  consultou?: readonly string[];
+}) {
   const g = apresentacaoDe(guardiao);
   const [virada, setVirada] = useState(false);
   const [brilho, setBrilho] = useState(false);
@@ -105,6 +129,11 @@ export function CartaGuardiao({ guardiao, estado }: { guardiao: string; estado: 
               <span className="carta-estado-ponto" aria-hidden="true" />
               <strong>{ROTULO_ESTADO_CARTA[estado]}</strong>
               <span className="carta-estado-texto">{EXPLICACAO[estado]}</span>
+              {consultou.length > 0 ? (
+                <span className="carta-estado-texto">
+                  Consulta registrada a outro Guardião: {consultou.join(', ')}.
+                </span>
+              ) : null}
             </p>
           </section>
           <section className="carta-face carta-verso" inert={!virada}>

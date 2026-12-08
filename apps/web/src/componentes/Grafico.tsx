@@ -58,14 +58,31 @@ export function GraficoDeBarras({
         >
           <BarChart data={[...dados]} margin={{ top: 8, right: 8, bottom: 8, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--contorno-sutil)" />
-            <XAxis dataKey="nome" tick={{ fill: 'var(--tinta)', fontSize: 12 }} />
+            <XAxis
+              dataKey="nome"
+              tick={{ fill: 'var(--tinta)', fontSize: 12 }}
+              stroke="var(--contorno)"
+            />
             <YAxis
               tick={{ fill: 'var(--tinta)', fontSize: 12 }}
               tickFormatter={(v) => formatarValor(v, formatar)}
+              stroke="var(--contorno)"
               width={64}
             />
-            <Tooltip formatter={(v) => formatarValor(v, formatar)} />
-            <Legend />
+            <Tooltip
+              formatter={(v) => formatarValor(v, formatar)}
+              contentStyle={{
+                background: 'var(--superficie)',
+                border: '2px solid var(--contorno)',
+                color: 'var(--tinta)',
+              }}
+              labelStyle={{ color: 'var(--tinta)', fontWeight: 700 }}
+              itemStyle={{ color: 'var(--tinta)' }}
+            />
+            {/* Texto da legenda sempre na tinta do tema (a cor da série vai só no marcador). */}
+            <Legend
+              formatter={(valor) => <span style={{ color: 'var(--tinta)' }}>{String(valor)}</span>}
+            />
             {series.map((s) => (
               <Bar
                 key={s.chave}

@@ -787,3 +787,156 @@ body {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* ===== D16.7 — FullCalendar (calendário editorial) na identidade da Encanta Doces ===== */
+.calendario-editorial {
+  --fc-border-color: var(--contorno-sutil);
+  --fc-page-bg-color: var(--superficie);
+  --fc-neutral-bg-color: var(--superficie-destaque);
+  --fc-today-bg-color: color-mix(in srgb, var(--detalhe-amarelo) 30%, var(--superficie));
+  --fc-button-bg-color: var(--marca);
+  --fc-button-border-color: var(--marca);
+  --fc-button-text-color: var(--tinta-sobre-marca);
+  --fc-button-hover-bg-color: var(--tinta);
+  --fc-button-hover-border-color: var(--tinta);
+  --fc-button-active-bg-color: var(--tinta);
+  --fc-button-active-border-color: var(--tinta);
+  --fc-event-bg-color: var(--marca);
+  --fc-event-border-color: var(--marca);
+  --fc-event-text-color: var(--tinta-sobre-marca);
+  --fc-now-indicator-color: var(--critico);
+  border: 2px dotted var(--contorno);
+  border-radius: 14px;
+  padding: var(--e3);
+  background: var(--superficie);
+  color: var(--tinta);
+  overflow-x: auto;
+}
+.calendario-editorial .fc {
+  font-family: var(--font-texto);
+  min-width: 560px;
+}
+.calendario-editorial .fc-toolbar-title {
+  font-family: var(--font-titulo);
+  color: var(--marca);
+}
+.calendario-editorial .fc-toolbar-title::first-letter {
+  text-transform: uppercase;
+}
+.calendario-editorial .fc-event-main,
+.calendario-editorial .fc-event-main-frame,
+.calendario-editorial .fc-daygrid-event-dot + .fc-event-time,
+.calendario-editorial .fc-list-event-title a {
+  color: inherit;
+}
+.calendario-editorial .fc-button {
+  min-height: 44px;
+  border-radius: 999px;
+  font-family: var(--font-texto);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+.calendario-editorial .fc-button:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.calendario-editorial .fc-button:disabled {
+  background: var(--superficie-destaque);
+  border-color: var(--contorno);
+  color: var(--tinta);
+  opacity: 0.8;
+}
+.calendario-editorial .fc-col-header-cell {
+  background: var(--detalhe-amarelo);
+  color: var(--tinta);
+}
+.calendario-editorial .fc-col-header-cell-cushion,
+.calendario-editorial .fc-daygrid-day-number,
+.calendario-editorial .fc-timegrid-slot-label-cushion {
+  color: var(--tinta);
+  text-decoration: none;
+}
+.calendario-editorial .fc-day-other .fc-daygrid-day-number {
+  color: var(--tinta-suave);
+}
+.calendario-editorial .fc-day-today .fc-daygrid-day-number {
+  font-weight: 700;
+  color: var(--marca);
+}
+.calendario-editorial .fc-event {
+  border-radius: 8px;
+  padding: 1px 4px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: var(--tinta-sobre-marca);
+}
+.calendario-editorial .fc-event:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 1px;
+}
+.calendario-editorial .fc-event-title,
+.calendario-editorial .fc-event-time {
+  color: inherit;
+}
+.calendario-editorial .ev-conteudo {
+  background: var(--superficie-destaque);
+  border: 2px dashed var(--contorno);
+  color: var(--tinta);
+}
+.calendario-editorial .ev-publicada {
+  background: var(--sucesso-fundo);
+  border-color: var(--sucesso-tinta);
+  color: var(--sucesso-tinta);
+}
+.calendario-editorial .ev-incerta,
+.calendario-editorial .ev-requer_intervencao {
+  background: var(--atencao-fundo);
+  border-color: var(--atencao-tinta);
+  color: var(--atencao-tinta);
+}
+.calendario-editorial .ev-falhou {
+  background: var(--critico-fundo);
+  border-color: var(--critico-tinta);
+  color: var(--critico-tinta);
+}
+.calendario-editorial .ev-cancelada,
+.calendario-editorial .ev-nao_publicada {
+  background: var(--superficie);
+  border: 2px dashed var(--contorno);
+  color: var(--tinta);
+  text-decoration: line-through;
+}
+[data-universo='conselho'] .calendario-editorial {
+  border-color: var(--ouro);
+}
+
+/* Rótulo que envolve o campo: título em cima, campo embaixo (filtros e formulários das telas). */
+main label:has(> select, > textarea, > input:not([type='checkbox'], [type='radio'])) {
+  display: inline-grid;
+  gap: var(--e1);
+  margin: 0 var(--e3) var(--e2) 0;
+  vertical-align: top;
+  font-weight: 700;
+  max-width: 100%;
+}
+main .campo > label:has(> select, > textarea, > input:not([type='checkbox'], [type='radio'])) {
+  display: grid;
+  margin-right: 0;
+}
+main label > select,
+main label > input:not([type='checkbox'], [type='radio']) {
+  min-height: var(--alvo-minimo);
+  max-width: 100%;
+}
+main label > textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+main .campo > label > select {
+  max-width: 560px;
+}
+.calendario-editorial .fc-header-toolbar {
+  flex-wrap: wrap;
+  gap: var(--e2);
+}

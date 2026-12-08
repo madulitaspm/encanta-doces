@@ -25,7 +25,7 @@ import { UniversoConselho } from '../../componentes/UniversoConselho';
 import { EstadoVazio } from '../../componentes/estados';
 import { pode } from '../../sessao/permissoes';
 import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
-import { CartaGuardiao, estadoDaCarta, type EstadoCarta } from './CartaGuardiao';
+import { CartaGuardiao, consultasDaCarta, estadoDaCarta, type EstadoCarta } from './CartaGuardiao';
 import { apresentacaoDe } from './guardioes';
 import { idCurto } from '../comum/rotulos03c';
 import { formatarInstante } from '../minha-empresa/periodo';
@@ -449,7 +449,7 @@ function Conversa({
   id: string;
   sala: Sala;
   aoMudar: () => void;
-  aoEstado: (e: EstadoCarta) => void;
+  aoEstado: (e: { estado: EstadoCarta; consultou: string[] }) => void;
 }) {
   const { cliente } = useSessaoAtiva();
   const { estado, recarregar } = useConsulta(`/api/conversas/${id}`, validarConversaDetalhe);
@@ -476,9 +476,12 @@ function Conversa({
   const trava = useRef(false);
   const respostas = estado.tipo === 'ok' ? estado.dados.mensagens.map((m) => m.resposta) : null;
   const estadoCarta = respostas ? estadoDaCarta(respostas, enviando) : null;
+  const consultou = respostas ? consultasDaCarta(respostas) : [];
+  const chaveConsulta = consultou.join('|');
   useEffect(() => {
-    if (estadoCarta) aoEstado(estadoCarta);
-  }, [estadoCarta, aoEstado]);
+    if (estadoCarta)
+      aoEstado({ estado: estadoCarta, consultou: chaveConsulta ? chaveConsulta.split('|') : [] });
+  }, [estadoCarta, chaveConsulta, aoEstado]);
 
   const enviar = async () => {
     if (trava.current) return;
@@ -591,9 +594,12 @@ function SalaConversas({ sala }: { sala: Sala }) {
   const [aberta, setAberta] = useState<string | null>(null);
   const [criando, setCriando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [estadoCarta, setEstadoCarta] = useState<EstadoCarta>('aguardando');
+  const [carta, setCarta] = useState<{ estado: EstadoCarta; consultou: string[] }>({
+    estado: 'aguardando',
+    consultou: [],
+  });
   useEffect(() => {
-    if (!aberta) setEstadoCarta('aguardando');
+    if (!aberta) setCarta({ estado: 'aguardando', consultou: [] });
   }, [aberta]);
 
   const criar = async () => {
@@ -667,7 +673,7 @@ function SalaConversas({ sala }: { sala: Sala }) {
                     id={aberta}
                     sala={sala}
                     aoMudar={() => setTentativa((t) => t + 1)}
-                    aoEstado={setEstadoCarta}
+                    aoEstado={setCarta}
                   />
                 ) : (
                   <EstadoVazio>
@@ -676,7 +682,11 @@ function SalaConversas({ sala }: { sala: Sala }) {
                 )}
               </div>
               <div className="sala3-carta">
-                <CartaGuardiao guardiao={sala.id} estado={estadoCarta} />
+                <CartaGuardiao
+                  guardiao={sala.id}
+                  estado={carta.estado}
+                  consultou={carta.consultou}
+                />
               </div>
             </>
           );

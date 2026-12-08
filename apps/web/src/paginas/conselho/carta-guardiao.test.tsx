@@ -56,3 +56,22 @@ describe('CartaGuardiao', () => {
     expect(container.firstChild).toBeNull();
   });
 });
+
+describe('consultas registradas (sem fase simulada)', () => {
+  it('lista só consultas gravadas pelo servidor na última resposta', async () => {
+    const { consultasDaCarta } = await import('./CartaGuardiao');
+    expect(consultasDaCarta([])).toEqual([]);
+    expect(consultasDaCarta([{ pareceres: [] }])).toEqual([]);
+    expect(
+      consultasDaCarta([{ pareceres: [{ destino: 'financeiro' }, { destino: 'financeiro' }] }]),
+    ).toEqual(['Protetor do Tesouro']);
+  });
+  it('a carta mostra a consulta registrada como fato', () => {
+    render(
+      <CartaGuardiao guardiao="vendas" estado="analisando" consultou={['Protetor do Tesouro']} />,
+    );
+    expect(screen.getByRole('status').textContent).toContain(
+      'Consulta registrada a outro Guardião',
+    );
+  });
+});

@@ -1,11 +1,15 @@
 import { inteiro, lista, obj, texto, textoOuNulo } from './validadores';
 
+const totalOuNulo = (v: unknown): number | null =>
+  v === null || v === undefined ? null : inteiro(v);
+
 export interface CompraResumo {
   id: string;
   fornecedorId: string;
   numero: string | null;
   dataCompra: string;
-  totalCentavos: number;
+  /** `null`: total não informado na compra (nunca vira zero). */
+  totalCentavos: number | null;
 }
 export const validarCompras = (bruto: unknown): CompraResumo[] =>
   lista(obj(bruto).compras).map((c) => {
@@ -15,7 +19,7 @@ export const validarCompras = (bruto: unknown): CompraResumo[] =>
       fornecedorId: texto(x.fornecedor_id),
       numero: textoOuNulo(x.numero_normalizado ?? null),
       dataCompra: texto(x.data_compra),
-      totalCentavos: inteiro(x.total_centavos),
+      totalCentavos: totalOuNulo(x.total_centavos),
     };
   });
 
@@ -83,7 +87,7 @@ export interface CompraDetalhe {
   numero: string | null;
   serie: string | null;
   dataCompra: string;
-  totalCentavos: number;
+  totalCentavos: number | null;
   itens: ItemDeCompra[];
 }
 export const validarCompraDetalhe = (bruto: unknown): CompraDetalhe => {
@@ -95,7 +99,7 @@ export const validarCompraDetalhe = (bruto: unknown): CompraDetalhe => {
     numero: textoOuNulo(c.numero_normalizado ?? null),
     serie: textoOuNulo(c.serie_normalizada ?? null),
     dataCompra: texto(c.data_compra),
-    totalCentavos: inteiro(c.total_centavos),
+    totalCentavos: totalOuNulo(c.total_centavos),
     itens: lista(o.itens).map((i) => {
       const x = obj(i);
       return {
