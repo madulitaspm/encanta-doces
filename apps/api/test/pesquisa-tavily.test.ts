@@ -415,7 +415,8 @@ describe('B05 — auditoria guarda só referência, nunca a consulta', () => {
       consulta_ref: null,
     });
     expect(await argumentosParaRegistro('pesquisar_web', null)).toEqual({ consulta_ref: null });
-    expect(await argumentosParaRegistro('ver_produtos', { busca: 'x' })).toEqual({ busca: 'x' });
+    // Demais ferramentas: nenhum argumento vai para a auditoria (podem ter PII ou notas excluíveis).
+    expect(await argumentosParaRegistro('ver_produtos', { busca: 'x' })).toBeUndefined();
   });
 });
 

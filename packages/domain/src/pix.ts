@@ -39,7 +39,7 @@ export function crc16(texto: string): string {
 const semAcento = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '');
 const textoPix = (t: string, max: number) =>
   semAcento(t)
-    .replace(/[^A-Za-z0-9 .\-]/g, '')
+    .replace(/[^A-Za-z0-9 .-]/g, '')
     .trim()
     .toUpperCase()
     .slice(0, max);

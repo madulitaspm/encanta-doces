@@ -40,26 +40,28 @@ export function useReuniao(passos: readonly Passo[], chave: string) {
 }
 export type Reuniao = ReturnType<typeof useReuniao>;
 
-/** Texto que "vai sendo escrito"; com movimento reduzido (ou sem suporte) aparece inteiro. */
+/**
+ * Texto que "vai sendo escrito"; com movimento reduzido (ou sem suporte) aparece inteiro. O
+ * progresso só muda dentro do temporizador (nunca direto no corpo do efeito).
+ */
 function useDigitacao(texto: string, chave: string): string {
-  const [n, setN] = useState(() => (movimentoReduzido() ? texto.length : 0));
+  const reduzido = movimentoReduzido();
+  const [prog, setProg] = useState({ chave: '', n: 0 });
   useEffect(() => {
-    if (movimentoReduzido()) {
-      setN(texto.length);
-      return;
-    }
-    setN(0);
+    if (reduzido) return;
     const t = setInterval(() => {
-      setN((x) => {
-        if (x >= texto.length) {
+      setProg((p) => {
+        const atual = p.chave === chave ? p.n : 0;
+        if (atual >= texto.length) {
           clearInterval(t);
-          return x;
+          return p;
         }
-        return x + 4;
+        return { chave, n: atual + 4 };
       });
     }, 30);
     return () => clearInterval(t);
-  }, [texto, chave]);
+  }, [texto, chave, reduzido]);
+  const n = reduzido ? texto.length : prog.chave === chave ? prog.n : 0;
   return texto.slice(0, n);
 }
 
@@ -76,7 +78,7 @@ export function BalaoDaReuniao({
   y: number;
 }) {
   const [ampliado, setAmpliado] = useState(false);
-  useEffect(() => setAmpliado(false), [passo.ordem]);
+  // O balão é remontado a cada fala (`key` na cena), então `ampliado` volta a falso sozinho.
   const visivel = useDigitacao(passo.texto, `${passo.ordem}`);
   return (
     <div

@@ -138,7 +138,6 @@ export function CartaGuardiao({
           <section
             className="carta-face carta-verso"
             inert={!virada}
-            tabIndex={0}
             aria-label={`Capacidades de ${g.nome}`}
           >
             <h3 className="carta-nome">{g.nome}</h3>

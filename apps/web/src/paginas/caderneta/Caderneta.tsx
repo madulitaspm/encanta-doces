@@ -21,7 +21,7 @@ function Pix({ saldoCentavos }: { saldoCentavos: number }) {
   const [chave, setChave] = useState('');
   const [nome, setNome] = useState('Encanta Doces');
   const [cidade, setCidade] = useState('');
-  const [svg, setSvg] = useState<string | null>(null);
+  const [qr, setQr] = useState<{ payload: string; svg: string } | null>(null);
   const [copiado, setCopiado] = useState(false);
   const pronto = chave.trim() !== '' && cidade.trim() !== '' && nome.trim() !== '';
   const consulta = useConsulta(
@@ -39,17 +39,15 @@ function Pix({ saldoCentavos }: { saldoCentavos: number }) {
   const payload = consulta.estado.tipo === 'ok' ? consulta.estado.dados : null;
   useEffect(() => {
     let vivo = true;
-    if (!payload) {
-      setSvg(null);
-      return;
-    }
-    void QRCode.toString(payload, { type: 'svg', margin: 1 }).then((s) => {
-      if (vivo) setSvg(s);
+    if (!payload) return;
+    void QRCode.toString(payload, { type: 'svg', margin: 1 }).then((svg) => {
+      if (vivo) setQr({ payload, svg });
     });
     return () => {
       vivo = false;
     };
   }, [payload]);
+  const svg = qr && qr.payload === payload ? qr.svg : null;
   return (
     <div className="caderneta-pix">
       <h4>Pix para este saldo</h4>
