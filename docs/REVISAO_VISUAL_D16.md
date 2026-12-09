@@ -28,12 +28,19 @@ Referência: artefato "Protótipo Encanta Doces" (versão de 08/12/2026, o mais 
 * Não houve alteração de autenticação, permissões, dados, rotas da API nem banco.
 
 ## Rodada final (D16) — estado antes da aprovação final
-* **Nome de exibição:** campo "Como você gostaria de ser chamada?" em Minha conta; migração aditiva `0049_nome_exibicao.sql`; rota `POST /api/sessao/nome` (cada usuária edita só o próprio nome; e-mail, perfil e permissões intocados); saudação por horário ("Bom dia/Boa tarde/Boa noite, {nome}!"; sem nome, só a saudação).
-* **Visão geral:** quatro indicadores do protótipo (o de estoque reaproveita as consultas existentes, respeitando permissões) e "Seu dia em um olhar" com dados reais.
-* **Telas:** abas, cartões-resumo, barra de ações e selos em Pedidos, Vendas e Financeiro; Conselho com menu esmeralda, brasão e Cinzel; Salão e Tábula reorganizados; faixas com mascotes em todas as telas, inclusive Caderneta e Ateliê.
-* **Gráficos:** rótulos e legenda já usam a tinta do tema (10,9:1 sobre a superfície). A barra amarela tinha 2:1 contra a superfície; recebeu contorno na tinta (contraste não textual ≥ 3:1).
-* **Responsividade:** 27 rotas verificadas em Chromium em 1920, 1366, 1024, 768, 390 e 320 px, sem rolagem horizontal (o seletor de perfil de desenvolvimento, que não existe na versão publicada, foi ocultado na medição). Corrigido um estouro em 320 px no Estúdio de Copy.
-* **Testes:** web 846/846; servidor afetado 46/46 (nome, inventário, auditoria 003, privacidade, migrações); ESLint, Prettier e typecheck limpos. Bateria completa do servidor: roda no CI do commit publicado.
-* **Capturas depois:** `docs/revisao-visual/depois/` (desktop, tablet e celular: visão geral, pedidos, financeiro, conselho, tábula, sala, central, caderneta).
-* **Ainda diverge / pendente:** telas operacionais menos centrais (Planner, Produção, Estoque, Compras, Receitas, Precificação, Atendimento, Conteúdo, Metas) têm faixa, abas e barra de ações, mas não todas as tiras de indicadores e tabelas com selos do protótipo; aba "Entregas" não tem rota de lista; "Capacidades/Conversas" no menu do Conselho não são rotas existentes e não foram inventadas; a sala individual (histórico/chat/carta) não foi recomparada com o protótipo.
+* **Nome de exibição:** campo "Como você gostaria de ser chamada?" em Minha conta; migração aditiva `0049_nome_exibicao.sql` (tabela nova `preferencias_usuario`, sem alterar `usuarios`: contas existentes continuam iguais e ficam sem nome até a pessoa preencher); rota `POST /api/sessao/nome` (cada usuária edita só o próprio nome; e-mail, perfil e permissões intocados); saudação por horário.
+* **Visão geral:** quatro indicadores do protótipo; "Seu dia em um olhar" usa dados reais (compromissos de hoje/atrasados, alertas de validade, propostas na Central).
+* **Telas operacionais:** faixa de indicadores com dados reais (mesmas consultas e permissões) em Pedidos, Vendas, Financeiro, Produção (andamento e próximo prazo), Estoque (alertas de validade), Compras (compras e fornecedores), Receitas e Atendimento (clientes). Abas, barra de ações e títulos de seção em Figtree em todas.
+* **Conselho:** menu esmeralda com brasão, Cinzel, Salão, **sala individual como tela própria** (cabeçalho com retrato e "Voltar ao Salão"; histórico à esquerda, chat ao centro, carta à direita), Tábula com a mesa e o cartão "Nova reunião".
+* **Gráficos:** rótulos e legenda em tinta (10,9:1); a barra amarela (2:1) recebeu contorno (contraste não textual ≥ 3:1).
+* **Responsividade (1920, 1366, 1024, 768, 390, 320 px, 26 rotas, Chromium):** sem rolagem horizontal; alvos de toque ≥ 24 px (campo de busca da caixa unificada corrigido); faixas ilustradas legíveis em 320 px (mascote e título sem sobreposição); estouro do Estúdio de Copy em 320 px corrigido. Os "textos cortados" apontados pela varredura eram só títulos para leitores de tela.
+* **Tábula sem IA (falha reportada em 09/12/2026):** ver `docs/TABULA_IA_DIAGNOSTICO.md`.
+* **Testes:** web 847/847; servidor: ver o relatório final; ESLint, Prettier e typecheck limpos.
+* **Capturas depois:** `docs/revisao-visual/depois/` (computador, tablet, celular e 320 px).
+
+## Pendências reais (não implementadas, sem telas vazias)
+* **Entregas:** não existe rota de lista de entregas (só `/api/entregas/:id` e ocorrências); a aba do protótipo exigiria nova rota de leitura.
+* **Histórico das conversas (agregado) e Capacidades:** não são rotas; o histórico fica em cada sala e as capacidades no cartão de cada Guardião do Salão.
+* **Estoque "abaixo do mínimo":** não há rota de leitura exposta ao front-end; só alertas de validade.
+* **Planner, Conteúdo, Metas, Precificação:** têm faixa, abas e barra de ações, mas não tiras de indicadores (sem fonte de dados já exposta ou sem registros).
 * Autenticação, permissões, dados e regras de negócio não foram alterados. Nada foi enviado ao GitHub: aguarda sua aprovação final.
