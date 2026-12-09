@@ -72,14 +72,14 @@ export function registrarRotasTabula(
 
   app.post('/api/tabula/rodadas', autenticado, permissao('entradas:criar'), async (c) => {
     privado(c);
-    // Sem IA habilitada nenhuma reunião é aberta: antes ela ficava "em andamento" sem poder responder.
-    if (!resolverAgentes(c.env, c.get('config'), opcoes.agentes))
-      throw new ErroCentral(409, 'AGENTES_DESATIVADOS');
     const b = await corpo(c, Abrir);
     if (new Set(b.participantes).size !== b.participantes.length)
       throw new ErroCentral(400, 'PARTICIPANTE_REPETIDO');
     if (!b.participantes.every((s) => podeNaSala(u(c).perfil, s))) throw naoEncontrado();
     if (b.sintese && !podeNaSala(u(c).perfil, 'planner')) throw naoEncontrado();
+    // Sem IA habilitada nenhuma reunião é aberta: antes ela ficava "em andamento" sem poder responder.
+    if (!resolverAgentes(c.env, c.get('config'), opcoes.agentes))
+      throw new ErroCentral(409, 'AGENTES_DESATIVADOS');
     const agora = relogio();
     const dia = await db(c)
       .prepare(

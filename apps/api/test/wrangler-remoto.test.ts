@@ -6,15 +6,19 @@ const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
 const bloco = toml.slice(toml.indexOf('[env.remoto-teste]'));
 
 describe('wrangler.toml — ambiente remoto de testes (preparado, não publicado)', () => {
-  it('Worker exclusivo, staging, sessão por passkey, IA desligada e sem segredos', () => {
+  it('Worker exclusivo, staging, sessão por passkey, IA real acordada (gratuita, ≤ 8.000/dia) e sem segredos', () => {
     expect(bloco).toMatch(/name = "encanta-doces-teste"/);
     expect(bloco).toMatch(/APP_ENV = "staging"/);
     expect(bloco).toMatch(/AUTH_MODE = "sessao"/);
     expect(bloco).toMatch(/AMBIENTE_TESTE_REMOTO = "1"/);
-    // Endurecimento da validação privada (548b3de): IA real DESLIGADA e sem binding AI até autorização.
-    expect(bloco).toMatch(/AI_PROVIDER = "nenhum"/);
+    // IA real autorizada em 09/12/2026 (D17): Workers AI gratuito, modelo e teto fixos; binding AI vem da publicação.
+    expect(bloco).toMatch(/AI_PROVIDER = "workers-ai"/);
+    expect(bloco).toMatch(/IA_MODELO = "@cf\/openai\/gpt-oss-120b"/);
+    expect(bloco).toMatch(/IA_CONFIRMA_PLANO_GRATUITO = "1"/);
+    const teto = Number(/IA_LIMITE_NEURONS_DIA = "(\d+)"/.exec(bloco)?.[1]);
+    expect(teto).toBeGreaterThan(0);
+    expect(teto).toBeLessThanOrEqual(8000);
     expect(bloco).not.toMatch(/binding = "AI"/);
-    expect(bloco).not.toMatch(/IA_MODELO|IA_LIMITE_NEURONS_DIA/);
     expect(bloco).toMatch(/preview_urls = false/);
     expect(bloco).toMatch(/LIMITE_CONSULTAS_D1 = "45"/);
     // nada de segredos nem de identidade

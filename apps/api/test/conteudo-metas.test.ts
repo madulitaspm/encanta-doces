@@ -1,5 +1,7 @@
 /** Conteúdo editorial e metas via Central (DADOS FICTÍCIOS; D1 local; sem IA real). */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ModeloRoteirizado } from '../src/agentes/modelo';
+import { PesquisaIndisponivel } from '../src/agentes/pesquisa';
 import { aprovarGrupo, criarMundo, enviarEProcessar, type Mundo } from './apoio-02a';
 
 let m: Mundo;
@@ -536,6 +538,34 @@ describe('clientes e atendimento (Mensageiro: propor_cliente, só via Central)',
 });
 
 describe('Tábula: registro persistente da rodada', () => {
+  // Abrir uma rodada exige IA habilitada (aqui, o modelo roteirizado de teste: nenhuma chamada real).
+  beforeEach(async () => {
+    await m.fechar();
+    m = await criarMundo(
+      {},
+      {
+        agentes: {
+          config: {
+            modelo: 'roteirizado-de-teste',
+            limiteNeuronsDia: 1_000_000,
+            limiteChamadasDia: 100,
+            neuronsEntradaPorMilhao: 26_668,
+            neuronsSaidaPorMilhao: 204_805,
+            maxTokensSaida: 700,
+            maxPassos: 5,
+            formato: 'chat',
+            esforco: 'low',
+            timeoutMs: 45_000,
+            jsonNativo: true,
+            enviarEsforco: false,
+            limiteNeuronsEmpresaDia: 1_000_000,
+          },
+          modelo: new ModeloRoteirizado([]),
+          pesquisa: PesquisaIndisponivel,
+        },
+      },
+    );
+  });
   async function conversaComResposta(sala: string) {
     const c = await m.json<{ id: string }>('POST', '/api/conversas', 'dona', { sala });
     const msg = await m.json<{ mensagem_id: string }>(
