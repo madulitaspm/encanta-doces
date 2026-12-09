@@ -1,1 +1,2 @@
 Sinal da auditoria pos-publicacao (somente leitura). Sem dados nem segredos.
+Execucao: 2

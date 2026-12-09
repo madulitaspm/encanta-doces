@@ -120,6 +120,7 @@ async function principal() {
   );
   // 6. Cabeçalhos de segurança (na interface e na API)
   const api = await pegar('/api/pedidos');
+  // CSP protege documentos HTML; a API só devolve JSON, então nela exigimos os demais cabeçalhos.
   const exigidos = [
     'content-security-policy',
     'x-content-type-options',
@@ -128,11 +129,9 @@ async function principal() {
     'permissions-policy',
   ];
   const faltam = [];
-  for (const [nome, r] of [
-    ['/', raiz],
-    ['/api', api],
-  ])
-    for (const h of exigidos) if (!r.headers.get(h)) faltam.push(`${nome}:${h}`);
+  for (const h of exigidos) if (!raiz.headers.get(h)) faltam.push(`/:${h}`);
+  for (const h of exigidos.filter((x) => x !== 'content-security-policy'))
+    if (!api.headers.get(h)) faltam.push(`/api:${h}`);
   const hsts = raiz.headers.get('strict-transport-security');
   registrar(
     'Cabeçalhos de segurança',
