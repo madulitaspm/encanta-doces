@@ -293,11 +293,15 @@ function ResumoFinanceiro() {
       : null;
   return (
     <ResumoDaTela rotulo="Resumo do financeiro">
-      <CartaoIndicador titulo="Contas ativas" fonte="Contas (/api/financeiro/contas)">
+      <CartaoIndicador titulo="Contas ativas" icone="moeda" fonte="Contas (/api/financeiro/contas)">
         <p className="cartao-valor">{nContas ?? <SemInformacao motivo="carregando" />}</p>
         <p className="nota">Contas empresariais em uso.</p>
       </CartaoIndicador>
-      <CartaoIndicador titulo="Títulos em aberto" fonte="Títulos (/api/financeiro/titulos)">
+      <CartaoIndicador
+        titulo="Títulos em aberto"
+        icone="caderno"
+        fonte="Títulos (/api/financeiro/titulos)"
+      >
         <p className="cartao-valor">{nAbertos ?? <SemInformacao motivo="carregando" />}</p>
         <p className="nota">
           A receber e a pagar ainda não quitados. Valores ficam na aba Títulos.

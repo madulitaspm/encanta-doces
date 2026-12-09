@@ -9,7 +9,7 @@ type Arte = 'faixa-mascote-a' | 'faixa-mascote-b' | 'faixa-mascote-c';
 const FAIXAS: Readonly<Record<string, { frase: string; arte: Arte }>> = {
   'minha-empresa': { frase: 'Vamos adoçar mais um dia de conquistas?', arte: 'faixa-mascote-a' },
   planner: { frase: 'Organize hoje, conquiste amanhã', arte: 'faixa-mascote-b' },
-  pedidos: { frase: 'Cada pedido, um sorriso', arte: 'faixa-mascote-c' },
+  pedidos: { frase: 'Cada pedido, uma nova conquista!', arte: 'faixa-mascote-c' },
   vendas: { frase: 'Vender com carinho e clareza', arte: 'faixa-mascote-c' },
   producao: { frase: 'Receita certa, forno feliz', arte: 'faixa-mascote-a' },
   estoque: { frase: 'Tudo no lugar, nada vence', arte: 'faixa-mascote-b' },
@@ -44,6 +44,12 @@ const HERDA: Readonly<Record<string, string>> = {
   'central-proposta': 'central',
 };
 
+/** Título do banner quando difere do nome da tela (protótipo aprovado: "Pedidos e vendas"). */
+const TITULO_DA_FAIXA: Readonly<Record<string, string>> = {
+  pedidos: 'Pedidos e vendas',
+  vendas: 'Pedidos e vendas',
+};
+
 export function FaixaPagina({
   rotaId,
   titulo,
@@ -60,7 +66,9 @@ export function FaixaPagina({
   return (
     <div className="faixa" aria-hidden="true" data-faixa={chave}>
       <div className="faixa-texto">
-        {titulo ? <span className="faixa-titulo">{titulo}</span> : null}
+        {(chave && TITULO_DA_FAIXA[chave]) || titulo ? (
+          <span className="faixa-titulo">{(chave && TITULO_DA_FAIXA[chave]) || titulo}</span>
+        ) : null}
         <span className="faixa-frase">{f.frase}</span>
       </div>
       {arquivo ? <img className="faixa-arte" src={arquivo} alt="" /> : null}

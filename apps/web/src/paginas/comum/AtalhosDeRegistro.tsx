@@ -12,10 +12,14 @@ export function AtalhosDeRegistro({ ids, rotulo }: { ids: readonly string[]; rot
   if (disponiveis.length === 0) return null;
   return (
     <nav aria-label={rotulo}>
-      <ul className="lista-simples">
-        {disponiveis.map((f) => (
+      <ul className="barra-acoes">
+        {disponiveis.map((f, i) => (
           <li key={f.id}>
-            <Link className="link-alvo" para={`/informar?form=${f.id}`}>
+            <Link
+              className={`botao ${i === 0 ? 'botao-primario' : 'botao-secundario'}`}
+              para={`/informar?form=${f.id}`}
+            >
+              {i === 0 ? <span aria-hidden="true">+ </span> : null}
               {f.titulo}
             </Link>
           </li>

@@ -60,6 +60,15 @@ function Conteudo() {
           <CartaoPedidosHoje carga={abertos} hoje={hoje} />
         </ResumoDaTela>
       ) : null}
+      <AbasDeRota
+        rotulo="Áreas de pedidos e vendas"
+        atual="/pedidos"
+        abas={[
+          { para: '/pedidos', titulo: 'Pedidos' },
+          { para: '/vendas', titulo: 'Vendas' },
+        ]}
+      />
+      <AtalhosDeRegistro rotulo="Registrar em pedidos" ids={['pedido', 'entrega', 'recebimento']} />
       <div className="campo">
         <label htmlFor="filtro-pedidos">Mostrar pedidos</label>
         <select id="filtro-pedidos" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
@@ -169,15 +178,6 @@ export function Pedidos() {
   return (
     <>
       <h1>Pedidos</h1>
-      <AbasDeRota
-        rotulo="Áreas de pedidos e vendas"
-        atual="/pedidos"
-        abas={[
-          { para: '/pedidos', titulo: 'Pedidos' },
-          { para: '/vendas', titulo: 'Vendas' },
-        ]}
-      />
-      <AtalhosDeRegistro rotulo="Registrar em pedidos" ids={['pedido', 'entrega', 'recebimento']} />
       <PortaoProtecao restrito={!veDadosDeCliente(sessao.perfil)}>
         <Conteudo />
       </PortaoProtecao>

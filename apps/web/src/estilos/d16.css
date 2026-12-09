@@ -1486,3 +1486,49 @@ li.fala-atual {
 .resumo-tela {
   margin: var(--e3) 0;
 }
+
+/* Aba atual de telas irmãs na cor de destaque do menu (protótipo aprovado) */
+.abas-rota [aria-current='page'] {
+  background: var(--menu-ativo);
+  color: var(--menu-ativo-tinta);
+  border-color: var(--menu-ativo);
+}
+
+/* Barra de ações no topo da lista: atalhos de registro como botões */
+.barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e2);
+  margin: var(--e3) 0;
+  padding: 0;
+  list-style: none;
+}
+.barra-acoes .botao {
+  text-decoration: none;
+}
+.barra-acoes li:first-child .botao-primario {
+  background: var(--menu-fundo);
+  border-color: var(--menu-fundo);
+  color: var(--menu-tinta);
+}
+
+/* Cartão-resumo com azulejo de ícone */
+.cartao-com-icone {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--e3);
+  align-items: start;
+}
+.cartao-com-icone > :not(.cartao-azulejo):not(.cartao-topo) {
+  grid-column: 2;
+}
+.cartao-azulejo {
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--realce) 30%, var(--superficie));
+  color: var(--marca);
+}

@@ -34,7 +34,7 @@ export const pedidosAtrasados = (p: PedidosAbertos, hoje: string) =>
 
 export function CartaoPedidosHoje({ carga, hoje }: { carga: Carga<PedidosAbertos>; hoje: string }) {
   return (
-    <CartaoIndicador titulo="Pedidos hoje" fonte="Pedidos (/api/pedidos)">
+    <CartaoIndicador titulo="Pedidos hoje" icone="calendario" fonte="Pedidos (/api/pedidos)">
       {carga.tipo !== 'ok' ? (
         <Estado carga={carga} rotulo="Carregando pedidos" />
       ) : (
@@ -56,7 +56,11 @@ export function CartaoPedidosHoje({ carga, hoje }: { carga: Carga<PedidosAbertos
 export function CartaoProducaoAndamento({ carga }: { carga: Carga<ProducoesLidas> }) {
   if (carga.tipo !== 'ok')
     return (
-      <CartaoIndicador titulo="Produção em andamento" fonte="Produções (/api/producoes)">
+      <CartaoIndicador
+        titulo="Produção em andamento"
+        icone="panela"
+        fonte="Produções (/api/producoes)"
+      >
         <Estado carga={carga} rotulo="Carregando produção" />
       </CartaoIndicador>
     );
@@ -64,7 +68,11 @@ export function CartaoProducaoAndamento({ carga }: { carga: Carga<ProducoesLidas
   const contagem = contarComLimite(carga.dados.itens.length, planejadas, LIMITE_PRODUCOES);
   const rotulo = rotuloContagem(contagem);
   return (
-    <CartaoIndicador titulo="Produção em andamento" fonte="Produções (/api/producoes)">
+    <CartaoIndicador
+      titulo="Produção em andamento"
+      icone="panela"
+      fonte="Produções (/api/producoes)"
+    >
       <p className="cartao-valor">
         {rotulo === null ? <SemInformacao motivo="consulta no limite" /> : rotulo}
       </p>
@@ -83,6 +91,7 @@ export function CartaoFaturamentoMes({
   return (
     <CartaoIndicador
       titulo="Faturamento do mês"
+      icone="grafico"
       fonte="Indicadores (/api/indicadores), calculados sem IA"
     >
       {carga.tipo !== 'ok' ? (
@@ -113,16 +122,17 @@ export function ResumoDia({ children }: { children: React.ReactNode }) {
 
 export function CartaoEstoqueValidade({ carga }: { carga: Carga<AlertaEstoque[]> }) {
   const titulo = 'Estoque e validade';
+  const icone = 'caixa' as const;
   const fonte = 'Alertas de validade (/api/alertas)';
   if (carga.tipo !== 'ok')
     return (
-      <CartaoIndicador titulo={titulo} fonte={fonte}>
+      <CartaoIndicador titulo={titulo} icone={icone} fonte={fonte}>
         <Estado carga={carga} rotulo="Carregando alertas de validade" />
       </CartaoIndicador>
     );
   const n = carga.dados.length;
   return (
-    <CartaoIndicador titulo={titulo} fonte={fonte}>
+    <CartaoIndicador titulo={titulo} icone={icone} fonte={fonte}>
       <p className="cartao-valor">{n}</p>
       <p className="nota">
         {n === 0
@@ -139,16 +149,17 @@ const ESTADOS_ANDAMENTO = ['confirmado', 'em_producao', 'pronto'];
 
 export function CartaoPedidosEmAndamento({ carga }: { carga: Carga<PedidosAbertos> }) {
   const titulo = 'Pedidos em andamento';
+  const icone = 'sacola' as const;
   const fonte = 'Pedidos (/api/pedidos)';
   if (carga.tipo !== 'ok')
     return (
-      <CartaoIndicador titulo={titulo} fonte={fonte}>
+      <CartaoIndicador titulo={titulo} icone={icone} fonte={fonte}>
         <Estado carga={carga} rotulo="Carregando pedidos" />
       </CartaoIndicador>
     );
   const n = carga.dados.itens.filter((p) => ESTADOS_ANDAMENTO.includes(p.estado)).length;
   return (
-    <CartaoIndicador titulo={titulo} fonte={fonte}>
+    <CartaoIndicador titulo={titulo} icone={icone} fonte={fonte}>
       <p className="cartao-valor">
         {n}
         {carga.dados.parcial ? '+' : ''}
