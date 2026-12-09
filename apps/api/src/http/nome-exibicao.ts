@@ -6,7 +6,7 @@ export function normalizarNome(bruto: string): string | null | false {
   if (nome === '') return null;
   if (nome.length > 40) return false;
   // Só letras (qualquer idioma), espaço, apóstrofo, hífen e ponto: nada de marcação nem controles.
-  if (!/^[\p{L}][\p{L}\p{M} '’.\-]*$/u.test(nome)) return false;
+  if (!/^[\p{L}][\p{L}\p{M} '’.-]*$/u.test(nome)) return false;
   return nome;
 }
 
