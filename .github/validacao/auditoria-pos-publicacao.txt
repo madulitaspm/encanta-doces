@@ -1,2 +1,3 @@
 Sinal da auditoria pos-publicacao (somente leitura). Sem dados nem segredos.
 Execucao: 2
+Auditoria apos publicacao 6c2fe15 (e-mail e senha)
