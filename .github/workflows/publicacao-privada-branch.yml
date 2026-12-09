@@ -29,6 +29,9 @@ jobs:
   preflight:
     needs: verificar
     uses: ./.github/workflows/ambiente-teste.yml
+    # O job chamado usa os segredos do ambiente protegido, não do repositório.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     with:
       fase: verificar
       executar: true
@@ -36,6 +39,9 @@ jobs:
   banco:
     needs: preflight
     uses: ./.github/workflows/ambiente-teste.yml
+    # O job chamado usa os segredos do ambiente protegido, não do repositório.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     with:
       fase: B
       executar: true
@@ -43,6 +49,9 @@ jobs:
   configuracao:
     needs: banco
     uses: ./.github/workflows/ambiente-teste.yml
+    # O job chamado usa os segredos do ambiente protegido, não do repositório.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     with:
       fase: C
       executar: true
@@ -50,6 +59,10 @@ jobs:
   worker:
     needs: configuracao
     uses: ./.github/workflows/ambiente-teste.yml
+    # O job chamado usa os segredos do ambiente protegido, não do repositório.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      ENCANTA_PROPRIETARIA_EMAIL: ${{ secrets.ENCANTA_PROPRIETARIA_EMAIL }}
     with:
       fase: D
       executar: true

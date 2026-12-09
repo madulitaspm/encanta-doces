@@ -61,6 +61,18 @@ describe('gatilho deliberado sem a branch padrão', () => {
       4,
     );
     expect(wrapper).not.toMatch(/secrets: inherit|fase: convite|fase: E/);
-    expect(sem).toMatch(/workflow_call:/);
+    expect(sem).toMatch(/workflow_call:\s+secrets:\s+CLOUDFLARE_API_TOKEN:/);
+  });
+  it('repassa somente os segredos nomeados, sem tirar a execução do ambiente protegido', () => {
+    expect(
+      wrapper.match(/CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/g) ?? [],
+    ).toHaveLength(4);
+    expect(
+      wrapper.match(
+        /ENCANTA_PROPRIETARIA_EMAIL: \$\{\{ secrets\.ENCANTA_PROPRIETARIA_EMAIL \}\}/g,
+      ) ?? [],
+    ).toHaveLength(1);
+    expect(wrapper.slice(wrapper.indexOf('\n  worker:'))).toContain('ENCANTA_PROPRIETARIA_EMAIL:');
+    expect(bloco('executar')).toContain('environment: ambiente-teste');
   });
 });

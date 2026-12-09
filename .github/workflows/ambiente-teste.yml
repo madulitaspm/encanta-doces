@@ -25,6 +25,11 @@ on:
         type: string
         required: false
   workflow_call:
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      ENCANTA_PROPRIETARIA_EMAIL:
+        required: false
     inputs:
       fase:
         type: string
