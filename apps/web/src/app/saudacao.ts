@@ -10,12 +10,11 @@ export function horaNoFuso(instante: Date, fuso: string): number {
   return parseInt(h, 10);
 }
 
-/** "Bom dia!" (5h–11h59), "Boa tarde!" (12h–17h59) ou "Boa noite!". Sem nome: não há nome cadastrado. */
-export function saudacaoDoDia(instante: Date, fuso: string): string {
+/** "Bom dia!" (5h–11h59), "Boa tarde!" (12h–17h59) ou "Boa noite!". Com nome cadastrado: "Bom dia, Maduh!". */
+export function saudacaoDoDia(instante: Date, fuso: string, nome?: string | null): string {
   const h = horaNoFuso(instante, fuso);
-  if (h >= 5 && h < 12) return 'Bom dia!';
-  if (h >= 12 && h < 18) return 'Boa tarde!';
-  return 'Boa noite!';
+  const base = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+  return nome ? `${base}, ${nome}!` : `${base}!`;
 }
 
 /** "quarta-feira, 2 de dezembro de 2026", no fuso da empresa. */

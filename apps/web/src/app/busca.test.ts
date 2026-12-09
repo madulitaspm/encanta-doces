@@ -61,6 +61,8 @@ describe('saudação e data (fuso da empresa)', () => {
   it('Bom dia / Boa tarde / Boa noite pelo horário de São Paulo, não do aparelho', () => {
     const f = 'America/Sao_Paulo';
     expect(saudacaoDoDia(new Date('2026-12-02T10:00:00Z'), f)).toBe('Bom dia!'); // 07h
+    expect(saudacaoDoDia(new Date('2026-12-02T10:00:00Z'), f, 'Maduh')).toBe('Bom dia, Maduh!');
+    expect(saudacaoDoDia(new Date('2026-12-02T22:00:00Z'), f, 'Maduh')).toBe('Boa noite, Maduh!');
     expect(saudacaoDoDia(new Date('2026-12-02T15:00:00Z'), f)).toBe('Boa tarde!'); // 12h
     expect(saudacaoDoDia(new Date('2026-12-02T20:59:00Z'), f)).toBe('Boa tarde!'); // 17h59
     expect(saudacaoDoDia(new Date('2026-12-02T21:00:00Z'), f)).toBe('Boa noite!'); // 18h

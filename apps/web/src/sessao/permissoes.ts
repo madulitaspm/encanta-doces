@@ -45,6 +45,8 @@ export interface Sessao {
   permissoes: readonly Permissao[];
   /** Fuso cadastrado da empresa (vem do servidor; base de datas e períodos exibidos). */
   fuso: string;
+  /** Como a pessoa prefere ser chamada (escolhido por ela; null = sem nome cadastrado). */
+  nomeExibicao?: string | null;
 }
 
 /** Padrão negar: sem sessão ou sem a permissão listada, a resposta é sempre falso. */

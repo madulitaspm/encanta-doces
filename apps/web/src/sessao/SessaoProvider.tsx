@@ -40,6 +40,8 @@ interface Controle {
   desenvolvimento: boolean;
   trocarUsuarioDev: (usuario: string | null) => void;
   tentarDeNovo: () => void;
+  /** Atualiza só o nome de exibição já salvo no servidor, sem reiniciar a sessão. */
+  atualizarNome: (nome: string | null) => void;
 }
 
 const ControleContexto = createContext<Controle | null>(null);
@@ -113,6 +115,12 @@ export function SessaoProvider({ children, fetchImpl, desenvolvimento: solicitad
     setGeracao((g) => g + 1);
   }, []);
 
+  const atualizarNome = useCallback((nome: string | null) => {
+    setResultado((r) =>
+      r.tipo === 'ativa' ? { ...r, sessao: { ...r.sessao, nomeExibicao: nome } } : r,
+    );
+  }, []);
+
   const trocarUsuarioDev = useCallback(
     (usuario: string | null) => {
       if (!desenvolvimento) return; // em produção a identidade não é escolhida pela interface
@@ -130,8 +138,18 @@ export function SessaoProvider({ children, fetchImpl, desenvolvimento: solicitad
       desenvolvimento,
       trocarUsuarioDev,
       tentarDeNovo: reiniciar,
+      atualizarNome,
     }),
-    [semIdentidade, resultado, geracao, usuarioDev, desenvolvimento, trocarUsuarioDev, reiniciar],
+    [
+      semIdentidade,
+      resultado,
+      geracao,
+      usuarioDev,
+      desenvolvimento,
+      trocarUsuarioDev,
+      reiniciar,
+      atualizarNome,
+    ],
   );
 
   return <ControleContexto.Provider value={controle}>{children}</ControleContexto.Provider>;

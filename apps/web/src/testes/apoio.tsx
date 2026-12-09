@@ -275,6 +275,7 @@ const json = (corpo: unknown, status = 200) =>
 /** Permissão exigida por rota, como no servidor real (rotas-02a/02b/02c3 e app.ts). */
 const EXIGE: Record<string, Permissao> = {
   '/api/sessao': 'sessao:ler',
+  '/api/sessao/nome': 'sessao:ler',
   '/api/indicadores': 'indicadores:ler',
   '/api/aprovacoes': 'aprovacoes:ler',
   '/api/alertas': 'alertas:ler',
@@ -1114,6 +1115,7 @@ export function criarApiFalsa(): ApiFalsa {
       : ALERTAS_COMPROMISSOS_PADRAO,
   );
 
+  const nomesSalvos = new Map<string, string | null>();
   const falso = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(entrada), 'http://localhost');
     const cabecalhos: Record<string, string> = {};
@@ -1145,7 +1147,20 @@ export function criarApiFalsa(): ApiFalsa {
     )
       return json({ erro: 'SEM_PERMISSAO' }, 403);
     if (url.pathname === '/api/sessao')
-      return json({ usuario, perfil, empresa: 'emp-a', permissoes });
+      return json({
+        usuario,
+        perfil,
+        empresa: 'emp-a',
+        permissoes,
+        nomeExibicao: nomesSalvos.get(usuario ?? '') ?? null,
+      });
+    if (url.pathname === '/api/sessao/nome' && init?.method === 'POST') {
+      const { nome } = JSON.parse(String(init.body)) as { nome: string };
+      if (/[<>]/.test(nome)) return json({ erro: 'NOME_INVALIDO' }, 422);
+      const limpo = nome.trim() === '' ? null : nome.trim();
+      nomesSalvos.set(usuario ?? '', limpo);
+      return json({ ok: true, nomeExibicao: limpo });
+    }
 
     const r = respostas.get(url.pathname);
     if (r === 'falha-500') return json({ erro: 'INTERNO' }, 500);

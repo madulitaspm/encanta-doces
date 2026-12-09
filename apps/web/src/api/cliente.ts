@@ -39,6 +39,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/mensagens$/,
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/retomar\/[A-Za-z0-9-]{1,64}$/,
   // Gerenciamento de aparelhos e sessões da PRÓPRIA pessoa (ambiente remoto de testes, passkey).
+  /^\/api\/sessao\/nome$/, // só o PRÓPRIO nome de exibição; o servidor não altera e-mail, perfil nem permissões
   /^\/api\/acesso\/(sair|sair-todos|convites|senha\/trocar)$/,
   /^\/api\/acesso\/sessoes\/[A-Za-z0-9-]{1,64}\/revogar$/,
   /^\/api\/acesso\/credenciais\/[A-Za-z0-9-]{1,64}\/revogar$/,

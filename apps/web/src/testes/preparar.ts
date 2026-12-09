@@ -12,3 +12,6 @@ afterEach(() => {
   delete document.documentElement.dataset.movimento;
   document.title = '';
 });
+
+// jsdom não implementa rolagem; a casca rola ao topo ao trocar de tela.
+window.scrollTo = () => {};

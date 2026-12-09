@@ -46,6 +46,8 @@ export function validarSessao(bruto: unknown): Sessao {
     permissoes: permissoes as readonly Permissao[],
     // Fuso informado pelo servidor; ausente ou irreconhecível cai no padrão do produto (mesmo do servidor).
     fuso: fusoReconhecido(o.fuso) ? o.fuso : FUSO_PADRAO,
+    nomeExibicao:
+      typeof o.nomeExibicao === 'string' && o.nomeExibicao !== '' ? o.nomeExibicao : null,
   };
 }
 

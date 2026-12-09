@@ -96,7 +96,11 @@ export function Casca({ children }: { children: ReactNode }) {
         {conselho ? null : (
           <FaixaPagina
             rotaId={rota?.id}
-            titulo={rota?.id === 'minha-empresa' ? saudacaoDoDia(agora, sessao.fuso) : titulo}
+            titulo={
+              rota?.id === 'minha-empresa'
+                ? saudacaoDoDia(agora, sessao.fuso, sessao.nomeExibicao)
+                : titulo
+            }
           />
         )}
         {children}
