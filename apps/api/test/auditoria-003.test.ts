@@ -201,6 +201,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'POST /api/acesso/sair-todos',
         'POST /api/acesso/sessoes/:id/revogar',
         'POST /api/acesso/usuarios/:identificador/revogar-tudo',
+        'POST /api/sessao/nome',
         'POST /api/aprovacoes/grupos/:id/correcao',
         'POST /api/aprovacoes/lote',
         'POST /api/aprovacoes/propostas/:id/decisao',

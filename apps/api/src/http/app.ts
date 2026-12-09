@@ -27,6 +27,7 @@ import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
 import { ErroCentral } from '../central/tipos';
 import { fusoDaEmpresa } from '../central/consultas';
+import { nomeDeExibicao, normalizarNome } from './nome-exibicao';
 import { filtroDeSaida } from '../protecao/filtro';
 import { registrarRotas02A } from './rotas-02a';
 import { registrarRotas02B } from './rotas-02b';
@@ -214,7 +215,26 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       permissoes: PERMISSOES_POR_PERFIL[u.perfil],
       // Fuso cadastrado da empresa (D1): base das datas e períodos exibidos; campo aditivo.
       fuso: await fusoDaEmpresa(c.env.DB, u.empresaId),
+      // Preferência da própria pessoa ("Como você gostaria de ser chamada?"); null se não definida.
+      nomeExibicao: await nomeDeExibicao(c.env.DB, u.id),
     });
+  });
+
+  // Cada pessoa edita SÓ o próprio nome de exibição (não toca e-mail, perfil, permissões nem acesso).
+  const CorpoNome = z.object({ nome: z.string().max(80) }).strict();
+  app.post('/api/sessao/nome', autenticado, permissao('sessao:ler'), async (c) => {
+    const corpo = CorpoNome.safeParse(await c.req.json().catch(() => null));
+    if (!corpo.success) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+    const nome = normalizarNome(corpo.data.nome);
+    if (nome === false) return c.json({ erro: 'NOME_INVALIDO' }, 422);
+    const u = c.get('usuario');
+    await c.env.DB.prepare(
+      `INSERT INTO preferencias_usuario (usuario_id, nome_exibicao, atualizado_em) VALUES (?, ?, ?)
+       ON CONFLICT (usuario_id) DO UPDATE SET nome_exibicao = excluded.nome_exibicao, atualizado_em = excluded.atualizado_em`,
+    )
+      .bind(u.id, nome, Date.now())
+      .run();
+    return c.json({ ok: true, nomeExibicao: nome });
   });
 
   app.get('/api/auditoria', autenticado, permissao('auditoria:ler'), async (c) => {

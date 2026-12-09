@@ -2,12 +2,13 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 131 rotas.
+Total: 132 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
 | GET | `/api/saude` | pública | — | Pública; sem dado da empresa. |
 | GET | `/api/sessao` | `sessao:ler` | — |  |
+| POST | `/api/sessao/nome` | `sessao:ler` | — | Só o nome de exibição da PRÓPRIA pessoa. |
 | GET | `/api/auditoria` | `auditoria:ler` | — | Só campos estruturais (sem texto livre). |
 | POST | `/api/tarefas` | `tarefas:enfileirar` | — |  |
 | POST | `/api/entradas` | `entradas:criar` | — | Resposta só com ids; o conteúdo enviado não é devolvido. |
