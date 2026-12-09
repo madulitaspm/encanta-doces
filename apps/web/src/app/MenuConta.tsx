@@ -35,6 +35,7 @@ export function MenuConta() {
         className="topo-botao"
         aria-expanded={aberto}
         aria-controls={idPainel}
+        aria-label="Minha conta"
         onClick={() => setAberto((a) => !a)}
       >
         <Icone nome="usuario" />
