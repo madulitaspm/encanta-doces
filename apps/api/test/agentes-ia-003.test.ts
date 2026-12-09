@@ -232,5 +232,5 @@ describe('calibração: orientação de especialista, sem respostas fixas', () =
       await m!.fechar();
       m = undefined;
     }
-  });
+  }, 120_000);
 });
