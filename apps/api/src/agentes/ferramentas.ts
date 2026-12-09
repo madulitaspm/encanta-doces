@@ -167,7 +167,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     // Usa a rota de leitura existente; a permissão `financeiro:ler` da pessoa continua valendo no servidor.
     ...rota(
       'ver_inteligencia_comercial',
-      'Inteligência comercial calculada pelo servidor (sem IA): combos, venda cruzada, recompra, ritmo × meta, estoque × margem e campanhas. Cada bloco separa o COMPROVADO (pedido com origem registrada), a ESTIMATIVA e a CORRELAÇÃO (coincidência de datas, nunca conversão provada). Leitura.',
+      'Inteligência comercial (servidor, sem IA): combos, venda cruzada, recompra, ritmo × meta, estoque × margem, campanhas; cada bloco separa COMPROVADO, ESTIMATIVA e CORRELAÇÃO. Leitura.',
       ['vendas'],
       z
         .object({
@@ -445,7 +445,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'ver_fechamentos',
     tipo: 'leitura',
     descricao:
-      'Fechamentos semanais/mensais APROVADOS. Sem "id" lista; com "id" traz só as seções da sua especialidade: "aprovado" (imutável) e "complemento_operacional" (calculado depois). Com "comparar_com" compara 2 fechamentos (cálculo do servidor). Ausente = pendência, nunca zero. Leitura.',
+      'Fechamentos semanais/mensais APROVADOS. Sem "id" lista; com "id", as seções da sua especialidade ("aprovado", imutável; "complemento_operacional", calculado depois); "comparar_com" compara 2. Ausente = pendência, nunca zero. Leitura.',
     escopos: ['financeiro', 'vendas', 'producao', 'estoque'],
     soPerfis: ['proprietaria'],
     // Fechamento é leitura de gestão: Financeiro, Vendas, Planner (visão geral) e Produção (só o
@@ -559,7 +559,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'propor_entrada',
     tipo: 'proposta',
     descricao:
-      'Encaminha à Central uma entrada ESTRUTURADA (ex.: pedido, compra, produção, recebimento, receita, compromisso, fornecedor). NADA é gravado: o servidor valida e a proprietária decide. Use só dados informados ou consultados; faltou dado, peça esclarecimento.',
+      'Encaminha à Central uma entrada ESTRUTURADA (pedido, compra, produção, recebimento, receita, compromisso, fornecedor…). NADA é gravado: o servidor valida e a proprietária decide. Só dados informados ou consultados; faltou dado, peça esclarecimento.',
     escopos: null,
     parametros: z.object({ conteudo: z.record(z.unknown()) }).strict(),
     forma: '{"conteudo": {"tipo": "...", ...campos do tipo}}',
@@ -589,7 +589,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'consultar_guardiao',
     tipo: 'guardiao',
     descricao:
-      'Pede a opinião de OUTRO guardião (responde dentro do que a pessoa pode ver). Limite por conversa; sem encadeamento.',
+      'Opinião de OUTRO guardião (dentro do que a pessoa pode ver). Limite por conversa; sem encadeamento.',
     escopos: null,
     parametros: z
       .object({
@@ -645,7 +645,7 @@ const FERRAMENTAS: readonly DefinicaoFerramenta[] = [
     nome: 'lembrar',
     tipo: 'memoria',
     descricao:
-      'Guarda uma nota curta na SUA memória (só desta pessoa) para conversas futuras, quando ela pedir explicitamente.',
+      'Guarda nota curta na SUA memória (só desta pessoa) para conversas futuras, só se ela pedir.',
     escopos: null,
     parametros: z.object({ nota: z.string().trim().min(3).max(500) }).strict(),
     forma: '{"nota": texto curto}',

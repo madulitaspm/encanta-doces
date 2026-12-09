@@ -622,7 +622,8 @@ describe('plano gratuito: 50 consultas ao D1 por invocação (contador e fechame
   it('perto do orçamento de consultas ao banco: o Guardião é avisado, fecha a resposta e nada estoura', async () => {
     const { resposta, prompts } = await turno(
       [{ acao: 'responder', texto: 'Resposta curta com o que já sei.', fontes: [], numeros: [] }],
-      '34',
+      // O turno gasta 19 consultas antes do 1º passo; o aviso dispara com usadas ≥ limite − margem (14).
+      '33',
     );
     expect(resposta).toMatchObject({
       estado: 'respondida',

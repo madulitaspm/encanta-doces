@@ -6,14 +6,15 @@ const toml = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8');
 const bloco = toml.slice(toml.indexOf('[env.remoto-teste]'));
 
 describe('wrangler.toml — ambiente remoto de testes (preparado, não publicado)', () => {
-  it('Worker exclusivo, staging, Access, IA com limites e sem segredos', () => {
+  it('Worker exclusivo, staging, sessão por passkey, IA desligada e sem segredos', () => {
     expect(bloco).toMatch(/name = "encanta-doces-teste"/);
     expect(bloco).toMatch(/APP_ENV = "staging"/);
     expect(bloco).toMatch(/AUTH_MODE = "sessao"/);
     expect(bloco).toMatch(/AMBIENTE_TESTE_REMOTO = "1"/);
-    expect(bloco).toMatch(/IA_LIMITE_NEURONS_DIA = "8000"/);
-    expect(bloco).toMatch(/IA_MODELO = "@cf\/openai\/gpt-oss-120b"/);
-    expect(bloco).toMatch(/ai = \{ binding = "AI" \}/);
+    // Endurecimento da validação privada (548b3de): IA real DESLIGADA e sem binding AI até autorização.
+    expect(bloco).toMatch(/AI_PROVIDER = "nenhum"/);
+    expect(bloco).not.toMatch(/binding = "AI"/);
+    expect(bloco).not.toMatch(/IA_MODELO|IA_LIMITE_NEURONS_DIA/);
     expect(bloco).toMatch(/preview_urls = false/);
     expect(bloco).toMatch(/LIMITE_CONSULTAS_D1 = "45"/);
     // nada de segredos nem de identidade
