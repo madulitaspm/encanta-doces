@@ -193,6 +193,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'POST /api/acesso/passkey/entrada/verificar',
         'POST /api/acesso/passkey/registro/opcoes',
         'POST /api/acesso/passkey/registro/verificar',
+        'POST /api/acesso/primeiro-acesso',
         'POST /api/acesso/sair',
         'POST /api/acesso/sair-todos',
         'POST /api/acesso/sessoes/:id/revogar',

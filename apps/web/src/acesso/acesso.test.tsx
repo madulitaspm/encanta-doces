@@ -263,6 +263,62 @@ describe('cadastro do aparelho pelo link de convite (/convite#…)', () => {
     expect(JSON.stringify(s.e.chamadas)).not.toMatch(/localStorage/);
   });
 
+  it('primeiro acesso: código de ativação → convite comum → chave de acesso; o código não fica na tela', async () => {
+    lib.registrar.mockResolvedValue({ id: 'nova', response: {} });
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/primeiro-acesso': () => json({ convite: TOKEN, expira_em: 1 }),
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Primeiro acesso da proprietária'));
+    const campo = screen.getByLabelText('Código de ativação');
+    expect(campo).toHaveAttribute('type', 'password');
+    await userEvent.type(campo, 'codigo-de-ativacao-com-mais-de-24-caracteres');
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByLabelText('Nome deste aparelho')).toBeInTheDocument();
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/primeiro-acesso')!;
+    expect(c.corpo).toEqual({ codigo: 'codigo-de-ativacao-com-mais-de-24-caracteres' });
+    await userEvent.click(screen.getByRole('button', { name: 'Criar chave de acesso' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const ver = s.e.chamadas.find((x) => x.caminho.endsWith('/registro/verificar'))!;
+    expect(ver.corpo).toMatchObject({ convite: TOKEN });
+  });
+
+  it('primeiro acesso: código errado (403) e primeiro acesso encerrado (409) têm mensagens próprias', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/primeiro-acesso': () => json({ erro: 'CODIGO_INVALIDO' }, 403),
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Primeiro acesso da proprietária'));
+    await userEvent.type(screen.getByLabelText('Código de ativação'), 'x'.repeat(30));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('não confere');
+    s.e.respostas['POST /api/acesso/primeiro-acesso'] = () =>
+      json({ erro: 'PRIMEIRO_ACESSO_ENCERRADO' }, 409);
+    await userEvent.type(screen.getByLabelText('Código de ativação'), 'y'.repeat(30));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('primeiro acesso já foi concluído'),
+    );
+  });
+
+  it('gera um código seguro no navegador (28 símbolos distintos entre chamadas) sem chamar o servidor', async () => {
+    const s = servidor();
+    abrir(s);
+    await userEvent.click(await screen.findByText('Primeiro acesso da proprietária'));
+    const antes = s.e.chamadas.length;
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar um código seguro' }));
+    const a = document.querySelector('code')!.textContent!;
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar um código seguro' }));
+    const b = document.querySelector('code')!.textContent!;
+    expect(a).toMatch(/^[A-HJ-NP-Z2-9]{28}$/);
+    expect(b).not.toBe(a);
+    expect(s.e.chamadas.length).toBe(antes);
+  });
+
   it('sem o convite no endereço: orientação clara e nenhuma chamada de cadastro', async () => {
     const s = servidor();
     abrir(s, '/convite');

@@ -62,6 +62,7 @@ export const ROTAS_PUBLICAS_DE_ACESSO: readonly string[] = [
   '/api/acesso/passkey/registro/verificar',
   '/api/acesso/passkey/entrada/opcoes',
   '/api/acesso/passkey/entrada/verificar',
+  '/api/acesso/primeiro-acesso',
 ];
 
 export interface RespostaPublica {

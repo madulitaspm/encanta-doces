@@ -166,6 +166,8 @@ function cloudflareFalsa(opcoes = {}) {
         enabled: !opcoes.workersDevDesligado,
         previews_enabled: opcoes.previsoesLigadas ?? false,
       });
+    if (p.endsWith('/secrets') && m === 'GET')
+      return ok((opcoes.segredos ?? []).map((name) => ({ name, type: 'secret_text' })));
     if (p.endsWith('/schedules')) return ok({ schedules: [] });
     if (p.includes('/ai/run/'))
       return opcoes.iaLimite
@@ -418,7 +420,10 @@ describe('fase C (configuração) e variáveis', () => {
     });
     expect(m.bindings.find((b) => b.type === 'ai')).toBeUndefined();
     expect(doToml.AI_PROVIDER).toBe('nenhum');
-    expect(JSON.stringify(m)).not.toMatch(/routes|secret_text|cfat_/);
+    expect(JSON.stringify(m)).not.toMatch(/routes|cfat_/);
+    // Segredos do painel são preservados, nunca definidos pelo script.
+    expect(m.keep_bindings).toEqual(['secret_text']);
+    expect(m.bindings.some((b) => b.type === 'secret_text')).toBe(false);
   });
 });
 
@@ -802,6 +807,34 @@ describe('B02 — a fase D só termina bem se TUDO passar (inclusive workers.dev
       esperar: semEspera,
     });
   };
+  it('segredos: só os do primeiro acesso são aceitos; qualquer outro (integração) bloqueia ANTES do envio', async () => {
+    const ok = await rodarD({
+      segredos: ['CODIGO_PRIMEIRO_ACESSO', 'CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE'],
+    });
+    expect(ok).toMatchObject({ enviado: true });
+    for (const extra of [
+      'TAVILY_API_KEY',
+      'WHATSAPP_APP_SECRET',
+      'R2_CHAVE_SECRETA',
+      'META_TOKEN',
+    ]) {
+      const f = preparar({ segredos: ['CODIGO_PRIMEIRO_ACESSO', extra] });
+      await expect(
+        faseD({
+          cliente: f.cliente,
+          log: f.log,
+          pacote,
+          variaveis,
+          origem: ORIGEM,
+          buscarPublico: publicoBom,
+          esperar: semEspera,
+        }),
+      ).rejects.toThrow(/Segredos não autorizados/);
+      expect(f.chamadas.some((c) => c.metodo === 'PUT' && !c.caminho.includes('/schedules'))).toBe(
+        false,
+      );
+    }
+  });
   it('aprova o caminho feliz', async () => {
     expect(await rodarD({})).toMatchObject({ enviado: true, workersDev: true, previsoes: false });
   });

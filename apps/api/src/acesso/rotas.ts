@@ -11,7 +11,7 @@ import {
 } from './convites';
 import { criarDesafio, reivindicarDesafio } from './desafios';
 import { permitirTentativa } from './limitador';
-import { LIMITES, novoId, PRAZOS, aleatorio } from './nucleo';
+import { LIMITES, novoId, PRAZOS, aleatorio, hashDe } from './nucleo';
 import {
   desafioDaResposta,
   opcoesDeEntrada,
@@ -223,6 +223,74 @@ export function registrarRotasAcesso(
     c.header('set-cookie', cookieDeSessao(cfg, sessao.token));
     c.header('cache-control', 'no-store');
     return c.json({ ok: true, perfil: convite.perfil });
+  });
+
+  /**
+   * Primeiro acesso da proprietária SEM instalar nada: o código de ativação é um segredo do Worker
+   * (painel da Cloudflare) com PRAZO obrigatório (`CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE`, no máximo 7 dias à
+   * frente). Só emite um CONVITE comum (hash no D1, 15 min, uso único); o perfil vem do D1, nunca do que a
+   * pessoa digita. Encerra para sempre quando a proprietária já teve QUALQUER Passkey (mesmo revogada) ou
+   * quando um convite de primeiro acesso já foi usado. Pedidos simultâneos: lote atômico que revoga o
+   * convite anterior e grava o novo, então existe no máximo UM convite de primeiro acesso válido.
+   */
+  app.post('/api/acesso/primeiro-acesso', async (c) => {
+    const cfg = acessoWeb(c);
+    const segredo = (c.env.CODIGO_PRIMEIRO_ACESSO ?? '').trim();
+    const agora = relogio();
+    const ate = Date.parse(c.env.CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE ?? '');
+    const prazoValido = Number.isFinite(ate) && ate > agora && ate <= agora + 7 * 86_400_000;
+    // Sem configuração segura (tamanho, variedade e prazo) a rota não existe para o público.
+    if (!cfg || segredo.length < 24 || new Set(segredo).size < 12 || !prazoValido)
+      return naoEncontrado(c);
+    const db = c.env.DB;
+    for (const [acao, origem, limite] of [
+      ['primeiro-acesso', ipDe(c), 5],
+      ['primeiro-acesso-global', 'global', 30],
+    ] as const)
+      if (!(await permitirTentativa(db, { acao, origem, limite, janelaMs: 3_600_000, agora })))
+        return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const corpo = (await c.req.json().catch(() => ({}))) as { codigo?: unknown };
+    const informado = typeof corpo.codigo === 'string' ? corpo.codigo.trim() : '';
+    // Comparação em tempo constante entre os hashes (sem vazar o tamanho nem o prefixo do código).
+    const [a, b] = await Promise.all([hashDe(informado), hashDe(segredo)]);
+    let dif = a.length ^ b.length;
+    for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ (b.charCodeAt(i) || 0);
+    if (dif !== 0) return c.json({ erro: 'CODIGO_INVALIDO' }, 403);
+    const token = aleatorio(32);
+    const id = novoId();
+    // Lote atômico (uma transação no D1): revoga o convite anterior e grava o novo SÓ se a única proprietária
+    // ativa nunca teve Passkey e nenhum convite de primeiro acesso foi usado.
+    const [, ins] = await db.batch([
+      db
+        .prepare(
+          `UPDATE convites_acesso SET revogado_em = ?
+            WHERE criado_por = 'primeiro-acesso' AND usado_em IS NULL AND revogado_em IS NULL`,
+        )
+        .bind(agora),
+      db
+        .prepare(
+          `INSERT INTO convites_acesso (id, usuario_id, perfil_na_emissao, token_hash, criado_por, criado_em, expira_em)
+           SELECT ?, u.id, u.perfil, ?, 'primeiro-acesso', ?, ?
+             FROM usuarios u
+            WHERE u.perfil = 'proprietaria' AND u.ativo = 1
+              AND (SELECT COUNT(*) FROM usuarios x WHERE x.perfil = 'proprietaria' AND x.ativo = 1) = 1
+              AND NOT EXISTS (SELECT 1 FROM credenciais_acesso k WHERE k.usuario_id = u.id)
+              AND NOT EXISTS (SELECT 1 FROM convites_acesso c2
+                               WHERE c2.criado_por = 'primeiro-acesso' AND c2.usado_em IS NOT NULL)`,
+        )
+        .bind(id, await hashDe(token), agora, agora + PRAZOS.conviteMs),
+    ]);
+    if ((ins?.meta?.changes ?? 0) !== 1) return c.json({ erro: 'PRIMEIRO_ACESSO_ENCERRADO' }, 409);
+    await auditar(db, {
+      atorTipo: 'sistema',
+      atorId: 'primeiro-acesso',
+      acao: 'acesso.primeiro_acesso.convite',
+      entidade: 'convite',
+      entidadeId: id,
+      agora,
+    });
+    c.header('cache-control', 'no-store');
+    return c.json({ convite: token, expira_em: agora + PRAZOS.conviteMs });
   });
 
   app.post('/api/acesso/passkey/entrada/opcoes', async (c) => {

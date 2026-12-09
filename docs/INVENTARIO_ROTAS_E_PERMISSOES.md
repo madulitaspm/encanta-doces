@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 127 rotas.
+Total: 128 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@ Total: 127 rotas.
 | POST | `/api/aprovacoes/propostas/:id/execucao/retomar` | `aprovacoes:decidir` | texto_livre |  |
 | POST | `/api/acesso/passkey/registro/opcoes` | pública | — | Pública; convite de uso único; sem dado da empresa. |
 | POST | `/api/acesso/passkey/registro/verificar` | pública | — | Pública; convite + desafio de uso único. |
+| POST | `/api/acesso/primeiro-acesso` | pública | — | Pública e limitada; código de ativação (segredo do Worker) emite só convite de uso único da proprietária sem Passkey. |
 | POST | `/api/acesso/passkey/entrada/opcoes` | pública | — | Pública; só opções WebAuthn. |
 | POST | `/api/acesso/passkey/entrada/verificar` | pública | — | Pública; assinatura da passkey + desafio de uso único. |
 | GET | `/api/acesso/usuarios` | `configuracoes:alterar` | — | Só a proprietária; contagens e datas, sem segredos. |

@@ -50,6 +50,10 @@ export interface Env {
   /** Ambiente de TESTES da proprietária na rede local (dados fictícios): '1' liga; exige código de acesso. */
   TESTE_REDE_LOCAL?: string | undefined;
   CODIGO_ACESSO_TESTE?: string | undefined;
+  /** Código de ativação do primeiro acesso (segredo no painel da Cloudflare, ≥ 24 caracteres). */
+  CODIGO_PRIMEIRO_ACESSO?: string | undefined;
+  /** Prazo OBRIGATÓRIO do código (ISO 8601, no máximo 7 dias à frente); vencido ou ausente = rota desativada. */
+  CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE?: string | undefined;
   /** Ambiente REMOTO de testes (staging, dados fictícios) protegido pelo Cloudflare Access. */
   AMBIENTE_TESTE_REMOTO?: string | undefined;
   /** Origem pública do ambiente (ex.: https://encanta-doces-teste.<subdominio>.workers.dev) — autenticação por passkey. */

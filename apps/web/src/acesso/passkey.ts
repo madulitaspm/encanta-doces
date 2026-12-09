@@ -14,6 +14,8 @@ export type MotivoAcesso =
   | 'sem-suporte'
   | 'cancelado'
   | 'convite-invalido'
+  | 'codigo-invalido'
+  | 'primeiro-acesso-encerrado'
   | 'limite-aparelhos'
   | 'tentativas'
   | 'recusado'
@@ -28,6 +30,10 @@ export const MENSAGEM_ACESSO: Readonly<Record<MotivoAcesso, string>> = {
   cancelado: 'Nada foi feito: a confirmação foi cancelada. Toque no botão para tentar de novo.',
   'convite-invalido':
     'Este convite não vale mais (já foi usado, venceu ou foi cancelado). Peça um convite novo.',
+  'codigo-invalido':
+    'Este código de ativação não confere. Confira o que você cadastrou no painel da Cloudflare e tente de novo.',
+  'primeiro-acesso-encerrado':
+    'O primeiro acesso já foi concluído (ou há mais de uma proprietária). Entre com a chave de acesso deste aparelho.',
   'limite-aparelhos':
     'Já existem aparelhos demais cadastrados. Remova um aparelho antes de adicionar outro.',
   tentativas: 'Muitas tentativas seguidas. Espere alguns minutos e tente de novo.',
@@ -70,6 +76,39 @@ export async function entrarComPasskey(fetchImpl?: typeof fetch): Promise<Result
     return v.status === 200
       ? { ok: true }
       : { ok: false, motivo: porStatus(v.status, v.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/**
+ * Gera, NO NAVEGADOR, um código de ativação com aleatoriedade criptográfica (28 símbolos de um alfabeto de 32 =
+ * 140 bits; sem viés porque 32 divide 256). Nada é enviado nem guardado: a pessoa copia e cadastra no painel.
+ */
+export function gerarCodigoDeAtivacao(): string {
+  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = crypto.getRandomValues(new Uint8Array(28));
+  let t = '';
+  for (const x of b) t += alfabeto[x & 31];
+  return t;
+}
+
+/**
+ * Primeiro acesso: troca o código de ativação (segredo do Worker, cadastrado no painel da Cloudflare) por um
+ * convite comum de uso único. O código só passa pela memória desta tela e pela chamada à API.
+ */
+export async function ativarPrimeiroAcesso(
+  codigo: string,
+  fetchImpl?: typeof fetch,
+): Promise<{ ok: true; convite: string } | { ok: false; motivo: MotivoAcesso }> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/primeiro-acesso', { codigo }, fetchImpl);
+    const convite = r.corpo?.['convite'];
+    if (r.status === 200 && typeof convite === 'string' && /^[A-Za-z0-9_-]{43}$/.test(convite))
+      return { ok: true, convite };
+    if (r.status === 403) return { ok: false, motivo: 'codigo-invalido' };
+    if (r.status === 409) return { ok: false, motivo: 'primeiro-acesso-encerrado' };
+    return { ok: false, motivo: porStatus(r.status, r.corpo?.['erro']) };
   } catch (e) {
     return { ok: false, motivo: motivoDaExcecao(e) };
   }

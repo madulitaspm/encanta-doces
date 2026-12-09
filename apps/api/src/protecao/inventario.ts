@@ -177,6 +177,13 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   },
   {
     metodo: 'POST',
+    caminho: '/api/acesso/primeiro-acesso',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; código de ativação (segredo do Worker) emite só convite de uso único da proprietária sem Passkey.',
+  },
+  {
+    metodo: 'POST',
     caminho: '/api/acesso/passkey/entrada/opcoes',
     permissao: null,
     protegidos: [],

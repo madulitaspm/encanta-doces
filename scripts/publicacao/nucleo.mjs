@@ -109,6 +109,7 @@ export const OPERACOES = Object.freeze({
   d1Consulta: ['POST', `${D}/query`],
   d1Bookmark: ['GET', `${D}/time_travel/bookmark`],
   workerConfiguracoes: ['GET', `${W}/settings`],
+  workerSegredos: ['GET', `${W}/secrets`],
   workerEnviar: ['PUT', `${W}`],
   workerSubdominioLer: ['GET', `${W}/subdomain`],
   workerSubdominio: ['POST', `${W}/subdomain`],
@@ -412,6 +413,11 @@ export async function faseC({ cliente, log, doToml, limiteNeurons }) {
 }
 
 /* ---------- Fase D: deploy ---------- */
+/** Únicos segredos aceitos no Worker (cadastrados pela proprietária no painel; nunca lidos pelo script). */
+export const SEGREDOS_PERMITIDOS = Object.freeze([
+  'CODIGO_PRIMEIRO_ACESSO',
+  'CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE',
+]);
 export function montarMetadados({ variaveis, compatibilityDate }) {
   const bindings = [
     { type: 'd1', name: 'DB', id: ALVO.d1Id },
@@ -422,6 +428,8 @@ export function montarMetadados({ variaveis, compatibilityDate }) {
     main_module: 'worker.js',
     compatibility_date: compatibilityDate,
     bindings,
+    // Preserva os SEGREDOS cadastrados no painel da Cloudflare (ex.: código de primeiro acesso); o script nunca os lê nem os grava.
+    keep_bindings: ['secret_text'],
     // Sem rotas, sem domínios próprios: apenas workers.dev (habilitado em seguida, sem pré-visualização).
     observability: { enabled: false },
   };
@@ -469,6 +477,19 @@ export async function faseD({
   }
   if (passkey && (variaveis.AUTH_MODE !== 'sessao' || variaveis.AI_PROVIDER !== 'nenhum'))
     throw new Divergencia('Publicação Passkey exige sessão autenticada e IA desligada');
+  // Como os segredos do painel são preservados, nenhum segredo de integração (Meta, WhatsApp, Tavily, R2…)
+  // pode existir no Worker: confere os NOMES antes de enviar (404 = Worker ainda não existe).
+  const segredos = await cliente.chamar('workerSegredos');
+  if (segredos.status !== 404) {
+    if (!segredos.ok) throw new Divergencia('Não foi possível conferir os segredos do Worker');
+    const extras = (segredos.json?.result ?? [])
+      .map((x) => String(x?.name))
+      .filter((n) => !SEGREDOS_PERMITIDOS.includes(n));
+    if (extras.length)
+      throw new Divergencia(
+        `Segredos não autorizados no Worker (${extras.join(', ')}): remova-os no painel antes de publicar`,
+      );
+  }
   const metadados = montarMetadados({ variaveis, compatibilityDate: pacote.compatibilityDate });
   const form = montarFormulario({ metadados, modulos: pacote.modulos });
   const envio = await cliente.chamar('workerEnviar', { corpo: form });

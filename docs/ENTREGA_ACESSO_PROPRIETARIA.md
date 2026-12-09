@@ -26,3 +26,17 @@ Abra o link de convite (uma vez, expira em minutos) no aparelho que você usa no
 - **Computador:** Chrome, Edge ou Safari atualizados; use Windows Hello / Touch ID, ou o celular por QR Code.
 - **Tablet e celular:** Safari (iOS) ou Chrome (Android); a Passkey fica no iCloud Chaves ou no Google Gerenciador de Senhas.
 - Perdeu todos os aparelhos? Peça ao operador um novo convite de recuperação (revoga as Passkeys antigas).
+
+## 5. Primeiro acesso pelo navegador (substitui o convite por PowerShell)
+Não é preciso instalar nada nem criar token. Passos:
+1. Abra o endereço do sistema → tela de entrada → **Primeiro acesso da proprietária** → **Gerar um código seguro** (gerado no seu navegador, 140 bits; não é enviado nem salvo). Copie e guarde o código.
+2. Cloudflare → *Workers & Pages* → **encanta-doces-teste** → *Settings* → *Variables and Secrets* → **Add**:
+   - tipo **Secret**, nome `CODIGO_PRIMEIRO_ACESSO`, valor: o código copiado;
+   - tipo **Secret** (obrigatório: variáveis do tipo Text são apagadas na próxima implantação), nome `CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE`, valor: data e hora limite em UTC no formato `2026-12-12T23:59:00Z` (**no máximo 7 dias à frente**; sem esta data, ou vencida, o código não funciona). **Deploy**.
+3. Volte à tela, digite o código → **Continuar** → dê um nome ao aparelho → **Criar chave de acesso** → confirme com Windows Hello, digital, rosto ou PIN.
+4. O código deixa de valer para sempre quando a proprietária tem a primeira chave de acesso (mesmo que ela seja revogada depois). Apague os dois itens no painel e cadastre um segundo aparelho em *Minha sessão → Aparelhos*.
+Pedidos simultâneos nunca geram mais de um convite válido; o convite vale 15 minutos e uma vez só.
+Detalhes e melhorias pendentes: `docs/AUTENTICACAO_MELHORIAS_PRE_PRODUCAO.md`.
+
+
+> Segurança: o Worker recusa qualquer requisição em HTTP (GET redireciona 308 para o endereço HTTPS configurado; POST é recusado sem ler o corpo) e envia HSTS. A implantação confere os NOMES dos segredos do Worker e aborta se existir qualquer um além dos dois do primeiro acesso.

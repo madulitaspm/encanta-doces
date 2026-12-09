@@ -4,8 +4,10 @@ import { Campo } from '../componentes/Campo';
 import { navegar, useCaminho } from '../app/roteador';
 import { useControleSessao } from '../sessao/SessaoProvider';
 import {
+  ativarPrimeiroAcesso,
   cadastrarAparelho,
   entrarComPasskey,
+  gerarCodigoDeAtivacao,
   lerConviteDoEndereco,
   MENSAGEM_ACESSO,
   suportaPasskey,
@@ -26,7 +28,7 @@ function Cabecalho() {
 }
 
 /** Entrada diária: um toque na chave de acesso do aparelho (digital, rosto ou PIN). Sem senha. */
-export function TelaEntrar() {
+export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void }) {
   const { tentarDeNovo } = useControleSessao();
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
@@ -59,14 +61,66 @@ export function TelaEntrar() {
         Primeiro acesso neste aparelho? Abra o link de convite que você recebeu. Ele vale uma vez
         só.
       </p>
+      {aoAtivar ? <PrimeiroAcesso aoAtivar={aoAtivar} /> : null}
     </>
   );
 }
 
+/** Primeiro acesso da proprietária: código de ativação (painel da Cloudflare) → convite comum → Passkey. */
+function PrimeiroAcesso({ aoAtivar }: { aoAtivar: (convite: string) => void }) {
+  const [codigo, setCodigo] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+  const [sugerido, setSugerido] = useState<string | null>(null);
+
+  async function ativar() {
+    setOcupado(true);
+    setMotivo(null);
+    const r = await ativarPrimeiroAcesso(codigo);
+    setOcupado(false);
+    setCodigo('');
+    if (r.ok) aoAtivar(r.convite);
+    else setMotivo(r.motivo);
+  }
+
+  return (
+    <details className="primeiro-acesso">
+      <summary>Primeiro acesso da proprietária</summary>
+      <p>
+        Digite o código de ativação que você cadastrou no painel da Cloudflare. Ele só vale até a
+        sua primeira chave de acesso ser criada.
+      </p>
+      <p>
+        Ainda não tem um código?{' '}
+        <Botao variante="secundario" onClick={() => setSugerido(gerarCodigoDeAtivacao())}>
+          Gerar um código seguro
+        </Botao>
+      </p>
+      {sugerido ? (
+        <p role="note">
+          Copie este código, cadastre-o no painel da Cloudflare (com a data limite) e guarde-o:{' '}
+          <code>{sugerido}</code>. Ele não é enviado nem salvo por esta tela.
+        </p>
+      ) : null}
+      <Campo
+        rotulo="Código de ativação"
+        type="password"
+        autoComplete="off"
+        value={codigo}
+        onChange={(e) => setCodigo(e.target.value)}
+      />
+      <Botao onClick={ativar} disabled={ocupado || codigo.trim().length < 24} aria-busy={ocupado}>
+        {ocupado ? 'Conferindo…' : 'Continuar'}
+      </Botao>
+      {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
+    </details>
+  );
+}
+
 /** Cadastro do aparelho a partir do link de convite (o convite vem no fragmento do endereço). */
-export function TelaConvite() {
+export function TelaConvite({ conviteInicial }: { conviteInicial?: string }) {
   const { tentarDeNovo } = useControleSessao();
-  const [convite] = useState<string | null>(() => lerConviteDoEndereco());
+  const [convite] = useState<string | null>(() => conviteInicial ?? lerConviteDoEndereco());
   const [nome, setNome] = useState('Meu aparelho');
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
@@ -129,5 +183,7 @@ export function TelaConvite() {
 /** O que a tela "sem sessão" mostra em produção: convite (se o endereço for /convite) ou entrada. */
 export function AcessoSemSessao() {
   const caminho = useCaminho();
-  return caminho === '/convite' ? <TelaConvite /> : <TelaEntrar />;
+  const [ativado, setAtivado] = useState<string | null>(null);
+  if (ativado) return <TelaConvite conviteInicial={ativado} />;
+  return caminho === '/convite' ? <TelaConvite /> : <TelaEntrar aoAtivar={setAtivado} />;
 }
