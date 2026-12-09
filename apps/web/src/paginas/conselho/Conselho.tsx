@@ -16,7 +16,7 @@ import {
   type RespostaDoGuardiao,
   type Sala,
 } from '../../api/validadores03e';
-import { Link } from '../../app/roteador';
+import { Link, navegar } from '../../app/roteador';
 import { Botao } from '../../componentes/Botao';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
@@ -625,7 +625,7 @@ function SalaConversas({ sala }: { sala: Sala }) {
 
   return (
     <section aria-labelledby="sala-titulo" className="sala3">
-      <h2 id="sala-titulo" className="sala3-titulo">
+      <h2 id="sala-titulo" className="sala3-titulo so-leitor">
         Sala: {sala.nome}
       </h2>
       <Carga estado={lista.estado} recarregar={lista.recarregar} rotulo="Carregando suas conversas">
@@ -776,9 +776,9 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
       }}
     >
       <FaixaDeIA />
-      <SinaisDoConselho />
-      <FaixaTabula />
-      {pode(sessao, 'entradas:criar') ? (
+      {escolhida ? null : <SinaisDoConselho />}
+      {escolhida ? null : <FaixaTabula />}
+      {!escolhida && pode(sessao, 'entradas:criar') ? (
         <p>
           <Link className="botao botao-secundario" para="/informar">
             Informar
@@ -791,7 +791,27 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
             <EstadoVazio>Nenhuma sala disponível para o seu perfil.</EstadoVazio>
           ) : (
             <>
-              <ul className="grade-cartoes" aria-label="Guardiões">
+              {escolhida ? (
+                <header className="sala-cabecalho">
+                  <Ativo id={`guardiao-${escolhida}`} tamanho={96} />
+                  <div>
+                    <p className="sala-titulo">
+                      Sala: {apresentacaoDe(escolhida)?.nome ?? escolhida}
+                    </p>
+                    <p>{apresentacaoDe(escolhida)?.especialidade}</p>
+                  </div>
+                  <Botao
+                    variante="secundario"
+                    onClick={() => {
+                      setEscolhida(null);
+                      if (salaDaUrl) navegar('/conselho');
+                    }}
+                  >
+                    Voltar ao Salão
+                  </Botao>
+                </header>
+              ) : null}
+              <ul className="grade-cartoes" aria-label="Guardiões" hidden={escolhida !== null}>
                 {lista.map((s) => {
                   const g = apresentacaoDe(s.id);
                   return (
