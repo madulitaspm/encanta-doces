@@ -285,3 +285,6 @@ Commits desta rodada: `b96f872` (continuidade D01–D16) e `837a838` (evolução
 
 ## F01–F06 (2026-12-08)
 Concluídos: F01, F02, F04 (webhook isolado, desligado), F05 (origem verificável), F06 (histórico no Planner). Restam: F03 (biblioteca de mídias: organização/recortes/envio real ao R2), F07 (varredura de lacunas), auditoria independente.
+
+## 09/12/2026
+D16 fechada (responsividade, contraste, acessibilidade); Ateliê entregue; Caderneta com prévia de lembretes; bateria corrigida. Próximos: escritas da Caderneta e do marketing pela Central, aprovação na Tábula, publicação privada após o token.

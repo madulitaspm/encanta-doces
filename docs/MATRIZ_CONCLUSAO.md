@@ -350,3 +350,14 @@ Licenças e origens: `docs/LICENCAS_TERCEIROS.md`.
 | D16.4 Salão, sala 3 colunas, carta | feito | `carta-guardiao.test.tsx`, teste de deriva da API |
 | D16.5 Tábula | feito | `cena-tabula.test.tsx` |
 | D16.7/8 polimento, auditoria independente | parcial; auditoria pelo Codex | — |
+
+## Atualização 09/12/2026 (rodada final)
+| Item | Situação |
+|---|---|
+| D16 responsividade/contraste | feito: axe WCAG A/AA sem violações; sem rolagem horizontal (320–1366 px nas rotas principais) |
+| Ateliê dos Encantos | feito (editor + exportação); pendente: envio à Central/agendamento e modelos salvos |
+| Caderneta | leitura, extrato, vencidos, Pix/QR e prévia de lembretes; pendente: escritas (venda na caderneta, vencimento por cliente, chave Pix persistida) via Central |
+| Lembretes WhatsApp | prévia pronta; envio desativado (credenciais Meta e fila de enviados pendentes) |
+| Marketing (versão exata, lote, métricas) | pendente de aprovação vinculada à versão; base existente (Social, Copy, FullCalendar) preservada |
+| Tábula: aprovar na reunião | pendente |
+| Publicação Cloudflare | bloqueada: falta `CLOUDFLARE_API_TOKEN` (ver `ENTREGA_ACESSO_PROPRIETARIA.md`) |

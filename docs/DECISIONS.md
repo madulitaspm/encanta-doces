@@ -170,3 +170,10 @@ Autorizado: desenvolvimento local com adaptadores simulados e dados fictícios; 
 - **Tábula:** cena aprovada com sete assentos; identificação por foco/toque/mouse. "Consultando outro Guardião" e "Apresentando parecer" NÃO são exibidos porque o servidor não informa esses momentos (não inventados).
 - **Movimento reduzido:** respeitado (sistema ou Preferências); o estado continua escrito em texto.
 - **Pendências:** captura de gráficos (rótulo de contraste) e revisão fina de FullCalendar seguem na etapa de polimento/auditoria; fora do escopo: merge, deploy, Meta/WhatsApp/Tavily/R2/IA real.
+
+## Rodada final de conclusão (09/12/2026) — decisões desta etapa
+- **Ateliê dos Encantos:** `/atelie` (konva 10.13.0, react-konva 19.0.10, use-image 1.1.4; MIT; um só motor gráfico). Tudo no aparelho, sem gravação no servidor; exporta PNG/JPEG em 1:1, 4:5 e 9:16. Encaminhar direto à Central/agendamento e salvar modelos próprios ficam pendentes (dependem de mídia no R2 desligado). Reaproveitada a regra existente de URLs de terceiros no build: allowlist limitada a textos de documentação embutidos pelo Konva (sem requisição de rede).
+- **Caderneta (lembretes):** `GET /api/caderneta/lembretes` é só PRÉVIA (decisão `decidirLembrete` no servidor; contato nunca sai). Envio DESATIVADO: nenhum envio tarifado autorizado e WhatsApp Cloud API oficial sem credenciais.
+- **Bateria:** o prompt do Estrategista voltou a < 9.000 caracteres sem remover regras (descrições encurtadas); o teste do aviso de orçamento do D1 foi recalibrado (o turno gasta 19 consultas antes do 1º passo); o teste do `wrangler.toml` passou a exigir a IA DESLIGADA do endurecimento do Codex (548b3de).
+- **Acessibilidade:** varredura axe (WCAG A/AA, inclui contraste) em 26 rotas a 1366 px e nas principais a 390/768/320 px: sem violações de contraste e sem rolagem horizontal; corrigido o nome acessível do botão "Minha conta" no celular.
+- **Credenciais Cloudflare:** o formulário seguro não pôde ser salvo nesta sessão; procedimento manual em `docs/ENTREGA_ACESSO_PROPRIETARIA.md`.
