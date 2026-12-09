@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
+import { CartaoIndicador } from '../../componentes/CartaoIndicador';
+import { ResumoDaTela } from '../../componentes/ResumoDaTela';
 import {
   validarAnaliseClientes,
   validarAtendimentos,
@@ -580,6 +582,25 @@ function LimitesAutomaticos() {
   );
 }
 
+/** Faixa de indicadores (dentro do portão de proteção): só a contagem da lista que a tela já lê. */
+function ResumoAtendimento() {
+  const clientes = useConsulta('/api/clientes', validarClientes);
+  return (
+    <ResumoDaTela rotulo="Resumo do atendimento">
+      <CartaoIndicador
+        titulo="Clientes cadastrados"
+        icone="usuario"
+        fonte="Clientes (/api/clientes)"
+      >
+        <p className="cartao-valor">
+          {clientes.estado.tipo === 'ok' ? clientes.estado.dados.length : '—'}
+        </p>
+        <p className="nota">Clientes cadastrados.</p>
+      </CartaoIndicador>
+    </ResumoDaTela>
+  );
+}
+
 export function Atendimento() {
   const { sessao } = useSessaoAtiva();
   return (
@@ -608,6 +629,7 @@ export function Atendimento() {
         ) : null}
       </p>
       <PortaoProtecao restrito={!veDadosDeCliente(sessao.perfil) || !veTextoLivre(sessao.perfil)}>
+        <ResumoAtendimento />
         <Secao titulo="Pedidos em andamento">
           <PedidosEmAndamento />
         </Secao>

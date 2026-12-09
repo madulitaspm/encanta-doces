@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { useConsulta } from '../../api/useConsulta';
+import { CartaoIndicador } from '../../componentes/CartaoIndicador';
+import { ResumoDaTela } from '../../componentes/ResumoDaTela';
 import {
   criarValidadorReceita,
   validarReceitas,
@@ -26,6 +28,20 @@ export function Receitas() {
   return (
     <>
       <h1>Receitas</h1>
+      <ResumoDaTela rotulo="Resumo das receitas">
+        <CartaoIndicador
+          titulo="Receitas cadastradas"
+          icone="livro"
+          fonte="Receitas (/api/memoria/receitas)"
+        >
+          <p className="cartao-valor">
+            {estado.tipo === 'ok'
+              ? `${estado.dados.length}${estado.dados.length >= 200 ? '+' : ''}`
+              : '—'}
+          </p>
+          <p className="nota">Fichas técnicas com versão vigente.</p>
+        </CartaoIndicador>
+      </ResumoDaTela>
       <AtalhosDeRegistro rotulo="Registrar receitas" ids={['receita']} />
       <p className="nota">
         Receitas, versões, itens, rendimento e fichas técnicas. Mudanças entram pela Central de
