@@ -1,2 +1,2 @@
 Disparo da publicacao privada de validacao (Encanta Doces). Sem dados nem segredos.
-Tentativa: 3 (primeiro acesso por codigo, HTTPS obrigatorio e conferencia de segredos)
+Tentativa: 4 (acesso por e-mail e senha, migracao 0048)
