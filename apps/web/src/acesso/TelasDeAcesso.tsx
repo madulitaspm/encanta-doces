@@ -6,7 +6,9 @@ import { useControleSessao } from '../sessao/SessaoProvider';
 import {
   ativarPrimeiroAcesso,
   cadastrarAparelho,
+  definirSenhaPrimeiroAcesso,
   entrarComPasskey,
+  entrarComSenha,
   gerarCodigoDeAtivacao,
   lerConviteDoEndereco,
   MENSAGEM_ACESSO,
@@ -32,6 +34,8 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
   const { tentarDeNovo } = useControleSessao();
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
 
   async function entrar() {
     setOcupado(true);
@@ -42,20 +46,59 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
     else setMotivo(r.motivo);
   }
 
+  async function entrarSenha(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    setMotivo(null);
+    const r = await entrarComSenha(email.trim(), senha);
+    setOcupado(false);
+    setSenha('');
+    if (r.ok) tentarDeNovo();
+    else setMotivo(r.motivo);
+  }
+
   return (
     <>
       <Cabecalho />
+      <form onSubmit={entrarSenha} className="entrar-senha">
+        <Campo
+          rotulo="E-mail"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Campo
+          rotulo="Senha"
+          type="password"
+          autoComplete="current-password"
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+        />
+        <Botao
+          type="submit"
+          disabled={ocupado || !email.includes('@') || senha.length < 1}
+          aria-busy={ocupado}
+        >
+          {ocupado ? 'Entrando…' : 'Entrar'}
+        </Botao>
+      </form>
       <p>
-        Entre com a chave de acesso deste aparelho: basta tocar e confirmar com a digital, o rosto
-        ou o PIN.
+        Ou entre com a chave de acesso deste aparelho: basta tocar e confirmar com a digital, o
+        rosto ou o PIN.
       </p>
-      <Botao onClick={entrar} disabled={ocupado || !suportaPasskey()} aria-busy={ocupado}>
+      <Botao
+        variante="secundario"
+        onClick={entrar}
+        disabled={ocupado || !suportaPasskey()}
+        aria-busy={ocupado}
+      >
         {ocupado ? 'Confirmando…' : 'Entrar com a chave de acesso'}
       </Botao>
-      {!suportaPasskey() ? (
-        <p role="alert">{MENSAGEM_ACESSO['sem-suporte']}</p>
-      ) : motivo ? (
+      {motivo ? (
         <p role="alert">{MENSAGEM_ACESSO[motivo]}</p>
+      ) : !suportaPasskey() ? (
+        <p className="nota">{MENSAGEM_ACESSO['sem-suporte']}</p>
       ) : null}
       <p className="nota">
         Primeiro acesso neste aparelho? Abra o link de convite que você recebeu. Ele vale uma vez
@@ -68,10 +111,15 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
 
 /** Primeiro acesso da proprietária: código de ativação (painel da Cloudflare) → convite comum → Passkey. */
 function PrimeiroAcesso({ aoAtivar }: { aoAtivar: (convite: string) => void }) {
+  const { tentarDeNovo } = useControleSessao();
   const [codigo, setCodigo] = useState('');
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [repete, setRepete] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
   const [sugerido, setSugerido] = useState<string | null>(null);
+  const [avisoSenha, setAvisoSenha] = useState<string | null>(null);
 
   async function ativar() {
     setOcupado(true);
@@ -83,12 +131,31 @@ function PrimeiroAcesso({ aoAtivar }: { aoAtivar: (convite: string) => void }) {
     else setMotivo(r.motivo);
   }
 
+  async function criarSenha() {
+    if (senha !== repete) {
+      setMotivo(null);
+      setAvisoSenha('As duas senhas não são iguais.');
+      return;
+    }
+    setAvisoSenha(null);
+    setOcupado(true);
+    setMotivo(null);
+    const r = await definirSenhaPrimeiroAcesso(codigo, email.trim(), senha);
+    setOcupado(false);
+    setSenha('');
+    setRepete('');
+    if (r.ok) {
+      setCodigo('');
+      tentarDeNovo();
+    } else setMotivo(r.motivo);
+  }
+
   return (
     <details className="primeiro-acesso">
       <summary>Primeiro acesso da proprietária</summary>
       <p>
         Digite o código de ativação que você cadastrou no painel da Cloudflare. Ele só vale até a
-        sua primeira chave de acesso ser criada.
+        sua primeira senha ou chave de acesso ser criada.
       </p>
       <p>
         Ainda não tem um código?{' '}
@@ -109,9 +176,45 @@ function PrimeiroAcesso({ aoAtivar }: { aoAtivar: (convite: string) => void }) {
         value={codigo}
         onChange={(e) => setCodigo(e.target.value)}
       />
-      <Botao onClick={ativar} disabled={ocupado || codigo.trim().length < 24} aria-busy={ocupado}>
-        {ocupado ? 'Conferindo…' : 'Continuar'}
+      <Campo
+        rotulo="Seu e-mail"
+        type="email"
+        autoComplete="username"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <Campo
+        rotulo="Crie sua senha"
+        ajuda="Pelo menos 12 caracteres. Uma frase longa funciona bem."
+        type="password"
+        autoComplete="new-password"
+        value={senha}
+        onChange={(e) => setSenha(e.target.value)}
+      />
+      <Campo
+        rotulo="Repita a senha"
+        type="password"
+        autoComplete="new-password"
+        value={repete}
+        onChange={(e) => setRepete(e.target.value)}
+      />
+      <Botao
+        onClick={criarSenha}
+        disabled={ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 12}
+        aria-busy={ocupado}
+      >
+        {ocupado ? 'Conferindo…' : 'Criar minha senha e entrar'}
       </Botao>
+      <p className="nota">Prefere usar só uma chave de acesso (digital, rosto ou PIN)?</p>
+      <Botao
+        variante="secundario"
+        onClick={ativar}
+        disabled={ocupado || codigo.trim().length < 24}
+        aria-busy={ocupado}
+      >
+        {ocupado ? 'Conferindo…' : 'Continuar com chave de acesso'}
+      </Botao>
+      {avisoSenha ? <p role="alert">{avisoSenha}</p> : null}
       {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
     </details>
   );

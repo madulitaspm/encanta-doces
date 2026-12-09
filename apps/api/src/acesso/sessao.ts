@@ -5,7 +5,8 @@ import { aleatorio, hashDe, novoId, PRAZOS } from './nucleo';
 
 export interface SessaoWeb {
   id: string;
-  credencialId: string;
+  /** Null em sessão aberta por senha (não há aparelho Passkey). */
+  credencialId: string | null;
   verificadaEm: number;
 }
 
@@ -19,16 +20,16 @@ export async function lerSessao(
     .prepare(
       `SELECT s.id AS sessao_id, s.credencial_id, s.verificada_em, s.ultimo_uso_em,
               u.id AS usuario_id, u.empresa_id, u.perfil, u.identificador
-         FROM sessoes_web s
+         FROM sessoes_todas s
          JOIN usuarios u ON u.id = s.usuario_id
-         JOIN credenciais_acesso c ON c.id = s.credencial_id
+    LEFT JOIN credenciais_acesso c ON c.id = s.credencial_id
         WHERE s.token_hash = ? AND s.revogada_em IS NULL AND s.expira_em > ? AND s.ultimo_uso_em > ?
-          AND u.ativo = 1 AND c.revogada_em IS NULL`,
+          AND u.ativo = 1 AND (s.credencial_id IS NULL OR c.revogada_em IS NULL)`,
     )
     .bind(await hashDe(token), agora, agora - PRAZOS.ociosidadeMs)
     .first<{
       sessao_id: string;
-      credencial_id: string;
+      credencial_id: string | null;
       verificada_em: number;
       ultimo_uso_em: number;
       usuario_id: string;
@@ -58,36 +59,47 @@ export async function tocarSessao(
   agora: number,
 ): Promise<void> {
   if (agora - ultimoUsoEm < PRAZOS.toqueMs) return;
-  await db
-    .prepare(`UPDATE sessoes_web SET ultimo_uso_em = ? WHERE id = ? AND revogada_em IS NULL`)
-    .bind(agora, sessaoId)
-    .run();
+  // O id é único entre as duas tabelas (UUID): só uma delas tem a linha.
+  await db.batch(
+    ['sessoes_web', 'sessoes_senha'].map((t) =>
+      db
+        .prepare(`UPDATE ${t} SET ultimo_uso_em = ? WHERE id = ? AND revogada_em IS NULL`)
+        .bind(agora, sessaoId),
+    ),
+  );
 }
 
 /** Cria uma sessão NOVA (o token é sempre gerado aqui: nunca se aceita um token vindo do cliente). */
 export async function criarSessao(
   db: D1Database,
-  p: { usuarioId: string; credencialId: string; aparelho: string; agora: number },
+  p: { usuarioId: string; credencialId: string | null; aparelho: string; agora: number },
 ): Promise<{ id: string; token: string }> {
   const token = aleatorio(32);
   const id = novoId();
-  await db
-    .prepare(
-      `INSERT INTO sessoes_web (id, usuario_id, credencial_id, token_hash, aparelho, criada_em, expira_em, ultimo_uso_em, verificada_em)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(
-      id,
-      p.usuarioId,
-      p.credencialId,
-      await hashDe(token),
-      p.aparelho.slice(0, 60),
-      p.agora,
-      p.agora + PRAZOS.sessaoMs,
-      p.agora,
-      p.agora,
-    )
-    .run();
+  const comuns = [
+    await hashDe(token),
+    p.aparelho.slice(0, 60),
+    p.agora,
+    p.agora + PRAZOS.sessaoMs,
+    p.agora,
+    p.agora,
+  ];
+  // Sessão por Passkey fica em `sessoes_web` (exige credencial); por senha, em `sessoes_senha`.
+  await (
+    p.credencialId
+      ? db
+          .prepare(
+            `INSERT INTO sessoes_web (id, usuario_id, credencial_id, token_hash, aparelho, criada_em, expira_em, ultimo_uso_em, verificada_em)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(id, p.usuarioId, p.credencialId, ...comuns)
+      : db
+          .prepare(
+            `INSERT INTO sessoes_senha (id, usuario_id, token_hash, aparelho, criada_em, expira_em, ultimo_uso_em, verificada_em)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(id, p.usuarioId, ...comuns)
+  ).run();
   return { id, token };
 }
 
@@ -95,28 +107,34 @@ export async function revogarSessao(
   db: D1Database,
   p: { id: string; usuarioId?: string; motivo: string; agora: number },
 ): Promise<boolean> {
-  const r = await db
-    .prepare(
-      `UPDATE sessoes_web SET revogada_em = ?, motivo_revogacao = ?
-        WHERE id = ? AND revogada_em IS NULL ${p.usuarioId ? 'AND usuario_id = ?' : ''}`,
-    )
-    .bind(p.agora, p.motivo, p.id, ...(p.usuarioId ? [p.usuarioId] : []))
-    .run();
-  return (r.meta?.changes ?? 0) === 1;
+  const rs = await db.batch(
+    ['sessoes_web', 'sessoes_senha'].map((t) =>
+      db
+        .prepare(
+          `UPDATE ${t} SET revogada_em = ?, motivo_revogacao = ?
+            WHERE id = ? AND revogada_em IS NULL ${p.usuarioId ? 'AND usuario_id = ?' : ''}`,
+        )
+        .bind(p.agora, p.motivo, p.id, ...(p.usuarioId ? [p.usuarioId] : [])),
+    ),
+  );
+  return rs.reduce((n, r) => n + (r.meta?.changes ?? 0), 0) === 1;
 }
 
 export async function revogarSessoesDoUsuario(
   db: D1Database,
   p: { usuarioId: string; motivo: string; agora: number; exceto?: string },
 ): Promise<number> {
-  const r = await db
-    .prepare(
-      `UPDATE sessoes_web SET revogada_em = ?, motivo_revogacao = ?
-        WHERE usuario_id = ? AND revogada_em IS NULL ${p.exceto ? 'AND id <> ?' : ''}`,
-    )
-    .bind(p.agora, p.motivo, p.usuarioId, ...(p.exceto ? [p.exceto] : []))
-    .run();
-  return r.meta?.changes ?? 0;
+  const rs = await db.batch(
+    ['sessoes_web', 'sessoes_senha'].map((t) =>
+      db
+        .prepare(
+          `UPDATE ${t} SET revogada_em = ?, motivo_revogacao = ?
+            WHERE usuario_id = ? AND revogada_em IS NULL ${p.exceto ? 'AND id <> ?' : ''}`,
+        )
+        .bind(p.agora, p.motivo, p.usuarioId, ...(p.exceto ? [p.exceto] : [])),
+    ),
+  );
+  return rs.reduce((n, r) => n + (r.meta?.changes ?? 0), 0);
 }
 
 // ---------------- cookie ----------------

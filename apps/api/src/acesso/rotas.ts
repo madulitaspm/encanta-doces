@@ -11,6 +11,7 @@ import {
 } from './convites';
 import { criarDesafio, reivindicarDesafio } from './desafios';
 import { permitirTentativa } from './limitador';
+import { conferirSenha, gerarCredencialDeSenha, validarSenhaNova } from './senha';
 import { LIMITES, novoId, PRAZOS, aleatorio, hashDe } from './nucleo';
 import {
   desafioDaResposta,
@@ -36,6 +37,14 @@ const Convite = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const CorpoRegistroOpcoes = z.object({ convite: Convite, aparelho: Aparelho }).strict();
 const CorpoRegistro = z
   .object({ convite: Convite, aparelho: Aparelho, resposta: z.record(z.unknown()) })
+  .strict();
+const Email = z.string().trim().toLowerCase().email().max(254);
+const CorpoSenhaEntrar = z.object({ email: Email, senha: z.string().min(1).max(128) }).strict();
+const CorpoSenhaDefinir = z
+  .object({ codigo: z.string().min(1).max(200), email: Email, senha: z.string().max(300) })
+  .strict();
+const CorpoSenhaTrocar = z
+  .object({ senhaAtual: z.string().min(1).max(128), senhaNova: z.string().max(300) })
   .strict();
 const CorpoEntrada = z.object({ resposta: z.record(z.unknown()) }).strict();
 const CorpoNovoConvite = z
@@ -275,6 +284,7 @@ export function registrarRotasAcesso(
             WHERE u.perfil = 'proprietaria' AND u.ativo = 1
               AND (SELECT COUNT(*) FROM usuarios x WHERE x.perfil = 'proprietaria' AND x.ativo = 1) = 1
               AND NOT EXISTS (SELECT 1 FROM credenciais_acesso k WHERE k.usuario_id = u.id)
+              AND NOT EXISTS (SELECT 1 FROM credenciais_senha cs WHERE cs.usuario_id = u.id)
               AND NOT EXISTS (SELECT 1 FROM convites_acesso c2
                                WHERE c2.criado_por = 'primeiro-acesso' AND c2.usado_em IS NOT NULL)`,
         )
@@ -291,6 +301,200 @@ export function registrarRotasAcesso(
     });
     c.header('cache-control', 'no-store');
     return c.json({ convite: token, expira_em: agora + PRAZOS.conviteMs });
+  });
+
+  // ---------------------------------------------------------------- e-mail e senha
+  /** Primeiro acesso por senha: o mesmo código de ativação da Cloudflare; cria a senha UMA vez. */
+  app.post('/api/acesso/senha/definir', async (c) => {
+    const cfg = acessoWeb(c);
+    const segredo = (c.env.CODIGO_PRIMEIRO_ACESSO ?? '').trim();
+    const agora = relogio();
+    const ate = Date.parse(c.env.CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE ?? '');
+    const prazoValido = Number.isFinite(ate) && ate > agora && ate <= agora + 7 * 86_400_000;
+    if (!cfg || segredo.length < 24 || new Set(segredo).size < 12 || !prazoValido)
+      return naoEncontrado(c);
+    const db = c.env.DB;
+    for (const [acao, origem, limite] of [
+      ['primeiro-acesso', ipDe(c), 5],
+      ['primeiro-acesso-global', 'global', 30],
+    ] as const)
+      if (!(await permitirTentativa(db, { acao, origem, limite, janelaMs: 3_600_000, agora })))
+        return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const b = CorpoSenhaDefinir.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+    const [a, h] = await Promise.all([hashDe(b.data.codigo.trim()), hashDe(segredo)]);
+    let dif = a.length ^ h.length;
+    for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ (h.charCodeAt(i) || 0);
+    if (dif !== 0) return c.json({ erro: 'CODIGO_INVALIDO' }, 403);
+    const motivo = validarSenhaNova(b.data.senha, b.data.email);
+    if (motivo) return c.json({ erro: motivo }, 422);
+    const alvo = await db
+      .prepare(`SELECT id, identificador FROM usuarios WHERE perfil = 'proprietaria' AND ativo = 1`)
+      .all<{ id: string; identificador: string }>();
+    if (alvo.results.length !== 1) return c.json({ erro: 'PRIMEIRO_ACESSO_ENCERRADO' }, 409);
+    const dono = alvo.results[0]!;
+    // Se o identificador já é um e-mail, o digitado precisa coincidir; senão ele passa a ser o e-mail.
+    if (dono.identificador.includes('@') && dono.identificador.toLowerCase() !== b.data.email)
+      return c.json({ erro: 'EMAIL_DIFERENTE' }, 409);
+    const cred = await gerarCredencialDeSenha(b.data.senha);
+    // Atômico: a PK (usuario_id) e as condições garantem NO MÁXIMO uma senha, e só se nunca houve Passkey
+    // nem convite de primeiro acesso usado. Pedidos simultâneos: um vence, o outro cai no catch (409).
+    let ins;
+    try {
+      [ins] = await db.batch([
+        db
+          .prepare(
+            `INSERT INTO credenciais_senha (usuario_id, salt, hash, iteracoes, definida_em)
+             SELECT u.id, ?, ?, ?, ? FROM usuarios u
+              WHERE u.id = ? AND u.perfil = 'proprietaria' AND u.ativo = 1
+                AND NOT EXISTS (SELECT 1 FROM credenciais_senha cs WHERE cs.usuario_id = u.id)
+                AND NOT EXISTS (SELECT 1 FROM credenciais_acesso k WHERE k.usuario_id = u.id)
+                AND NOT EXISTS (SELECT 1 FROM convites_acesso c2
+                                 WHERE c2.criado_por = 'primeiro-acesso' AND c2.usado_em IS NOT NULL)`,
+          )
+          .bind(cred.salt, cred.hash, cred.iteracoes, agora, dono.id),
+        db
+          .prepare(
+            `UPDATE usuarios SET identificador = ?
+              WHERE id = ? AND instr(identificador, '@') = 0
+                AND EXISTS (SELECT 1 FROM credenciais_senha WHERE usuario_id = ?)`,
+          )
+          .bind(b.data.email, dono.id, dono.id),
+        db
+          .prepare(
+            `UPDATE convites_acesso SET revogado_em = ?
+              WHERE usuario_id = ? AND usado_em IS NULL AND revogado_em IS NULL`,
+          )
+          .bind(agora, dono.id),
+      ]);
+    } catch {
+      return c.json({ erro: 'PRIMEIRO_ACESSO_ENCERRADO' }, 409);
+    }
+    if ((ins?.meta?.changes ?? 0) !== 1) return c.json({ erro: 'PRIMEIRO_ACESSO_ENCERRADO' }, 409);
+    const sessao = await criarSessao(db, {
+      usuarioId: dono.id,
+      credencialId: null,
+      aparelho: 'Navegador',
+      agora,
+    });
+    await auditar(db, {
+      atorTipo: 'sistema',
+      atorId: 'primeiro-acesso',
+      acao: 'acesso.senha.definida',
+      entidade: 'usuario',
+      entidadeId: dono.id,
+      agora,
+    });
+    c.header('set-cookie', cookieDeSessao(cfg, sessao.token));
+    c.header('cache-control', 'no-store');
+    return c.json({ ok: true, perfil: 'proprietaria' });
+  });
+
+  app.post('/api/acesso/senha/entrar', async (c) => {
+    const cfg = acessoWeb(c);
+    if (!cfg) return naoEncontrado(c);
+    const agora = relogio();
+    const db = c.env.DB;
+    const b = CorpoSenhaEntrar.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) return c.json({ erro: 'CREDENCIAIS_INVALIDAS' }, 401);
+    for (const [acao, origem, limite] of [
+      ['senha-ip', ipDe(c), 20],
+      ['senha-email', b.data.email, 8],
+      ['senha-global', 'global', 300],
+    ] as const)
+      if (!(await permitirTentativa(db, { acao, origem, limite, janelaMs: 900_000, agora })))
+        return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const u = await db
+      .prepare(
+        `SELECT u.id, u.perfil, s.salt, s.hash, s.iteracoes FROM usuarios u
+           JOIN credenciais_senha s ON s.usuario_id = u.id
+          WHERE lower(u.identificador) = ? AND u.ativo = 1`,
+      )
+      .bind(b.data.email)
+      .first<{ id: string; perfil: string; salt: string; hash: string; iteracoes: number }>();
+    // Mesmo custo e mesma resposta para e-mail inexistente, sem senha ou senha errada (sem enumeração).
+    const ok = await conferirSenha(b.data.senha, u ?? null);
+    if (!u || !ok) {
+      await auditar(db, {
+        atorTipo: 'sistema',
+        atorId: 'senha',
+        acao: 'acesso.senha.recusada',
+        entidade: 'usuario',
+        entidadeId: u?.id ?? 'desconhecido',
+        agora,
+      });
+      return c.json({ erro: 'CREDENCIAIS_INVALIDAS' }, 401);
+    }
+    const sessao = await criarSessao(db, {
+      usuarioId: u.id,
+      credencialId: null,
+      aparelho: 'Navegador',
+      agora,
+    });
+    await auditar(db, {
+      atorTipo: 'usuario',
+      atorId: u.id,
+      acao: 'acesso.entrada_senha',
+      entidade: 'sessao',
+      entidadeId: sessao.id,
+      agora,
+    });
+    c.header('set-cookie', cookieDeSessao(cfg, sessao.token));
+    c.header('cache-control', 'no-store');
+    return c.json({ ok: true, perfil: u.perfil });
+  });
+
+  app.post('/api/acesso/senha/trocar', autenticado, permissao('sessao:ler'), async (c) => {
+    const cfg = acessoWeb(c);
+    if (!cfg) return naoEncontrado(c);
+    const u = c.get('usuario');
+    const agora = relogio();
+    const db = c.env.DB;
+    if (
+      !(await permitirTentativa(db, {
+        acao: 'senha-trocar',
+        origem: u.id,
+        limite: 5,
+        janelaMs: 900_000,
+        agora,
+      }))
+    )
+      return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const b = CorpoSenhaTrocar.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+    const atual = await db
+      .prepare(`SELECT salt, hash, iteracoes FROM credenciais_senha WHERE usuario_id = ?`)
+      .bind(u.id)
+      .first<{ salt: string; hash: string; iteracoes: number }>();
+    if (!atual) return naoEncontrado(c);
+    if (!(await conferirSenha(b.data.senhaAtual, atual)))
+      return c.json({ erro: 'SENHA_ATUAL_INCORRETA' }, 403);
+    const motivo = validarSenhaNova(b.data.senhaNova, u.identificador);
+    if (motivo) return c.json({ erro: motivo }, 422);
+    const nova = await gerarCredencialDeSenha(b.data.senhaNova);
+    await db
+      .prepare(
+        `UPDATE credenciais_senha SET salt = ?, hash = ?, iteracoes = ?, trocada_em = ? WHERE usuario_id = ?`,
+      )
+      .bind(nova.salt, nova.hash, nova.iteracoes, agora, u.id)
+      .run();
+    // Troca de senha encerra as OUTRAS sessões; a atual continua.
+    const n = await revogarSessoesDoUsuario(db, {
+      usuarioId: u.id,
+      motivo: 'senha_trocada',
+      agora,
+      ...(c.get('sessaoWeb')?.id ? { exceto: c.get('sessaoWeb')!.id } : {}),
+    });
+    await auditar(db, {
+      atorTipo: 'usuario',
+      atorId: u.id,
+      acao: 'acesso.senha.trocada',
+      entidade: 'usuario',
+      entidadeId: u.id,
+      agora,
+    });
+    c.header('cache-control', 'no-store');
+    return c.json({ ok: true, outras_sessoes_encerradas: n });
   });
 
   app.post('/api/acesso/passkey/entrada/opcoes', async (c) => {
@@ -418,13 +622,13 @@ export function registrarRotasAcesso(
         ultimo_uso_em: number | null;
       }>();
     const sess = await c.env.DB.prepare(
-      `SELECT id, credencial_id, aparelho, criada_em, ultimo_uso_em, expira_em FROM sessoes_web
+      `SELECT id, credencial_id, aparelho, criada_em, ultimo_uso_em, expira_em FROM sessoes_todas
         WHERE usuario_id = ? AND revogada_em IS NULL AND expira_em > ? ORDER BY criada_em DESC`,
     )
       .bind(u.id, agora)
       .all<{
         id: string;
-        credencial_id: string;
+        credencial_id: string | null;
         aparelho: string;
         criada_em: number;
         ultimo_uso_em: number;

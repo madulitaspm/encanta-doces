@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 128 rotas.
+Total: 131 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -44,12 +44,15 @@ Total: 128 rotas.
 | POST | `/api/aprovacoes/propostas/:id/execucao/retomar` | `aprovacoes:decidir` | texto_livre |  |
 | POST | `/api/acesso/passkey/registro/opcoes` | pública | — | Pública; convite de uso único; sem dado da empresa. |
 | POST | `/api/acesso/passkey/registro/verificar` | pública | — | Pública; convite + desafio de uso único. |
+| POST | `/api/acesso/senha/definir` | pública | — | Pública e limitada; exige o código de ativação (segredo do Worker); cria a senha UMA vez da única proprietária sem credencial. |
+| POST | `/api/acesso/senha/entrar` | pública | — | Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada. |
 | POST | `/api/acesso/primeiro-acesso` | pública | — | Pública e limitada; código de ativação (segredo do Worker) emite só convite de uso único da proprietária sem Passkey. |
 | POST | `/api/acesso/passkey/entrada/opcoes` | pública | — | Pública; só opções WebAuthn. |
 | POST | `/api/acesso/passkey/entrada/verificar` | pública | — | Pública; assinatura da passkey + desafio de uso único. |
 | GET | `/api/acesso/usuarios` | `configuracoes:alterar` | — | Só a proprietária; contagens e datas, sem segredos. |
 | GET | `/api/acesso/aparelhos` | `sessao:ler` | — | Só os aparelhos e sessões da PRÓPRIA pessoa. |
 | POST | `/api/acesso/sair` | `sessao:ler` | — |  |
+| POST | `/api/acesso/senha/trocar` | `sessao:ler` | — | Só a senha da PRÓPRIA pessoa; exige a senha atual. |
 | POST | `/api/acesso/sair-todos` | `sessao:ler` | — |  |
 | POST | `/api/acesso/sessoes/:id/revogar` | `sessao:ler` | — | Só sessão da própria pessoa. |
 | POST | `/api/acesso/credenciais/:id/revogar` | `sessao:ler` | — | Só da própria pessoa; exige passkey confirmada há ≤ 10 min. |

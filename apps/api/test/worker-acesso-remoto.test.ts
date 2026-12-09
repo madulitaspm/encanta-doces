@@ -1,0 +1,92 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import worker from '../src/worker';
+import type { Env } from '../src/config';
+import { criarBancoSemeado, type BancoTeste } from './d1';
+
+/**
+ * Paridade com o ambiente publicado: entrada REAL do Worker (`fetch`), configuração igual à da Cloudflare
+ * (staging remoto, AUTH_MODE=sessao, origem https) e os dois segredos do código de ativação.
+ */
+const ORIGEM = 'https://encanta-doces-teste.exemplo.workers.dev';
+const CODIGO = 'codigo-de-ativacao-com-mais-de-24-caracteres';
+const ATE = new Date(Date.now() + 86_400_000).toISOString();
+let banco: BancoTeste | undefined;
+afterEach(async () => {
+  await banco?.fechar();
+  banco = undefined;
+});
+
+async function env(): Promise<Env> {
+  banco = await criarBancoSemeado();
+  await banco.db
+    .prepare(`UPDATE usuarios SET ativo = 0 WHERE perfil = 'proprietaria' AND id <> 'usr-dona'`)
+    .run();
+  return {
+    DB: banco.db,
+    APP_ENV: 'staging',
+    AMBIENTE_TESTE_REMOTO: '1',
+    AUTH_MODE: 'sessao',
+    ACESSO_ORIGEM: ORIGEM,
+    AI_PROVIDER: 'nenhum',
+    LIMITE_CONSULTAS_D1: '45',
+    CODIGO_PRIMEIRO_ACESSO: CODIGO,
+    CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE: ATE,
+  };
+}
+const ctx = { waitUntil: () => undefined, passThroughOnException: () => undefined } as never;
+const post = (e: Env, caminho: string, corpo: unknown, url = ORIGEM) =>
+  worker.fetch(
+    new Request(url + caminho, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: ORIGEM,
+        'cf-connecting-ip': '203.0.113.5',
+      },
+      body: JSON.stringify(corpo),
+    }),
+    e,
+    ctx,
+  );
+
+describe('Worker publicado (configuração remota, HTTPS)', () => {
+  it('rotas públicas de acesso existem (nenhuma responde 404) e o HSTS está presente', async () => {
+    const e = await env();
+    const op = await post(e, '/api/acesso/passkey/entrada/opcoes', {});
+    expect(op.status).toBe(200);
+    expect(op.headers.get('strict-transport-security')).toMatch(/max-age=/);
+    const pa = await post(e, '/api/acesso/primeiro-acesso', { codigo: CODIGO });
+    expect(pa.status).toBe(200);
+  });
+
+  it('senha: definir → entrar, tudo pelo Worker real em HTTPS', async () => {
+    const e = await env();
+    const d = await post(e, '/api/acesso/senha/definir', {
+      codigo: CODIGO,
+      email: 'dona@exemplo.com',
+      senha: 'Minha-senha-forte-2026',
+    });
+    expect(d.status).toBe(200);
+    expect(d.headers.get('set-cookie')).toMatch(/^__Host-encanta_sessao=/);
+    const l = await post(e, '/api/acesso/senha/entrar', {
+      email: 'dona@exemplo.com',
+      senha: 'Minha-senha-forte-2026',
+    });
+    expect(l.status).toBe(200);
+  });
+
+  it('em HTTP nada é processado: POST recusado (403) sem criar senha nem convite', async () => {
+    const e = await env();
+    const r = await post(
+      e,
+      '/api/acesso/senha/definir',
+      { codigo: CODIGO, email: 'dona@exemplo.com', senha: 'Minha-senha-forte-2026' },
+      ORIGEM.replace('https', 'http'),
+    );
+    expect(r.status).toBe(403);
+    const n = await banco!.db
+      .prepare(`SELECT COUNT(*) n FROM credenciais_senha`)
+      .first<{ n: number }>();
+    expect(n!.n).toBe(0);
+  });
+});

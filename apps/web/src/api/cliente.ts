@@ -39,7 +39,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/mensagens$/,
   /^\/api\/conversas\/[A-Za-z0-9-]{1,64}\/retomar\/[A-Za-z0-9-]{1,64}$/,
   // Gerenciamento de aparelhos e sessões da PRÓPRIA pessoa (ambiente remoto de testes, passkey).
-  /^\/api\/acesso\/(sair|sair-todos|convites)$/,
+  /^\/api\/acesso\/(sair|sair-todos|convites|senha\/trocar)$/,
   /^\/api\/acesso\/sessoes\/[A-Za-z0-9-]{1,64}\/revogar$/,
   /^\/api\/acesso\/credenciais\/[A-Za-z0-9-]{1,64}\/revogar$/,
   // Gestão de usuários (só a proprietária; o servidor confere) e registro persistente da Tábula.
@@ -63,6 +63,8 @@ export const ROTAS_PUBLICAS_DE_ACESSO: readonly string[] = [
   '/api/acesso/passkey/entrada/opcoes',
   '/api/acesso/passkey/entrada/verificar',
   '/api/acesso/primeiro-acesso',
+  '/api/acesso/senha/definir',
+  '/api/acesso/senha/entrar',
 ];
 
 export interface RespostaPublica {

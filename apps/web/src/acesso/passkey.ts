@@ -20,7 +20,12 @@ export type MotivoAcesso =
   | 'tentativas'
   | 'recusado'
   | 'rede'
-  | 'indisponivel';
+  | 'indisponivel'
+  | 'credenciais-invalidas'
+  | 'senha-curta'
+  | 'senha-fraca'
+  | 'email-diferente'
+  | 'ativacao-indisponivel';
 
 export type ResultadoAcesso = { ok: true } | { ok: false; motivo: MotivoAcesso };
 
@@ -40,6 +45,13 @@ export const MENSAGEM_ACESSO: Readonly<Record<MotivoAcesso, string>> = {
   recusado: 'Não foi possível confirmar a chave de acesso. Tente de novo ou peça ajuda.',
   rede: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
   indisponivel: 'A entrada por chave de acesso não está disponível neste ambiente.',
+  'credenciais-invalidas': 'E-mail ou senha incorretos. Confira e tente de novo.',
+  'senha-curta': 'A senha precisa ter pelo menos 12 caracteres.',
+  'senha-fraca':
+    'Essa senha é fácil de adivinhar. Use uma frase longa, sem seu nome nem o nome da loja.',
+  'email-diferente': 'Este não é o e-mail cadastrado para a proprietária. Confira o endereço.',
+  'ativacao-indisponivel':
+    'O código de ativação ainda não está valendo neste ambiente. Confira, no painel da Cloudflare, os dois segredos (código e data limite em até 7 dias) e se clicou em Deploy.',
 };
 
 export const suportaPasskey = (): boolean => browserSupportsWebAuthn();
@@ -152,4 +164,52 @@ export function lerConviteDoEndereco(): string | null {
   const t = window.location.hash.replace(/^#/, '');
   if (t !== '') window.history.replaceState(null, '', window.location.pathname);
   return /^[A-Za-z0-9_-]{43}$/.test(t) ? t : null;
+}
+
+const motivoDaSenha = (status: number, erro: unknown): MotivoAcesso => {
+  if (status === 401) return 'credenciais-invalidas';
+  if (status === 403) return 'codigo-invalido';
+  if (status === 404) return 'ativacao-indisponivel';
+  if (status === 409)
+    return erro === 'EMAIL_DIFERENTE' ? 'email-diferente' : 'primeiro-acesso-encerrado';
+  if (status === 422) return erro === 'SENHA_CURTA' ? 'senha-curta' : 'senha-fraca';
+  if (status === 429) return 'tentativas';
+  return 'recusado';
+};
+
+/** Login diário por e-mail e senha. O cookie de sessão é definido pelo servidor (HttpOnly). */
+export async function entrarComSenha(
+  email: string,
+  senha: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/senha/entrar', { email, senha }, fetchImpl);
+    return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Primeiro acesso: código de ativação + e-mail + a senha escolhida (uma única vez). Já abre a sessão. */
+export async function definirSenhaPrimeiroAcesso(
+  codigo: string,
+  email: string,
+  senha: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico(
+      '/api/acesso/senha/definir',
+      { codigo, email, senha },
+      fetchImpl,
+    );
+    return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
 }

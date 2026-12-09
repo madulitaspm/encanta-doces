@@ -23,6 +23,7 @@ const recarregar = vi.hoisted(() => vi.fn());
 vi.mock('./recarregar', () => ({ recarregarNaRaiz: recarregar }));
 
 const TOKEN = 'T'.repeat(43);
+const CODIGO = 'codigo-de-ativacao-com-mais-de-24-caracteres';
 const json = (c: unknown, status = 200) =>
   new Response(JSON.stringify(c), { status, headers: { 'content-type': 'application/json' } });
 
@@ -125,7 +126,7 @@ function servidor(parcial: Partial<Estado> = {}) {
           : json({ erro: 'CONFIRMAR_DE_NOVO' }, 403);
       default:
         if (
-          /^POST \/api\/acesso\/(sair|sair-todos|sessoes\/[^/]+\/revogar|credenciais\/[^/]+\/revogar)$/.test(
+          /^POST \/api\/acesso\/(sair|sair-todos|senha\/trocar|sessoes\/[^/]+\/revogar|credenciais\/[^/]+\/revogar)$/.test(
             `${metodo} ${url.pathname}`,
           )
         )
@@ -236,7 +237,70 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(
       await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
     ).toBeDisabled();
-    expect(screen.getByRole('alert')).toHaveTextContent(/não consegue usar chave de acesso/);
+    // A chave de acesso é opcional: sem suporte, a entrada por e-mail e senha segue disponível.
+    expect(screen.getByText(/não consegue usar chave de acesso/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
+  });
+
+  it('e-mail e senha: entra, não guarda a senha na tela e mostra erro uniforme se falhar', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/senha/entrar': () => json({ erro: 'CREDENCIAIS_INVALIDAS' }, 401),
+      },
+    });
+    abrir(s);
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'dona@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha-errada-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/E-mail ou senha incorretos/);
+    expect(screen.getByLabelText('Senha')).toHaveValue('');
+    s.e.respostas['POST /api/acesso/senha/entrar'] = () => {
+      s.e.logado = true;
+      return json({ ok: true, perfil: 'proprietaria' });
+    };
+    await userEvent.type(screen.getByLabelText('Senha'), 'Minha-senha-forte-2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const c = s.e.chamadas.filter((x) => x.caminho === '/api/acesso/senha/entrar');
+    expect(c.at(-1)?.corpo).toEqual({ email: 'dona@exemplo.com', senha: 'Minha-senha-forte-2026' });
+  });
+
+  it('primeiro acesso por senha: código + e-mail + senha duas vezes; 404 explica o código; 422 explica a senha', async () => {
+    const s = servidor({
+      respostas: { 'POST /api/acesso/senha/definir': () => json({ erro: 'NAO_ENCONTRADO' }, 404) },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Primeiro acesso da proprietária'));
+    await userEvent.type(screen.getByLabelText('Código de ativação'), CODIGO);
+    await userEvent.type(screen.getByLabelText('Seu e-mail'), 'dona@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Crie sua senha'), 'Minha-senha-forte-2026');
+    await userEvent.type(screen.getByLabelText('Repita a senha'), 'Outra-coisa-diferente');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar minha senha e entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/não são iguais/);
+    expect(s.e.chamadas.some((x) => x.caminho === '/api/acesso/senha/definir')).toBe(false);
+    await userEvent.clear(screen.getByLabelText('Repita a senha'));
+    await userEvent.type(screen.getByLabelText('Repita a senha'), 'Minha-senha-forte-2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar minha senha e entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/segredos|Deploy/);
+    s.e.respostas['POST /api/acesso/senha/definir'] = () => json({ erro: 'SENHA_FRACA' }, 422);
+    await userEvent.type(screen.getByLabelText('Crie sua senha'), 'Minha-senha-forte-2026');
+    await userEvent.type(screen.getByLabelText('Repita a senha'), 'Minha-senha-forte-2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar minha senha e entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/fácil de adivinhar/);
+    s.e.respostas['POST /api/acesso/senha/definir'] = () => {
+      s.e.logado = true;
+      return json({ ok: true, perfil: 'proprietaria' });
+    };
+    await userEvent.type(screen.getByLabelText('Crie sua senha'), 'Minha-senha-forte-2026');
+    await userEvent.type(screen.getByLabelText('Repita a senha'), 'Minha-senha-forte-2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar minha senha e entrar' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const ult = s.e.chamadas.filter((x) => x.caminho === '/api/acesso/senha/definir').at(-1);
+    expect(ult?.corpo).toEqual({
+      codigo: CODIGO,
+      email: 'dona@exemplo.com',
+      senha: 'Minha-senha-forte-2026',
+    });
   });
 });
 
@@ -275,7 +339,7 @@ describe('cadastro do aparelho pelo link de convite (/convite#…)', () => {
     const campo = screen.getByLabelText('Código de ativação');
     expect(campo).toHaveAttribute('type', 'password');
     await userEvent.type(campo, 'codigo-de-ativacao-com-mais-de-24-caracteres');
-    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar com chave de acesso' }));
     expect(await screen.findByLabelText('Nome deste aparelho')).toBeInTheDocument();
     const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/primeiro-acesso')!;
     expect(c.corpo).toEqual({ codigo: 'codigo-de-ativacao-com-mais-de-24-caracteres' });
@@ -294,12 +358,12 @@ describe('cadastro do aparelho pelo link de convite (/convite#…)', () => {
     abrir(s);
     await userEvent.click(await screen.findByText('Primeiro acesso da proprietária'));
     await userEvent.type(screen.getByLabelText('Código de ativação'), 'x'.repeat(30));
-    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar com chave de acesso' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('não confere');
     s.e.respostas['POST /api/acesso/primeiro-acesso'] = () =>
       json({ erro: 'PRIMEIRO_ACESSO_ENCERRADO' }, 409);
     await userEvent.type(screen.getByLabelText('Código de ativação'), 'y'.repeat(30));
-    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar com chave de acesso' }));
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('primeiro acesso já foi concluído'),
     );

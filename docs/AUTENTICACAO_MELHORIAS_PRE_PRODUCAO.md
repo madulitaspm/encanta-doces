@@ -11,9 +11,11 @@
 
 ## Melhorias adiadas (obrigatórias ou recomendadas antes da produção definitiva)
 1. **Verificação de titularidade do e-mail** por código/link de uso único (exige serviço de e-mail autorizado; avaliar Email Routing/Email Service da Cloudflare, se gratuito para a conta, ou provedor com plano gratuito, só com autorização da proprietária).
-2. **Login por e-mail e senha** como alternativa (PBKDF2/scrypt, sal único, política de senha forte, bloqueio de senhas comuns, mesma resposta para e-mail existente ou não, custo de hash para e-mails desconhecidos).
-3. **Recuperação de senha** e de acesso (link por e-mail; códigos de recuperação de uso único guardados pela proprietária; invalidar sessões ao trocar a senha).
+2. ~~Login por e-mail e senha~~ **Entregue na V1** (migração 0048, padrão do outro projeto da proprietária reescrito aqui): PBKDF2-SHA256 com 100.000 iterações (limite do Workers; nº gravado por conta para subir depois), sal por conta, mínimo 12, bloqueio de senhas comuns, resposta uniforme, limites por IP, e-mail e global. **Pendente antes da produção:** subir o custo do hash (ou Argon2/scrypt via Worker dedicado), bloqueio mais fino contra negação de acesso por tentativas repetidas no e-mail da dona (hoje 8 por 15 min), e lista de senhas comuns maior.
+3. **Recuperação de senha** (NÃO existe na V1: sem e-mail, a recuperação é por Passkey ou por novo código de ativação com a conta limpa pelo operador) e de acesso (link por e-mail; códigos de recuperação de uso único guardados pela proprietária; invalidar sessões ao trocar a senha).
 4. **Autenticação adicional** para ações muito sensíveis e para novos aparelhos.
 5. **Rotacionar/remover** `CODIGO_PRIMEIRO_ACESSO` depois do primeiro acesso e registrar a rotação.
 6. ~~HTTP → HTTPS e HSTS~~ **Resolvido na V1** (Worker redireciona/recusa HTTP e envia HSTS; reconferir na auditoria pós-publicação). Histórico: (a auditoria externa apontou HTTP sem redirecionamento; mitigado por cookie `__Host-`/`Secure` e pelo preload do `.dev`).
 7. **Auditoria independente** (Codex) da autenticação antes de chamar o ambiente de produção.
+
+8. **Passkey para quem entra só por senha:** adicionar aparelho exige confirmação recente; a sessão por senha conta como confirmação por 10 minutos (aceito na V1).

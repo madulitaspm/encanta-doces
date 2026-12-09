@@ -6,6 +6,7 @@ import { Etiqueta } from '../componentes/Etiqueta';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
 import { entrarComPasskey, MENSAGEM_ACESSO } from './passkey';
 import { recarregarNaRaiz } from './recarregar';
+import { TrocarSenha } from './TrocarSenha';
 
 interface Aparelho {
   id: string;
@@ -249,6 +250,7 @@ export function Aparelhos() {
           </li>
         ))}
       </ul>
+      <TrocarSenha />
       <div className="acoes-sair">
         <Botao variante="secundario" onClick={() => sair(false)}>
           Sair deste aparelho

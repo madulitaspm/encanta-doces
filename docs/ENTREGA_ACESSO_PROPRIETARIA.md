@@ -33,8 +33,11 @@ Não é preciso instalar nada nem criar token. Passos:
 2. Cloudflare → *Workers & Pages* → **encanta-doces-teste** → *Settings* → *Variables and Secrets* → **Add**:
    - tipo **Secret**, nome `CODIGO_PRIMEIRO_ACESSO`, valor: o código copiado;
    - tipo **Secret** (obrigatório: variáveis do tipo Text são apagadas na próxima implantação), nome `CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE`, valor: data e hora limite em UTC no formato `2026-12-12T23:59:00Z` (**no máximo 7 dias à frente**; sem esta data, ou vencida, o código não funciona). **Deploy**.
-3. Volte à tela, digite o código → **Continuar** → dê um nome ao aparelho → **Criar chave de acesso** → confirme com Windows Hello, digital, rosto ou PIN.
-4. O código deixa de valer para sempre quando a proprietária tem a primeira chave de acesso (mesmo que ela seja revogada depois). Apague os dois itens no painel e cadastre um segundo aparelho em *Minha sessão → Aparelhos*.
+3. Volte à tela, em **Primeiro acesso da proprietária**: digite o código, o seu e-mail (`eduardaspm.ofc@gmail.com`) e crie uma senha de 12 caracteres ou mais (duas vezes) → **Criar minha senha e entrar**. A senha só é criada uma vez; você já entra como proprietária (Administradora Mestre: o perfil é decidido pelo servidor, não pelo e-mail digitado).
+   - Alternativa: **Continuar com chave de acesso** (Passkey) em vez da senha.
+4. Nos próximos acessos: **e-mail e senha** na tela de entrada, sem código. A sessão dura até 7 dias (12 horas de inatividade) e é encerrada em **Sair**. **Alterar minha senha** fica em *Minha sessão → Aparelhos* (exige a senha atual e encerra as outras sessões). A Passkey é opcional, em *Aparelhos → Adicionar aparelho*.
+5. O código deixa de valer para sempre assim que existir a primeira senha ou chave de acesso. Apague os dois itens no painel da Cloudflare e a variável `ENCANTA_VALIDACAO_COMMIT` no GitHub.
+Se a tela disser que o código "ainda não está valendo", falta um dos dois segredos, a data venceu (ou passa de 7 dias) ou faltou o **Deploy**.
 Pedidos simultâneos nunca geram mais de um convite válido; o convite vale 15 minutos e uma vez só.
 Detalhes e melhorias pendentes: `docs/AUTENTICACAO_MELHORIAS_PRE_PRODUCAO.md`.
 

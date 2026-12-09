@@ -297,7 +297,7 @@ export function registrarRotasConclusao(
         .bind(empresa),
       db(c)
         .prepare(
-          `SELECT usuario_id AS u, COUNT(*) AS n, MAX(ultimo_uso_em) AS ultimo FROM sessoes_web WHERE revogada_em IS NULL AND expira_em > ? AND usuario_id IN (SELECT id FROM usuarios WHERE empresa_id = ?) GROUP BY usuario_id`,
+          `SELECT usuario_id AS u, COUNT(*) AS n, MAX(ultimo_uso_em) AS ultimo FROM sessoes_todas WHERE revogada_em IS NULL AND expira_em > ? AND usuario_id IN (SELECT id FROM usuarios WHERE empresa_id = ?) GROUP BY usuario_id`,
         )
         .bind(agora, empresa),
       db(c)

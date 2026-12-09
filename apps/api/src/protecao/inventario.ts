@@ -177,6 +177,20 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   },
   {
     metodo: 'POST',
+    caminho: '/api/acesso/senha/definir',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; exige o código de ativação (segredo do Worker); cria a senha UMA vez da única proprietária sem credencial.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/acesso/senha/entrar',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada.',
+  },
+  {
+    metodo: 'POST',
     caminho: '/api/acesso/primeiro-acesso',
     permissao: null,
     protegidos: [],
@@ -204,6 +218,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   ),
   G('/api/acesso/aparelhos', 'sessao:ler', [], 'Só os aparelhos e sessões da PRÓPRIA pessoa.'),
   P('/api/acesso/sair', 'sessao:ler'),
+  P(
+    '/api/acesso/senha/trocar',
+    'sessao:ler',
+    [],
+    'Só a senha da PRÓPRIA pessoa; exige a senha atual.',
+  ),
   P('/api/acesso/sair-todos', 'sessao:ler'),
   P('/api/acesso/sessoes/:id/revogar', 'sessao:ler', [], 'Só sessão da própria pessoa.'),
   P(
