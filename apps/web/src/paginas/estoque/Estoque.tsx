@@ -9,6 +9,9 @@ import {
   validarSaldos,
 } from '../../api/validadores03c';
 import { Link } from '../../app/roteador';
+import { ResumoDaTela } from '../../componentes/ResumoDaTela';
+import { CartaoEstoqueValidade } from '../minha-empresa/painel/Resumo';
+import { useAlertasEstoque } from '../minha-empresa/painel/dados';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { Secao, Campos } from '../../componentes/Secao';
@@ -382,6 +385,15 @@ function Inventario() {
   );
 }
 
+function ResumoEstoque() {
+  const alertas = useAlertasEstoque(true);
+  return (
+    <ResumoDaTela rotulo="Resumo do estoque">
+      <CartaoEstoqueValidade carga={alertas} />
+    </ResumoDaTela>
+  );
+}
+
 export function Estoque() {
   const [aba, setAba] = useState<Aba>('saldos');
   const { sessao } = useSessaoAtiva();
@@ -393,6 +405,7 @@ export function Estoque() {
         Quantidades em unidades do item (gramas, mililitros ou unidades). Movimentos entram pela
         Central de aprovações.
       </p>
+      {verAlertas ? <ResumoEstoque /> : null}
       <AtalhosDeRegistro
         rotulo="Registrar no estoque"
         ids={[

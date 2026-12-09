@@ -163,7 +163,9 @@ body {
 }
 .painel-secao h2,
 .secao h2 {
-  font-family: var(--font-destaque);
+  font-family: var(--font-texto);
+  font-weight: 800;
+  letter-spacing: 0;
   color: var(--marca);
 }
 .painel-secao-topo {

@@ -9,7 +9,7 @@ type Plano = { participantes: string[]; sintese: boolean; pergunta: string };
 const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json' } });
 
-function montar(rodadaAnterior = false) {
+function montar(rodadaAnterior = false, semIA = false) {
   const api = criarApiFalsa();
   const original = api.fetch;
   const registros: { caminho: string; corpo: unknown }[] = [];
@@ -24,6 +24,13 @@ function montar(rodadaAnterior = false) {
     const rota = new URL(String(entrada), 'http://localhost').pathname;
     const metodo = init?.method ?? 'GET';
     if (rota === '/api/conselho/salas') return json(contrato('03e/salas-proprietaria').corpo);
+    if (semIA && rota === '/api/agentes')
+      return json({
+        ativos: false,
+        modo: 'desativado',
+        modelo: null,
+        pesquisa_externa: 'indisponivel',
+      });
     if (!rota.startsWith('/api/tabula/rodadas')) return original(entrada, init);
     if (metodo === 'GET' && rota === '/api/tabula/rodadas/rod-1') {
       leituras.push(rota);
@@ -74,9 +81,9 @@ function montar(rodadaAnterior = false) {
   return { api, registros, leituras };
 }
 
-async function abrir(rodadaAnterior = false) {
+async function abrir(rodadaAnterior = false, semIA = false) {
   document.documentElement.lang = 'pt-BR';
-  const s = montar(rodadaAnterior);
+  const s = montar(rodadaAnterior, semIA);
   irPara('/tabula');
   renderizarApp(s.api);
   await userEvent.selectOptions(
@@ -85,6 +92,17 @@ async function abrir(rodadaAnterior = false) {
   );
   return s;
 }
+
+describe('Tábula sem IA habilitada', () => {
+  it('avisa com honestidade, bloqueia a convocação e não abre reunião', async () => {
+    const s = await abrir(false, true);
+    expect(
+      await screen.findByText(/inteligência artificial não está habilitada/i),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Convocar a Tábula' })).toBeDisabled();
+    expect(s.registros).toHaveLength(0);
+  });
+});
 
 describe('Tábula', () => {
   it('fica em uma rodada, mantém a ordem escolhida e mostra a síntese registrada', async () => {

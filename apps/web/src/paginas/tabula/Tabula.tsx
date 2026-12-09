@@ -1,8 +1,9 @@
+import { ErroApi } from '../../api/erros';
 import { CentralRapida } from '../../app/CentralRapida';
 import { UniversoConselho } from '../../componentes/UniversoConselho';
 import { useEffect, useRef, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
-import { validarSalas, type Sala } from '../../api/validadores03e';
+import { validarEstadoAgentes, validarSalas, type Sala } from '../../api/validadores03e';
 import { inteiro, lista, obj, texto, textoOuNulo } from '../../api/validadores';
 import { Link } from '../../app/roteador';
 import { Botao } from '../../componentes/Botao';
@@ -231,6 +232,9 @@ export function Tabula() {
   const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
   const { cliente } = useSessaoAtiva();
   const salas = useConsulta('/api/conselho/salas', validarSalas);
+  const agentes = useConsulta('/api/agentes', validarEstadoAgentes);
+  // Só o servidor diz se a IA está ligada; enquanto não responde, nada é presumido nem bloqueado.
+  const semIA = agentes.estado.tipo === 'ok' && agentes.estado.dados.modo === 'desativado';
   const [ordem, setOrdem] = useState<string[]>([]);
   const [pergunta, setPergunta] = useState(() =>
     perguntaDeFechamento(new URLSearchParams(window.location.search)),
@@ -290,9 +294,13 @@ export function Tabula() {
       }
       if (viva.current)
         setAviso('Ainda há um parecer em processamento. Abra a rodada para continuar mais tarde.');
-    } catch {
+    } catch (e) {
       if (viva.current)
-        setAviso('Não foi possível avançar agora. As rodadas registradas podem ser retomadas.');
+        setAviso(
+          e instanceof ErroApi && e.codigo === 'AGENTES_DESATIVADOS'
+            ? 'Os Guardiões ainda não respondem neste ambiente: a inteligência artificial não está habilitada. Nenhuma reunião foi aberta e nenhuma resposta foi simulada.'
+            : 'Não foi possível avançar agora. As rodadas registradas podem ser retomadas.',
+        );
     } finally {
       emCurso.current = false;
       if (viva.current) {
@@ -428,7 +436,13 @@ export function Tabula() {
                       </label>
                     ) : null}
                   </fieldset>
-                  <Botao type="submit" disabled={rodando}>
+                  {semIA ? (
+                    <p className="nota" role="status">
+                      A inteligência artificial não está habilitada neste ambiente: os Guardiões
+                      ainda não conseguem responder à mesa. Nada é simulado.
+                    </p>
+                  ) : null}
+                  <Botao type="submit" disabled={rodando || semIA}>
                     {rodando ? 'A mesa está falando…' : 'Convocar a Tábula'}
                   </Botao>
                 </form>

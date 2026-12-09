@@ -4,6 +4,10 @@ import { useAgora } from '../../app/relogio';
 import { useConsulta } from '../../api/useConsulta';
 import { validarProducaoDetalhe, validarProducoes, type Producao } from '../../api/validadores03c';
 import { Link } from '../../app/roteador';
+import { CartaoIndicador } from '../../componentes/CartaoIndicador';
+import { ResumoDaTela } from '../../componentes/ResumoDaTela';
+import { CartaoProducaoAndamento } from '../minha-empresa/painel/Resumo';
+import { useProducoes } from '../minha-empresa/painel/dados';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { Secao, Campos } from '../../componentes/Secao';
@@ -70,6 +74,43 @@ function AgendaDaSemana({
   );
 }
 
+/** Faixa de indicadores: reaproveita a consulta e o cartão da Visão geral; o prazo vem da mesma lista. */
+function ResumoProducao() {
+  const carga = useProducoes(true);
+  const { sessao } = useSessaoAtiva();
+  const agora = useAgora();
+  const [hoje] = useState(() => dataNoFuso(agora(), sessao.fuso));
+  const proximo =
+    carga.tipo === 'ok'
+      ? carga.dados.itens
+          .filter((p) => p.estado === 'planejada' && p.dataPlanejada !== null)
+          .map((p) => p.dataPlanejada as string)
+          .filter((d) => d >= hoje)
+          .sort()[0]
+      : undefined;
+  return (
+    <ResumoDaTela rotulo="Resumo da produção">
+      <CartaoProducaoAndamento carga={carga} />
+      <CartaoIndicador titulo="Próximo prazo" icone="calendario" fonte="Produções (/api/producoes)">
+        {carga.tipo === 'ok' ? (
+          <>
+            <p className="cartao-valor">{proximo ? formatarData(proximo) : <SemInformacao />}</p>
+            <p className="nota">
+              {proximo
+                ? 'Data da próxima produção planejada.'
+                : 'Nenhuma produção planejada daqui para frente.'}
+            </p>
+          </>
+        ) : (
+          <p className="nota">
+            {carga.tipo === 'erro' ? 'Não foi possível carregar.' : 'Carregando…'}
+          </p>
+        )}
+      </CartaoIndicador>
+    </ResumoDaTela>
+  );
+}
+
 export function Producoes() {
   const fuso = useFuso();
   const { estado, recarregar } = useConsulta('/api/producoes', validarProducoes);
@@ -80,6 +121,7 @@ export function Producoes() {
       <p className="nota">
         Produções planejadas e realizadas. Novos registros entram pela Central de aprovações.
       </p>
+      <ResumoProducao />
       <AtalhosDeRegistro
         rotulo="Registrar na produção"
         ids={['producao_planejada', 'producao_realizada', 'receita']}

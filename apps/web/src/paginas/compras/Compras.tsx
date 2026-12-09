@@ -7,6 +7,8 @@ import {
 } from '../../api/validadoresCompras';
 import { Link } from '../../app/roteador';
 import { Carga } from '../../componentes/Carga';
+import { CartaoIndicador } from '../../componentes/CartaoIndicador';
+import { ResumoDaTela } from '../../componentes/ResumoDaTela';
 import { EstadoVazio } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { formatarCentavos } from '../../formato/centavos';
@@ -106,6 +108,30 @@ function ListaFornecedores({ comTexto }: { comTexto: boolean }) {
   );
 }
 
+/** Faixa de indicadores: só contagens das listas que a própria tela já lê (limite de 200 do servidor). */
+function ResumoCompras() {
+  const compras = useConsulta('/api/compras', validarCompras);
+  const forn = useConsulta('/api/fornecedores', validarFornecedoresFicha);
+  const contagem = (e: { tipo: string; dados?: readonly unknown[] }) =>
+    e.tipo === 'ok' && e.dados ? `${e.dados.length}${e.dados.length >= 200 ? '+' : ''}` : '—';
+  return (
+    <ResumoDaTela rotulo="Resumo de compras">
+      <CartaoIndicador titulo="Compras registradas" icone="sacola" fonte="Compras (/api/compras)">
+        <p className="cartao-valor">{contagem(compras.estado)}</p>
+        <p className="nota">Notas de compra já lançadas e aprovadas.</p>
+      </CartaoIndicador>
+      <CartaoIndicador
+        titulo="Fornecedores"
+        icone="usuario"
+        fonte="Fornecedores (/api/fornecedores)"
+      >
+        <p className="cartao-valor">{contagem(forn.estado)}</p>
+        <p className="nota">Fornecedores cadastrados.</p>
+      </CartaoIndicador>
+    </ResumoDaTela>
+  );
+}
+
 /** Compras e fornecedores (leitura). Lançar ou alterar passa por Informar → Central. */
 export function Compras() {
   const { sessao } = useSessaoAtiva();
@@ -113,6 +139,7 @@ export function Compras() {
   return (
     <>
       <h1>Compras</h1>
+      <ResumoCompras />
       <AtalhosDeRegistro rotulo="Registrar em compras" ids={['compra', 'fornecedor']} />
       <p className="nota">
         Notas de compra e fornecedores já registrados. Para lançar uma compra ou cadastrar um

@@ -774,6 +774,21 @@ describe('B05 — a consulta externa nunca fica nos registros e ninguém pesquis
   });
 });
 
+describe('Tábula com a IA desligada (ambiente publicado sem Workers AI)', () => {
+  it('recusa a convocação com AGENTES_DESATIVADOS e NÃO deixa reunião "em andamento" órfã', async () => {
+    m = await criarMundo({}, {});
+    const r = await m.json<{ erro?: string }>('POST', '/api/tabula/rodadas', 'dona', {
+      pergunta: 'Como vender no verão?',
+      participantes: ['financeiro', 'producao'],
+      sintese: false,
+    });
+    expect(r.status).toBe(409);
+    expect(r.corpo.erro).toBe('AGENTES_DESATIVADOS');
+    expect(await m.contar('tabula_rodadas')).toBe(0);
+    expect(await m.contar('tabula_falas')).toBe(0);
+  });
+});
+
 describe('evolução dos Guardiões: continuidade, menor privilégio e feedback', () => {
   it('reabre a Tábula pelo mesmo passo, retoma falha sem repetir parecer concluído e conclui a síntese', async () => {
     const { modelo } = await mundo([
