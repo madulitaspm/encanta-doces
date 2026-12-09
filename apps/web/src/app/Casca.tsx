@@ -4,7 +4,7 @@ import { arquivoDoAtivo, ativoPorId } from '../design/ativos';
 import { FaixaPagina } from './FaixaPagina';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
 import { Cabecalho } from './Cabecalho';
-import { montarMenuLateral } from './menuLateral';
+import { montarMenuConselho, montarMenuLateral } from './menuLateral';
 import { encontrarRota } from './rotas';
 import { Navegacao, type ItemMenu } from './Navegacao';
 import { rotuloContagem } from '../formato/contagem';
@@ -39,6 +39,16 @@ function Marca({ compacta }: { compacta?: boolean }) {
   );
 }
 
+/** Selo do Conselho no menu esmeralda (arquivo oficial registrado; sem arquivo, espaço reservado). */
+function MarcaConselho() {
+  return (
+    <div className="topo-marca marca-conselho">
+      <Logo id="emblema-conselho" tamanho={160} classe="logo-principal" />
+      <span className="so-leitor">Conselho dos Sete Guardiões</span>
+    </div>
+  );
+}
+
 export function Casca({ children }: { children: ReactNode }) {
   const { sessao } = useSessaoAtiva();
   const caminho = useCaminho();
@@ -64,6 +74,7 @@ export function Casca({ children }: { children: ReactNode }) {
   }, [caminho, titulo]);
 
   const itens = useMemo<ItemMenu[]>(() => {
+    if (conselho) return montarMenuConselho(sessao);
     const pendentes = permitido ? contagemDe(estado) : null;
     return montarMenuLateral(sessao).map((r) => {
       const base = { ...r };
@@ -78,19 +89,20 @@ export function Casca({ children }: { children: ReactNode }) {
         anuncio: `${rotulo} ${unico ? 'aprovação pendente' : 'aprovações pendentes'}`,
       };
     });
-  }, [sessao, permitido, estado]);
+  }, [sessao, permitido, estado, conselho]);
 
   return (
     <div className="app" data-universo={conselho ? 'conselho' : 'planner'}>
       <a className="pular" href="#conteudo">
         Pular para o conteúdo
       </a>
-      <Cabecalho {...(compacto ? { marca: <Marca compacta /> } : {})} />
+      <Cabecalho conselho={conselho} {...(compacto ? { marca: <Marca compacta /> } : {})} />
       <Navegacao
         itens={itens}
         atual={rota?.menuPai ?? rota?.caminho ?? caminho}
         compacto={compacto}
-        marca={<Marca />}
+        marca={conselho ? <MarcaConselho /> : <Marca />}
+        rotulo={conselho ? 'Conselho' : 'Principal'}
       />
       <main id="conteudo" ref={principal} tabIndex={-1} className="conteudo">
         {conselho ? null : (

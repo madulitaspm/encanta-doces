@@ -768,6 +768,12 @@ export function Conselho({ salaDaUrl = null }: { salaDaUrl?: string | null }) {
     <UniversoConselho
       titulo="Conselho dos Guardiões"
       arte={['emblema-conselho', 'brasao-conselho']}
+      boasVindas={{
+        texto: sessao.nomeExibicao
+          ? `Bem-vinda ao Conselho, ${sessao.nomeExibicao}`
+          : 'Bem-vinda ao Conselho',
+        apoio: 'Sete especialidades. Uma missão: prosperar juntos.',
+      }}
     >
       <FaixaDeIA />
       <SinaisDoConselho />

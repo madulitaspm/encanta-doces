@@ -21,13 +21,18 @@ const ROTULO_PERFIL = {
  * Cabeçalho do painel: saudação, data, perfil, busca de telas, notificações e conta. A saudação
  * não usa nome (a sessão não traz nome de exibição) e nada aqui é gravado no servidor.
  */
-export function Cabecalho({ marca }: { marca?: ReactNode }) {
+export function Cabecalho({ marca, conselho = false }: { marca?: ReactNode; conselho?: boolean }) {
   const { sessao } = useSessaoAtiva();
   const { desenvolvimento } = useControleSessao();
   const agora = useAgora()();
   return (
     <header className="topo">
       {marca}
+      {conselho ? (
+        <p className="topo-titulo-conselho" aria-hidden="true">
+          <span>✦</span> Conselho dos Sete Guardiões <span>✦</span>
+        </p>
+      ) : null}
       <p className="topo-data">
         <Icone nome="calendario" />
         <span>{dataPorExtenso(agora, sessao.fuso)}</span>

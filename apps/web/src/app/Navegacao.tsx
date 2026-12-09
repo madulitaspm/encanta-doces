@@ -87,12 +87,15 @@ export function Navegacao({
   atual,
   compacto,
   marca,
+  rotulo = 'Principal',
 }: {
   itens: readonly ItemMenu[];
   atual: string;
   compacto: boolean;
   /** Marca da barra lateral (só aparece em telas largas; em telas estreitas fica no cabeçalho). */
   marca?: ReactNode;
+  /** Nome da região de navegação (o Conselho tem a sua). */
+  rotulo?: string;
 }) {
   const [aberto, setAberto] = useState(false);
   const idLista = useId();
@@ -146,7 +149,7 @@ export function Navegacao({
     );
 
   return (
-    <nav className="menu" aria-label="Principal">
+    <nav className="menu" aria-label={rotulo}>
       {marca && !compacto ? <div className="menu-marca">{marca}</div> : null}
       <ul>
         {principais.map(item)}

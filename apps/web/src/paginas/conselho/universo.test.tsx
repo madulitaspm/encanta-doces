@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { criarApiFalsa, irPara, renderizarApp } from '../../testes/apoio';
+import { criarApiFalsa, irPara, renderizarApp, violacoesAxe } from '../../testes/apoio';
 
 beforeEach(() => window.localStorage.clear());
 
@@ -34,5 +34,23 @@ describe('D16 — dois universos', () => {
     await screen.findByRole('heading', { name: 'Planner' });
     expect(document.querySelector('.universo-conselho')).toBeNull();
     expect(screen.getByRole('img', { name: /Emblema do Planner/ })).toBeTruthy(); // ainda sem arte: espaço reservado
+  });
+});
+
+describe('menu e faixa próprios do Conselho (protótipo aprovado)', () => {
+  it('troca o menu pelo do Conselho, mantém as salas e a volta à Encanta Doces', async () => {
+    irPara('/conselho');
+    renderizarApp(criarApiFalsa());
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
+    );
+    const menu = await screen.findByRole('navigation', { name: 'Conselho' });
+    expect(within(menu).getByRole('link', { name: 'Salão do Conselho' })).toBeTruthy();
+    expect(within(menu).getByRole('link', { name: 'Tábula dos Sete' })).toBeTruthy();
+    expect(within(menu).getByRole('link', { name: 'Memória dos Guardiões' })).toBeTruthy();
+    expect(within(menu).getByRole('link', { name: 'Voltar à Encanta Doces' })).toBeTruthy();
+    expect(screen.queryByRole('navigation', { name: 'Principal' })).toBeNull();
+    expect(await violacoesAxe(document.body)).toEqual([]);
   });
 });

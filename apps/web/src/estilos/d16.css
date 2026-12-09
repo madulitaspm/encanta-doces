@@ -1532,3 +1532,109 @@ li.fala-atual {
   background: color-mix(in srgb, var(--realce) 30%, var(--superficie));
   color: var(--marca);
 }
+
+/* ===== D16.4 — Menu e cabeçalho próprios do Conselho (protótipo aprovado) ===== */
+[data-universo='conselho'] .topo-data {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.topo-titulo-conselho {
+  display: none;
+}
+[data-universo='conselho'] .topo-titulo-conselho {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--e3);
+  margin: 0;
+  color: var(--faixa-tinta);
+  font: 600 clamp(1.1rem, 2.4vw, 1.9rem) / 1.15 var(--font-conselho);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+}
+[data-universo='conselho'] .topo-titulo-conselho span {
+  color: var(--ouro);
+  font-size: 0.7em;
+}
+[data-universo='conselho'] .marca-conselho .logo-principal {
+  width: min(11rem, 100%);
+  height: auto;
+  border-radius: 50%;
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, black 40%, transparent));
+}
+[data-universo='conselho'] .menu .menu-item {
+  border-radius: 14px;
+}
+[data-universo='conselho'] .menu > ul > li:last-child .menu-item {
+  margin-top: var(--e4);
+  border: 1px solid var(--menu-borda);
+}
+
+/* Faixa de boas-vindas do Salão */
+.universo-conselho-cabecalho-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.boas-vindas-conselho {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--e4);
+  min-height: clamp(8rem, 18vw, 11.5rem);
+  margin: calc(var(--e4) * -1) calc(var(--e4) * -1) var(--e4);
+  padding: var(--e4);
+  border-bottom: 2px solid var(--ouro);
+  border-radius: 14px 14px 0 0;
+  background: var(--superficie);
+}
+.boas-vindas-brasao {
+  flex: none;
+  width: clamp(4.5rem, 12vw, 9rem);
+  height: auto;
+  border-radius: 6px;
+}
+.boas-vindas-texto {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--e2);
+  max-width: 28rem;
+}
+.boas-vindas-titulo {
+  font: 600 clamp(1.3rem, 3vw, 2.2rem) / 1.1 var(--font-conselho);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--faixa-fundo);
+}
+.boas-vindas-apoio {
+  font: 500 clamp(0.95rem, 1.6vw, 1.15rem) / 1.3 var(--font-texto);
+  color: var(--tinta);
+}
+.boas-vindas-cena {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(62%, 40rem);
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 38%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 38%);
+}
+@media (max-width: 720px) {
+  .boas-vindas-cena {
+    opacity: 0.35;
+    width: 100%;
+  }
+}

@@ -111,3 +111,52 @@ function filhosDoConselho(sessao: Sessao): ItemMenu[] {
     })),
   ];
 }
+
+/**
+ * Menu próprio do universo do Conselho (protótipo aprovado): Salão (com as salas dos Guardiões como
+ * subitens), Tábula, Memória e a volta à Encanta Doces. Só telas reais, filtradas pela mesma
+ * permissão das rotas; o servidor continua sendo a autoridade.
+ */
+export function montarMenuConselho(sessao: Sessao): ItemMenu[] {
+  const permitida = (id: string) => {
+    const r = ROTAS.find((x) => x.id === id && x.status === 'ativa');
+    return r && podeTodas(sessao, r.exige) ? r : undefined;
+  };
+  const salao = permitida('conselho');
+  const tabula = permitida('tabula');
+  const memoria = permitida('memoria');
+  return [
+    ...(salao
+      ? [
+          {
+            id: 'conselho',
+            caminho: salao.caminho,
+            titulo: 'Salão do Conselho',
+            icone: 'estrela' as const,
+            filhos: filhosDoConselho(sessao).filter((f) => f.id !== 'conselho-tabula'),
+          },
+        ]
+      : []),
+    ...(tabula
+      ? [
+          {
+            id: 'tabula',
+            caminho: tabula.caminho,
+            titulo: 'Tábula dos Sete',
+            icone: 'selo' as const,
+          },
+        ]
+      : []),
+    ...(memoria
+      ? [
+          {
+            id: 'memoria',
+            caminho: memoria.caminho,
+            titulo: 'Memória dos Guardiões',
+            icone: 'livro' as const,
+          },
+        ]
+      : []),
+    { id: 'voltar', caminho: '/', titulo: 'Voltar à Encanta Doces', icone: 'casa' as const },
+  ];
+}
