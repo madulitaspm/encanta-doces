@@ -923,6 +923,7 @@ main label:has(> select, > textarea, > input:not([type='checkbox'], [type='radio
 }
 main .campo > label:has(> select, > textarea, > input:not([type='checkbox'], [type='radio'])) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   margin-right: 0;
 }
 main label > select,
@@ -935,6 +936,7 @@ main label > textarea {
   box-sizing: border-box;
 }
 main .campo > label > select {
+  width: 100%;
   max-width: 560px;
 }
 .calendario-editorial .fc-header-toolbar {
