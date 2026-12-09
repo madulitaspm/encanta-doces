@@ -89,6 +89,8 @@ export function GraficoDeBarras({
                 dataKey={s.chave}
                 name={s.rotulo}
                 fill={s.cor}
+                stroke="var(--tinta)"
+                strokeWidth={1}
                 isAnimationActive={false}
               />
             ))}
