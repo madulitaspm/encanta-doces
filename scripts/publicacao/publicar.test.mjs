@@ -488,6 +488,53 @@ describe('fase D (deploy)', () => {
     });
     expect(r.fumaca.passkey).toBe(true);
   });
+  const IA_REAL = {
+    AI_PROVIDER: 'workers-ai',
+    IA_MODELO: '@cf/openai/gpt-oss-120b',
+    IA_CONFIRMA_PLANO_GRATUITO: '1',
+    IA_LIMITE_NEURONS_DIA: '8000',
+  };
+  const saudeCom = (ia) => async (url) =>
+    new URL(url).pathname === '/api/saude'
+      ? Response.json({ status: 'ok', autenticacao: 'SESSAO (TESTES)', ia })
+      : publicoPasskey(url);
+  it('IA real acordada: a saúde publicada tem de informar a IA real (sessão autenticada, nunca anônima)', async () => {
+    const f = preparar();
+    const r = await faseD({
+      cliente: f.cliente,
+      log: f.log,
+      pacote,
+      passkey: true,
+      variaveis: { ...variaveis, ...IA_REAL },
+      origem: variaveis.ACESSO_ORIGEM,
+      buscarPublico: saudeCom('REAL (WORKERS AI, PLANO GRATUITO)'),
+    });
+    expect(r.fumaca.passkey).toBe(true);
+  });
+  it('divergência entre a IA declarada e a publicada reprova e fecha o hostname', async () => {
+    for (const [declarada, publicada] of [
+      [IA_REAL, 'DESATIVADA'],
+      [{ AI_PROVIDER: 'nenhum' }, 'REAL (WORKERS AI, PLANO GRATUITO)'],
+      [IA_REAL, 'SIMULADA'],
+    ]) {
+      const f = preparar();
+      await expect(
+        faseD({
+          cliente: f.cliente,
+          log: f.log,
+          pacote,
+          passkey: true,
+          variaveis: { ...variaveis, ...declarada },
+          origem: variaveis.ACESSO_ORIGEM,
+          buscarPublico: saudeCom(publicada),
+        }),
+      ).rejects.toThrow(/Validação REPROVADA: sessão autenticada e IA/);
+      const fechamento = f.chamadas.findLast(
+        (c) => c.metodo === 'POST' && c.caminho.endsWith('/subdomain'),
+      );
+      expect(fechamento.corpo ?? JSON.stringify(fechamento)).toMatch(/false/);
+    }
+  });
   it('recusa IA fora do acordado (modelo, plano não confirmado ou teto acima de 8.000)', async () => {
     for (const troca of [
       { IA_MODELO: '@cf/outro/modelo' },

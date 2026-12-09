@@ -535,7 +535,14 @@ export async function faseD({
     resumo.fumaca = accessOrigem
       ? await fumacaPrivada({ buscarPublico, origem, accessOrigem })
       : passkey
-        ? await fumacaPasskey({ buscarPublico, origem, log, esperar, esperaMs })
+        ? await fumacaPasskey({
+            buscarPublico,
+            origem,
+            log,
+            esperar,
+            esperaMs,
+            iaDeclarada: variaveis.AI_PROVIDER ?? 'nenhum',
+          })
         : await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
   } catch (erro) {
     if (passkey) {
@@ -554,7 +561,19 @@ export async function faseD({
 }
 
 /** Smoke da política Passkey: a tela de entrada é pública; os registros não. */
-export async function fumacaPasskey({ buscarPublico, origem, log, esperar, esperaMs }) {
+/** O que `/api/saude` deve informar para cada provedor de IA declarado (nunca aceita outro). */
+export const IA_NA_SAUDE = Object.freeze({
+  nenhum: 'DESATIVADA',
+  'workers-ai': 'REAL (WORKERS AI, PLANO GRATUITO)',
+});
+export async function fumacaPasskey({
+  buscarPublico,
+  origem,
+  log,
+  esperar,
+  esperaMs,
+  iaDeclarada = 'nenhum',
+}) {
   const basico = await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
   const requisitar = (caminho) =>
     buscarPublico(origem + caminho, {
@@ -564,8 +583,18 @@ export async function fumacaPasskey({ buscarPublico, origem, log, esperar, esper
     });
   const saude = await requisitar('/api/saude');
   const cfg = await saude.json().catch(() => null);
-  if (saude.status !== 200 || cfg?.autenticacao !== 'SESSAO (TESTES)' || cfg?.ia !== 'DESATIVADA')
-    throw new Divergencia('Validação REPROVADA: sessão Passkey e IA desligada não confirmadas');
+  // A sessão autenticada vale para Passkey e para e-mail/senha; a IA publicada tem de ser exatamente a declarada
+  // (e já validada na fase D: só Workers AI gratuito acordado ou desligada).
+  const iaEsperada = IA_NA_SAUDE[iaDeclarada];
+  if (
+    saude.status !== 200 ||
+    cfg?.autenticacao !== 'SESSAO (TESTES)' ||
+    iaEsperada === undefined ||
+    cfg?.ia !== iaEsperada
+  )
+    throw new Divergencia(
+      `Validação REPROVADA: sessão autenticada e IA "${iaDeclarada}" não confirmadas na publicação`,
+    );
   for (const caminho of [
     '/api/sessao',
     '/api/clientes',
@@ -587,7 +616,11 @@ export async function fumacaPasskey({ buscarPublico, origem, log, esperar, esper
   }
   if ((await requisitar('/webhooks/whatsapp')).status !== 404)
     throw new Divergencia('Validação REPROVADA: webhook de WhatsApp não está desativado');
-  log.registrar('D', 'privacidade Passkey', 'sessão obrigatória, IA e webhook desligados');
+  log.registrar(
+    'D',
+    'privacidade da sessão',
+    `sessão obrigatória, IA conforme declarada (${iaDeclarada}) e webhook desligado`,
+  );
   return { ...basico, passkey: true };
 }
 
