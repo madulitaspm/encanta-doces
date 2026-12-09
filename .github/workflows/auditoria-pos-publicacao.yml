@@ -1,0 +1,29 @@
+# Auditoria externa SOMENTE LEITURA do ambiente publicado. Sem segredos, sem ambiente protegido,
+# sem implantação e sem acesso ao D1. Dispara por commit que altere o arquivo-sinal, só na branch.
+name: auditoria-pos-publicacao
+on:
+  push:
+    branches: [claude/conclusao-integral]
+    paths:
+      - .github/validacao/auditoria-pos-publicacao.txt
+permissions:
+  contents: read
+jobs:
+  auditar:
+    if: ${{ github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build do front-end (somente para comparar a versão publicada)
+        run: pnpm --filter @encanta/web build
+      - name: Auditoria
+        run: node scripts/auditoria/pos-publicacao.mjs
