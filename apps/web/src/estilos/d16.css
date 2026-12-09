@@ -1471,3 +1471,18 @@ li.fala-atual {
 .topo-informar::first-letter {
   letter-spacing: 0;
 }
+
+/* ---------- Abas que levam a telas irmãs e resumo no topo das telas ---------- */
+.abas-rota {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--e2);
+}
+.abas-rota .botao {
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+.resumo-tela {
+  margin: var(--e3) 0;
+}

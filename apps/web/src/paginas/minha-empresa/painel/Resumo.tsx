@@ -134,3 +134,29 @@ export function CartaoEstoqueValidade({ carga }: { carga: Carga<AlertaEstoque[]>
     </CartaoIndicador>
   );
 }
+
+const ESTADOS_ANDAMENTO = ['confirmado', 'em_producao', 'pronto'];
+
+export function CartaoPedidosEmAndamento({ carga }: { carga: Carga<PedidosAbertos> }) {
+  const titulo = 'Pedidos em andamento';
+  const fonte = 'Pedidos (/api/pedidos)';
+  if (carga.tipo !== 'ok')
+    return (
+      <CartaoIndicador titulo={titulo} fonte={fonte}>
+        <Estado carga={carga} rotulo="Carregando pedidos" />
+      </CartaoIndicador>
+    );
+  const n = carga.dados.itens.filter((p) => ESTADOS_ANDAMENTO.includes(p.estado)).length;
+  return (
+    <CartaoIndicador titulo={titulo} fonte={fonte}>
+      <p className="cartao-valor">
+        {n}
+        {carga.dados.parcial ? '+' : ''}
+      </p>
+      <p className="nota">
+        Confirmados, em produção ou prontos.
+        {carga.dados.parcial ? ' A consulta é limitada: pode haver mais.' : ''}
+      </p>
+    </CartaoIndicador>
+  );
+}

@@ -54,7 +54,8 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
   const pedidos = usePedidosAbertos(verPedidos);
   const producoes = useProducoes(verProducao);
   const alertas = useAlertasEstoque(verAgenda);
-  const compromissos = useCompromissos(verAgenda);
+  // Compromissos têm texto livre (N6): perfis restritos não fazem a consulta (mesmo portão da Agenda).
+  const compromissos = useCompromissos(verAgenda && veTextoLivre(sessao.perfil));
 
   return (
     <div className="painel">

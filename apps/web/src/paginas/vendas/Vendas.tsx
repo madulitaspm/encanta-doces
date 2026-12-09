@@ -8,6 +8,7 @@ import { EstadoVazio } from '../../componentes/estados';
 import { Tabela } from '../../componentes/Tabela';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { rotuloEstadoPedido } from '../comum/rotulos03c';
+import { AbasDeRota } from '../comum/AbasDeRota';
 
 const LIMITE = 200;
 /** Ordem do caminho do pedido (do primeiro contato à entrega); cancelado/devolvido ao final. */
@@ -47,6 +48,14 @@ export function Vendas() {
   return (
     <>
       <h1>Vendas</h1>
+      <AbasDeRota
+        rotulo="Áreas de pedidos e vendas"
+        atual="/vendas"
+        abas={[
+          { para: '/pedidos', titulo: 'Pedidos' },
+          { para: '/vendas', titulo: 'Vendas' },
+        ]}
+      />
       <p className="nota">
         Veja combos, recompra e ritmo contra a meta na{' '}
         <Link para="/comercial">inteligência comercial</Link>.

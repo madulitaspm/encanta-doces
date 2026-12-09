@@ -19,6 +19,12 @@ import {
 } from '../comum/rotulos03c';
 import { formatarData } from '../minha-empresa/periodo';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
+import { AbasDeRota } from '../comum/AbasDeRota';
+import { ResumoDaTela } from '../../componentes/ResumoDaTela';
+import { useAgora } from '../../app/relogio';
+import { dataNoFuso } from '../minha-empresa/periodo';
+import { usePedidosAbertos } from '../minha-empresa/painel/dados';
+import { CartaoPedidosEmAndamento, CartaoPedidosHoje } from '../minha-empresa/painel/Resumo';
 
 const TAMANHO_PAGINA = 50;
 /** Estados do pedido (migração 0008). O filtro vai ao servidor: total e páginas respeitam o filtro. */
@@ -42,9 +48,18 @@ function Conteudo() {
   const { estado, recarregar } = useConsulta(caminho, validar);
   const primeira = estado.tipo === 'ok' ? estado.dados : null;
   const mais = useMaisPaginas(caminho, primeira, validar);
+  const agora = useAgora();
+  const [hoje] = useState(() => dataNoFuso(agora(), sessao.fuso));
+  const abertos = usePedidosAbertos(true);
 
   return (
     <>
+      {abertos.tipo === 'ok' ? (
+        <ResumoDaTela rotulo="Resumo dos pedidos">
+          <CartaoPedidosEmAndamento carga={abertos} />
+          <CartaoPedidosHoje carga={abertos} hoje={hoje} />
+        </ResumoDaTela>
+      ) : null}
       <div className="campo">
         <label htmlFor="filtro-pedidos">Mostrar pedidos</label>
         <select id="filtro-pedidos" value={filtro} onChange={(e) => setFiltro(e.target.value)}>
@@ -154,6 +169,14 @@ export function Pedidos() {
   return (
     <>
       <h1>Pedidos</h1>
+      <AbasDeRota
+        rotulo="Áreas de pedidos e vendas"
+        atual="/pedidos"
+        abas={[
+          { para: '/pedidos', titulo: 'Pedidos' },
+          { para: '/vendas', titulo: 'Vendas' },
+        ]}
+      />
       <AtalhosDeRegistro rotulo="Registrar em pedidos" ids={['pedido', 'entrega', 'recebimento']} />
       <PortaoProtecao restrito={!veDadosDeCliente(sessao.perfil)}>
         <Conteudo />

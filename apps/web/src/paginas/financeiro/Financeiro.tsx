@@ -28,6 +28,8 @@ import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { validarRelatorioFinanceiro } from '../../api/validadoresConclusao';
 import { Botao } from '../../componentes/Botao';
 import { Campo } from '../../componentes/Campo';
+import { CartaoIndicador } from '../../componentes/CartaoIndicador';
+import { ResumoDaTela } from '../../componentes/ResumoDaTela';
 
 /** Saldo: desconhecido NUNCA vira zero. */
 export const SaldoTexto = ({ s }: { s: SaldoConta }) =>
@@ -280,6 +282,31 @@ function Relatorio() {
   );
 }
 
+function ResumoFinanceiro() {
+  const contas = useConsulta('/api/financeiro/contas', validarContas);
+  const titulos = useConsulta('/api/financeiro/titulos', validarTitulos);
+  const nContas =
+    contas.estado.tipo === 'ok' ? contas.estado.dados.filter((c) => c.ativa).length : null;
+  const nAbertos =
+    titulos.estado.tipo === 'ok'
+      ? titulos.estado.dados.filter((t) => t.estado === 'aberto').length
+      : null;
+  return (
+    <ResumoDaTela rotulo="Resumo do financeiro">
+      <CartaoIndicador titulo="Contas ativas" fonte="Contas (/api/financeiro/contas)">
+        <p className="cartao-valor">{nContas ?? <SemInformacao motivo="carregando" />}</p>
+        <p className="nota">Contas empresariais em uso.</p>
+      </CartaoIndicador>
+      <CartaoIndicador titulo="Títulos em aberto" fonte="Títulos (/api/financeiro/titulos)">
+        <p className="cartao-valor">{nAbertos ?? <SemInformacao motivo="carregando" />}</p>
+        <p className="nota">
+          A receber e a pagar ainda não quitados. Valores ficam na aba Títulos.
+        </p>
+      </CartaoIndicador>
+    </ResumoDaTela>
+  );
+}
+
 type Aba = 'contas' | 'titulos' | 'movimentos' | 'relatorio';
 
 /** Financeiro (03C), só para quem tem `financeiro:ler`. Somente leitura; escritas pela Central. */
@@ -292,6 +319,7 @@ export function Financeiro() {
         Contas empresariais, títulos e movimentos de caixa. Lançamentos entram pela Central de
         aprovações. Saldo desconhecido não é mostrado como zero.
       </p>
+      <ResumoFinanceiro />
       <AtalhosDeRegistro
         rotulo="Registrar no financeiro"
         ids={['titulo', 'saldo_inicial', 'transferencia', 'conta_financeira']}

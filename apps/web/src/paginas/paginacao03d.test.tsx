@@ -125,15 +125,18 @@ async function abrir(caminho: string, usuario: string) {
 }
 const linhas = () => within(screen.getByRole('table')).getAllByRole('row').length - 1;
 
+// O resumo do topo faz consultas próprias (limite=200); a lista pagina com limite=50.
+const pedidosDaLista = (chamadas: string[]) => chamadas.filter((c) => c.includes('limite=50'));
+
 describe('Pedidos: filtro e paginação no servidor (03D)', () => {
   it('mostra "X de total" do servidor, carrega mais por cursor e some o botão no fim', async () => {
     const s = await abrir('/pedidos', 'dev-proprietaria');
     expect(await screen.findByText(/Mostrando 50 de 120 pedido\(s\)\./)).toBeInTheDocument();
     expect(linhas()).toBe(50);
-    expect(s.pedidos[0]).toBe('/api/pedidos?limite=50');
+    expect(pedidosDaLista(s.pedidos)[0]).toBe('/api/pedidos?limite=50');
     await userEvent.click(screen.getByRole('button', { name: 'Carregar mais pedidos' }));
     expect(await screen.findByText(/Mostrando 100 de 120/)).toBeInTheDocument();
-    expect(s.pedidos[1]).toMatch(/^\/api\/pedidos\?limite=50&cursor=/);
+    expect(pedidosDaLista(s.pedidos)[1]).toMatch(/^\/api\/pedidos\?limite=50&cursor=/);
     await userEvent.click(screen.getByRole('button', { name: 'Carregar mais pedidos' }));
     expect(await screen.findByText(/Mostrando 120 de 120/)).toBeInTheDocument();
     expect(linhas()).toBe(120);
