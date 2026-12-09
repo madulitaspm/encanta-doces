@@ -67,6 +67,7 @@ export const ROTAS: readonly DefRota[] = [
   ativa('conteudo', '/conteudo', 'Conteúdo', ['conteudo:ler'], { noMenu: true }),
   ativa('materiais', '/materiais', 'Biblioteca de materiais', ['conteudo:ler'], { noMenu: true }),
   ativa('copy', '/copy', 'Estúdio de copy', ['conteudo:ler'], { noMenu: true }),
+  ativa('atelie', '/atelie', 'Ateliê dos Encantos', ['conteudo:ler'], { noMenu: true }),
   ativa('comercial', '/comercial', 'Inteligência comercial', ['financeiro:ler'], { noMenu: true }),
   ativa('caderneta', '/caderneta', 'Caderneta Encantada', ['financeiro:ler', 'clientes:ler'], {
     noMenu: true,

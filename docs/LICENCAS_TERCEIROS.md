@@ -353,3 +353,12 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Ateliê dos Encantos (D16/Ateliê)
+| Pacote | Versão | Licença | Uso |
+|---|---|---|---|
+| konva | 10.13.0 | MIT | motor de canvas 2D (único motor gráfico) |
+| react-konva | 19.0.10 | MIT | ligação React (versão compatível com React 19.1; a 19.3.x exige React ≥ 19.3) |
+| use-image | 1.1.4 | MIT | carregamento de imagens para o canvas |
+
+`fabric-canvas-editor` (fabric) **não** foi instalado: dois motores gráficos seriam redundantes. Avaliados e não adotados nesta etapa: Workers AI para imagens (depende de credencial e do limite gratuito).
