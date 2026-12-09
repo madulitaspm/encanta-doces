@@ -363,7 +363,7 @@ export function Tabula() {
                 <ControlesReuniao r={reuniao} />
                 {veCentral ? <PropostasNaReuniao /> : null}
               </div>
-              <aside className="tabula-lateral" aria-labelledby="titulo-nova-reuniao">
+              <div className="tabula-lateral" role="group" aria-labelledby="titulo-nova-reuniao">
                 <h2 id="titulo-nova-reuniao">Nova reunião</h2>
                 <form
                   noValidate
@@ -432,7 +432,7 @@ export function Tabula() {
                     {rodando ? 'A mesa está falando…' : 'Convocar a Tábula'}
                   </Botao>
                 </form>
-              </aside>
+              </div>
             </div>
           )
         }
