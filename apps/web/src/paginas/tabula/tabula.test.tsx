@@ -146,6 +146,15 @@ describe('Tábula', () => {
   });
 });
 
+describe('Tábula — propostas na reunião', () => {
+  it('a proprietária decide propostas na mesa pelo mesmo mecanismo da Central', async () => {
+    await abrir();
+    expect(
+      await screen.findByRole('heading', { name: 'Propostas para decidir na reunião' }),
+    ).toBeTruthy();
+  });
+});
+
 describe('Tábula — reunião visual (balões)', () => {
   async function concluir() {
     const s = await abrir();

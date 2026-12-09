@@ -1,3 +1,5 @@
+import tokens from '../../design/tokens.json';
+
 /** Modelo puro do Ateliê dos Encantos (sem Konva): formatos, elementos, camadas e modelos prontos. */
 export type FormatoId = '1:1' | '4:5' | '9:16';
 export const FORMATOS: Record<FormatoId, { largura: number; altura: number; nome: string }> = {
@@ -7,7 +9,8 @@ export const FORMATOS: Record<FormatoId, { largura: number; altura: number; nome
 };
 
 export const FONTES = ['Bagel Fat One', 'Figtree', 'Caveat', 'DM Mono', 'Cinzel'] as const;
-export const CORES = ['#2F6B57', '#FF6B9A', '#F2C14E', '#FAE9D7', '#4B2E1F'] as const;
+const M = tokens.marca;
+export const CORES = [M.verde, M.rosa, M.amarelo, M.creme, M.marrom] as const;
 
 export type Elemento =
   | {
@@ -93,12 +96,12 @@ export const MODELOS: { id: string; nome: string; criar: (f: FormatoId) => Arte 
     nome: 'Promoção',
     criar: (formato) => ({
       formato,
-      fundo: '#FAE9D7',
+      fundo: M.creme,
       elementos: [
-        { id: novoId(), tipo: 'forma', x: 60, y: 60, largura: 960, altura: 300, cor: '#FF6B9A' },
-        texto('Nome da promoção', 100, 110, 90, '#FAE9D7'),
-        texto('Descreva a oferta aqui', 100, 420, 44, '#4B2E1F', 'Figtree'),
-        texto('R$ ___', 100, 560, 120, '#2F6B57'),
+        { id: novoId(), tipo: 'forma', x: 60, y: 60, largura: 960, altura: 300, cor: M.rosa },
+        texto('Nome da promoção', 100, 110, 90, M.creme),
+        texto('Descreva a oferta aqui', 100, 420, 44, M.marrom, 'Figtree'),
+        texto('R$ ___', 100, 560, 120, M.verde),
       ],
     }),
   },
@@ -107,11 +110,11 @@ export const MODELOS: { id: string; nome: string; criar: (f: FormatoId) => Arte 
     nome: 'Novidade',
     criar: (formato) => ({
       formato,
-      fundo: '#2F6B57',
+      fundo: M.verde,
       elementos: [
-        texto('Novidade!', 100, 120, 130, '#F2C14E'),
-        texto('Nome do produto', 100, 330, 70, '#FAE9D7'),
-        texto('conte aqui o que ele tem de especial', 100, 470, 56, '#FAE9D7', 'Caveat'),
+        texto('Novidade!', 100, 120, 130, M.amarelo),
+        texto('Nome do produto', 100, 330, 70, M.creme),
+        texto('conte aqui o que ele tem de especial', 100, 470, 56, M.creme, 'Caveat'),
       ],
     }),
   },
@@ -120,10 +123,10 @@ export const MODELOS: { id: string; nome: string; criar: (f: FormatoId) => Arte 
     nome: 'Aviso',
     criar: (formato) => ({
       formato,
-      fundo: '#F2C14E',
+      fundo: M.amarelo,
       elementos: [
-        texto('Aviso importante', 100, 140, 96, '#4B2E1F'),
-        texto('Escreva o recado para as clientes', 100, 360, 48, '#4B2E1F', 'Figtree'),
+        texto('Aviso importante', 100, 140, 96, M.marrom),
+        texto('Escreva o recado para as clientes', 100, 360, 48, M.marrom, 'Figtree'),
       ],
     }),
   },

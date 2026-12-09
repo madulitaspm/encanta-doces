@@ -72,21 +72,21 @@ function DetalheRapido({
         Criada em {formatarInstante(p.criadoEm, fuso)} (fuso da empresa) · versão {p.versao}
       </p>
       <section aria-label="Comparação antes e depois">
-        <h4>Antes e depois</h4>
+        <h3>Antes e depois</h3>
         <div className="antes-depois">
           <div>
-            <h5>Antes</h5>
+            <h4>Antes</h4>
             <ValorJson valor={p.antes} />
           </div>
           <div>
-            <h5>Depois</h5>
+            <h4>Depois</h4>
             <ValorJson valor={p.depois} />
           </div>
         </div>
       </section>
       {p.bloqueios.length > 0 || p.faltantes.length > 0 || p.nivel === 'sensivel' ? (
         <section aria-label="Bloqueios e pendências" className="central-rapida-bloqueios">
-          <h4>Bloqueios e pendências</h4>
+          <h3>Bloqueios e pendências</h3>
           <ul className="lista-simples">
             {p.nivel === 'sensivel' ? <li>Ação sensível: ainda não habilitada.</li> : null}
             {p.bloqueios.map((b, i) => (
@@ -312,7 +312,7 @@ export function CentralRapida({ fechar }: { fechar: () => void }) {
         ) : null}
         {mostrarAlertas ? (
           <section aria-label="Alertas abertos" className="central-rapida-alertas">
-            {aba === 'alertas' || alertasLista.length > 0 ? <h4>Alertas</h4> : null}
+            {aba === 'alertas' || alertasLista.length > 0 ? <h3>Alertas</h3> : null}
             {!pode(sessao, 'alertas:ler') ? (
               aba === 'alertas' ? (
                 <p className="nota">Nenhum alerta para o seu perfil.</p>

@@ -1116,6 +1116,7 @@ main .campo > label > select {
   gap: var(--e3);
   min-width: 0;
 }
+.central-rapida-detalhe h3,
 .central-rapida-detalhe h4,
 .central-rapida-detalhe h5 {
   margin: 0 0 var(--e1);
@@ -1322,10 +1323,10 @@ li.fala-atual {
   font-weight: 700;
 }
 .atelie-palco {
-  border: 3px solid var(--marrom, #4b2e1f);
+  border: 3px solid var(--marca-marrom);
   border-radius: 12px;
   overflow: hidden;
-  background: #fff;
+  background: var(--superficie);
   max-width: 100%;
 }
 .atelie-cores {
@@ -1337,12 +1338,12 @@ li.fala-atual {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 3px solid #4b2e1f;
+  border: 3px solid var(--marca-marrom);
   cursor: pointer;
 }
 .atelie-cor:focus-visible,
 .atelie-camada:focus-visible {
-  outline: 3px solid #ff6b9a;
+  outline: 3px solid var(--marca-rosa);
   outline-offset: 2px;
 }
 .atelie-camadas {
@@ -1357,16 +1358,16 @@ li.fala-atual {
   gap: 4px;
 }
 .atelie-camadas li[aria-current='true'] .atelie-camada {
-  border-color: #ff6b9a;
+  border-color: var(--marca-rosa);
   border-width: 3px;
 }
 .atelie-camadas button {
   min-height: 44px;
   min-width: 44px;
-  border: 2px solid #4b2e1f;
+  border: 2px solid var(--marca-marrom);
   border-radius: 10px;
-  background: #fff8ef;
-  color: #4b2e1f;
+  background: var(--superficie);
+  color: var(--marca-marrom);
 }
 .atelie-camada {
   flex: 1;
@@ -1388,4 +1389,11 @@ li.fala-atual {
   .atelie-palco {
     justify-self: center;
   }
+}
+
+.tabula-propostas {
+  border: 2px solid var(--marca-marrom);
+  border-radius: 16px;
+  padding: 12px;
+  background: var(--superficie);
 }

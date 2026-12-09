@@ -1,3 +1,4 @@
+import { CentralRapida } from '../../app/CentralRapida';
 import { UniversoConselho } from '../../componentes/UniversoConselho';
 import { useEffect, useRef, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
@@ -207,7 +208,27 @@ export function perguntaDeFechamento(q: URLSearchParams): string {
   return `Analisem o fechamento ${tipo} de ${de} a ${ate}. Usem só os registros do sistema (indicadores do período e o que as suas ferramentas mostram). Apontem pendências e dados ausentes sem tratá-los como zero e recomendem os próximos passos, cada um com a sua fonte.`;
 }
 
+/**
+ * Propostas aguardando decisão, dentro da reunião. Reaproveita a Central rápida (mesmas ações e
+ * validações da Central de Aprovações): quem decide é a pessoa; o servidor valida e nenhum
+ * Guardião aprova a própria proposta.
+ */
+function PropostasNaReuniao() {
+  return (
+    <Secao titulo="Propostas para decidir na reunião">
+      <p className="nota">
+        Aprove, peça ajustes ou recuse aqui, pelo mesmo mecanismo da Central. Os Guardiões apenas
+        propõem.
+      </p>
+      <div className="tabula-propostas">
+        <CentralRapida fechar={() => undefined} />
+      </div>
+    </Secao>
+  );
+}
+
 export function Tabula() {
+  const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
   const { cliente } = useSessaoAtiva();
   const salas = useConsulta('/api/conselho/salas', validarSalas);
   const [ordem, setOrdem] = useState<string[]>([]);
@@ -332,6 +353,7 @@ export function Tabula() {
                 fala={reuniao.atual}
               />
               <ControlesReuniao r={reuniao} />
+              {veCentral ? <PropostasNaReuniao /> : null}
               <form
                 noValidate
                 onSubmit={(e) => {

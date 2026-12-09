@@ -3,6 +3,7 @@ import Konva from 'konva';
 import { useEffect, useRef, useState } from 'react';
 import { Image as ImagemKonva, Layer, Rect, Stage, Text, Transformer } from 'react-konva';
 import useImage from 'use-image';
+import tokens from '../../design/tokens.json';
 import { Botao } from '../../componentes/Botao';
 import { Secao } from '../../componentes/Secao';
 import {
@@ -58,7 +59,7 @@ function Figura({
         n.scale({ x: 1, y: 1 });
         aoMudar({ x: n.x(), y: n.y(), largura: w, altura: h });
       }}
-      stroke={escolhida ? '#FF6B9A' : 'transparent'}
+      stroke={escolhida ? tokens.marca.rosa : 'transparent'}
     />
   );
 }
@@ -183,7 +184,7 @@ export function Atelie() {
                 texto: 'Novo texto',
                 fonte: 'Figtree',
                 tamanho: 64,
-                cor: '#4B2E1F',
+                cor: tokens.marca.marrom,
               })
             }
           >
@@ -199,7 +200,7 @@ export function Atelie() {
                 y: 80,
                 largura: 400,
                 altura: 200,
-                cor: '#F2C14E',
+                cor: tokens.marca.amarelo,
               })
             }
           >
