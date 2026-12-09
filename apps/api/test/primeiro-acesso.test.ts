@@ -146,20 +146,22 @@ describe('primeiro acesso por código de ativação', () => {
     expect(p.results.every((x) => x.perfil === 'proprietaria')).toBe(true);
   });
 
-  it('prazo obrigatório: ausente, vencido, inválido ou a mais de 7 dias = rota desativada (404)', async () => {
-    const casos: (string | undefined)[] = [
-      undefined,
-      '',
-      'amanhã',
-      new Date(T0 - 1000).toISOString(),
-      new Date(T0 + 8 * DIA).toISOString(),
-    ];
-    for (const ate of casos) {
+  // Um mundo por caso (cada um monta o banco inteiro): sob carga do CI, juntar tudo num teste estourava 30 s.
+  it.each([
+    ['ausente', undefined],
+    ['vazio', ''],
+    ['inválido', 'amanhã'],
+    ['vencido', new Date(T0 - 1000).toISOString()],
+    ['a mais de 7 dias', new Date(T0 + 8 * DIA).toISOString()],
+  ] as [string, string | undefined][])(
+    'prazo obrigatório: %s = rota desativada (404)',
+    async (_nome, ate) => {
       const { ativar } = await montar({ CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE: ate as string });
       expect((await ativar(CODIGO)).status).toBe(404);
-      await banco?.fechar();
-      banco = undefined;
-    }
+    },
+  );
+
+  it('prazo obrigatório: exatamente 7 dias à frente é aceito', async () => {
     const { ativar } = await montar({
       CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE: new Date(T0 + 7 * DIA).toISOString(),
     });
