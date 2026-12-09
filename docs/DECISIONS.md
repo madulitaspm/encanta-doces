@@ -179,3 +179,6 @@ Autorizado: desenvolvimento local com adaptadores simulados e dados fictícios; 
 - **Credenciais Cloudflare:** o formulário seguro não pôde ser salvo nesta sessão; procedimento manual em `docs/ENTREGA_ACESSO_PROPRIETARIA.md`.
 
 - **Acesso por e-mail e senha na V1 (aprovado pela proprietária):** migração aditiva 0048 (`credenciais_senha`, `sessoes_senha`, visão `sessoes_todas`; `sessoes_web` não foi reconstruída para preservar a regra de migrações aditivas). Primeiro acesso: código de ativação do painel da Cloudflare + e-mail + senha, só para a única proprietária ativa sem credencial; o perfil vem do servidor. Passkey continua opcional. Sem cadastro público, sem senha padrão, sem e-mail de verificação (adiado, ver `AUTENTICACAO_MELHORIAS_PRE_PRODUCAO.md`).
+
+## D17 — IA real (Workers AI, plano gratuito) no ambiente privado de validação (09/12/2026)
+Decisão da proprietária: ativar os sete Guardiões com `@cf/openai/gpt-oss-120b`, teto interno 8.000 neurons/dia e 150 chamadas/dia, sem cartão e sem cobrança. Condições: orçamento atômico e bloqueio antes do teto; sem respostas simuladas; dados fictícios nos primeiros testes; acompanhamento em Configurações; a publicação recusa qualquer IA fora deste acordo. O consumo de outros sistemas da conta não é visível pela aplicação. Autenticação, permissões e ferramentas dos Guardiões permanecem inalterados.

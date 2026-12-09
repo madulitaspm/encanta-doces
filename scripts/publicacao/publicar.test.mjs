@@ -418,8 +418,14 @@ describe('fase C (configuração) e variáveis', () => {
       name: 'DB',
       id: ALVO.d1Id,
     });
-    expect(m.bindings.find((b) => b.type === 'ai')).toBeUndefined();
-    expect(doToml.AI_PROVIDER).toBe('nenhum');
+    // IA real acordada: Workers AI, gpt-oss-120b, plano gratuito confirmado, teto diário ≤ 8.000.
+    expect(m.bindings.find((b) => b.type === 'ai')).toEqual({ type: 'ai', name: 'AI' });
+    expect(doToml).toMatchObject({
+      AI_PROVIDER: 'workers-ai',
+      IA_MODELO: '@cf/openai/gpt-oss-120b',
+      IA_CONFIRMA_PLANO_GRATUITO: '1',
+    });
+    expect(Number(doToml.IA_LIMITE_NEURONS_DIA)).toBeLessThanOrEqual(8000);
     expect(JSON.stringify(m)).not.toMatch(/routes|cfat_/);
     // Segredos do painel são preservados, nunca definidos pelo script.
     expect(m.keep_bindings).toEqual(['secret_text']);
@@ -481,6 +487,34 @@ describe('fase D (deploy)', () => {
       buscarPublico: publicoPasskey,
     });
     expect(r.fumaca.passkey).toBe(true);
+  });
+  it('recusa IA fora do acordado (modelo, plano não confirmado ou teto acima de 8.000)', async () => {
+    for (const troca of [
+      { IA_MODELO: '@cf/outro/modelo' },
+      { IA_CONFIRMA_PLANO_GRATUITO: '0' },
+      { IA_LIMITE_NEURONS_DIA: '9000' },
+      { AI_PROVIDER: 'openai' },
+    ]) {
+      const f = preparar();
+      await expect(
+        faseD({
+          cliente: f.cliente,
+          log: f.log,
+          pacote,
+          passkey: true,
+          variaveis: {
+            ...variaveis,
+            AI_PROVIDER: 'workers-ai',
+            IA_MODELO: '@cf/openai/gpt-oss-120b',
+            IA_CONFIRMA_PLANO_GRATUITO: '1',
+            IA_LIMITE_NEURONS_DIA: '8000',
+            ...troca,
+          },
+          origem: variaveis.ACESSO_ORIGEM,
+          buscarPublico: publicoPasskey,
+        }),
+      ).rejects.toThrow(/IA fora do acordado/);
+    }
   });
   it('fecha o hostname de teste e não agenda cron se uma resposta de negócio for pública', async () => {
     const f = preparar();

@@ -738,6 +738,12 @@ describe('estado e consumo dos agentes (rotas)', () => {
       modelo: 'roteirizado-de-teste',
     });
     expect(consumo['neurons_estimados']).toBeGreaterThan(0);
+    // Renovação à meia-noite UTC e consumo por Guardião (só dados da própria empresa e do dia).
+    expect(String(consumo['renova_em'])).toMatch(/T00:00:00\.000Z$/);
+    expect(consumo['por_guardiao']).toEqual([
+      expect.objectContaining({ guardiao: 'producao', respostas: 1 }),
+    ]);
+    expect(consumo['por_reuniao']).toEqual([]);
     expect((await m!.req('GET', '/api/agentes/consumo', 'dev-producao')).status).toBe(403);
     await m!.fechar();
     m = await criarMundo();

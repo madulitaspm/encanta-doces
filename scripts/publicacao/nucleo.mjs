@@ -475,8 +475,22 @@ export async function faseD({
       );
     await fumacaPrivada({ buscarPublico, origem, accessOrigem });
   }
-  if (passkey && (variaveis.AUTH_MODE !== 'sessao' || variaveis.AI_PROVIDER !== 'nenhum'))
-    throw new Divergencia('Publicação Passkey exige sessão autenticada e IA desligada');
+  if (passkey && variaveis.AUTH_MODE !== 'sessao')
+    throw new Divergencia('Publicação Passkey exige sessão autenticada');
+  // IA real só no plano gratuito confirmado, com o modelo e o teto diário (≤ 8.000 neurons) acordados.
+  if ((variaveis.AI_PROVIDER ?? 'nenhum') !== 'nenhum') {
+    const ok =
+      variaveis.AI_PROVIDER === 'workers-ai' &&
+      variaveis.IA_MODELO === '@cf/openai/gpt-oss-120b' &&
+      variaveis.IA_CONFIRMA_PLANO_GRATUITO === '1' &&
+      Number.isInteger(Number(variaveis.IA_LIMITE_NEURONS_DIA)) &&
+      Number(variaveis.IA_LIMITE_NEURONS_DIA) > 0 &&
+      Number(variaveis.IA_LIMITE_NEURONS_DIA) <= 8000;
+    if (!ok)
+      throw new Divergencia(
+        'IA fora do acordado: workers-ai gpt-oss-120b, plano gratuito, ≤ 8.000/dia',
+      );
+  }
   // Como os segredos do painel são preservados, nenhum segredo de integração (Meta, WhatsApp, Tavily, R2…)
   // pode existir no Worker: confere os NOMES antes de enviar (404 = Worker ainda não existe).
   const segredos = await cliente.chamar('workerSegredos');

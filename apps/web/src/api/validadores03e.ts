@@ -240,3 +240,58 @@ export const validarMensagemEnviada = (bruto: unknown): MensagemEnviada => {
   if (mensagemId === '') throw new Error('mensagem sem identificador');
   return { mensagemId, entradaId: textoOuNulo(o.entrada_id), reenvio: o.reenvio === true };
 };
+
+export interface LinhaConsumoIA {
+  rotulo: string;
+  respostas: number;
+  tokensEntrada: number;
+  tokensSaida: number;
+  neuronsEstimados: number;
+}
+export interface ConsumoIA {
+  dia: string;
+  renovaEm: string;
+  chamadas: number;
+  limiteChamadas: number;
+  neuronsReservados: number;
+  neuronsEstimados: number;
+  limiteNeurons: number;
+  globalChamadas: number;
+  globalNeuronsReservados: number;
+  globalNeuronsEstimados: number;
+  tokensEntrada: number;
+  tokensSaida: number;
+  modelo: string | null;
+  porGuardiao: LinhaConsumoIA[];
+  porReuniao: LinhaConsumoIA[];
+}
+const linhaConsumo = (x: unknown, rotulo: string): LinhaConsumoIA => {
+  const o = obj(x);
+  return {
+    rotulo,
+    respostas: inteiro(o.respostas),
+    tokensEntrada: inteiro(o.tokens_entrada),
+    tokensSaida: inteiro(o.tokens_saida),
+    neuronsEstimados: inteiro(o.neurons_estimados),
+  };
+};
+export const validarConsumoIA = (bruto: unknown): ConsumoIA => {
+  const o = obj(bruto);
+  return {
+    dia: texto(o.dia),
+    renovaEm: texto(o.renova_em),
+    chamadas: inteiro(o.global_chamadas),
+    limiteChamadas: inteiro(o.limite_chamadas_dia),
+    neuronsReservados: inteiro(o.global_neurons_reservados),
+    neuronsEstimados: inteiro(o.global_neurons_estimados),
+    limiteNeurons: inteiro(o.limite_neurons_dia),
+    globalChamadas: inteiro(o.global_chamadas),
+    globalNeuronsReservados: inteiro(o.global_neurons_reservados),
+    globalNeuronsEstimados: inteiro(o.global_neurons_estimados),
+    tokensEntrada: inteiro(o.tokens_entrada),
+    tokensSaida: inteiro(o.tokens_saida),
+    modelo: textoOuNulo(o.modelo),
+    porGuardiao: lista(o.por_guardiao).map((g) => linhaConsumo(g, texto(obj(g).guardiao))),
+    porReuniao: lista(o.por_reuniao).map((r) => linhaConsumo(r, texto(obj(r).id))),
+  };
+};

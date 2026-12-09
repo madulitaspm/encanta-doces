@@ -418,8 +418,39 @@ export function registrarRotas03E(
     privado(c);
     const a = resolverAgentes(c.env, c.get('config'), opcoes.agentes);
     const dia = diaUTC(relogio());
+    const ini = Date.parse(`${dia}T00:00:00Z`);
+    const fim = ini + 86_400_000;
+    // Medido = tokens que o modelo informou; neurons = cálculo por tokens × taxa (estimativa), nunca
+    // lido da Cloudflare. Só respostas do próprio dia UTC e da própria empresa.
+    const [guardioes, reunioes] = await Promise.all([
+      db(c)
+        .prepare(
+          `SELECT guardiao, COUNT(*) AS respostas, COALESCE(SUM(tokens_entrada),0) AS tokens_entrada,
+                  COALESCE(SUM(tokens_saida),0) AS tokens_saida, COALESCE(SUM(neurons_estimados),0) AS neurons_estimados
+             FROM agente_respostas WHERE empresa_id = ? AND criado_em >= ? AND criado_em < ? AND estado != 'pendente'
+            GROUP BY guardiao ORDER BY neurons_estimados DESC`,
+        )
+        .bind(u(c).empresaId, ini, fim)
+        .all(),
+      db(c)
+        .prepare(
+          `SELECT r.id, r.criado_em, r.estado, COUNT(a.id) AS respostas,
+                  COALESCE(SUM(a.tokens_entrada),0) AS tokens_entrada, COALESCE(SUM(a.tokens_saida),0) AS tokens_saida,
+                  COALESCE(SUM(a.neurons_estimados),0) AS neurons_estimados
+             FROM tabula_rodadas r
+             LEFT JOIN tabula_falas f ON f.rodada_id = r.id AND f.empresa_id = r.empresa_id
+             LEFT JOIN agente_respostas a ON a.mensagem_id = f.mensagem_id AND a.empresa_id = f.empresa_id
+            WHERE r.empresa_id = ? AND r.criado_em >= ? AND r.criado_em < ?
+            GROUP BY r.id ORDER BY r.criado_em DESC LIMIT 20`,
+        )
+        .bind(u(c).empresaId, ini, fim)
+        .all(),
+    ]);
     return c.json({
       ...(await consumoDoDia(db(c), u(c).empresaId, dia)),
+      renova_em: new Date(fim).toISOString(),
+      por_guardiao: guardioes.results,
+      por_reuniao: reunioes.results,
       limite_neurons_dia: a?.config.limiteNeuronsDia ?? 0,
       limite_chamadas_dia: a?.config.limiteChamadasDia ?? 0,
       limite_neurons_empresa_dia: a?.config.limiteNeuronsEmpresaDia ?? 0,

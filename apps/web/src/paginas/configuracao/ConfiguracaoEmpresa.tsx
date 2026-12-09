@@ -4,6 +4,7 @@ import { Link } from '../../app/roteador';
 import { Carga } from '../../componentes/Carga';
 import { Etiqueta } from '../../componentes/Etiqueta';
 import { Secao } from '../../componentes/Secao';
+import { ConsumoIA } from './ConsumoIA';
 
 const ROTULO_ESTADO = {
   completo: 'Completo',
@@ -80,6 +81,7 @@ export function ConfiguracaoEmpresa() {
               ))}
             </ul>
           </Secao>
+          <ConsumoIA />
         </>
       )}
     </Carga>

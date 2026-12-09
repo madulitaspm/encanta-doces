@@ -327,6 +327,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/estoque/inventarios': 'estoque:ler',
   '/api/estoque/inventarios/inv-1': 'estoque:ler',
   '/api/empresa/configuracao': 'sessao:ler',
+  '/api/agentes/consumo': 'auditoria:ler',
   '/api/simulacoes/promocao': 'indicadores:ler',
   '/api/tabula/rodadas': 'entradas:ler',
   '/api/atendimentos': 'clientes:ler',
