@@ -15,3 +15,8 @@
 ## Não implementado (precisa de decisão ou de escrita pela Central)
 - Venda "na caderneta" vs. pagamento imediato, vencimento personalizado por cliente, pagamentos parciais com baixa e **chave Pix configurável**: são escritas e devem passar por proposta/aprovação na Central (regra do projeto). Falta definir o tipo de ação e a tabela de configuração; a chave Pix hoje é digitada na tela e não é gravada.
 - Compartilhamento do extrato (WhatsApp/PDF) e lembretes: dependem do item de WhatsApp abaixo.
+
+## Lembretes pelo WhatsApp — prévia (sem envio)
+`GET /api/caderneta/lembretes` (`financeiro:ler` + `clientes:ler`) aplica `decidirLembrete` a cada cliente com saldo: consentimento (`whatsapp_consentimentos`), atendimento humano e janela de 24 h (`whatsapp_conversas`), vencimento, saldo atualizado, duplicidade e custo; monta a mensagem com o modelo padrão. A resposta **não traz o contato** e informa `envio: "desativado"`. A tela Caderneta mostra a prévia e o motivo de cada bloqueio.
+
+**Desativado de propósito:** nenhum envio tarifado está autorizado; a WhatsApp Cloud API oficial não está configurada (exige conta, token e modelo aprovado pela Meta). **Falta para ativar:** (1) credenciais da Meta; (2) registro de lembretes enviados (fila D1/Cron) para a prevenção de duplicidade (hoje a prévia assume "não enviado"); (3) chave Pix persistida por proposta na Central; (4) proposta de baixa ao receber comprovante.

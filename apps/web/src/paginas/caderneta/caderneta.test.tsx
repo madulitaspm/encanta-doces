@@ -58,6 +58,23 @@ describe('Caderneta Encantada', () => {
         });
       if (u.pathname === '/api/caderneta/pix')
         return json({ payload: '000201PIXFICTICIO6304ABCD' });
+      if (u.pathname === '/api/caderneta/lembretes')
+        return json({
+          hoje: '2027-01-15',
+          envio: 'desativado',
+          motivoDoEnvioDesativado: 'Nenhum envio tarifado está autorizado.',
+          itens: [
+            {
+              clienteId: 'c1',
+              cliente_nome: 'Cliente Fictício',
+              pendenteCentavos: 7000,
+              vencidoCentavos: 2000,
+              temContatoWhatsapp: true,
+              decisao: { enviar: false, motivos: ['SEM_CONSENTIMENTO', 'SEM_CHAVE_PIX'] },
+              mensagem: 'Oi, Cliente Fictício! saldo R$ 70,00',
+            },
+          ],
+        });
       return original(e, init);
     }) as typeof fetch;
     irPara('/caderneta');
@@ -77,5 +94,10 @@ describe('Caderneta Encantada', () => {
     expect(await screen.findByLabelText('Pix Copia e Cola')).toHaveTextContent('000201PIXFICTICIO');
     expect(pedidos.some((p) => p.includes('valor_centavos=7000'))).toBe(true);
     expect(within(screen.getByRole('main')).getByText(/não é gravada/)).toBeInTheDocument();
+    const lembretes = await screen.findByRole('list', { name: 'Lembretes preparados' });
+    expect(lembretes).toHaveTextContent(
+      /Bloqueado: sem consentimento registrado, chave Pix não informada/,
+    );
+    expect(screen.getByText(/Envio desativado/)).toBeInTheDocument();
   });
 });

@@ -75,4 +75,16 @@ describe('rotas /api/caderneta', () => {
     expect(r.corpo.clientes).toEqual([]);
     expect((await m.json('GET', '/api/caderneta/clientes/inexistente')).status).toBe(404);
   });
+
+  it('prévia de lembretes: envio desativado, sem contato na resposta e vazia sem pendências', async () => {
+    const r = await m.json<{ envio: string; itens: unknown[]; motivoDoEnvioDesativado: string }>(
+      'GET',
+      '/api/caderneta/lembretes',
+    );
+    expect(r.status).toBe(200);
+    expect(r.corpo.envio).toBe('desativado');
+    expect(r.corpo.itens).toEqual([]);
+    expect(r.corpo.motivoDoEnvioDesativado).toMatch(/tarifado/);
+    expect(JSON.stringify(r.corpo)).not.toMatch(/cliente_contato/);
+  });
 });

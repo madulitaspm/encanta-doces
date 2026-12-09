@@ -291,6 +291,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     'Caderneta Encantada (leitura): exige também financeiro:ler.',
   ),
   G(
+    '/api/caderneta/lembretes',
+    'clientes:ler',
+    ['cliente'],
+    'PRÉVIA dos lembretes de cobrança (nada é enviado; envio desativado); exige também financeiro:ler.',
+  ),
+  G(
     '/api/caderneta/pix',
     'clientes:ler',
     [],

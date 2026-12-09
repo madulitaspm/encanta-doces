@@ -81,3 +81,39 @@ export function validarExtrato(bruto: unknown) {
     })(),
   };
 }
+
+export interface LembreteCaderneta {
+  clienteId: string;
+  nome: string;
+  pendenteCentavos: number;
+  vencidoCentavos: number;
+  temContatoWhatsapp: boolean;
+  podeEnviar: boolean;
+  motivos: string[];
+  mensagem: string;
+}
+export function validarLembretes(bruto: unknown): {
+  envio: string;
+  motivoDoEnvioDesativado: string;
+  itens: LembreteCaderneta[];
+} {
+  const o = obj(bruto);
+  return {
+    envio: texto(o.envio),
+    motivoDoEnvioDesativado: texto(o.motivoDoEnvioDesativado),
+    itens: lista(o.itens).map((i): LembreteCaderneta => {
+      const x = obj(i);
+      const d = obj(x.decisao);
+      return {
+        clienteId: texto(x.clienteId),
+        nome: texto(x.cliente_nome),
+        pendenteCentavos: inteiro(x.pendenteCentavos),
+        vencidoCentavos: inteiro(x.vencidoCentavos),
+        temContatoWhatsapp: x.temContatoWhatsapp === true,
+        podeEnviar: d.enviar === true,
+        motivos: d.enviar === true ? [] : lista(d.motivos).map(texto),
+        mensagem: texto(x.mensagem),
+      };
+    }),
+  };
+}

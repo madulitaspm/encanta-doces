@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useId, useState } from 'react';
 import { useConsulta } from '../../api/useConsulta';
-import { validarCaderneta, validarExtrato } from '../../api/validadoresCaderneta';
+import { validarCaderneta, validarExtrato, validarLembretes } from '../../api/validadoresCaderneta';
 import { obj, texto } from '../../api/validadores';
 import { Botao } from '../../componentes/Botao';
 import { Carga } from '../../componentes/Carga';
@@ -165,6 +165,57 @@ function Extrato({ id }: { id: string }) {
   );
 }
 
+const MOTIVOS: Record<string, string> = {
+  SEM_SALDO: 'sem saldo pendente',
+  SEM_CONSENTIMENTO: 'sem consentimento registrado',
+  AINDA_NAO_VENCEU: 'ainda não venceu',
+  JA_ENVIADO: 'lembrete já enviado',
+  ATENDIMENTO_HUMANO: 'em atendimento humano',
+  ENVIO_TARIFADO_NAO_AUTORIZADO: 'envio tarifado não autorizado',
+  SEM_CHAVE_PIX: 'chave Pix não informada',
+};
+
+/** Prévia dos lembretes: o servidor decide e monta a mensagem; nada é enviado. */
+function Lembretes() {
+  const { estado, recarregar } = useConsulta('/api/caderneta/lembretes', validarLembretes);
+  return (
+    <Secao titulo="Lembretes pelo WhatsApp (prévia)">
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando os lembretes">
+        {(d) => (
+          <>
+            <p className="nota">
+              Envio {d.envio}. {d.motivoDoEnvioDesativado}
+            </p>
+            {d.itens.length === 0 ? (
+              <EstadoVazio>Nenhum lembrete a preparar.</EstadoVazio>
+            ) : (
+              <ul className="lista-cartoes" aria-label="Lembretes preparados">
+                {d.itens.map((i) => (
+                  <li key={i.clienteId} className="cartao">
+                    <strong>{i.nome}</strong>
+                    <p>
+                      Pendente {formatarCentavos(i.pendenteCentavos)}
+                      {i.vencidoCentavos > 0
+                        ? ` · vencido ${formatarCentavos(i.vencidoCentavos)}`
+                        : ''}
+                    </p>
+                    <p className="nota">{i.mensagem}</p>
+                    <Etiqueta tom={i.podeEnviar ? 'sucesso' : 'atencao'}>
+                      {i.podeEnviar
+                        ? 'Pronto (envio desativado)'
+                        : `Bloqueado: ${i.motivos.map((m) => MOTIVOS[m] ?? m).join(', ')}`}
+                    </Etiqueta>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </Carga>
+    </Secao>
+  );
+}
+
 export function Caderneta() {
   const { estado, recarregar } = useConsulta('/api/caderneta', validarCaderneta);
   const [aberto, setAberto] = useState<string | null>(null);
@@ -212,6 +263,7 @@ export function Caderneta() {
           )
         }
       </Carga>
+      <Lembretes />
     </Secao>
   );
 }

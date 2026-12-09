@@ -135,6 +135,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'GET /api/atendimento/central',
         'GET /api/caderneta',
         'GET /api/caderneta/clientes/:id',
+        'GET /api/caderneta/lembretes',
         'GET /api/caderneta/pix',
         'GET /api/fechamentos-comparar',
         'GET /api/fechamentos/:id',

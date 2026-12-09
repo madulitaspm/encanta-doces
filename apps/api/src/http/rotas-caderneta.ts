@@ -6,6 +6,7 @@ import type { Permissao, PrincipalUsuario } from '../auth/rbac';
 import { fusoDaEmpresa } from '../central/consultas';
 import { ErroCentral } from '../central/tipos';
 import { apurarParcela, resumirPorCliente, type ParcelaBruta } from '../caderneta/extrato';
+import { MODELO_PADRAO, decidirLembrete, montarMensagem } from '../caderneta/lembrete';
 
 /**
  * Caderneta Encantada — LEITURA. Reaproveita clientes, pedidos, títulos a receber, parcelas,
@@ -115,6 +116,88 @@ export function registrarRotasCaderneta(
           parcelasPendentes: abertas.length,
           proximoVencimento: null,
         },
+      });
+    },
+  );
+
+  /**
+   * PRÉVIA dos lembretes de cobrança pelo WhatsApp (Mensageiro dos Encantos prepara; nada é enviado).
+   * Aplica `decidirLembrete` (consentimento, vencimento, saldo atual, atendimento humano, janela de
+   * 24 h e custo) e monta a mensagem. O envio permanece DESATIVADO: não há envio tarifado autorizado,
+   * a integração oficial da Meta não está configurada e não há registro de lembretes já enviados.
+   * O contato do cliente nunca sai na resposta.
+   */
+  app.get(
+    '/api/caderneta/lembretes',
+    autenticado,
+    permissao('financeiro:ler'),
+    permissao('clientes:ler'),
+    async (c) => {
+      const e = u(c).empresaId;
+      const agora = relogio();
+      const hoje = await hojeDe(c);
+      const comPix = c.req.query('com_pix') === '1';
+      const resumo = resumirPorCliente(await parcelas(c, null), hoje);
+      const clientes = await c.env.DB.prepare(
+        `SELECT id, cliente_nome, cliente_contato FROM clientes WHERE empresa_id = ? AND ativo = 1`,
+      )
+        .bind(e)
+        .all<{ id: string; cliente_nome: string; cliente_contato: string | null }>();
+      const porId = new Map(clientes.results.map((x) => [x.id, x]));
+      const itens = [];
+      for (const r of resumo) {
+        const cli = porId.get(r.clienteId);
+        if (!cli || r.pendenteCentavos <= 0) continue;
+        const contato = cli.cliente_contato?.trim() || null;
+        let consentimento: 'concedido' | 'revogado' | 'desconhecido' = 'desconhecido';
+        let atendimento: 'assistente' | 'humano' = 'assistente';
+        let dentroDaJanela = false;
+        if (contato) {
+          const k = await c.env.DB.prepare(
+            `SELECT estado FROM whatsapp_consentimentos WHERE empresa_id = ? AND contato_externo = ?
+              ORDER BY registrado_em DESC, id DESC LIMIT 1`,
+          )
+            .bind(e, contato)
+            .first<{ estado: 'concedido' | 'revogado' }>();
+          if (k) consentimento = k.estado;
+          const v = await c.env.DB.prepare(
+            `SELECT ultima_do_cliente_em, atendimento FROM whatsapp_conversas WHERE empresa_id = ? AND contato_externo = ?`,
+          )
+            .bind(e, contato)
+            .first<{ ultima_do_cliente_em: number; atendimento: 'assistente' | 'humano' }>();
+          if (v) {
+            atendimento = v.atendimento;
+            dentroDaJanela = agora - v.ultima_do_cliente_em < 24 * 3_600_000;
+          }
+        }
+        const decisao = decidirLembrete({
+          saldoCentavos: r.pendenteCentavos,
+          vencimento: r.vencidoCentavos > 0 ? hoje : (r.proximoVencimento ?? '9999-12-31'),
+          hoje,
+          consentimento,
+          atendimento,
+          jaEnviadoParaEstaData: false,
+          envioSeriaTarifado: !dentroDaJanela,
+          tarifadoAutorizado: false,
+          temChavePix: comPix,
+        });
+        itens.push({
+          clienteId: r.clienteId,
+          cliente_nome: cli.cliente_nome,
+          pendenteCentavos: r.pendenteCentavos,
+          vencidoCentavos: r.vencidoCentavos,
+          temContatoWhatsapp: contato !== null,
+          decisao,
+          mensagem: montarMensagem(MODELO_PADRAO, cli.cliente_nome, r.pendenteCentavos),
+        });
+      }
+      c.header('cache-control', 'no-store');
+      return c.json({
+        hoje,
+        envio: 'desativado',
+        motivoDoEnvioDesativado:
+          'Nenhum envio tarifado está autorizado e a integração oficial da WhatsApp Cloud API não está configurada.',
+        itens,
       });
     },
   );
