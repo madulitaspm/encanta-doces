@@ -1,3 +1,4 @@
+import { DetalheTecnico } from '../../componentes/DetalheTecnico';
 import {
   validarAlertasCompromissos,
   validarAlertasFinanceiros,
@@ -54,9 +55,9 @@ export function MinhaEmpresa() {
   return (
     <>
       <h1>Minha empresa</h1>
-      <p className="nota">
+      <DetalheTecnico>
         Somente leitura. Cada valor vem do servidor; esta tela não calcula nada.
-      </p>
+      </DetalheTecnico>
       {ocultas.length > 0 ? (
         <p className="nota">Não aparecem para o seu perfil: {ocultas.join(', ')}.</p>
       ) : null}

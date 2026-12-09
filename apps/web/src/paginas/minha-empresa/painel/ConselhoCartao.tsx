@@ -1,3 +1,4 @@
+import { DetalheTecnico } from '../../../componentes/DetalheTecnico';
 import { useId, useState } from 'react';
 import { useConsulta } from '../../../api/useConsulta';
 import { validarSalas } from '../../../api/validadores03e';
@@ -70,7 +71,7 @@ export function ConselhoCartao() {
       <Link className="botao botao-primario tabula" para="/tabula">
         Acessar a Tábula<span aria-hidden="true"> ♡</span>
       </Link>
-      <p className="cartao-fonte">Fonte: salas do Conselho (/api/conselho/salas)</p>
+      <DetalheTecnico>Fonte: salas do Conselho (/api/conselho/salas)</DetalheTecnico>
     </section>
   );
 }

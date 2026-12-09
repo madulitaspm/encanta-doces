@@ -19,14 +19,16 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-titulo);
-  font-weight: 400;
-  line-height: 1.2;
+  /* Revisão visual: títulos de cartões e seções em Figtree (legível); Bagel Fat One só no título da página e nas seções decorativas. */
+  font-family: var(--font-texto);
+  font-weight: 800;
+  line-height: 1.25;
   margin: 0;
   text-wrap: balance;
 }
 h1 {
   font-family: var(--font-destaque);
+  font-weight: 400;
   font-size: clamp(1.6rem, 4vw, 2.2rem);
   color: var(--marca);
   margin-bottom: var(--e3);
@@ -38,6 +40,7 @@ h2 {
 }
 h3 {
   font-size: 1.05rem;
+  font-weight: 700;
 }
 p {
   margin: 0 0 var(--e2);

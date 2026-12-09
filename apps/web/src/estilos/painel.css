@@ -188,7 +188,8 @@
   padding-left: 1rem;
 }
 .agenda-dia {
-  font: 500 0.9rem var(--font-numero);
+  font: 600 0.9rem var(--font-texto);
+  font-variant-numeric: tabular-nums;
 }
 
 .meta-barra {

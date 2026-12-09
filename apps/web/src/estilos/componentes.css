@@ -151,7 +151,8 @@
   gap: var(--e2);
 }
 .cartao-valor {
-  font: 500 1.5rem var(--font-numero);
+  font: 700 1.5rem/1.2 var(--font-texto);
+  font-variant-numeric: tabular-nums;
   margin: 0;
 }
 .cartao-fonte {
@@ -260,4 +261,25 @@
 }
 .cabecalho-planner h1 {
   margin: 0;
+}
+
+/* Detalhes técnicos: recolhidos no uso diário (revisão visual D16). */
+.detalhe-tecnico {
+  margin-top: var(--e2);
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
+}
+.detalhe-tecnico > summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 2px 0;
+  list-style: none;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.detalhe-tecnico > summary::-webkit-details-marker {
+  display: none;
+}
+.detalhe-tecnico[open] > .cartao-fonte {
+  margin-top: var(--e1);
 }

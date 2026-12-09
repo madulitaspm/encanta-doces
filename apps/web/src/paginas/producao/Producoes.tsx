@@ -78,8 +78,7 @@ export function Producoes() {
     <>
       <h1>Produção</h1>
       <p className="nota">
-        Produções planejadas e realizadas. Somente leitura: o registro nasce pela Central de
-        aprovações.
+        Produções planejadas e realizadas. Novos registros entram pela Central de aprovações.
       </p>
       <AtalhosDeRegistro
         rotulo="Registrar na produção"

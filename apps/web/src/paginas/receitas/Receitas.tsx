@@ -28,8 +28,8 @@ export function Receitas() {
       <h1>Receitas</h1>
       <AtalhosDeRegistro rotulo="Registrar receitas" ids={['receita']} />
       <p className="nota">
-        Receitas, versões, itens, rendimento e fichas técnicas. Somente leitura: mudanças nascem
-        pela Central de aprovações.
+        Receitas, versões, itens, rendimento e fichas técnicas. Mudanças entram pela Central de
+        aprovações.
       </p>
       <Carga estado={estado} recarregar={recarregar} rotulo="Carregando receitas">
         {(receitas) =>

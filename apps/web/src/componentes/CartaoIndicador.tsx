@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { DetalheTecnico } from './DetalheTecnico';
 
 interface Props {
   titulo: string;
@@ -20,7 +21,7 @@ export function CartaoIndicador({ titulo, valor, selo, fonte, children }: Props)
       </header>
       {valor !== undefined ? <p className="cartao-valor">{valor}</p> : null}
       {children}
-      <p className="cartao-fonte">Fonte: {fonte}</p>
+      <DetalheTecnico>Fonte: {fonte}</DetalheTecnico>
     </section>
   );
 }

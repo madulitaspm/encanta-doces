@@ -289,8 +289,8 @@ export function Financeiro() {
     <>
       <h1>Financeiro</h1>
       <p className="nota">
-        Contas empresariais, títulos e movimentos de caixa. Somente leitura: lançamentos nascem pela
-        Central de aprovações. Saldo desconhecido não é mostrado como zero.
+        Contas empresariais, títulos e movimentos de caixa. Lançamentos entram pela Central de
+        aprovações. Saldo desconhecido não é mostrado como zero.
       </p>
       <AtalhosDeRegistro
         rotulo="Registrar no financeiro"

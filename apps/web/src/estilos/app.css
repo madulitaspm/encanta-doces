@@ -51,10 +51,9 @@
   margin: 0;
   font-size: 0.9rem;
   color: var(--tinta-suave);
-  text-transform: capitalize;
 }
-.topo-data span:last-child {
-  text-transform: none;
+.topo-data span:first-child::first-letter {
+  text-transform: uppercase;
 }
 .topo-acoes {
   display: flex;
@@ -89,7 +88,8 @@
   border-radius: var(--pilula);
   background: var(--detalhe-rosa);
   color: var(--tinta);
-  font: 500 0.75rem/1.4rem var(--font-numero);
+  font: 600 0.75rem/1.4rem var(--font-texto);
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .popover {
@@ -300,7 +300,8 @@
   color: var(--tinta);
   border-radius: var(--pilula);
   padding: 0 var(--e2);
-  font: 500 0.8rem var(--font-numero);
+  font: 700 0.8rem var(--font-texto);
+  font-variant-numeric: tabular-nums;
 }
 .menu-extras {
   position: absolute;
@@ -436,7 +437,8 @@
 .linha dd {
   margin: 0;
   min-width: 0;
-  font-family: var(--font-numero);
+  font-family: var(--font-texto);
+  font-variant-numeric: tabular-nums;
   text-align: right;
   /* Valores curtos (dinheiro) não quebram no meio; textos e identificadores longos quebram só se não couberem. */
   overflow-wrap: break-word;

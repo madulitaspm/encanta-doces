@@ -1,3 +1,4 @@
+import { DetalheTecnico } from '../../componentes/DetalheTecnico';
 import { useConsulta } from '../../api/useConsulta';
 import { useState } from 'react';
 import { Botao } from '../../componentes/Botao';
@@ -67,9 +68,9 @@ function CartaoMeta({ m }: { m: MetaItem }) {
         {valorDaMeta(m, m.progresso)} de {valorDaMeta(m, m.alvo)} (
         {formatarPontosBase(m.progressoPb)})
       </p>
-      <p className="cartao-fonte">
+      <DetalheTecnico>
         Fonte: resultados já registrados (calculado pelo sistema, sem IA)
-      </p>
+      </DetalheTecnico>
       <Botao variante="secundario" onClick={() => setHistorico((h) => !h)}>
         {historico ? 'Ocultar histórico' : 'Ver histórico de versões'}
       </Botao>

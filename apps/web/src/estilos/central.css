@@ -189,7 +189,8 @@
   flex-wrap: wrap;
 }
 .valor-num {
-  font-family: var(--font-numero);
+  font-family: var(--font-texto);
+  font-variant-numeric: tabular-nums;
 }
 .bloqueios li {
   color: var(--critico);
@@ -254,7 +255,8 @@
 .tab th.num,
 .tab td.num {
   text-align: right;
-  font-family: var(--font-numero);
+  font-family: var(--font-texto);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .tab {

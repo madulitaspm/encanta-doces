@@ -390,8 +390,8 @@ export function Estoque() {
     <>
       <h1>Estoque</h1>
       <p className="nota">
-        Quantidades em unidades do item (gramas, mililitros ou unidades). Somente leitura:
-        movimentos nascem pela Central de aprovações.
+        Quantidades em unidades do item (gramas, mililitros ou unidades). Movimentos entram pela
+        Central de aprovações.
       </p>
       <AtalhosDeRegistro
         rotulo="Registrar no estoque"

@@ -65,7 +65,7 @@ function Conteudo() {
                 {pagina.total !== null
                   ? `Mostrando ${visiveis.length} de ${pagina.total} pedido(s)${filtro === 'todos' ? '' : ' neste estado'}.`
                   : `${visiveis.length} pedido(s) recebido(s).`}{' '}
-                Somente leitura: pedidos nascem pela Central de aprovações.
+                Novos pedidos entram pela Central de aprovações.
               </p>
               {visiveis.length === 0 ? (
                 <EstadoVazio>

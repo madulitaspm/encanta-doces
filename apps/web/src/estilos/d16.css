@@ -817,7 +817,8 @@ body {
   min-width: 560px;
 }
 .calendario-editorial .fc-toolbar-title {
-  font-family: var(--font-titulo);
+  font-family: var(--font-texto);
+  font-weight: 800;
   color: var(--marca);
 }
 .calendario-editorial .fc-toolbar-title::first-letter {

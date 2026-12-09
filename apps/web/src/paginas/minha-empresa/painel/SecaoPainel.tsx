@@ -1,3 +1,4 @@
+import { DetalheTecnico } from '../../../componentes/DetalheTecnico';
 import { useId, type ReactNode } from 'react';
 import { EstadoCarregando, EstadoErro } from '../../../componentes/estados';
 import type { Carga } from './dados';
@@ -25,7 +26,7 @@ export function SecaoPainel({
         {selo}
       </header>
       {children}
-      <p className="cartao-fonte">Fonte: {fonte}</p>
+      <DetalheTecnico>Fonte: {fonte}</DetalheTecnico>
     </section>
   );
 }
