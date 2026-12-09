@@ -4,6 +4,8 @@ import { rotuloContagem } from '../../../formato/contagem';
 import { arquivoDoAtivo, ativoPorId } from '../../../design/ativos';
 import { useId } from 'react';
 import { DetalheTecnico } from '../../../componentes/DetalheTecnico';
+import type { AlertaEstoque, Compromisso } from '../../../api/validadores';
+import type { Carga } from './dados';
 
 function Arte({ id }: { id: string }) {
   const ativo = ativoPorId(id);
@@ -47,12 +49,45 @@ function CartaoOlhar({
  * "Seu dia em um olhar" (protótipo aprovado): três atalhos para o que pede atenção. Só texto que a
  * própria tela sabe de verdade: a contagem de aprovações vem da mesma fonte do menu e da Central.
  */
-export function OlharDoDia({ verAgenda, verAlertas }: { verAgenda: boolean; verAlertas: boolean }) {
+export function OlharDoDia({
+  verAgenda,
+  verAlertas,
+  hoje,
+  compromissos,
+  alertas,
+}: {
+  verAgenda: boolean;
+  verAlertas: boolean;
+  hoje: string;
+  compromissos: Carga<Compromisso[]>;
+  alertas: Carga<AlertaEstoque[]>;
+}) {
   const { permitido, estado } = usePendencias();
   const pend = permitido ? contagemDe(estado) : null;
   const rotulo = pend ? rotuloContagem(pend.contagem) : null;
   const unico = pend?.contagem.tipo === 'exata' && pend.contagem.quantidade === 1;
   if (!verAgenda && !verAlertas && !permitido) return null;
+  const nHoje =
+    compromissos.tipo === 'ok'
+      ? compromissos.dados.filter((c) => c.estado === 'pendente' && c.prazo === hoje).length
+      : null;
+  const nAtrasados =
+    compromissos.tipo === 'ok'
+      ? compromissos.dados.filter(
+          (c) => c.estado === 'pendente' && c.prazo !== null && c.prazo < hoje,
+        ).length
+      : null;
+  const textoAgenda =
+    nHoje === null
+      ? 'Veja os compromissos e prazos da semana logo abaixo.'
+      : `${nHoje === 0 ? 'Nenhum compromisso pendente para hoje' : nHoje === 1 ? '1 compromisso pendente para hoje' : `${nHoje} compromissos pendentes para hoje`}${nAtrasados ? ` e ${nAtrasados} com prazo vencido` : ''}.`;
+  const nAlertas = alertas.tipo === 'ok' ? alertas.dados.length : null;
+  const textoAtencao =
+    nAlertas === null
+      ? 'Alertas de estoque, validade e vencimentos ficam nos detalhes desta página.'
+      : nAlertas === 0
+        ? 'Nenhum alerta de validade aberto agora.'
+        : `${nAlertas} ${nAlertas === 1 ? 'alerta de validade aberto' : 'alertas de validade abertos'}.`;
   return (
     <section className="olhar" aria-labelledby="olhar-titulo">
       <h2 id="olhar-titulo" className="olhar-cabeca">
@@ -64,7 +99,7 @@ export function OlharDoDia({ verAgenda, verAlertas }: { verAgenda: boolean; verA
             tom="rosa"
             titulo="Agenda de hoje"
             arte="icone-calendario"
-            texto="Veja os compromissos e prazos da semana logo abaixo."
+            texto={textoAgenda}
             acao={{ para: '/planner', rotulo: 'Abrir o Planner' }}
           />
         ) : null}
@@ -73,7 +108,7 @@ export function OlharDoDia({ verAgenda, verAlertas }: { verAgenda: boolean; verA
             tom="mel"
             titulo="Atenção especial"
             arte="icone-prancheta"
-            texto="Alertas de estoque, validade e vencimentos ficam nos detalhes desta página."
+            texto={textoAtencao}
             acao={{ para: '/estoque', rotulo: 'Ver estoque' }}
           />
         ) : null}
@@ -92,8 +127,8 @@ export function OlharDoDia({ verAgenda, verAlertas }: { verAgenda: boolean; verA
         ) : null}
       </div>
       <DetalheTecnico>
-        Fonte: aprovações pendentes (/api/aprovacoes); os demais cartões são atalhos para telas
-        reais.
+        Fonte: compromissos (/api/compromissos), alertas de validade (/api/alertas) e aprovações
+        pendentes (/api/aprovacoes).
       </DetalheTecnico>
     </section>
   );

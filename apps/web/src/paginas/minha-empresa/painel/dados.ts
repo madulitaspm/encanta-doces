@@ -1,6 +1,12 @@
 import { useMemo } from 'react';
 import { useConsulta } from '../../../api/useConsulta';
-import { LIMITE_LISTAS } from '../../../api/validadores';
+import {
+  LIMITE_LISTAS,
+  criarValidadorCompromissos,
+  validarAlertasDeEstoque,
+  type AlertaEstoque,
+  type Compromisso,
+} from '../../../api/validadores';
 import {
   criarValidadorPaginaPedidos,
   validarProducoes,
@@ -111,3 +117,26 @@ export function useFechamentos(habilitado: boolean): Carga<FechamentoResumo[]> {
 }
 
 export { LIMITE_LISTAS };
+
+/** Alertas de validade abertos (calculados pelo servidor; mesma rota e permissão da tela de Estoque). */
+export function useAlertasEstoque(habilitado: boolean): Carga<AlertaEstoque[]> {
+  const { estado, recarregar } = useConsulta(
+    habilitado ? '/api/alertas' : null,
+    validarAlertasDeEstoque,
+  );
+  if (!habilitado) return { tipo: 'desativada' };
+  if (estado.tipo === 'erro') return { tipo: 'erro', erro: estado.erro, recarregar };
+  if (estado.tipo !== 'ok') return { tipo: 'carregando' };
+  return { tipo: 'ok', dados: estado.dados };
+}
+
+/** Compromissos (só tipo, responsável, prazo e estado vão para a contagem; sem texto livre). */
+export function useCompromissos(habilitado: boolean): Carga<Compromisso[]> {
+  const { sessao } = useSessaoAtiva();
+  const validar = useMemo(() => criarValidadorCompromissos(sessao.perfil), [sessao.perfil]);
+  const { estado, recarregar } = useConsulta(habilitado ? '/api/compromissos' : null, validar);
+  if (!habilitado) return { tipo: 'desativada' };
+  if (estado.tipo === 'erro') return { tipo: 'erro', erro: estado.erro, recarregar };
+  if (estado.tipo !== 'ok') return { tipo: 'carregando' };
+  return { tipo: 'ok', dados: estado.dados };
+}

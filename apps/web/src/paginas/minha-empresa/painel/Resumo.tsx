@@ -2,7 +2,7 @@ import { CartaoIndicador } from '../../../componentes/CartaoIndicador';
 import { EstadoCarregando, EstadoErro, SemInformacao } from '../../../componentes/estados';
 import { contarComLimite, rotuloContagem } from '../../../formato/contagem';
 import { formatarCentavos } from '../../../formato/centavos';
-import type { IndicadoresPeriodo } from '../../../api/validadores';
+import type { AlertaEstoque, IndicadoresPeriodo } from '../../../api/validadores';
 import { type Carga, type PedidosAbertos, type ProducoesLidas } from './dados';
 import { ErroNoPainel, SecaoPainel } from './SecaoPainel';
 
@@ -108,5 +108,29 @@ export function ResumoDia({ children }: { children: React.ReactNode }) {
     >
       <div className="grade-resumo">{children}</div>
     </SecaoPainel>
+  );
+}
+
+export function CartaoEstoqueValidade({ carga }: { carga: Carga<AlertaEstoque[]> }) {
+  const titulo = 'Estoque e validade';
+  const fonte = 'Alertas de validade (/api/alertas)';
+  if (carga.tipo !== 'ok')
+    return (
+      <CartaoIndicador titulo={titulo} fonte={fonte}>
+        <Estado carga={carga} rotulo="Carregando alertas de validade" />
+      </CartaoIndicador>
+    );
+  const n = carga.dados.length;
+  return (
+    <CartaoIndicador titulo={titulo} fonte={fonte}>
+      <p className="cartao-valor">{n}</p>
+      <p className="nota">
+        {n === 0
+          ? 'Nenhum alerta de validade aberto.'
+          : n === 1
+            ? 'Alerta de validade aberto. Veja em Estoque.'
+            : 'Alertas de validade abertos. Veja em Estoque.'}
+      </p>
+    </CartaoIndicador>
   );
 }

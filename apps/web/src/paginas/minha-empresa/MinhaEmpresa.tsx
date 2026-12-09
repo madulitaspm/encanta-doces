@@ -79,7 +79,7 @@ export function MinhaEmpresa() {
               <h2 id="g-alertas">Alertas (um cartão por domínio)</h2>
               <div className="grade-cartoes">
                 <CartaoAlertas
-                  titulo="Estoque e validade"
+                  titulo="Alertas de estoque e validade"
                   caminho="/api/alertas?estado=aberto"
                   validar={validarAlertasOperacionais}
                   fonte="Alertas operacionais (/api/alertas)"

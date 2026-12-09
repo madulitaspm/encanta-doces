@@ -10,11 +10,20 @@ import { Checklist } from './Checklist';
 import { OlharDoDia } from './OlharDoDia';
 import { ConselhoCartao } from './ConselhoCartao';
 import type { IndicadoresPeriodo } from '../../../api/validadores';
-import { useFechamentos, useMetas, usePedidosAbertos, useProducoes, type Carga } from './dados';
+import {
+  useAlertasEstoque,
+  useCompromissos,
+  useFechamentos,
+  useMetas,
+  usePedidosAbertos,
+  useProducoes,
+  type Carga,
+} from './dados';
 import { Conquistas, Fechamentos, MetasDoMes } from './Demonstrativos';
 import { FinanceiroDoMes } from './Financeiro';
 import { PedidosDoDia, ProducaoDoDia } from './Operacao';
 import {
+  CartaoEstoqueValidade,
   CartaoFaturamentoMes,
   CartaoPedidosHoje,
   CartaoProducaoAndamento,
@@ -44,11 +53,13 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
   const fechamentos = useFechamentos(verFinanceiro);
   const pedidos = usePedidosAbertos(verPedidos);
   const producoes = useProducoes(verProducao);
+  const alertas = useAlertasEstoque(verAgenda);
+  const compromissos = useCompromissos(verAgenda);
 
   return (
     <div className="painel">
       <div className="painel-principal">
-        {verPedidos || verProducao || verIndicadores ? (
+        {verPedidos || verProducao || verIndicadores || verAgenda ? (
           <ResumoDia>
             {verPedidos ? <CartaoPedidosHoje carga={pedidos} hoje={hoje} /> : null}
             {verProducao ? <CartaoProducaoAndamento carga={producoes} /> : null}
@@ -58,9 +69,16 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
                 periodo={`${formatarData(inicio)} a ${formatarData(hoje)}`}
               />
             ) : null}
+            {verAgenda ? <CartaoEstoqueValidade carga={alertas} /> : null}
           </ResumoDia>
         ) : null}
-        <OlharDoDia verAgenda={verAgenda} verAlertas={verAgenda} />
+        <OlharDoDia
+          verAgenda={verAgenda}
+          verAlertas={verAgenda}
+          hoje={hoje}
+          compromissos={compromissos}
+          alertas={alertas}
+        />
         <Checklist />
         {verPedidos ? <PedidosDoDia carga={pedidos} hoje={hoje} /> : null}
         {verProducao ? <ProducaoDoDia carga={producoes} hoje={hoje} /> : null}

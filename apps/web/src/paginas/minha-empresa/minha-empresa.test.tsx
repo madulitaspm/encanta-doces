@@ -81,7 +81,7 @@ describe('Minha empresa — leitura da proprietária (03A-7)', () => {
 
   it('alertas ficam separados por domínio (estoque/validade, compromissos, financeiro)', async () => {
     await comoProprietaria();
-    const estoque = await aguardarCartao('Estoque e validade');
+    const estoque = await aguardarCartao('Alertas de estoque e validade');
     expect(estoque).toHaveTextContent('1 alerta aberto');
     expect(estoque).toHaveTextContent('validade_alimentar · lote lote-1');
     expect(await aguardarCartao('Prazos de compromissos')).toHaveTextContent('entrega · producao');
@@ -164,7 +164,12 @@ describe('Minha empresa — consistência dos indicadores (03A-7)', () => {
   describe.each([
     ['indicadores', '/api/indicadores', /Faturamento líquido/, 'Indicadores do período'],
     ['aprovações', '/api/aprovacoes', /Aprovações pendentes/, 'Aprovações'],
-    ['alertas operacionais', '/api/alertas', /Estoque e validade/, 'Estoque e validade'],
+    [
+      'alertas operacionais',
+      '/api/alertas',
+      /Alertas de estoque e validade/,
+      'Alertas de estoque e validade',
+    ],
     [
       'alertas de compromissos',
       '/api/alertas/prazos',
@@ -282,7 +287,7 @@ describe('Minha empresa — Produção (matriz V6, N2/N5/N6)', () => {
   it('só consulta o que o perfil pode ver: nada de indicadores, aprovações nem alertas financeiros', async () => {
     const { api } = await comoProducao();
     await aguardarCartao('Compromissos pendentes');
-    await aguardarCartao('Estoque e validade');
+    await aguardarCartao('Alertas de estoque e validade');
     expect(api.contar('/api/indicadores')).toBe(0);
     expect(api.contar('/api/aprovacoes')).toBe(0);
     expect(api.chamadas.some((c) => c.caminho.includes('vencimento_financeiro'))).toBe(false);

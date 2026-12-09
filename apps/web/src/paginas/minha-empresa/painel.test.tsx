@@ -385,3 +385,24 @@ describe('painel — acessibilidade', () => {
     },
   );
 });
+
+describe('painel — quarto indicador e "Seu dia em um olhar" com dados reais', () => {
+  it('Estoque e validade conta os alertas do servidor; sem a permissão não consulta', async () => {
+    const api = (await abrir('dev-proprietaria')).api;
+    const cartao = await waitFor(() => secao('Estoque e validade'));
+    await waitFor(() => expect(within(cartao).getByText('1')).toBeTruthy());
+    expect(within(cartao).getByText(/Alerta de validade aberto/)).toBeTruthy();
+    const olhar = secao(/Seu dia em um olhar/);
+    await waitFor(() =>
+      expect(within(olhar).getByText(/1 alerta de validade aberto/)).toBeTruthy(),
+    );
+    expect(within(olhar).getAllByText(/compromisso/i).length).toBeGreaterThan(0);
+    expect(api.contar('/api/alertas')).toBeGreaterThan(0);
+  });
+
+  it('Marketing não vê o cartão de estoque nem faz a consulta de alertas', async () => {
+    const api = (await abrir('dev-marketing')).api;
+    expect(screen.queryByRole('region', { name: 'Estoque e validade' })).toBeNull();
+    expect(api.contar('/api/alertas')).toBe(0);
+  });
+});
