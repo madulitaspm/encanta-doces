@@ -348,3 +348,79 @@ a.botao {
   color: var(--contorno-sutil);
   border-top-color: var(--contorno);
 }
+
+/* ---------- Revisão visual (protótipo aprovado): indicadores no topo e "Seu dia em um olhar" ---------- */
+.painel-kpis > header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.painel-kpis {
+  border: 0;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+}
+.painel-kpis .cartao {
+  border: 1px solid var(--contorno-sutil);
+  border-style: solid;
+  border-radius: 20px;
+  background: var(--superficie);
+  box-shadow: 0 2px 0 var(--contorno-sutil);
+}
+.olhar-cabeca {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+  margin: var(--e2) 0 var(--e3);
+  font: 400 clamp(1.4rem, 3vw, 1.9rem) / 1.2 var(--font-destaque);
+  color: var(--tinta);
+}
+.olhar-cabeca::after {
+  content: '';
+  flex: 1;
+  border-top: 2px dashed var(--detalhe-rosa);
+}
+.olhar-grade {
+  display: grid;
+  gap: var(--e4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.olhar-cartao {
+  display: grid;
+  gap: var(--e3);
+  align-content: space-between;
+  padding: var(--e4);
+  border: 1px solid var(--contorno-sutil);
+  border-radius: 22px;
+  background: var(--superficie);
+}
+.olhar-titulo {
+  justify-self: start;
+  margin: 0;
+  padding: var(--e1) var(--e4);
+  border-radius: var(--pilula);
+  font: 800 1.05rem var(--font-texto);
+  color: var(--tinta);
+}
+.olhar-rosa {
+  background: var(--detalhe-rosa);
+}
+.olhar-mel {
+  background: var(--detalhe-amarelo);
+}
+.olhar-corpo {
+  display: flex;
+  align-items: center;
+  gap: var(--e3);
+}
+.olhar-corpo p {
+  margin: 0;
+}
+.olhar-arte {
+  width: 5.5rem;
+  height: auto;
+  flex: none;
+}

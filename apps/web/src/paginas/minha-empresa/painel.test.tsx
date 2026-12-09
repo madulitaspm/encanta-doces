@@ -18,7 +18,7 @@ async function abrir(usuario: string, api = criarApiFalsa(), props = {}) {
   irPara('/');
   const r = renderizarApp(api, props);
   await entrar(usuario);
-  await screen.findByRole('heading', { name: 'Minha empresa' });
+  await screen.findByRole('heading', { name: 'Visão geral' });
   return { api, ...r };
 }
 const menu = () => within(screen.getByRole('navigation', { name: 'Principal' }));
@@ -42,26 +42,23 @@ describe('painel principal — estrutura de software com menu lateral', () => {
         .trim(),
     );
     expect(nomes).toEqual([
-      'Minha empresa',
+      'Visão geral',
       'Planner',
-      'Pedidos',
+      'Pedidos e vendas',
       'Produção',
-      'Receitas',
       'Estoque',
       'Compras',
-      'Financeiro',
-      'Caderneta',
+      'Receitas',
       'Precificação',
-      'Vendas',
+      'Financeiro',
       'Metas',
-      'Atendimento',
       'Conteúdo',
+      'Atendimento',
+      'Materiais',
+      'Central de aprovações',
       'Conselho',
-      'Informar',
-      'Usuários',
-      'Configurações',
-      // A Central de Aprovações saiu da lista principal e fica em "Mais áreas" (D16).
-      'Mais áreasAprovações',
+      // Telas reais fora da lista principal do protótipo ficam em "Mais áreas" (recolhido).
+      'Mais áreasVendasCadernetaInteligência comercialEstúdio de copyAteliê dos EncantosFechamentosInformarConfiguraçõesUsuários e acessos',
     ]);
     // Todas as áreas do menu já têm tela: nenhuma fica "em breve".
     expect(menu().queryByText('em breve')).toBeNull();
@@ -70,7 +67,7 @@ describe('painel principal — estrutura de software com menu lateral', () => {
   it('o menu de cada perfil só lista o que o perfil pode abrir (áreas "em breve" só com a permissão relacionada)', async () => {
     await abrir('dev-producao');
     expect(menu().queryByRole('link', { name: /Financeiro/ })).toBeNull();
-    expect(menu().queryByRole('link', { name: /^Aprovações/ })).toBeNull();
+    expect(menu().queryByRole('link', { name: /^Central de aprovações/ })).toBeNull();
     expect(menu().getByRole('link', { name: /Estoque/ })).toBeInTheDocument();
     expect(menu().queryByText('Atendimento')).toBeNull(); // sem clientes:ler
   });

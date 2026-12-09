@@ -484,15 +484,15 @@ describe('Política A nas rotas e no menu da 03C', () => {
 
   it('proprietária vê todas as áreas no menu; é a única com Financeiro', async () => {
     await abrir('/', 'dev-proprietaria');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     const nav = screen.getByRole('navigation');
-    for (const nome of ['Pedidos', 'Financeiro', 'Receitas', 'Produção', 'Estoque'])
+    for (const nome of ['Pedidos e vendas', 'Financeiro', 'Receitas', 'Produção', 'Estoque'])
       expect(within(nav).getByRole('link', { name: nome })).toBeInTheDocument();
   });
 
   it('Produção não tem Financeiro no menu; Atendimento só tem Pedidos', async () => {
     await abrir('/', 'dev-producao');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     expect(
       within(screen.getByRole('navigation')).queryByRole('link', { name: 'Financeiro' }),
     ).toBeNull();
@@ -500,9 +500,9 @@ describe('Política A nas rotas e no menu da 03C', () => {
       screen.getByLabelText('Perfil de desenvolvimento'),
       'dev-atendimento',
     );
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     const nav = screen.getByRole('navigation');
-    expect(within(nav).getByRole('link', { name: 'Pedidos' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Pedidos e vendas' })).toBeInTheDocument();
     for (const nome of ['Financeiro', 'Receitas', 'Produção', 'Estoque'])
       expect(within(nav).queryByRole('link', { name: nome })).toBeNull();
   });
@@ -525,7 +525,7 @@ describe('Minha empresa — compromissos (N6) seguem o mesmo portão', () => {
   it('Produção fora de ambiente de dados fictícios: cartões de compromissos bloqueados, sem consulta', async () => {
     portao.aberto = false;
     const { api } = await abrir('/', 'dev-producao');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     // Dois portões: a Agenda da semana (painel) e os Compromissos (detalhes).
     expect((await screen.findAllByText(/bloqueada para o seu perfil/)).length).toBe(2);
     expect(chamadasDe(api, '/api/compromissos')).toHaveLength(0);

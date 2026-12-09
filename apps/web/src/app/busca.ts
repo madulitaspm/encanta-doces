@@ -29,7 +29,7 @@ interface Alvo {
 const ALVOS: readonly Alvo[] = [
   {
     id: 'minha-empresa',
-    titulo: 'Minha empresa',
+    titulo: 'Visão geral',
     rota: 'minha-empresa',
     descricao: 'Painel do dia, indicadores, alertas e compromissos',
     palavras: [

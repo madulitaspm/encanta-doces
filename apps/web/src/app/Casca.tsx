@@ -11,6 +11,8 @@ import { rotuloContagem } from '../formato/contagem';
 import { contagemDe, usePendencias } from './Pendencias';
 import { useCaminho } from './roteador';
 import { useCompacto } from './useCompacto';
+import { useAgora } from './relogio';
+import { saudacaoDoDia } from './saudacao';
 
 /** Universo visual da rota: Conselho (esmeralda e dourado) para Conselho, salas, Tábula e memória. */
 const ROTAS_DO_CONSELHO = new Set(['conselho', 'conselho-sala', 'tabula', 'memoria']);
@@ -42,6 +44,7 @@ export function Casca({ children }: { children: ReactNode }) {
   const caminho = useCaminho();
   const compacto = useCompacto();
   const { permitido, estado } = usePendencias();
+  const agora = useAgora()();
   const principal = useRef<HTMLElement>(null);
   const primeira = useRef(true);
   const rota = encontrarRota(caminho);
@@ -55,7 +58,9 @@ export function Casca({ children }: { children: ReactNode }) {
       primeira.current = false;
       return;
     }
-    principal.current?.focus();
+    // Foco no conteúdo sem esconder o cabeçalho: a rolagem volta ao topo da página.
+    principal.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
   }, [caminho, titulo]);
 
   const itens = useMemo<ItemMenu[]>(() => {
@@ -88,7 +93,12 @@ export function Casca({ children }: { children: ReactNode }) {
         marca={<Marca />}
       />
       <main id="conteudo" ref={principal} tabIndex={-1} className="conteudo">
-        {conselho ? null : <FaixaPagina rotaId={rota?.id} />}
+        {conselho ? null : (
+          <FaixaPagina
+            rotaId={rota?.id}
+            titulo={rota?.id === 'minha-empresa' ? saudacaoDoDia(agora, sessao.fuso) : titulo}
+          />
+        )}
         {children}
       </main>
     </div>

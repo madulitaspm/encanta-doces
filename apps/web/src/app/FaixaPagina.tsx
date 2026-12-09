@@ -44,7 +44,14 @@ const HERDA: Readonly<Record<string, string>> = {
   'central-proposta': 'central',
 };
 
-export function FaixaPagina({ rotaId }: { rotaId: string | undefined }) {
+export function FaixaPagina({
+  rotaId,
+  titulo,
+}: {
+  rotaId: string | undefined;
+  /** Título grande do banner (o <h1> real da página continua no conteúdo, só para leitores de tela). */
+  titulo?: string | undefined;
+}) {
   const chave = rotaId ? (HERDA[rotaId] ?? rotaId) : undefined;
   const f = chave ? FAIXAS[chave] : undefined;
   if (!f) return null;
@@ -52,7 +59,10 @@ export function FaixaPagina({ rotaId }: { rotaId: string | undefined }) {
   const arquivo = ativo ? arquivoDoAtivo(ativo) : null;
   return (
     <div className="faixa" aria-hidden="true" data-faixa={chave}>
-      <span className="faixa-frase">{f.frase}</span>
+      <div className="faixa-texto">
+        {titulo ? <span className="faixa-titulo">{titulo}</span> : null}
+        <span className="faixa-frase">{f.frase}</span>
+      </div>
       {arquivo ? <img className="faixa-arte" src={arquivo} alt="" /> : null}
     </div>
   );

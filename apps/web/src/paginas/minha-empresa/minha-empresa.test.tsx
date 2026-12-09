@@ -19,20 +19,20 @@ async function comoProprietaria(api = criarApiFalsa()) {
     screen.getByLabelText('Perfil de desenvolvimento'),
     'dev-proprietaria',
   );
-  await screen.findByRole('heading', { name: 'Minha empresa' });
+  await screen.findByRole('heading', { name: 'Visão geral' });
   return { api, ...r };
 }
 async function comoProducao(api = criarApiFalsa()) {
   const r = renderizarApp(api);
   await userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), 'dev-producao');
-  await screen.findByRole('heading', { name: 'Minha empresa' });
+  await screen.findByRole('heading', { name: 'Visão geral' });
   return { api, ...r };
 }
 
 const cartao = (nome: string | RegExp) => screen.getByRole('region', { name: nome });
 const aguardarCartao = (nome: string | RegExp) => screen.findByRole('region', { name: nome });
 const contadorDoMenu = () =>
-  within(screen.getByRole('navigation')).getByRole('link', { name: /^Aprovações/ });
+  within(screen.getByRole('navigation')).getByRole('link', { name: /^Central de aprovações/ });
 
 describe('Minha empresa — leitura da proprietária (03A-7)', () => {
   it('mostra os cartões com os valores EXATOS do servidor, formatados por um único formatador', async () => {
@@ -191,7 +191,7 @@ describe('Minha empresa — consistência dos indicadores (03A-7)', () => {
       if (rota === '/api/aprovacoes')
         expect(
           within(screen.getByRole('navigation')).getByRole('link', {
-            name: /^Aprovações/,
+            name: /^Central de aprovações/,
           }),
         ).not.toHaveTextContent(/\d/);
 
@@ -386,7 +386,7 @@ describe('Minha empresa — Auditoria 015: período, fuso e limites das consulta
       screen.getByLabelText('Perfil de desenvolvimento'),
       'dev-proprietaria',
     );
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     await waitFor(() =>
       expect(
         api.chamadas.some((c) => c.caminho === '/api/indicadores?inicio=2026-11-01&fim=2026-11-27'),

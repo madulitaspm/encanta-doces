@@ -25,7 +25,7 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
     renderizarApp(api);
     expect(screen.getByText(/Sessão não identificada/)).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Minha empresa' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Visão geral' })).toBeNull();
     expect(api.chamadas).toHaveLength(0);
   });
 
@@ -36,11 +36,11 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
     await entrarComo('dev-proprietaria');
     expect(await screen.findByText(/Identificando sessão/)).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Minha empresa' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Visão geral' })).toBeNull();
     // Nenhuma consulta de negócio é feita antes de a sessão existir.
     expect(api.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao']);
     retida.liberar();
-    expect(await screen.findByRole('heading', { name: 'Minha empresa' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
   });
 
   it('401 do servidor: volta para "sessão não identificada"', async () => {
@@ -75,7 +75,7 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
     falhar = false;
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByRole('heading', { name: 'Minha empresa' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Visão geral' })).toBeInTheDocument();
   });
 
   it('o seletor de perfil de desenvolvimento NÃO aparece quando não é build de desenvolvimento', async () => {
@@ -90,7 +90,7 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
     const api = criarApiFalsa();
     renderizarApp(api);
     await entrarComo('dev-producao');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     expect(api.chamadas.every((c) => c.usuario === 'dev-producao')).toBe(true);
   });
 });
@@ -152,7 +152,7 @@ describe('isolamento na troca de perfil (C9, fundação)', () => {
     const api = criarApiFalsa();
     renderizarApp(api);
     await entrarComo('dev-proprietaria');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     await entrarComo('');
     expect(await screen.findByText(/Sessão não identificada/)).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
@@ -176,7 +176,7 @@ describe('isolamento na troca de perfil (C9, fundação)', () => {
     const api = criarApiFalsa();
     renderizarApp(api);
     await entrarComo('dev-proprietaria');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     await userEvent.click(await linkDaConta(/Minha sessão/));
     await screen.findByRole('heading', { name: 'Minha sessão' });
     expect(api.contar('/api/sessao')).toBe(1);

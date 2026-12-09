@@ -103,7 +103,7 @@ export function ResumoDia({ children }: { children: React.ReactNode }) {
   return (
     <SecaoPainel
       titulo="Resumo do dia"
-      className="painel-resumo"
+      className="painel-resumo painel-kpis"
       fonte="Pedidos, produções e indicadores do servidor (somente leitura)"
     >
       <div className="grade-resumo">{children}</div>

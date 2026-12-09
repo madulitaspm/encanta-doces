@@ -16,6 +16,8 @@ interface ItemDeRota {
   titulo: string;
   icone: NomeIcone;
   rota: string;
+  /** Fica em "Mais áreas" (recolhido). */
+  mais?: boolean;
 }
 interface ItemEmBreve {
   id: string;
@@ -25,25 +27,49 @@ interface ItemEmBreve {
 }
 
 export const MENU_LATERAL: readonly (ItemDeRota | ItemEmBreve)[] = [
-  { id: 'minha-empresa', titulo: 'Minha empresa', icone: 'casa', rota: 'minha-empresa' },
+  { id: 'minha-empresa', titulo: 'Visão geral', icone: 'casa', rota: 'minha-empresa' },
   { id: 'planner', titulo: 'Planner', icone: 'caderno', rota: 'planner' },
-  { id: 'pedidos', titulo: 'Pedidos', icone: 'sacola', rota: 'pedidos' },
+  { id: 'pedidos', titulo: 'Pedidos e vendas', icone: 'sacola', rota: 'pedidos' },
   { id: 'producao', titulo: 'Produção', icone: 'panela', rota: 'producao' },
-  { id: 'receitas', titulo: 'Receitas', icone: 'livro', rota: 'receitas' },
   { id: 'estoque', titulo: 'Estoque', icone: 'caixa', rota: 'estoque' },
   { id: 'compras', titulo: 'Compras', icone: 'sacola', rota: 'compras' },
-  { id: 'financeiro', titulo: 'Financeiro', icone: 'moeda', rota: 'financeiro' },
-  { id: 'caderneta', titulo: 'Caderneta', icone: 'caderno', rota: 'caderneta' },
+  { id: 'receitas', titulo: 'Receitas', icone: 'livro', rota: 'receitas' },
   { id: 'precificacao', titulo: 'Precificação', icone: 'etiqueta', rota: 'precificacao' },
-  { id: 'vendas', titulo: 'Vendas', icone: 'grafico', rota: 'vendas' },
-  { id: 'metas', titulo: 'Metas', icone: 'estrela', rota: 'metas' },
-  { id: 'atendimento', titulo: 'Atendimento', icone: 'balao', rota: 'atendimento' },
+  { id: 'financeiro', titulo: 'Financeiro', icone: 'moeda', rota: 'financeiro' },
+  { id: 'metas', titulo: 'Metas', icone: 'alvo', rota: 'metas' },
   { id: 'conteudo', titulo: 'Conteúdo', icone: 'pincel', rota: 'conteudo' },
+  { id: 'atendimento', titulo: 'Atendimento', icone: 'balao', rota: 'atendimento' },
+  { id: 'materiais', titulo: 'Materiais', icone: 'caixa', rota: 'materiais' },
+  { id: 'central', titulo: 'Central de aprovações', icone: 'selo', rota: 'central' },
   { id: 'conselho', titulo: 'Conselho', icone: 'estrela', rota: 'conselho' },
-  { id: 'central', titulo: 'Aprovações', icone: 'selo', rota: 'central' },
-  { id: 'informar', titulo: 'Informar', icone: 'lapis', rota: 'informar' },
-  { id: 'usuarios', titulo: 'Usuários', icone: 'selo', rota: 'usuarios' },
-  { id: 'configuracoes', titulo: 'Configurações', icone: 'engrenagem', rota: 'preferencias' },
+  // "Mais áreas" (recolhido): telas reais que o protótipo agrupa fora da lista principal.
+  { id: 'vendas', titulo: 'Vendas', icone: 'grafico', rota: 'vendas', mais: true },
+  { id: 'caderneta', titulo: 'Caderneta', icone: 'caderno', rota: 'caderneta', mais: true },
+  {
+    id: 'comercial',
+    titulo: 'Inteligência comercial',
+    icone: 'grafico',
+    rota: 'comercial',
+    mais: true,
+  },
+  { id: 'copy', titulo: 'Estúdio de copy', icone: 'lapis', rota: 'copy', mais: true },
+  { id: 'atelie', titulo: 'Ateliê dos Encantos', icone: 'pincel', rota: 'atelie', mais: true },
+  {
+    id: 'fechamentos',
+    titulo: 'Fechamentos',
+    icone: 'calendario',
+    rota: 'fechamentos',
+    mais: true,
+  },
+  { id: 'informar', titulo: 'Informar', icone: 'lapis', rota: 'informar', mais: true },
+  {
+    id: 'configuracoes',
+    titulo: 'Configurações',
+    icone: 'engrenagem',
+    rota: 'preferencias',
+    mais: true,
+  },
+  { id: 'usuarios', titulo: 'Usuários e acessos', icone: 'usuario', rota: 'usuarios', mais: true },
 ];
 
 export function montarMenuLateral(sessao: Sessao): ItemMenu[] {
@@ -56,7 +82,7 @@ export function montarMenuLateral(sessao: Sessao): ItemMenu[] {
         caminho: rota.caminho,
         titulo: def.titulo,
         icone: def.icone,
-        ...(def.id === 'central' ? { maisAreas: true } : {}),
+        ...(def.mais ? { maisAreas: true } : {}),
       };
       return [def.id === 'conselho' ? { ...base, filhos: filhosDoConselho(sessao) } : base];
     }

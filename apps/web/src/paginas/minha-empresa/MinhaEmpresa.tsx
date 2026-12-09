@@ -38,7 +38,7 @@ export function MinhaEmpresa() {
   if (!indicadores && !aprovacoes && !alertas && !painel) {
     return (
       <>
-        <h1>Minha empresa</h1>
+        <h1>Visão geral</h1>
         <EstadoSemPermissao>
           Seu perfil não tem indicadores, aprovações nem alertas para mostrar aqui.
         </EstadoSemPermissao>
@@ -54,7 +54,7 @@ export function MinhaEmpresa() {
 
   return (
     <>
-      <h1>Minha empresa</h1>
+      <h1>Visão geral</h1>
       <DetalheTecnico>
         Somente leitura. Cada valor vem do servidor; esta tela não calcula nada.
       </DetalheTecnico>

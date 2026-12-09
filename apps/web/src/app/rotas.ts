@@ -29,7 +29,7 @@ const ativa = (
 ): DefRota => ({ id, caminho, titulo, exige, status: 'ativa', noMenu: false, ...extra });
 
 export const ROTAS: readonly DefRota[] = [
-  ativa('minha-empresa', '/', 'Minha empresa', ['sessao:ler'], { noMenu: true }),
+  ativa('minha-empresa', '/', 'Visão geral', ['sessao:ler'], { noMenu: true }),
   ativa('central', '/central', 'Central de aprovações', ['aprovacoes:ler'], { noMenu: true }),
   ativa('central-proposta', '/central/proposta', 'Proposta da Central', ['aprovacoes:ler'], {
     comParametro: true,

@@ -52,7 +52,7 @@
   font-size: 0.9rem;
   color: var(--tinta-suave);
 }
-.topo-data span:first-child::first-letter {
+.topo-data > span:first-of-type::first-letter {
   text-transform: uppercase;
 }
 .topo-acoes {

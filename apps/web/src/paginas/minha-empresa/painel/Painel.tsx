@@ -7,6 +7,7 @@ import { PortaoProtecao } from '../../comum/PortaoProtecao';
 import { dataNoFuso, inicioDoMes, formatarData } from '../periodo';
 import { AgendaSemana } from './Agenda';
 import { Checklist } from './Checklist';
+import { OlharDoDia } from './OlharDoDia';
 import { ConselhoCartao } from './ConselhoCartao';
 import type { IndicadoresPeriodo } from '../../../api/validadores';
 import { useFechamentos, useMetas, usePedidosAbertos, useProducoes, type Carga } from './dados';
@@ -47,21 +48,20 @@ export function Painel({ indicadores }: { indicadores: Carga<IndicadoresPeriodo>
   return (
     <div className="painel">
       <div className="painel-principal">
-        <div className="painel-resumo-linha">
-          <Checklist />
-          {verPedidos || verProducao || verIndicadores ? (
-            <ResumoDia>
-              {verPedidos ? <CartaoPedidosHoje carga={pedidos} hoje={hoje} /> : null}
-              {verProducao ? <CartaoProducaoAndamento carga={producoes} /> : null}
-              {verIndicadores ? (
-                <CartaoFaturamentoMes
-                  carga={indicadores}
-                  periodo={`${formatarData(inicio)} a ${formatarData(hoje)}`}
-                />
-              ) : null}
-            </ResumoDia>
-          ) : null}
-        </div>
+        {verPedidos || verProducao || verIndicadores ? (
+          <ResumoDia>
+            {verPedidos ? <CartaoPedidosHoje carga={pedidos} hoje={hoje} /> : null}
+            {verProducao ? <CartaoProducaoAndamento carga={producoes} /> : null}
+            {verIndicadores ? (
+              <CartaoFaturamentoMes
+                carga={indicadores}
+                periodo={`${formatarData(inicio)} a ${formatarData(hoje)}`}
+              />
+            ) : null}
+          </ResumoDia>
+        ) : null}
+        <OlharDoDia verAgenda={verAgenda} verAlertas={verAgenda} />
+        <Checklist />
         {verPedidos ? <PedidosDoDia carga={pedidos} hoje={hoje} /> : null}
         {verProducao ? <ProducaoDoDia carga={producoes} hoje={hoje} /> : null}
         {verFinanceiro ? <FinanceiroDoMes carga={indicadores} /> : null}

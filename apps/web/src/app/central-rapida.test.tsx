@@ -10,7 +10,7 @@ async function abrir(usuario = 'dev-proprietaria') {
   irPara('/');
   renderizarApp({ ...api, fetch: central.fetch } as ApiFalsa);
   await userEvent.selectOptions(screen.getByLabelText('Perfil de desenvolvimento'), usuario);
-  await screen.findByRole('heading', { name: 'Minha empresa' });
+  await screen.findByRole('heading', { name: 'Visão geral' });
   return { api, central };
 }
 const pendentesDe = (c: CentralFalsa) =>

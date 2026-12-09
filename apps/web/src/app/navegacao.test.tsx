@@ -177,7 +177,7 @@ describe('rota restrita digitada na barra de endereço (03A-6)', () => {
     const api = criarApiFalsa();
     renderizarApp(api);
     await entrar('dev-atendimento');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     window.history.pushState(null, '', '/financeiro');
     window.dispatchEvent(new PopStateEvent('popstate'));
     expect(await screen.findByRole('heading', { name: 'Sem permissão' })).toBeInTheDocument();
@@ -217,8 +217,8 @@ describe('navegação e foco', () => {
   it('trocar de página atualiza URL, título e leva o foco ao conteúdo', async () => {
     renderizarApp(criarApiFalsa());
     await entrar('dev-proprietaria');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
-    expect(document.title).toBe('Minha empresa — Encanta Doces');
+    await screen.findByRole('heading', { name: 'Visão geral' });
+    expect(document.title).toBe('Visão geral — Encanta Doces');
     await userEvent.click(screen.getByRole('link', { name: /Configurações/ }));
     expect(window.location.pathname).toBe('/preferencias');
     expect(document.title).toBe('Preferências — Encanta Doces');
@@ -228,8 +228,8 @@ describe('navegação e foco', () => {
   it('item atual do menu é marcado com aria-current', async () => {
     renderizarApp(criarApiFalsa());
     await entrar('dev-proprietaria');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
-    expect(screen.getByRole('link', { name: /Minha empresa/ })).toHaveAttribute(
+    await screen.findByRole('heading', { name: 'Visão geral' });
+    expect(screen.getByRole('link', { name: /Visão geral/ })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -239,7 +239,7 @@ describe('navegação e foco', () => {
   it('teclado: o primeiro Tab leva ao "Pular para o conteúdo"; Enter em um link navega', async () => {
     renderizarApp(criarApiFalsa());
     await entrar('dev-proprietaria');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     (document.activeElement as HTMLElement | null)?.blur();
     await userEvent.tab();
     expect(screen.getByRole('link', { name: 'Pular para o conteúdo' })).toHaveFocus();
@@ -251,7 +251,7 @@ describe('navegação e foco', () => {
   it('link com tecla modificadora não é interceptado (abrir em nova aba continua funcionando)', async () => {
     renderizarApp(criarApiFalsa());
     await entrar('dev-proprietaria');
-    await screen.findByRole('heading', { name: 'Minha empresa' });
+    await screen.findByRole('heading', { name: 'Visão geral' });
     const usuario = userEvent.setup();
     await usuario.keyboard('{Control>}');
     await usuario.click(screen.getByRole('link', { name: /Configurações/ }));

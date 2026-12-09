@@ -1398,3 +1398,76 @@ li.fala-atual {
   padding: 12px;
   background: var(--superficie);
 }
+
+/* ---------- Revisão visual (protótipo aprovado 08/12/2026): banner com título e cabeçalho ---------- */
+.faixa-texto {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: var(--e2);
+  justify-items: start;
+  max-width: 62%;
+}
+.faixa-titulo {
+  font: 400 clamp(1.9rem, 5vw, 3.6rem) / 1.05 var(--font-destaque);
+  color: var(--faixa-tinta);
+  text-wrap: balance;
+}
+.faixa-texto .faixa-frase {
+  max-width: 100%;
+}
+/* O <h1> real fica só para leitores de tela quando o banner já mostra o título. */
+.conteudo:has(> .faixa[data-faixa]) > h1:first-of-type {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+.topo-data {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e2);
+  margin: 0;
+  padding: var(--e2) var(--e4);
+  border: 1px solid var(--contorno-sutil);
+  border-radius: var(--pilula);
+  background: var(--superficie);
+  color: var(--tinta);
+  font: 500 1rem var(--font-texto);
+}
+.topo-informar {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .faixa-texto {
+    max-width: 68%;
+  }
+}
+/* Avatar da conta (protótipo aprovado): círculo rosa; o nome acessível continua "Minha conta". */
+.popover-direita > .topo-botao {
+  width: 3rem;
+  min-width: 3rem;
+  height: 3rem;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--marca);
+  color: var(--tinta-sobre-marca);
+  border-color: transparent;
+}
+.popover-direita > .topo-botao .topo-botao-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.topo-acoes {
+  gap: var(--e3);
+}
+.topo-informar::first-letter {
+  letter-spacing: 0;
+}

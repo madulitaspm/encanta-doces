@@ -5,7 +5,10 @@ import { BuscaMenu } from './BuscaMenu';
 import { MenuConta } from './MenuConta';
 import { Notificacoes } from './Notificacoes';
 import { useAgora } from './relogio';
-import { dataPorExtenso, saudacaoDoDia } from './saudacao';
+import { Icone } from '../componentes/Icone';
+import { pode } from '../sessao/permissoes';
+import { Link } from './roteador';
+import { dataPorExtenso } from './saudacao';
 
 const ROTULO_PERFIL = {
   proprietaria: 'Proprietária',
@@ -25,16 +28,18 @@ export function Cabecalho({ marca }: { marca?: ReactNode }) {
   return (
     <header className="topo">
       {marca}
-      <div className="topo-saudacao">
-        <p className="saudacao">{saudacaoDoDia(agora, sessao.fuso)}</p>
-        <p className="topo-data">
-          <span>{dataPorExtenso(agora, sessao.fuso)}</span>
-          <span aria-hidden="true"> · </span>
-          <span>Perfil: {ROTULO_PERFIL[sessao.perfil]}</span>
-        </p>
-      </div>
+      <p className="topo-data">
+        <Icone nome="calendario" />
+        <span>{dataPorExtenso(agora, sessao.fuso)}</span>
+        <span className="so-leitor"> · Perfil: {ROTULO_PERFIL[sessao.perfil]}</span>
+      </p>
       <BuscaMenu />
       <div className="topo-acoes">
+        {pode(sessao, 'entradas:criar') ? (
+          <Link para="/informar" className="botao botao-primario topo-informar">
+            <span aria-hidden="true">+ </span>Informar
+          </Link>
+        ) : null}
         <Notificacoes />
         <MenuConta />
         {import.meta.env.DEV && desenvolvimento ? <SeletorPerfilDev /> : null}
