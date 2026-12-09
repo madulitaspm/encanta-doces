@@ -1417,7 +1417,7 @@ li.fala-atual {
   max-width: 100%;
 }
 /* O <h1> real fica só para leitores de tela quando o banner já mostra o título. */
-.conteudo:has(> .faixa[data-faixa]) > h1:first-of-type {
+.conteudo:has(> .faixa[data-faixa]) h1 {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1629,8 +1629,8 @@ li.fala-atual {
   height: 100%;
   object-fit: cover;
   object-position: left center;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 38%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 38%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, black 38%);
+  mask-image: linear-gradient(90deg, transparent 0, black 38%);
 }
 @media (max-width: 720px) {
   .boas-vindas-cena {
@@ -1666,4 +1666,13 @@ li.fala-atual {
   font: 600 1.15rem / 1.2 var(--font-conselho);
   text-transform: uppercase;
   color: var(--faixa-fundo);
+}
+
+/* O emblema reservado do Planner (arte pendente) não disputa espaço com o banner aprovado. */
+.conteudo:has(> .faixa[data-faixa]) .cabecalho-planner {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

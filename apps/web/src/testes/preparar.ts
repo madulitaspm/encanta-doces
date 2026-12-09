@@ -14,4 +14,4 @@ afterEach(() => {
 });
 
 // jsdom não implementa rolagem; a casca rola ao topo ao trocar de tela.
-window.scrollTo = () => {};
+if (typeof window !== 'undefined') window.scrollTo = () => {};

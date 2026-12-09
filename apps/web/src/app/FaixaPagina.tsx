@@ -19,6 +19,8 @@ const FAIXAS: Readonly<Record<string, { frase: string; arte: Arte }>> = {
   financeiro: { frase: 'Dinheiro organizado, mente tranquila', arte: 'faixa-mascote-c' },
   fechamentos: { frase: 'Mês a mês, sem susto', arte: 'faixa-mascote-b' },
   metas: { frase: 'Sonhe, planeje, conquiste', arte: 'faixa-mascote-a' },
+  caderneta: { frase: 'Cada anotação, um acerto com carinho', arte: 'faixa-mascote-c' },
+  atelie: { frase: 'Artes que encantam, do seu jeito', arte: 'faixa-mascote-b' },
   comercial: { frase: 'Enxergar para vender melhor', arte: 'faixa-mascote-c' },
   conteudo: { frase: 'Ideias que dão água na boca', arte: 'faixa-mascote-a' },
   copy: { frase: 'Palavras que adoçam', arte: 'faixa-mascote-b' },
