@@ -977,8 +977,9 @@ describe('plano gratuito: consultas ao D1 por requisição (50 por invocação)'
       }
       return c.total();
     };
-    // /api/sessao = 1 (autenticação) + 1 (fuso da empresa); sem regravar o último uso (< 10 min)
-    expect(await medir(() => a.sessao())).toBeLessThanOrEqual(2);
+    // /api/sessao = 1 (autenticação) + 1 (fuso da empresa) + 1 (nome de exibição, migração 0049);
+    // sem regravar o último uso (< 10 min). Orçamento do plano gratuito: 50 por invocação.
+    expect(await medir(() => a.sessao())).toBeLessThanOrEqual(3);
     // entrada: limitador, desafio, credencial, claim, contador, revogação, nome, sessão, auditoria
     const op = await a.json(await a.chamar('POST', '/api/acesso/passkey/entrada/opcoes', {}));
     const resp = await aut.entrar({ challenge: op.opcoes.challenge });
