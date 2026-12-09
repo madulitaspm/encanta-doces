@@ -1712,3 +1712,38 @@ li.fala-atual {
 .sala-cabecalho p {
   margin: 0;
 }
+
+/* Campos de busca soltos (fora de <label>) também respeitam o alvo mínimo de toque. */
+main input[type='search'] {
+  min-height: var(--alvo-minimo);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Telas muito estreitas (≤ 420 px): o texto da faixa não disputa espaço com o mascote nem com a cena. */
+@media (max-width: 420px) {
+  .faixa-texto {
+    max-width: 58%;
+  }
+  .faixa-titulo {
+    font-size: clamp(1.2rem, 6.6vw, 1.7rem);
+    overflow-wrap: anywhere;
+  }
+  .faixa-frase,
+  .faixa-texto .faixa-frase {
+    max-width: 92%;
+    font-size: 0.85rem;
+    padding-inline: var(--e3);
+  }
+  .faixa-arte {
+    width: 50%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, black 28%);
+    mask-image: linear-gradient(90deg, transparent 0, black 28%);
+  }
+  .boas-vindas-cena {
+    opacity: 0.18;
+  }
+  .boas-vindas-conselho {
+    flex-wrap: wrap;
+  }
+}
