@@ -2,7 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    testTimeout: 30_000,
+    // Cada teste monta o banco inteiro (~4-5 s); sob a carga do CI, 30 s estourou em testes corretos (3 execuções seguidas).
+    testTimeout: 60_000,
     hookTimeout: 60_000,
     // Dois projetos: o que já existia (ambiente Node, sem alteração) e o front-end (Fase 03A),
     // que precisa do ambiente de navegador simulado (jsdom).

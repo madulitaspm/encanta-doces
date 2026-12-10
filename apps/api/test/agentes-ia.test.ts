@@ -416,7 +416,7 @@ describe('comunicação entre guardiões', () => {
     expect(prompt(modelo.pedidos[1]!)).not.toContain('Alquimista');
   });
 
-  it('sem encadeamento: o consultado não consulta outro; e Produção não consulta ninguém (D1)', async () => {
+  it('sem encadeamento: o consultado não consulta outro', async () => {
     await mundo([
       ferramenta('consultar_guardiao', { guardiao: 'precificacao', pergunta: 'qual o preço?' }),
       ferramenta('consultar_guardiao', { guardiao: 'vendas', pergunta: 'encadeando' }), // sub-turno tentando encadear
@@ -432,6 +432,10 @@ describe('comunicação entre guardiões', () => {
           a.nome === 'consultar_guardiao' && a.guardiao === 'precificacao',
       ),
     ).toMatchObject({ estado: 'negada' });
+  });
+
+  // Em teste próprio: cada mundo monta o banco inteiro e, junto com o anterior, estourava 30 s no CI sob carga.
+  it('Produção não consulta ninguém (D1)', async () => {
     const m2 = await criarMundo(
       {},
       {
