@@ -1,0 +1,77 @@
+# Disparo deliberado da fase `estado` (SOMENTE LEITURA), sem depender da branch padrão.
+# Só roda quando TODAS as travas estão abertas:
+#   1. push na branch claude/conclusao-integral que altere o arquivo-sinal encanta-estado.txt;
+#   2. o commit de disparo altera SOMENTE o arquivo-sinal;
+#   3. SHA do commit idêntico à variável do repositório ENCANTA_ESTADO_COMMIT (autorização por commit);
+#   4. uso único: primeira tentativa da execução e nenhuma outra execução deste fluxo para o mesmo SHA;
+#   5. aprovação da revisora no ambiente protegido `ambiente-teste`.
+# Executa apenas a fase `estado`: nenhuma fase B, C ou D, nenhuma consulta ou gravação no D1, só GET na
+# Cloudflare (cliente somente leitura no script). Prefere o token dedicado de leitura; o token geral só é
+# entregue ao passo quando o de leitura não existe. Ver docs/TRAVA_FASE_D.md.
+name: estado-privado-branch
+on:
+  push:
+    branches: [claude/conclusao-integral]
+    paths:
+      - .github/validacao/encanta-estado.txt
+permissions:
+  contents: read
+concurrency:
+  group: ambiente-teste
+  cancel-in-progress: false
+env:
+  SINAL: .github/validacao/encanta-estado.txt
+jobs:
+  autorizar:
+    if: ${{ github.event_name == 'push' && github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' && vars.ENCANTA_ESTADO_COMMIT != '' && github.sha == vars.ENCANTA_ESTADO_COMMIT && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: O commit de disparo altera somente o arquivo-sinal
+        run: |
+          set -euo pipefail
+          alterados="$(git diff --name-only HEAD~1 HEAD)"
+          [ "$alterados" = "$SINAL" ] || { echo "O commit de disparo deve alterar somente $SINAL"; exit 1; }
+      - name: Uso único (nenhuma outra execução deste fluxo para o mesmo commit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          outras="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/estado-privado-branch.yml/runs?head_sha=$GITHUB_SHA&per_page=100" --jq "[.workflow_runs[] | select(.id != $GITHUB_RUN_ID)] | length")"
+          [ "$outras" = "0" ] || { echo "Autorização já usada: há outra execução para este commit"; exit 1; }
+
+  estado:
+    needs: autorizar
+    if: ${{ github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' && github.sha == vars.ENCANTA_ESTADO_COMMIT && github.run_attempt == 1 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ambiente-teste
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Testes do script (API Cloudflare simulada)
+        run: pnpm exec vitest run scripts/publicacao
+      - name: Fase estado (somente leitura, só GET)
+        env:
+          CLOUDFLARE_API_TOKEN_LEITURA: ${{ secrets.CLOUDFLARE_API_TOKEN_LEITURA }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_LEITURA == '' && secrets.CLOUDFLARE_API_TOKEN || '' }}
+        run: |
+          set -euo pipefail
+          [ -n "$CLOUDFLARE_API_TOKEN_LEITURA" ] || [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Falta o token no ambiente-teste"; exit 1; }
+          node scripts/publicacao/publicar.mjs estado --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar --autorizacao=AUTORIZADO-LEITURA

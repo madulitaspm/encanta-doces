@@ -5,7 +5,16 @@ import { appendFileSync, readdirSync } from 'node:fs';
 import { connect } from 'node:tls';
 import { join } from 'node:path';
 
-const HOST = 'encanta-doces-teste.eduardaspm-ofc.workers.dev';
+// O endereço vem da variável ENCANTA_HOST_VALIDACAO (mascarada no log pelo workflow): o subdomínio da
+// conta deriva de dados pessoais e não fica no repositório público.
+const HOST = String(process.env.ENCANTA_HOST_VALIDACAO ?? '');
+if (!/^encanta-doces-teste\.[a-z0-9-]{1,63}\.workers\.dev$/.test(HOST)) {
+  console.error(
+    'ABORTADO: defina ENCANTA_HOST_VALIDACAO (encanta-doces-teste.<subdominio>.workers.dev)',
+  );
+  process.exit(2);
+}
+const SUBDOMINIO_CONTA = HOST.split('.')[1];
 const BASE = `https://${HOST}`;
 const linhas = [];
 const registrar = (verificacao, resultado, evidencia) => {
@@ -154,7 +163,7 @@ async function principal() {
   const padroes = [
     /CLOUDFLARE_API_TOKEN/,
     /ENCANTA_PROPRIETARIA_EMAIL/,
-    /eduardaspm/i,
+    new RegExp(SUBDOMINIO_CONTA.replace(/-/g, '[-.]?'), 'i'),
     /Bearer [A-Za-z0-9._-]{24,}/,
     /database_id/,
     /05c31b44-c748/,

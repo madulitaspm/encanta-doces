@@ -26,4 +26,11 @@ jobs:
       - name: Build do front-end (somente para comparar a versão publicada)
         run: pnpm --filter @encanta/web build
       - name: Auditoria
-        run: node scripts/auditoria/pos-publicacao.mjs
+        env:
+          ENCANTA_HOST_VALIDACAO: ${{ vars.ENCANTA_HOST_VALIDACAO }}
+        run: |
+          set -euo pipefail
+          [ -n "$ENCANTA_HOST_VALIDACAO" ] || { echo "Defina a variável ENCANTA_HOST_VALIDACAO"; exit 1; }
+          echo "::add-mask::$ENCANTA_HOST_VALIDACAO"
+          echo "::add-mask::$(echo "$ENCANTA_HOST_VALIDACAO" | cut -d. -f2)"
+          node scripts/auditoria/pos-publicacao.mjs

@@ -15,6 +15,7 @@ import {
   faseD,
   faseDesativar,
   faseEstado,
+  EstadoIncompleto,
   somenteLeitura,
   consumirAutorizacaoD,
   faseE,
@@ -67,6 +68,8 @@ function cloudflareFalsa(opcoes = {}) {
     });
     const p = u.pathname.replace('/client/v4', '');
     const m = init.method ?? 'GET';
+    const sobrescrita = opcoes.sobrescrever?.(p, m);
+    if (sobrescrita) return sobrescrita;
     if (p.endsWith('/tokens/verify'))
       return ok({ id: 'x', status: opcoes.tokenInativo ? 'disabled' : 'active' });
     if (p === `/accounts/${ALVO.conta}`)
@@ -177,7 +180,9 @@ function cloudflareFalsa(opcoes = {}) {
     if (p.endsWith('/workers/subdomain'))
       return ok({ subdomain: opcoes.subdominio ?? 'conta-teste' });
     if (p.endsWith('/settings') && m === 'GET')
-      return opcoes.workerExiste ? ok({}) : resp({ success: false, errors: [] }, 404);
+      return opcoes.workerExiste
+        ? ok({ bindings: opcoes.bindings ?? [{ type: 'd1', name: 'DB' }] })
+        : resp({ success: false, errors: [{ code: 10007, message: 'script not found' }] }, 404);
     if (p === `/accounts/${ALVO.conta}/workers/scripts/${ALVO.worker}` && m === 'PUT')
       return ok({ id: opcoes.workerRetornado ?? ALVO.worker });
     if (p.endsWith('/subdomain') && m === 'POST')
@@ -1241,15 +1246,112 @@ describe('trava da fase D e fase estado', () => {
   it('estado: só GET, retrata workers.dev, prévias, crons e NOMES de segredos (nunca valores)', async () => {
     const f = preparar({ workerExiste: true, segredos: ['CODIGO_PRIMEIRO_ACESSO'] });
     const r = await faseEstado({ cliente: f.cliente, log: f.log });
-    expect(r).toMatchObject({
-      worker: ALVO.worker,
-      workerExiste: true,
-      workersDev: true,
-      previews: false,
-      segredos: ['CODIGO_PRIMEIRO_ACESSO'],
+    expect(r).toMatchObject({ worker: ALVO.worker, conclusao: 'CONFIRMADO', pendencias: [] });
+    expect(r.itens).toEqual({
+      workerExiste: { situacao: 'confirmado', valor: true },
+      workersDev: { situacao: 'confirmado', valor: true },
+      previews: { situacao: 'confirmado', valor: false },
+      crons: { situacao: 'confirmado', valor: [] },
+      segredos: { situacao: 'confirmado', valor: ['CODIGO_PRIMEIRO_ACESSO'] },
+      bindings: { situacao: 'confirmado', valor: ['d1:DB'] },
     });
-    expect(Array.isArray(r.crons)).toBe(true);
     expect(f.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+    expect(f.chamadas.some((c) => /\/query$/.test(c.caminho))).toBe(false);
+    expect(JSON.stringify(r)).not.toContain(ALVO.conta);
+  });
+  it('estado: resposta incompleta NUNCA vira confirmação (erro, success ausente, campo faltando)', async () => {
+    const casos = [
+      ['/subdomain', () => resp({ success: false, errors: [] }, 500), ['workersDev', 'previews']],
+      [
+        '/subdomain',
+        () => resp({ result: { enabled: true, previews_enabled: false } }),
+        ['workersDev', 'previews'],
+      ],
+      ['/subdomain', () => ok({ enabled: 'sim' }), ['workersDev', 'previews']],
+      ['/schedules', () => ok({}), ['crons']],
+      ['/secrets', () => resp({ success: true, errors: [] }), ['segredos']],
+      ['/secrets', () => resp({}, 403), ['segredos']],
+      ['/settings', () => ok({}), ['bindings']],
+    ];
+    for (const [sufixo, resposta, esperadas] of casos) {
+      const f = preparar({
+        workerExiste: true,
+        sobrescrever: (p, m) => (m === 'GET' && p.endsWith(sufixo) ? resposta() : undefined),
+      });
+      const r = await faseEstado({ cliente: f.cliente, log: f.log });
+      expect(r.conclusao).toBe('INCOMPLETO');
+      expect(r.pendencias).toEqual(esperadas);
+      for (const k of esperadas)
+        expect(r.itens[k]).toMatchObject({ situacao: 'inconclusivo', valor: null });
+      expect(f.log.linhas.join('\n')).toMatch(/ESTADO INCOMPLETO/);
+    }
+  });
+  it('estado: Worker inexistente só é confirmado pelo código 10007; outro 404 é inconclusivo', async () => {
+    const f = preparar({ workerExiste: false });
+    const r = await faseEstado({ cliente: f.cliente, log: f.log });
+    expect(r.conclusao).toBe('CONFIRMADO');
+    expect(r.itens.workerExiste).toEqual({ situacao: 'confirmado', valor: false });
+    const g = preparar({
+      sobrescrever: (p, m) =>
+        m === 'GET' && p.endsWith('/settings')
+          ? resp({ success: false, errors: [] }, 404)
+          : undefined,
+    });
+    const r2 = await faseEstado({ cliente: g.cliente, log: g.log });
+    expect(r2.conclusao).toBe('INCOMPLETO');
+    expect(r2.itens.workerExiste).toMatchObject({ situacao: 'inconclusivo', motivo: 'HTTP 404' });
+  });
+  it('CLI estado: confirmado termina bem; incompleto aborta com EstadoIncompleto; nada além de GET', async () => {
+    const args = [
+      'estado',
+      '--executar',
+      '--autorizacao=AUTORIZADO-LEITURA',
+      `--conta=${ALVO.conta}`,
+      `--worker=${ALVO.worker}`,
+      `--d1-id=${ALVO.d1Id}`,
+    ];
+    const bom = cloudflareFalsa({ workerExiste: true });
+    const r = await principal(args, { buscar: bom.buscar, saida: () => {}, ambiente: {} });
+    expect(r.resumo.conclusao).toBe('CONFIRMADO');
+    const ruim = cloudflareFalsa({
+      workerExiste: true,
+      sobrescrever: (p, m) => (m === 'GET' && p.endsWith('/schedules') ? resp({}, 502) : undefined),
+    });
+    await expect(
+      principal(args, { buscar: ruim.buscar, saida: () => {}, ambiente: {} }),
+    ).rejects.toBeInstanceOf(EstadoIncompleto);
+    for (const f of [bom, ruim]) expect(f.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+  });
+  it('CLI estado prefere o token de leitura; sem ele usa o geral; outras fases nunca usam o de leitura', async () => {
+    const LEITURA = 'cfut_LEITURA0123456789abcdefghijklmnop';
+    const args = (fase, cod) => [
+      fase,
+      '--executar',
+      `--autorizacao=${cod}`,
+      `--conta=${ALVO.conta}`,
+      `--worker=${ALVO.worker}`,
+      `--d1-id=${ALVO.d1Id}`,
+    ];
+    const rodar = async (fase, cod, ambiente) => {
+      const f = cloudflareFalsa({ workerExiste: true });
+      const linhas = [];
+      await principal(args(fase, cod), {
+        buscar: f.buscar,
+        saida: (l) => linhas.push(l),
+        ambiente,
+      });
+      return { auth: f.chamadas.map((c) => c.cab.Authorization), log: linhas.join('\n') };
+    };
+    const ambos = { CLOUDFLARE_API_TOKEN: TOKEN, CLOUDFLARE_API_TOKEN_LEITURA: LEITURA };
+    const e1 = await rodar('estado', 'AUTORIZADO-LEITURA', ambos);
+    expect(new Set(e1.auth)).toEqual(new Set([`Bearer ${LEITURA}`]));
+    expect(e1.log).toMatch(/token — dedicado de leitura/);
+    expect(e1.log).not.toContain(LEITURA);
+    const e2 = await rodar('estado', 'AUTORIZADO-LEITURA', { CLOUDFLARE_API_TOKEN: TOKEN });
+    expect(new Set(e2.auth)).toEqual(new Set([`Bearer ${TOKEN}`]));
+    expect(e2.log).toMatch(/token — geral/);
+    const v = await rodar('verificar', 'AUTORIZADO-LEITURA', ambos);
+    expect(new Set(v.auth)).toEqual(new Set([`Bearer ${TOKEN}`]));
   });
   it('estado recusa qualquer operação de escrita (cliente somente leitura)', () => {
     const f = preparar();

@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ALVO,
   Divergencia,
+  EstadoIncompleto,
   FASES,
   checarPortoes,
   criarCliente,
@@ -109,7 +110,11 @@ export async function principal(
   const fase = args._[0];
   const emailProprietaria = ambiente.ENCANTA_PROPRIETARIA_EMAIL;
   const log = criarLog({
-    segredos: [ambiente.CLOUDFLARE_API_TOKEN, emailProprietaria].filter(Boolean),
+    segredos: [
+      ambiente.CLOUDFLARE_API_TOKEN,
+      ambiente.CLOUDFLARE_API_TOKEN_LEITURA,
+      emailProprietaria,
+    ].filter(Boolean),
     saida: (l) => {
       saida(l);
       try {
@@ -161,9 +166,21 @@ export async function principal(
     return { simulacao: true };
   }
 
-  // No GitHub Actions o token vem de um segredo do repositório (CLOUDFLARE_API_TOKEN); no ambiente
-  // com proxy de credencial ele não é definido e o proxy injeta o cabeçalho.
-  const token = ambiente.CLOUDFLARE_API_TOKEN;
+  // No GitHub Actions o token vem de um segredo do ambiente protegido; no ambiente com proxy de
+  // credencial ele não é definido e o proxy injeta o cabeçalho. A fase estado PREFERE o token
+  // dedicado de leitura (CLOUDFLARE_API_TOKEN_LEITURA); as demais fases nunca o usam.
+  const tokenLeitura = fase === 'estado' ? ambiente.CLOUDFLARE_API_TOKEN_LEITURA : undefined;
+  const token = tokenLeitura || ambiente.CLOUDFLARE_API_TOKEN;
+  if (fase === 'estado')
+    log.registrar(
+      fase,
+      'token',
+      tokenLeitura
+        ? 'dedicado de leitura (CLOUDFLARE_API_TOKEN_LEITURA)'
+        : token
+          ? 'geral (sem token de leitura cadastrado; a proteção é o cliente somente GET)'
+          : 'injetado pelo proxy do ambiente',
+    );
   const cliente = criarCliente({
     buscar,
     log,
@@ -192,8 +209,13 @@ export async function principal(
   };
   let resumo;
   if (fase === 'verificar') resumo = await faseVerificar({ cliente, log });
-  else if (fase === 'estado') resumo = await faseEstado({ cliente, log });
-  else if (fase === 'B') {
+  else if (fase === 'estado') {
+    resumo = await faseEstado({ cliente, log });
+    if (resumo.conclusao !== 'CONFIRMADO')
+      throw new EstadoIncompleto(
+        `Estado incompleto: não confirmado pela API — ${resumo.pendencias.join(', ')}`,
+      );
+  } else if (fase === 'B') {
     const accessOrigem = args['access-origem'];
     if (args.privacidade !== 'passkey' && (accessOrigem || ambiente.GITHUB_ACTIONS === 'true')) {
       const { subdominio, workerExiste } = await faseVerificar({ cliente, log });
@@ -292,6 +314,6 @@ export async function principal(
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   principal(process.argv.slice(2)).catch((e) => {
     console.error(`ABORTADO: ${e.message}`);
-    process.exit(e instanceof Divergencia ? 3 : 1);
+    process.exit(e instanceof EstadoIncompleto ? 4 : e instanceof Divergencia ? 3 : 1);
   });
 }

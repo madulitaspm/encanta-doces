@@ -7,10 +7,26 @@ Contexto: na execução `48570964528` a fase D rodou porque as quatro fases usav
 1. **Variável `ENCANTA_FASE_D_AUTORIZADA`** (repositório) = SHA completo do commit executado. Ausente,
    vazia ou divergente: o job da D é ignorado antes de pedir qualquer aprovação, e o script também aborta
    (defesa em profundidade, `FASE_D_AUTORIZADA`).
-2. **Ambiente próprio `ambiente-teste-d`**: a D usa esse ambiente; os segredos `CLOUDFLARE_API_TOKEN` e
-   `ENCANTA_PROPRIETARIA_EMAIL` ficam só nele. Sem o ambiente criado, a D não obtém o token e não roda.
-3. **Uso único por commit**: antes de qualquer escrita a D grava `D_AUTORIZACAO:<sha>` no estado do D1
-   (INSERT com chave única). Reexecutar o mesmo commit aborta; é preciso novo commit e nova variável.
+2. **Ambiente próprio `ambiente-teste-d`** (criado em 10/12/2026: revisora `madulitaspm`, bypass de
+   administrador desligado, só a branch `claude/conclusao-integral`): a D usa esse ambiente. Sem o token
+   cadastrado nele, a D aborta antes de qualquer chamada ("Falta o segredo do ambiente de revisão").
+3. **Uso único por commit**: (a) o job da D só abre na primeira tentativa da execução
+   (`github.run_attempt == 1`): "Re-run" nunca reabre a D; (b) antes de qualquer escrita a D grava
+   `D_AUTORIZACAO:<sha>` no estado do D1 (INSERT com chave única). Reexecutar o mesmo commit aborta; é
+   preciso novo commit e nova variável. Depois do uso, apagar `ENCANTA_FASE_D_AUTORIZADA`.
+
+## Distribuição dos segredos (menor privilégio)
+| Ambiente | Segredos | Quem usa |
+|---|---|---|
+| repositório | nenhum | — |
+| `ambiente-teste` | `CLOUDFLARE_API_TOKEN`; `CLOUDFLARE_API_TOKEN_LEITURA` (recomendado) | verificar, B, C; estado |
+| `ambiente-teste-d` | `CLOUDFLARE_API_TOKEN`, `ENCANTA_PROPRIETARIA_EMAIL` | só a D |
+
+O workflow só entrega `ENCANTA_PROPRIETARIA_EMAIL` ao passo quando a fase é D; o segredo deve sair do
+`ambiente-teste`. Dados pessoais (nome, e-mail, subdomínio da conta) nunca entram no repositório, que é
+público: o e-mail vive só no segredo e o endereço publicado vem da variável `ENCANTA_HOST_VALIDACAO`
+(mascarada no log). Account ID e ID do D1 continuam versionados de propósito (decisão D11): não são
+credenciais e são a âncora do alvo fixo verificado pelo script.
 
 ## Quem faz o quê
 Claude: implementação e testes. Jarvis: auditoria independente (sem identidade no GitHub). Maduh: criar o
@@ -22,6 +38,20 @@ contratação. Observação: com um único revisor humano, o GitHub não impede 
 efetiva é a variável do SHA (passo deliberado e separado) mais o ambiente próprio e o uso único.
 
 ## Fase `estado` (somente leitura)
-`workflow_dispatch` → fase `estado`, executar, autorização `AUTORIZADO-LEITURA`. Só GET. Informa: Worker
-consultado, `workers.dev`, `previews_enabled`, crons, NOMES dos segredos e tipos de bindings.
-Não lê o D1 e recusa qualquer operação que não seja GET.
+Só GET. Informa: Worker consultado, `workers.dev`, `previews_enabled`, crons, NOMES dos segredos e tipos
+de bindings. Não consulta nem grava o D1 (só os metadados por GET na confirmação de identidade) e recusa
+qualquer operação que não seja GET. Cada item sai como `confirmado` (HTTP 2xx, `success: true` e campo no
+formato esperado) ou `inconclusivo` (com o motivo). Conclusão `ESTADO CONFIRMADO` só com todos os itens
+confirmados; qualquer pendência dá `ESTADO INCOMPLETO` e o processo termina com código 4 (job vermelho).
+Worker inexistente só é confirmado pelo código 10007 da Cloudflare.
+
+**Disparo** (o `workflow_dispatch` não aparece fora da `main`): workflow `estado-privado-branch`.
+1. Maduh (ou Claude, com autorização) cria localmente um commit que altera **só**
+   `.github/validacao/encanta-estado.txt`, sem enviá-lo.
+2. Maduh grava o SHA completo desse commit na variável do repositório `ENCANTA_ESTADO_COMMIT`.
+3. Envio do commit (push) → job `autorizar` confere branch, SHA, arquivo único alterado, primeira
+   tentativa e que não há outra execução para o mesmo SHA → job `estado` pede aprovação no
+   `ambiente-teste` → Maduh aprova → roda só `publicar.mjs estado`.
+4. Token: usa `CLOUDFLARE_API_TOKEN_LEITURA` quando existe (recomendado: token próprio com permissões só
+   de leitura — *Account Settings: Read*, *Workers Scripts: Read*, *D1: Read*); sem ele, o workflow entrega
+   o token geral e o log registra "token — geral". Novo disparo = novo commit e nova variável.

@@ -1,0 +1,2 @@
+Sinal da fase estado (somente leitura, so GET). Sem dados nem segredos.
+Execucao: 0 (arquivo criado; nenhum disparo autorizado)

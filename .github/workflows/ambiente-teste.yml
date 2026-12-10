@@ -77,7 +77,8 @@ jobs:
   executar:
     # Trava da fase D: só inicia (e só pede aprovação) se ENCANTA_FASE_D_AUTORIZADA for EXATAMENTE o commit
     # executado. Variável ausente, vazia ou divergente => o job é ignorado antes de qualquer aprovação.
-    if: ${{ inputs.executar && github.ref == 'refs/heads/claude/conclusao-integral' && github.repository == 'madulitaspm/encanta-doces' && (inputs.fase != 'D' || (vars.ENCANTA_FASE_D_AUTORIZADA != '' && vars.ENCANTA_FASE_D_AUTORIZADA == github.sha)) }}
+    # Uso único: "Re-run" (run_attempt > 1) nunca reabre a D; o D1 também registra o consumo por commit.
+    if: ${{ inputs.executar && github.ref == 'refs/heads/claude/conclusao-integral' && github.repository == 'madulitaspm/encanta-doces' && (inputs.fase != 'D' || (vars.ENCANTA_FASE_D_AUTORIZADA != '' && vars.ENCANTA_FASE_D_AUTORIZADA == github.sha && github.run_attempt == 1)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # A fase D usa um ambiente PRÓPRIO (revisor e segredos exclusivos); as demais usam o ambiente-teste.
@@ -108,7 +109,8 @@ jobs:
       - name: Fase ${{ inputs.fase }} (execução real autorizada)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          ENCANTA_PROPRIETARIA_EMAIL: ${{ secrets.ENCANTA_PROPRIETARIA_EMAIL }}
+          # Menor privilégio: o e-mail da proprietária só é entregue à fase D (ambiente-teste-d).
+          ENCANTA_PROPRIETARIA_EMAIL: ${{ inputs.fase == 'D' && secrets.ENCANTA_PROPRIETARIA_EMAIL || '' }}
           ACCESS_ORIGEM: ${{ vars.ENCANTA_ACCESS_ORIGEM }}
           PRIVACIDADE: ${{ vars.ENCANTA_PRIVACIDADE || 'passkey' }}
           FASE: ${{ inputs.fase }}

@@ -280,38 +280,101 @@ export function somenteLeitura(cliente) {
   };
 }
 
+/** Erro da fase estado quando alguma leitura não pôde ser CONFIRMADA (resposta incompleta). */
+export class EstadoIncompleto extends Divergencia {
+  constructor(mensagem) {
+    super(mensagem);
+    this.name = 'EstadoIncompleto';
+  }
+}
+/** Código da Cloudflare para "Worker não encontrado": só ele confirma a inexistência. */
+export const CF_WORKER_INEXISTENTE = 10007;
+
+const confirmado = (valor) => ({ situacao: 'confirmado', valor });
+const inconclusivo = (motivo) => ({ situacao: 'inconclusivo', valor: null, motivo });
+/** Resposta só conta como confirmação com HTTP 2xx, `success === true` e `result` presente. */
+function lerResultado(r) {
+  if (!(r.status >= 200 && r.status < 300)) return { motivo: `HTTP ${r.status}` };
+  if (r.json?.success !== true) return { motivo: 'resposta sem success=true' };
+  if (r.json.result === undefined || r.json.result === null)
+    return { motivo: 'resposta sem result' };
+  return { result: r.json.result };
+}
+const temCodigo = (r, codigo) =>
+  Array.isArray(r.json?.errors) && r.json.errors.some((e) => Number(e?.code) === codigo);
+const listaDeTextos = (v, campo) =>
+  Array.isArray(v) && v.every((x) => typeof x?.[campo] === 'string')
+    ? v.map((x) => x[campo])
+    : null;
+
 /**
- * Retrata o estado REAL do Worker na Cloudflare: identidade, workers.dev, prévias, agendas de cron
- * e NOMES dos segredos (nunca valores). Não escreve nada e não lê o D1.
+ * Retrata o estado REAL do Worker na Cloudflare: identidade, workers.dev, prévias, agendas de cron,
+ * NOMES dos segredos (nunca valores) e tipos de bindings. Só GET; não escreve nada e não consulta o D1.
+ * Cada item é `confirmado` (resposta completa e no formato esperado) ou `inconclusivo` (HTTP de erro,
+ * success ausente, campo faltando ou de outro tipo). Ausência de resposta NUNCA vira "desligado".
  */
 export async function faseEstado({ cliente, log }) {
   const c = somenteLeitura(cliente);
   await verificarIdentidade(c, log, 'estado');
   const config = await c.chamar('workerConfiguracoes');
-  if (config.status !== 200 && config.status !== 404)
-    throw new Error(`Leitura do Worker falhou (HTTP ${config.status})`);
-  const existe = config.status === 200;
   const sub = await c.chamar('workerSubdominioLer');
   const agenda = await c.chamar('workerAgendaLer');
   const segredos = await c.chamar('workerSegredos');
-  const bindings = existe ? (config.json?.result?.bindings ?? []) : [];
+
+  const itens = {};
+  const lidoConfig = lerResultado(config);
+  if (lidoConfig.result) itens.workerExiste = confirmado(true);
+  else if (config.status === 404 && temCodigo(config, CF_WORKER_INEXISTENTE))
+    itens.workerExiste = confirmado(false);
+  else itens.workerExiste = inconclusivo(lidoConfig.motivo);
+
+  if (itens.workerExiste.valor === false) {
+    // Inexistência confirmada pela própria API: não há o que ler nos demais itens.
+    for (const k of ['workersDev', 'previews', 'crons', 'segredos', 'bindings'])
+      itens[k] = confirmado(null);
+  } else {
+    const s = lerResultado(sub);
+    for (const [k, campo] of [
+      ['workersDev', 'enabled'],
+      ['previews', 'previews_enabled'],
+    ])
+      itens[k] = !s.result
+        ? inconclusivo(s.motivo)
+        : typeof s.result[campo] === 'boolean'
+          ? confirmado(s.result[campo])
+          : inconclusivo(`campo ${campo} ausente ou não booleano`);
+    const a = lerResultado(agenda);
+    const crons = a.result ? listaDeTextos(a.result.schedules, 'cron') : null;
+    itens.crons = crons
+      ? confirmado(crons)
+      : inconclusivo(a.motivo ?? 'schedules em formato inesperado');
+    const g = lerResultado(segredos);
+    const nomes = g.result ? listaDeTextos(g.result, 'name') : null;
+    itens.segredos = nomes
+      ? confirmado([...nomes].sort())
+      : inconclusivo(g.motivo ?? 'lista de segredos em formato inesperado');
+    const b = lidoConfig.result?.bindings;
+    itens.bindings =
+      Array.isArray(b) && b.every((x) => typeof x?.type === 'string' && typeof x?.name === 'string')
+        ? confirmado(b.map((x) => `${x.type}:${x.name}`).sort())
+        : inconclusivo(lidoConfig.motivo ?? 'bindings ausentes ou em formato inesperado');
+  }
+  const pendencias = Object.keys(itens).filter((k) => itens[k].situacao !== 'confirmado');
   const resumo = {
     worker: ALVO.worker,
-    conta: ALVO.conta,
     d1: ALVO.d1Nome,
-    workerExiste: existe,
-    workersDev: sub.ok ? (sub.json?.result?.enabled ?? null) : null,
-    previews: sub.ok ? (sub.json?.result?.previews_enabled ?? null) : null,
-    leituraSubdominio: sub.ok ? 'ok' : `HTTP ${sub.status}`,
-    crons: agenda.ok
-      ? (agenda.json?.result?.schedules ?? []).map((a) => String(a.cron))
-      : `indisponível (HTTP ${agenda.status})`,
-    segredos: segredos.ok
-      ? (segredos.json?.result ?? []).map((x) => String(x.name)).sort()
-      : `indisponível (HTTP ${segredos.status})`,
-    bindings: bindings.map((b) => `${String(b.type)}:${String(b.name)}`).sort(),
+    conclusao: pendencias.length ? 'INCOMPLETO' : 'CONFIRMADO',
+    pendencias,
+    itens,
   };
   log.registrar('estado', 'resumo', JSON.stringify(resumo));
+  log.registrar(
+    'estado',
+    'conclusão',
+    pendencias.length
+      ? `ESTADO INCOMPLETO — sem confirmação: ${pendencias.join(', ')}`
+      : `ESTADO CONFIRMADO — ${Object.keys(itens).length} itens confirmados pela API`,
+  );
   return resumo;
 }
 
