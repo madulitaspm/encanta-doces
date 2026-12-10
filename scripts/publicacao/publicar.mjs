@@ -30,7 +30,9 @@ import {
   faseD,
   faseDesativar,
   faseE,
+  faseEstado,
   faseVerificar,
+  consumirAutorizacaoD,
   fumacaPrivada,
   EMAIL_PROPRIETARIA,
   vincularProprietariaDeValidacao,
@@ -190,6 +192,7 @@ export async function principal(
   };
   let resumo;
   if (fase === 'verificar') resumo = await faseVerificar({ cliente, log });
+  else if (fase === 'estado') resumo = await faseEstado({ cliente, log });
   else if (fase === 'B') {
     const accessOrigem = args['access-origem'];
     if (args.privacidade !== 'passkey' && (accessOrigem || ambiente.GITHUB_ACTIONS === 'true')) {
@@ -218,6 +221,11 @@ export async function principal(
       agora: instante,
     });
   } else if (fase === 'D') {
+    // Trava técnica: no Actions a D só roda se a variável do repositório for EXATAMENTE este commit.
+    if (ambiente.GITHUB_ACTIONS === 'true' && ambiente.FASE_D_AUTORIZADA !== ctx.commit)
+      throw new Divergencia(
+        'Fase D sem autorização: ENCANTA_FASE_D_AUTORIZADA ausente, vazia ou diferente do commit',
+      );
     const passkey = args.privacidade === 'passkey';
     const accessOrigem = passkey ? undefined : args['access-origem'];
     if (!passkey && !/^https:\/\/[a-z0-9-]{1,63}\.cloudflareaccess\.com$/.test(accessOrigem ?? ''))
@@ -232,6 +240,7 @@ export async function principal(
     const c = await configurarConferindo();
     const pacote = empacotar({ raiz });
     log.registrar('D', 'pacote', JSON.stringify(pacote.resumo));
+    await consumirAutorizacaoD(cliente, ctx, instante);
     resumo = await faseD({
       cliente,
       log,

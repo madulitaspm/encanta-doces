@@ -14,6 +14,9 @@ import {
   faseConvite,
   faseD,
   faseDesativar,
+  faseEstado,
+  somenteLeitura,
+  consumirAutorizacaoD,
   faseE,
   faseVerificar,
   lerVariaveisDoToml,
@@ -98,6 +101,24 @@ function cloudflareFalsa(opcoes = {}) {
       }
       if (/DELETE FROM publicacao_estado/.test(sql)) {
         d1.estado.delete(params[0]);
+        return ok([{ success: true, results: [] }]);
+      }
+      if (/^INSERT INTO publicacao_estado/.test(sql)) {
+        // Chave única: segunda inserção da mesma fase falha (UNIQUE), como no D1 real.
+        if (d1.estado.has(params[0]))
+          return resp({ success: false, errors: [{ message: 'UNIQUE constraint failed' }] }, 400);
+        d1.estado.set(params[0], {
+          fase: params[0],
+          branch: params[1],
+          commit_sha: params[2],
+          conta: params[3],
+          worker: params[4],
+          d1_id: params[5],
+          run_id: params[6],
+          entradas_hash: params[7],
+          resumo_hash: params[8],
+          concluida_em: params[9],
+        });
         return ok([{ success: true, results: [] }]);
       }
       if (/INSERT OR REPLACE INTO publicacao_estado/.test(sql)) {
@@ -1153,7 +1174,12 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     await rodar(f, 'C', ctx());
     await rodar(f, 'D', ctx());
     await rodar(f, 'convite', ctx());
-    expect([...f.d1.estado.keys()].sort()).toEqual(['B', 'C', 'D']);
+    expect([...f.d1.estado.keys()].sort()).toEqual([
+      'B',
+      'C',
+      'D',
+      `D_AUTORIZACAO:${ctx().commit}`,
+    ]);
   });
   it('commit diferente entre B e C aborta; a configuração alterada entre C e D aborta', async () => {
     const f = cloudflareFalsa({ workerExiste: true });
@@ -1207,6 +1233,73 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
       false,
     );
     await expect(rodar(f, 'convite', ctx())).rejects.toThrow(/ausente/);
+  });
+});
+
+describe('trava da fase D e fase estado', () => {
+  const ambienteActions = (extra = {}) => ({ GITHUB_ACTIONS: 'true', ...extra });
+  it('estado: só GET, retrata workers.dev, prévias, crons e NOMES de segredos (nunca valores)', async () => {
+    const f = preparar({ workerExiste: true, segredos: ['CODIGO_PRIMEIRO_ACESSO'] });
+    const r = await faseEstado({ cliente: f.cliente, log: f.log });
+    expect(r).toMatchObject({
+      worker: ALVO.worker,
+      workerExiste: true,
+      workersDev: true,
+      previews: false,
+      segredos: ['CODIGO_PRIMEIRO_ACESSO'],
+    });
+    expect(Array.isArray(r.crons)).toBe(true);
+    expect(f.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
+  });
+  it('estado recusa qualquer operação de escrita (cliente somente leitura)', () => {
+    const f = preparar();
+    const c = somenteLeitura(f.cliente);
+    for (const op of ['workerEnviar', 'workerSubdominio', 'workerAgenda', 'd1Consulta'])
+      expect(() => c.chamar(op)).toThrow(/só admite leitura/);
+    expect(f.chamadas).toHaveLength(0);
+  });
+  it('a fase estado exige o código de leitura e está na lista de fases', () => {
+    expect(
+      checarPortoes({ fase: 'estado', executar: true, autorizacao: 'AUTORIZADO-LEITURA' }),
+    ).toEqual({ executar: true });
+    expect(() =>
+      checarPortoes({ fase: 'estado', executar: true, autorizacao: 'AUTORIZADO-D' }),
+    ).toThrow(Divergencia);
+  });
+  it('a autorização da D é de uso único por commit (corrida e repetição abortam)', async () => {
+    const f = preparar();
+    const ctxD = { branch: 'claude/conclusao-integral', commit: 'a'.repeat(40), runId: '1' };
+    await consumirAutorizacaoD(f.cliente, ctxD);
+    await expect(consumirAutorizacaoD(f.cliente, ctxD)).rejects.toThrow(/já foi consumida/);
+    // outro commit tem a sua própria autorização
+    await consumirAutorizacaoD(f.cliente, { ...ctxD, commit: 'b'.repeat(40) });
+  });
+  it('no Actions, a D sem variável, vazia ou divergente aborta ANTES de qualquer escrita', async () => {
+    for (const valor of [undefined, '', 'f'.repeat(40)]) {
+      const f = cloudflareFalsa({ workerExiste: true });
+      const ctxD = { branch: 'claude/conclusao-integral', commit: 'a'.repeat(40), runId: '1' };
+      await expect(
+        principal(
+          [
+            'D',
+            '--executar',
+            '--autorizacao=AUTORIZADO-D',
+            `--conta=${ALVO.conta}`,
+            `--worker=${ALVO.worker}`,
+            `--d1-id=${ALVO.d1Id}`,
+            '--privacidade=passkey',
+          ],
+          {
+            buscar: f.buscar,
+            saida: () => {},
+            contexto: ctxD,
+            esperar: semEspera,
+            ambiente: ambienteActions(valor === undefined ? {} : { FASE_D_AUTORIZADA: valor }),
+          },
+        ),
+      ).rejects.toThrow(/Fase D sem autorização|ausente/);
+      expect(f.chamadas.some((c) => c.metodo === 'PUT')).toBe(false);
+    }
   });
 });
 

@@ -15,7 +15,7 @@ on:
         type: choice
         required: true
         default: verificar
-        options: [verificar, B, C, D, desativar]
+        options: [verificar, estado, B, C, D, desativar]
       executar:
         description: 'Executar de verdade (desmarcado = simulação, sem rede e sem segredo)'
         type: boolean
@@ -75,10 +75,13 @@ jobs:
           node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa
 
   executar:
-    if: ${{ inputs.executar && github.ref == 'refs/heads/claude/conclusao-integral' && github.repository == 'madulitaspm/encanta-doces' }}
+    # Trava da fase D: só inicia (e só pede aprovação) se ENCANTA_FASE_D_AUTORIZADA for EXATAMENTE o commit
+    # executado. Variável ausente, vazia ou divergente => o job é ignorado antes de qualquer aprovação.
+    if: ${{ inputs.executar && github.ref == 'refs/heads/claude/conclusao-integral' && github.repository == 'madulitaspm/encanta-doces' && (inputs.fase != 'D' || (vars.ENCANTA_FASE_D_AUTORIZADA != '' && vars.ENCANTA_FASE_D_AUTORIZADA == github.sha)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: ambiente-teste
+    # A fase D usa um ambiente PRÓPRIO (revisor e segredos exclusivos); as demais usam o ambiente-teste.
+    environment: ${{ inputs.fase == 'D' && 'ambiente-teste-d' || 'ambiente-teste' }}
     steps:
       - name: Conferir branch e repositório (defesa adicional)
         env:
@@ -89,7 +92,7 @@ jobs:
           [ "$GITHUB_REF" = "$BRANCH_AUTORIZADA" ] || { echo "Branch não autorizada: $GITHUB_REF"; exit 1; }
           [ "$GITHUB_REPOSITORY" = "$REPOSITORIO" ] || { echo "Repositório não autorizado"; exit 1; }
           [ -n "$AUTORIZACAO" ] || { echo "Execução exige o código de autorização da fase"; exit 1; }
-          case "$FASE" in verificar|B|C|D|desativar) ;; *) echo "Fase indisponível neste workflow"; exit 1 ;; esac
+          case "$FASE" in verificar|estado|B|C|D|desativar) ;; *) echo "Fase indisponível neste workflow"; exit 1 ;; esac
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -110,9 +113,11 @@ jobs:
           PRIVACIDADE: ${{ vars.ENCANTA_PRIVACIDADE || 'passkey' }}
           FASE: ${{ inputs.fase }}
           AUTORIZACAO: ${{ inputs.autorizacao }}
+          FASE_D_AUTORIZADA: ${{ vars.ENCANTA_FASE_D_AUTORIZADA }}
         run: |
           set -euo pipefail
           [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Falta o segredo do ambiente de revisão"; exit 1; }
+          if [ "$FASE" = D ]; then [ -n "$FASE_D_AUTORIZADA" ] && [ "$FASE_D_AUTORIZADA" = "$GITHUB_SHA" ] || { echo "Fase D sem autorização do commit"; exit 1; }; fi
           case "$PRIVACIDADE" in passkey|access) ;; *) echo "Modo de privacidade inválido"; exit 1 ;; esac
           if [ "$PRIVACIDADE" = access ] && { [ "$FASE" = B ] || [ "$FASE" = D ]; }; then
             [ -n "$ACCESS_ORIGEM" ] || { echo "Falta ENCANTA_ACCESS_ORIGEM"; exit 1; }

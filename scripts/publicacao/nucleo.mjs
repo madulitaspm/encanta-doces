@@ -20,9 +20,10 @@ export const ALVO = Object.freeze({
 export const BASE_API = 'https://api.cloudflare.com/client/v4';
 /** A IA remota só começa na nova franquia diária (03/12 UTC), por decisão da proprietária. */
 export const E_NAO_ANTES_DE = '2026-12-03T00:00:00Z';
-export const FASES = ['verificar', 'B', 'C', 'D', 'convite', 'E', 'desativar'];
+export const FASES = ['verificar', 'estado', 'B', 'C', 'D', 'convite', 'E', 'desativar'];
 export const CODIGO_AUTORIZACAO = Object.freeze({
   verificar: 'AUTORIZADO-LEITURA',
+  estado: 'AUTORIZADO-LEITURA',
   B: 'AUTORIZADO-B',
   C: 'AUTORIZADO-C',
   D: 'AUTORIZADO-D',
@@ -36,6 +37,7 @@ export const CODIGO_AUTORIZACAO = Object.freeze({
  */
 export const PRE_REQUISITOS = Object.freeze({
   verificar: [],
+  estado: [],
   B: [],
   C: ['B'],
   D: ['C'],
@@ -263,6 +265,91 @@ export async function faseVerificar({ cliente, log }) {
   };
   log.registrar('verificar', 'resumo', JSON.stringify(resumo));
   return resumo;
+}
+
+/* ---------- Fase estado: consulta independente, SOMENTE LEITURA ---------- */
+/** Cliente que recusa qualquer operação que não seja GET (defesa além da fase). */
+export function somenteLeitura(cliente) {
+  return {
+    chamar(operacao, opcoes) {
+      const def = OPERACOES[operacao];
+      if (!def || !SOMENTE_LEITURA.has(def[0]))
+        throw new Divergencia(`A fase estado só admite leitura (GET): ${operacao} recusada`);
+      return cliente.chamar(operacao, opcoes);
+    },
+  };
+}
+
+/**
+ * Retrata o estado REAL do Worker na Cloudflare: identidade, workers.dev, prévias, agendas de cron
+ * e NOMES dos segredos (nunca valores). Não escreve nada e não lê o D1.
+ */
+export async function faseEstado({ cliente, log }) {
+  const c = somenteLeitura(cliente);
+  await verificarIdentidade(c, log, 'estado');
+  const config = await c.chamar('workerConfiguracoes');
+  if (config.status !== 200 && config.status !== 404)
+    throw new Error(`Leitura do Worker falhou (HTTP ${config.status})`);
+  const existe = config.status === 200;
+  const sub = await c.chamar('workerSubdominioLer');
+  const agenda = await c.chamar('workerAgendaLer');
+  const segredos = await c.chamar('workerSegredos');
+  const bindings = existe ? (config.json?.result?.bindings ?? []) : [];
+  const resumo = {
+    worker: ALVO.worker,
+    conta: ALVO.conta,
+    d1: ALVO.d1Nome,
+    workerExiste: existe,
+    workersDev: sub.ok ? (sub.json?.result?.enabled ?? null) : null,
+    previews: sub.ok ? (sub.json?.result?.previews_enabled ?? null) : null,
+    leituraSubdominio: sub.ok ? 'ok' : `HTTP ${sub.status}`,
+    crons: agenda.ok
+      ? (agenda.json?.result?.schedules ?? []).map((a) => String(a.cron))
+      : `indisponível (HTTP ${agenda.status})`,
+    segredos: segredos.ok
+      ? (segredos.json?.result ?? []).map((x) => String(x.name)).sort()
+      : `indisponível (HTTP ${segredos.status})`,
+    bindings: bindings.map((b) => `${String(b.type)}:${String(b.name)}`).sort(),
+  };
+  log.registrar('estado', 'resumo', JSON.stringify(resumo));
+  return resumo;
+}
+
+/**
+ * Autorização da fase D de USO ÚNICO por commit: é consumida (INSERT sem REPLACE, chave única) antes
+ * de qualquer escrita. Reexecutar o mesmo commit — ou rodar a D de novo com a mesma variável — aborta.
+ */
+export async function consumirAutorizacaoD(cliente, ctx, agora = new Date()) {
+  validarContexto(ctx);
+  await garantirTabelaEstado(cliente);
+  const chave = `D_AUTORIZACAO:${ctx.commit}`;
+  const jaExiste = async () => (await lerEstadoFase(cliente, chave)) !== null;
+  const consumida = () =>
+    new Divergencia(
+      'A autorização da fase D já foi consumida para este commit: gere um novo commit de disparo e uma nova ENCANTA_FASE_D_AUTORIZADA',
+    );
+  if (await jaExiste()) throw consumida();
+  try {
+    await consulta(
+      cliente,
+      `INSERT INTO ${TABELA_ESTADO} (fase, branch, commit_sha, conta, worker, d1_id, run_id, entradas_hash, resumo_hash, concluida_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        chave,
+        ctx.branch,
+        ctx.commit,
+        ALVO.conta,
+        ALVO.worker,
+        ALVO.d1Id,
+        ctx.runId ?? null,
+        hashJson({ autorizacao: 'D' }),
+        hashJson({ consumida: true }),
+        agora.toISOString(),
+      ],
+    );
+  } catch (erro) {
+    if (await jaExiste()) throw consumida(); // corrida: outra execução consumiu primeiro
+    throw erro;
+  }
 }
 
 /* ---------- Fase B: backup + migrações + seed ---------- */

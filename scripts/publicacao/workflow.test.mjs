@@ -30,9 +30,20 @@ describe('B06 — workflow do ambiente de teste', () => {
     const s = bloco('simulacao');
     expect(s).not.toMatch(/secrets\.|environment:|CLOUDFLARE_API_TOKEN/);
     const e = bloco('executar');
-    expect(e).toMatch(/environment: ambiente-teste/);
+    expect(e).toMatch(
+      /environment: \$\{\{ inputs\.fase == 'D' && 'ambiente-teste-d' \|\| 'ambiente-teste' \}\}/,
+    );
     expect(e).toMatch(/inputs\.executar/);
     expect(e).toMatch(/autorização/);
+  });
+  it('trava da fase D: ambiente próprio e variável exata do commit, antes de qualquer aprovação', () => {
+    const e = bloco('executar');
+    expect(e).toMatch(
+      /inputs\.fase != 'D' \|\| \(vars\.ENCANTA_FASE_D_AUTORIZADA != '' && vars\.ENCANTA_FASE_D_AUTORIZADA == github\.sha\)/,
+    );
+    expect(e).toMatch(/FASE_D_AUTORIZADA: \$\{\{ vars\.ENCANTA_FASE_D_AUTORIZADA \}\}/);
+    expect(e).toMatch(/Fase D sem autorização do commit/);
+    expect(sem).toMatch(/options: \[verificar, estado, B, C, D, desativar\]/);
   });
   it('o token só aparece no passo do script, mascarado, e nunca é impresso', () => {
     expect((sem.match(/secrets\.CLOUDFLARE_API_TOKEN/g) ?? []).length).toBe(1);
@@ -73,6 +84,6 @@ describe('gatilho deliberado sem a branch padrão', () => {
       ) ?? [],
     ).toHaveLength(1);
     expect(wrapper.slice(wrapper.indexOf('\n  worker:'))).toContain('ENCANTA_PROPRIETARIA_EMAIL:');
-    expect(bloco('executar')).toContain('environment: ambiente-teste');
+    expect(bloco('executar')).toContain("'ambiente-teste-d' || 'ambiente-teste'");
   });
 });
