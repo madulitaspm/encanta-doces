@@ -731,11 +731,12 @@ export async function fumaca({
         motivo = `HTTP ${r.status} (esperado ${e.status})`;
         // Resposta DA APLICAÇÃO (o Worker marca todas com x-encanta-aplicacao; HSTS não serve: os estáticos
         // e as falhas da borda não o garantem) é definitiva: 404/5xx dela é defeito real e reprova na hora.
-        // Só a resposta SEM a marca (borda ainda propagando o deploy, ou falha antes do código) é repetida.
+        // A resposta SEM a marca NÃO prova propagação (pode ser falha antes do código): só ganha uma janela limitada
+        // de novas tentativas e, se persistir, reprova com a causa declarada como não determinada.
         const daAplicacao = r.headers?.get?.('x-encanta-aplicacao') === '1';
         motivo += daAplicacao
           ? ' [resposta da aplicação]'
-          : ' [sem marca da aplicação: borda/propagação]';
+          : ' [sem a marca da aplicação: o código do Worker não respondeu; causa não determinada (propagação, falha antes da execução ou outra)]';
         if ((r.status === 404 || r.status >= 500) && !daAplicacao && t < tentativas) {
           await esperar(esperaMs);
           continue;

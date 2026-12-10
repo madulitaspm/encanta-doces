@@ -876,7 +876,7 @@ describe('B02 — verificação pública: cada requisito obrigatório reprova so
     const sempre = async (u) =>
       u.endsWith('/api/pedidos') ? new Response('x', { status: 404 }) : publicoBom(u);
     await expect(rodarFumaca(sempre)).rejects.toThrow(
-      /\/api\/pedidos: HTTP 404 \(esperado 401\) \[sem marca/,
+      /\/api\/pedidos: HTTP 404 \(esperado 401\) \[sem a marca da aplicação: .*causa não determinada/,
     );
   });
   it('404 DA APLICAÇÃO (traz a marca x-encanta-aplicacao) é defeito real: reprova na primeira resposta, sem esperar', async () => {
