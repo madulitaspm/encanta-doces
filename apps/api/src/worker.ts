@@ -12,7 +12,7 @@ import { preencherAssinaturas } from './manutencao/assinaturas';
 import { prepararFechamentos } from './fechamentos/servico';
 import { resolverAgentes } from './agentes/manipulador';
 import { contarD1 } from './db/contador';
-import { comHsts, exigirHttps } from './http/https';
+import { comHsts, exigirHttps, marcarAplicacao } from './http/https';
 
 const app = criarApp();
 
@@ -52,13 +52,13 @@ export default {
   async fetch(req: Request, bruto: Env, ctx: ExecutionContext): Promise<Response> {
     // HTTPS obrigatório: em HTTP nada é processado nem lido (código de ativação, convites, sessão).
     const emHttp = exigirHttps(req, bruto);
-    if (emHttp) return emHttp;
+    if (emHttp) return marcarAplicacao(emHttp);
     // Plano gratuito: 50 consultas ao D1 por invocação. Conta todas (requisição + fila em segundo plano).
     const contado = bruto.DB ? contarD1(bruto.DB) : null;
     const env: Env = contado ? { ...bruto, DB: contado.db } : bruto;
     // Webhook público do WhatsApp: caminho exato, fora de /api/*, desligado por padrão.
     if (new URL(req.url).pathname === CAMINHO_WEBHOOK_WHATSAPP)
-      return comHsts(await tratarWebhookWhatsapp(req, env), bruto);
+      return marcarAplicacao(comHsts(await tratarWebhookWhatsapp(req, env), bruto));
     const res = await app.fetch(req, env, ctx);
     if (req.method === 'POST' && res.status < 300) {
       const r = validarConfiguracao(env);
@@ -67,7 +67,7 @@ export default {
           processarFila(env, r.config, 3, contado?.total).catch((e) => console.error('fila', e)),
         );
     }
-    return comHsts(res, bruto);
+    return marcarAplicacao(comHsts(res, bruto));
   },
 
   /** Cron: processa tarefas pendentes em lote limitado (condicionantes 2 e 5). */

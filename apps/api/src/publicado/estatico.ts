@@ -7,6 +7,7 @@
  * é arquivo estático e qualquer outra navegação cai em `index.html` (aplicação de página única).
  * Os cabeçalhos de segurança vêm de `apps/web/public/_headers` (a mesma CSP restrita).
  */
+import { marcarAplicacao } from '../http/https';
 import { CAMINHO_WEBHOOK_WHATSAPP } from '../social/webhook-publico';
 
 export interface AtivoEmbutido {
@@ -102,7 +103,7 @@ export function comEstaticos<E>(
     async fetch(req, env, ctx) {
       const { pathname } = new URL(req.url);
       if (caminhoDaApi(pathname)) return api.fetch!(req, env, ctx);
-      return servir(req);
+      return marcarAplicacao(servir(req));
     },
   };
 }

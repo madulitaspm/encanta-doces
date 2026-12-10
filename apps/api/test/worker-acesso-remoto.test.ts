@@ -117,3 +117,31 @@ describe('Worker publicado com a IA acordada (Workers AI gratuito): rotas de dad
     expect(r.status).toBe(503);
   });
 });
+
+describe('marca da aplicação (distingue o Worker da borda da Cloudflare na verificação pública)', () => {
+  it('toda resposta do Worker leva x-encanta-aplicacao: 401, rota inexistente, redirecionamento HTTPS, webhook e estáticos', async () => {
+    const e = await env();
+    const marca = (r: Response) => r.headers.get('x-encanta-aplicacao');
+    const r401 = await worker.fetch(new Request(ORIGEM + '/api/pedidos'), e, ctx);
+    expect([r401.status, marca(r401)]).toEqual([401, '1']);
+    const r404 = await worker.fetch(new Request(ORIGEM + '/api/nao-existe'), e, ctx);
+    expect(marca(r404)).toBe('1');
+    const http = await worker.fetch(
+      new Request(ORIGEM.replace('https:', 'http:') + '/api/saude'),
+      e,
+      ctx,
+    );
+    expect([http.status, marca(http)]).toEqual([308, '1']);
+    const wh = await worker.fetch(new Request(ORIGEM + '/webhooks/whatsapp'), e, ctx);
+    expect(marca(wh)).toBe('1');
+    const { comEstaticos } = await import('../src/publicado/estatico');
+    const publicado = comEstaticos(worker, {
+      ativos: { '/index.html': { tipo: 'text/html', b64: btoa('<html></html>'), etag: '"x"' } },
+      cabecalhos: {},
+    });
+    const front = await publicado.fetch!(new Request(ORIGEM + '/'), e, ctx);
+    expect([front.status, marca(front)]).toEqual([200, '1']);
+    const estatico404 = await publicado.fetch!(new Request(ORIGEM + '/falta.js'), e, ctx);
+    expect([estatico404.status, marca(estatico404)]).toEqual([404, '1']);
+  });
+});

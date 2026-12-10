@@ -879,14 +879,14 @@ describe('B02 — verificação pública: cada requisito obrigatório reprova so
       /\/api\/pedidos: HTTP 404 \(esperado 401\) \[sem marca/,
     );
   });
-  it('404 DA APLICAÇÃO (traz HSTS) é defeito real: reprova na primeira resposta, sem esperar', async () => {
+  it('404 DA APLICAÇÃO (traz a marca x-encanta-aplicacao) é defeito real: reprova na primeira resposta, sem esperar', async () => {
     let chamadas = 0;
     const app404 = async (u) => {
       if (!u.endsWith('/api/pedidos')) return publicoBom(u);
       chamadas += 1;
       return new Response('x', {
         status: 404,
-        headers: { 'strict-transport-security': 'max-age=31536000' },
+        headers: { 'x-encanta-aplicacao': '1' },
       });
     };
     await expect(rodarFumaca(app404)).rejects.toThrow(/\[resposta da aplicação\]/);

@@ -28,3 +28,15 @@ export function comHsts(res: Response, env: Pick<Env, 'ACESSO_ORIGEM'>): Respons
   novo.headers.set('strict-transport-security', 'max-age=31536000');
   return novo;
 }
+
+/**
+ * Marca TODA resposta produzida pelo Worker (API, estáticos, redirecionamento HTTPS). Serve para a
+ * verificação pós-publicação distinguir uma resposta DA APLICAÇÃO de uma da borda da Cloudflare (que
+ * ainda propaga o deploy ou falhou antes de executar o código). Não revela nada além disso.
+ */
+export const CABECALHO_APLICACAO = 'x-encanta-aplicacao';
+export function marcarAplicacao(res: Response): Response {
+  const novo = new Response(res.body, res);
+  novo.headers.set(CABECALHO_APLICACAO, '1');
+  return novo;
+}

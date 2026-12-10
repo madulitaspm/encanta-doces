@@ -729,9 +729,10 @@ export async function fumaca({
       }
       if (r.status !== e.status) {
         motivo = `HTTP ${r.status} (esperado ${e.status})`;
-        // Resposta DA APLICAÇÃO (sempre traz HSTS) é definitiva: 404/5xx dela é defeito real e reprova na hora.
-        // Só a resposta SEM a marca da aplicação (borda ainda propagando o deploy) é tentada de novo.
-        const daAplicacao = Boolean(r.headers?.get?.('strict-transport-security'));
+        // Resposta DA APLICAÇÃO (o Worker marca todas com x-encanta-aplicacao; HSTS não serve: os estáticos
+        // e as falhas da borda não o garantem) é definitiva: 404/5xx dela é defeito real e reprova na hora.
+        // Só a resposta SEM a marca (borda ainda propagando o deploy, ou falha antes do código) é repetida.
+        const daAplicacao = r.headers?.get?.('x-encanta-aplicacao') === '1';
         motivo += daAplicacao
           ? ' [resposta da aplicação]'
           : ' [sem marca da aplicação: borda/propagação]';
