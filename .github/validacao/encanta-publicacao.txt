@@ -1,2 +1,2 @@
 Disparo da publicacao privada de validacao (Encanta Doces). Sem dados nem segredos.
-Tentativa: 8 (marca x-encanta-aplicacao; causa de 404 sem marca nao determinada)
+Tentativa: 9 (releitura do workers.dev por consistencia eventual; entrega para uso real autorizada em 10/12/2026)
