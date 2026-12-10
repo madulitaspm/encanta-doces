@@ -846,7 +846,7 @@ describe('B02 — verificação pública: cada requisito obrigatório reprova so
       return publicoBom(u);
     };
     await expect(rodarFumaca(cai)).rejects.toThrow(/falha de conexão/);
-    expect(n).toBe(3);
+    expect(n).toBe(8);
     const lento = async (u) => {
       if (u.endsWith('/api/pedidos'))
         throw Object.assign(new Error('timeout'), { name: 'TimeoutError' });
@@ -861,6 +861,36 @@ describe('B02 — verificação pública: cada requisito obrigatório reprova so
       return publicoBom(u);
     };
     expect((await rodarFumaca(propaga)).saude).toBe(200);
+  });
+  it('regressão (execução 48524496784): 404 da borda por ~1 min de propagação e depois 401 passa; o resultado esperado continua 401', async () => {
+    let t = 0;
+    const propaga = async (u) => {
+      if (u.endsWith('/api/pedidos') && t++ < 6) return new Response('x', { status: 404 });
+      return publicoBom(u);
+    };
+    const r = await rodarFumaca(propaga);
+    expect(r.semSessao).toBe(401);
+    expect(t).toBe(7);
+  });
+  it('404 que NÃO some depois da janela reprova (nunca vira aprovado)', async () => {
+    const sempre = async (u) =>
+      u.endsWith('/api/pedidos') ? new Response('x', { status: 404 }) : publicoBom(u);
+    await expect(rodarFumaca(sempre)).rejects.toThrow(
+      /\/api\/pedidos: HTTP 404 \(esperado 401\) \[sem marca/,
+    );
+  });
+  it('404 DA APLICAÇÃO (traz HSTS) é defeito real: reprova na primeira resposta, sem esperar', async () => {
+    let chamadas = 0;
+    const app404 = async (u) => {
+      if (!u.endsWith('/api/pedidos')) return publicoBom(u);
+      chamadas += 1;
+      return new Response('x', {
+        status: 404,
+        headers: { 'strict-transport-security': 'max-age=31536000' },
+      });
+    };
+    await expect(rodarFumaca(app404)).rejects.toThrow(/\[resposta da aplicação\]/);
+    expect(chamadas).toBe(1);
   });
   it('várias reprovações são todas listadas', async () => {
     const ruim = async () => new Response('x', { status: 500 });

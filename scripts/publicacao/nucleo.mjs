@@ -677,9 +677,10 @@ export async function fumaca({
   buscarPublico,
   origem,
   log,
-  tentativas = 3,
+  // Propagação do deploy/hostname: ~1 min no total (a de 15 s já reprovou uma publicação correta).
+  tentativas = 8,
   esperar = (ms) => new Promise((r) => setTimeout(r, ms)),
-  esperaMs = 5000,
+  esperaMs = 8000,
 }) {
   if (!/^https:\/\/encanta-doces-teste\.[a-z0-9-]+\.workers\.dev$/.test(origem))
     throw new Divergencia('Origem da verificação pública fora do acordado');
@@ -728,7 +729,13 @@ export async function fumaca({
       }
       if (r.status !== e.status) {
         motivo = `HTTP ${r.status} (esperado ${e.status})`;
-        if ((r.status === 404 || r.status >= 500) && t < tentativas) {
+        // Resposta DA APLICAÇÃO (sempre traz HSTS) é definitiva: 404/5xx dela é defeito real e reprova na hora.
+        // Só a resposta SEM a marca da aplicação (borda ainda propagando o deploy) é tentada de novo.
+        const daAplicacao = Boolean(r.headers?.get?.('strict-transport-security'));
+        motivo += daAplicacao
+          ? ' [resposta da aplicação]'
+          : ' [sem marca da aplicação: borda/propagação]';
+        if ((r.status === 404 || r.status >= 500) && !daAplicacao && t < tentativas) {
           await esperar(esperaMs);
           continue;
         }

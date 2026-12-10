@@ -90,3 +90,30 @@ describe('Worker publicado (configuração remota, HTTPS)', () => {
     expect(n!.n).toBe(0);
   });
 });
+
+describe('Worker publicado com a IA acordada (Workers AI gratuito): rotas de dados fechadas sem sessão', () => {
+  const IA = {
+    AI_PROVIDER: 'workers-ai',
+    IA_MODELO: '@cf/openai/gpt-oss-120b',
+    IA_CONFIRMA_PLANO_GRATUITO: '1',
+    IA_LIMITE_NEURONS_DIA: '8000',
+    IA_LIMITE_CHAMADAS_DIA: '150',
+    IA_NEURONS_ENTRADA_POR_MILHAO: '31818',
+    IA_NEURONS_SAIDA_POR_MILHAO: '68182',
+    IA_FORMATO: 'chat',
+  };
+  it.each(['/api/pedidos', '/api/clientes', '/api/financeiro/contas', '/api/sessao'])(
+    'anônimo em %s → 401 NAO_AUTENTICADO (nunca 404) com o binding AI',
+    async (caminho) => {
+      const e = { ...(await env()), ...IA, AI: { run: async () => ({}) } } as unknown as Env;
+      const r = await worker.fetch(new Request(ORIGEM + caminho), e, ctx);
+      expect(r.status).toBe(401);
+      expect(await r.json()).toEqual({ erro: 'NAO_AUTENTICADO' });
+    },
+  );
+  it('sem o binding AI a configuração é recusada (503, falha fechada), nunca dados', async () => {
+    const e = { ...(await env()), ...IA } as unknown as Env;
+    const r = await worker.fetch(new Request(ORIGEM + '/api/pedidos'), e, ctx);
+    expect(r.status).toBe(503);
+  });
+});
