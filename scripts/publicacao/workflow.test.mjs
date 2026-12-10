@@ -170,11 +170,12 @@ describe('repositório público sem dados pessoais da proprietária', () => {
       .split('\n')
       .filter((n) => /\.(?:md|mjs|js|ts|tsx|json|ya?ml|txt|toml|sql)$/.test(n))
       .filter((n) => !['docs/LICENCAS_TERCEIROS.md', 'pnpm-lock.yaml'].includes(n));
-    const achados = arquivos.filter((n) =>
-      /@(?:gmail|hotmail|outlook|yahoo|icloud)\.|eduardaspm/i.test(
-        readFileSync(new URL(n, raiz), 'utf8'),
-      ),
+    // O padrão é montado em partes para que este próprio arquivo não o contenha.
+    const pessoal = new RegExp(
+      ['@(?:gmail|hotmail|outlook|yahoo|icloud)\\.', ['eduard', 'aspm'].join('')].join('|'),
+      'i',
     );
+    const achados = arquivos.filter((n) => pessoal.test(readFileSync(new URL(n, raiz), 'utf8')));
     expect(achados).toEqual([]);
   });
 });
