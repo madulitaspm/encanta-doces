@@ -254,11 +254,12 @@ export async function principal(
       throw new Divergencia(
         'D exige --access-origem com a equipe Cloudflare Access já configurada',
       );
-    if (
-      (emailProprietaria || ambiente.GITHUB_ACTIONS === 'true') &&
-      !EMAIL_PROPRIETARIA.test(emailProprietaria ?? '')
-    )
-      throw new Divergencia('Configure o segredo ENCANTA_PROPRIETARIA_EMAIL para a validação');
+    // O vínculo da proprietária é idempotente e a conta já existe: o e-mail é OPCIONAL. Ausente/vazio =>
+    // não vincula. Presente porém malformado (espaço, quebra de linha, aspas) => aborta, nunca vincula errado.
+    if (emailProprietaria && !EMAIL_PROPRIETARIA.test(emailProprietaria))
+      throw new Divergencia(
+        'O segredo ENCANTA_PROPRIETARIA_EMAIL está malformado (espaço, quebra de linha ou aspas): corrija ou apague',
+      );
     const c = await configurarConferindo();
     const pacote = empacotar({ raiz });
     log.registrar('D', 'pacote', JSON.stringify(pacote.resumo));
@@ -274,6 +275,8 @@ export async function principal(
       buscarPublico: buscar,
       ...(esperar ? { esperar, esperaMs: 0 } : {}),
     });
+    if (!emailProprietaria)
+      log.registrar('D', 'vínculo da proprietária', 'dispensado (e-mail não informado)');
     if (emailProprietaria) {
       await vincularProprietariaDeValidacao({ cliente, email: emailProprietaria });
       log.registrar('D', 'proprietária vinculada', 'nenhum convite emitido');

@@ -1405,6 +1405,44 @@ describe('trava da fase D e fase estado', () => {
   });
 });
 
+describe('e-mail da proprietária opcional na fase D', () => {
+  it('malformado aborta antes de qualquer escrita da D', async () => {
+    const f = cloudflareFalsa({ workerExiste: true });
+    const contexto = { branch: 'claude/conclusao-integral', commit: 'a'.repeat(40), runId: '1' };
+    const rodarFase = (fase, ambiente = {}) =>
+      principal(
+        [
+          fase,
+          '--executar',
+          `--autorizacao=AUTORIZADO-${fase}`,
+          `--conta=${ALVO.conta}`,
+          `--worker=${ALVO.worker}`,
+          `--d1-id=${ALVO.d1Id}`,
+          '--privacidade=passkey',
+        ],
+        {
+          buscar: f.buscar,
+          saida: () => {},
+          contexto,
+          esperar: semEspera,
+          ambiente,
+          empacotar: () => ({
+            compatibilityDate: '2025-10-01',
+            modulos: [{ nome: 'worker.js', conteudo: 'export default {}' }],
+            resumo: { sha256: 'fake' },
+          }),
+        },
+      );
+    await rodarFase('B');
+    await rodarFase('C');
+    const antes = f.chamadas.length;
+    await expect(
+      rodarFase('D', { ENCANTA_PROPRIETARIA_EMAIL: 'maria @example.com\n' }),
+    ).rejects.toThrow(/malformado/);
+    expect(f.chamadas.slice(antes).some((c) => c.metodo === 'PUT')).toBe(false);
+  });
+});
+
 describe('log sem segredos', () => {
   it('redige tokens, Bearer, JWT e links de convite', () => {
     const jwt = 'eyJabcdefghijk.eyJabcdefghijk.abcdefghij';

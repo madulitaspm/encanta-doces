@@ -81,8 +81,9 @@ jobs:
     if: ${{ inputs.executar && github.ref == 'refs/heads/claude/conclusao-integral' && github.repository == 'madulitaspm/encanta-doces' && (inputs.fase != 'D' || (vars.ENCANTA_FASE_D_AUTORIZADA != '' && vars.ENCANTA_FASE_D_AUTORIZADA == github.sha && github.run_attempt == 1)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # A fase D usa um ambiente PRÓPRIO (revisor e segredos exclusivos); as demais usam o ambiente-teste.
-    environment: ${{ inputs.fase == 'D' && 'ambiente-teste-d' || 'ambiente-teste' }}
+    # Todas as fases usam o mesmo ambiente (um só token já validado). A trava da D é a variável do SHA exato,
+    # a primeira tentativa e o uso único no D1; com um só revisor humano, um segundo ambiente só duplicava o segredo.
+    environment: ambiente-teste
     steps:
       - name: Conferir branch e repositório (defesa adicional)
         env:
@@ -109,7 +110,7 @@ jobs:
       - name: Fase ${{ inputs.fase }} (execução real autorizada)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          # Menor privilégio: o e-mail da proprietária só é entregue à fase D (ambiente-teste-d).
+          # Menor privilégio: o e-mail da proprietária só é entregue à fase D e é OPCIONAL (a conta já existe).
           ENCANTA_PROPRIETARIA_EMAIL: ${{ inputs.fase == 'D' && secrets.ENCANTA_PROPRIETARIA_EMAIL || '' }}
           ACCESS_ORIGEM: ${{ vars.ENCANTA_ACCESS_ORIGEM }}
           PRIVACIDADE: ${{ vars.ENCANTA_PRIVACIDADE || 'passkey' }}

@@ -16,16 +16,41 @@ jobs:
     if: ${{ github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' && github.sha == vars.ENCANTA_VALIDACAO_COMMIT }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      # Reaproveita o resultado do CI SOMENTE quando o commit de disparo altera apenas o arquivo-sinal e o
+      # commit anterior (o código idêntico) tem o CI `ci` concluído com sucesso. Qualquer outra situação roda
+      # a bateria completa (padrão seguro).
+      - name: Reaproveitar o CI do commit anterior (código idêntico)
+        id: reuso
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SINAL: .github/validacao/encanta-publicacao.txt
+        run: |
+          set -euo pipefail
+          ok=false
+          if [ "$(git rev-list --count HEAD)" -gt 1 ] && [ "$(git diff --name-only HEAD~1 HEAD)" = "$SINAL" ]; then
+            pai="$(git rev-parse HEAD~1)"
+            verde="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$pai&per_page=20" --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_sha == "'"$pai"'")] | length' || echo 0)"
+            [ "$verde" -ge 1 ] && ok=true
+          fi
+          echo "ok=$ok" >> "$GITHUB_OUTPUT"
+          echo "CI reaproveitado do commit anterior: $ok"
+      - if: ${{ steps.reuso.outputs.ok != 'true' }}
+        uses: pnpm/action-setup@v4
+      - if: ${{ steps.reuso.outputs.ok != 'true' }}
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm verificar
+      - if: ${{ steps.reuso.outputs.ok != 'true' }}
+        run: pnpm verificar
   preflight:
     needs: verificar
     uses: ./.github/workflows/ambiente-teste.yml

@@ -55,3 +55,16 @@ Worker inexistente só é confirmado pelo código 10007 da Cloudflare.
 4. Token: usa `CLOUDFLARE_API_TOKEN_LEITURA` quando existe (recomendado: token próprio com permissões só
    de leitura — *Account Settings: Read*, *Workers Scripts: Read*, *D1: Read*); sem ele, o workflow entrega
    o token geral e o log registra "token — geral". Novo disparo = novo commit e nova variável.
+
+## Atualização 11/12/2026 — simplificação (decisão da proprietária)
+Causa do bloqueio: os segredos do `ambiente-teste-d` estavam malformados (a verificação isolada
+reprovou o token por espaço/quebra de linha/aspas e o e-mail por formato; as duas checagens são
+independentes). Em vez de duplicar o token, a fase D voltou a usar o `ambiente-teste` (token já
+validado nas fases B/C). Mantidos: variável `ENCANTA_FASE_D_AUTORIZADA` = SHA exato, primeira
+tentativa e uso único no D1. `ENCANTA_PROPRIETARIA_EMAIL` passou a ser OPCIONAL (o vínculo é
+idempotente e a conta já existe): ausente, o vínculo é dispensado; presente e malformado, aborta.
+Tokens: formatos atuais `cfut_`/`cfat_` + 40 caracteres e checksum, ou 40 alfanuméricos legados
+(documentação oficial); `/user/tokens/verify` é o endpoint documentado para token de usuário.
+`wrangler-action` só publica (`wrangler deploy`) e não oferece verificação somente leitura; o
+publicador próprio foi mantido porque cobre estáticos embutidos, preservação de segredos, trava do
+`workers.dev` e fumaça pública já validados.

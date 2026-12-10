@@ -25,7 +25,12 @@ export async function verificarToken({
   } catch (e) {
     saida(`formato do token: REPROVADO — ${e.message}`);
   }
-  r.email = EMAIL_PROPRIETARIA.test(email) ? 'APROVADO (formato; valor não exibido)' : 'REPROVADO';
+  r.email = !email
+    ? 'DISPENSADO (opcional; vínculo da proprietária não será refeito)'
+    : EMAIL_PROPRIETARIA.test(email)
+      ? 'APROVADO (formato; valor não exibido)'
+      : 'REPROVADO (espaço, quebra de linha, aspas ou formato inválido)';
+  if (!token) r.formato = 'REPROVADO (segredo vazio ou ausente neste ambiente)';
   if (r.formato === 'APROVADO') {
     const log = criarLog({ segredos: [token, email].filter(Boolean) });
     const cliente = criarCliente({ buscar, log, fase: 'token-d', token, segredos: [token, email] });
@@ -42,7 +47,7 @@ export async function verificarToken({
   r.ok =
     r.formato === 'APROVADO' &&
     r.autenticacao.startsWith('APROVADO') &&
-    r.email.startsWith('APROVADO');
+    !r.email.startsWith('REPROVADO');
   return r;
 }
 

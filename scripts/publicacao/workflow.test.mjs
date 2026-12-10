@@ -35,9 +35,7 @@ describe('B06 — workflow do ambiente de teste', () => {
     const s = bloco('simulacao');
     expect(s).not.toMatch(/secrets\.|environment:|CLOUDFLARE_API_TOKEN/);
     const e = bloco('executar');
-    expect(e).toMatch(
-      /environment: \$\{\{ inputs\.fase == 'D' && 'ambiente-teste-d' \|\| 'ambiente-teste' \}\}/,
-    );
+    expect(e).toMatch(/environment: ambiente-teste\n/);
     expect(e).toMatch(/inputs\.executar/);
     expect(e).toMatch(/autorização/);
   });
@@ -73,6 +71,12 @@ describe('gatilho deliberado sem a branch padrão', () => {
     expect(wrapper).toContain('.github/validacao/encanta-publicacao.txt');
     expect(wrapper).toContain('github.sha == vars.ENCANTA_VALIDACAO_COMMIT');
     expect(wrapper).toContain('run: pnpm verificar');
+    // Reuso do CI só com commit de disparo que altera apenas o sinal; senão roda a bateria completa.
+    expect(wrapper).toContain('git diff --name-only HEAD~1 HEAD');
+    expect(wrapper).toContain('.conclusion == "success"');
+    expect(wrapper).toMatch(
+      /if: \$\{\{ steps\.reuso\.outputs\.ok != 'true' \}\}\n\s+run: pnpm verificar/,
+    );
     expect((wrapper.match(/uses: \.\/\.github\/workflows\/ambiente-teste.yml/g) ?? []).length).toBe(
       4,
     );
@@ -89,7 +93,7 @@ describe('gatilho deliberado sem a branch padrão', () => {
       ) ?? [],
     ).toHaveLength(1);
     expect(wrapper.slice(wrapper.indexOf('\n  worker:'))).toContain('ENCANTA_PROPRIETARIA_EMAIL:');
-    expect(bloco('executar')).toContain("'ambiente-teste-d' || 'ambiente-teste'");
+    expect(bloco('executar')).toMatch(/environment: ambiente-teste\n/);
   });
 });
 

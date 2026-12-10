@@ -1,6 +1,6 @@
 # Verificação ISOLADA do token da fase D (SOMENTE LEITURA). Não publica, não escreve na Cloudflare, não lê
-# o D1 e não imprime segredo nem e-mail. Usa o ambiente `ambiente-teste-d` (aprovação da revisora) só para
-# ler os dois segredos que a fase D usará. Disparo: push que altere o arquivo-sinal, na branch autorizada.
+# o D1 e não imprime segredo nem e-mail. Usa o ambiente `ambiente-teste` (aprovação da revisora) só para
+# ler os segredos que a fase D usará. Disparo: push que altere o arquivo-sinal, na branch autorizada.
 name: token-fase-d
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
     if: ${{ github.event_name == 'push' && github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    environment: ambiente-teste-d
+    environment: ambiente-teste
     steps:
       - uses: actions/checkout@v4
         with:

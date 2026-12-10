@@ -65,11 +65,19 @@ describe('verificação isolada do token da fase D', () => {
       saida: () => {},
     });
     expect(recusado.ok).toBe(false);
+    const ativo = async () => resposta(200, { success: true, result: { status: 'active' } });
     const semEmail = await verificarToken({
       ambiente: { CLOUDFLARE_API_TOKEN: legitimos[0] },
-      buscar: async () => resposta(200, { success: true, result: { status: 'active' } }),
+      buscar: ativo,
       saida: () => {},
     });
-    expect(semEmail.ok).toBe(false);
+    expect(semEmail.ok).toBe(true); // e-mail é opcional (a conta já existe)
+    expect(semEmail.email).toMatch(/DISPENSADO/);
+    const malformado = await verificarToken({
+      ambiente: { CLOUDFLARE_API_TOKEN: legitimos[0], ENCANTA_PROPRIETARIA_EMAIL: `${EMAIL}\n` },
+      buscar: ativo,
+      saida: () => {},
+    });
+    expect(malformado.ok).toBe(false);
   });
 });
