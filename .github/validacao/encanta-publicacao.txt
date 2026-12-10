@@ -1,2 +1,2 @@
 Disparo da publicacao privada de validacao (Encanta Doces). Sem dados nem segredos.
-Tentativa: 7 (tempo por teste 60 s no CI; mesma configuracao da tentativa 6)
+Tentativa: 8 (marca x-encanta-aplicacao; causa de 404 sem marca nao determinada)
