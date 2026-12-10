@@ -1,0 +1,1 @@
+Sinal da verificacao isolada do token da fase D (somente leitura). Sem dados nem segredos.

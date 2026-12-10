@@ -1,0 +1,35 @@
+# Verificação ISOLADA do token da fase D (SOMENTE LEITURA). Não publica, não escreve na Cloudflare, não lê
+# o D1 e não imprime segredo nem e-mail. Usa o ambiente `ambiente-teste-d` (aprovação da revisora) só para
+# ler os dois segredos que a fase D usará. Disparo: push que altere o arquivo-sinal, na branch autorizada.
+name: token-fase-d
+on:
+  push:
+    branches: [claude/conclusao-integral]
+    paths:
+      - .github/validacao/token-d.txt
+permissions:
+  contents: read
+concurrency:
+  group: token-fase-d
+  cancel-in-progress: false
+jobs:
+  verificar-token:
+    if: ${{ github.event_name == 'push' && github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ambiente-teste-d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verificar formato e autenticação (GET tokens/verify)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ENCANTA_PROPRIETARIA_EMAIL: ${{ secrets.ENCANTA_PROPRIETARIA_EMAIL }}
+        run: |
+          set -euo pipefail
+          [ -n "$CLOUDFLARE_API_TOKEN" ] && echo "::add-mask::$CLOUDFLARE_API_TOKEN" || true
+          node scripts/publicacao/verificar-token.mjs
