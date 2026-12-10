@@ -1,0 +1,34 @@
+# Diagnóstico SOMENTE LEITURA: avalia, no contexto de um workflow chamado (igual ao da fase D), os mesmos
+# fatos usados pela condição do job da fase D. Sem ambiente, sem segredo, sem rede além do GitHub.
+name: diagnostico-fase-d-chamado
+on:
+  workflow_call:
+    inputs:
+      fase:
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  fatos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FASE: ${{ inputs.fase }}
+      SHA: ${{ github.sha }}
+      REF: ${{ github.ref }}
+      TENTATIVA: ${{ github.run_attempt }}
+      VAR_VALOR: ${{ vars.ENCANTA_FASE_D_AUTORIZADA }}
+      VAR_NAO_VAZIA: ${{ vars.ENCANTA_FASE_D_AUTORIZADA != '' }}
+      VAR_IGUAL_SHA: ${{ vars.ENCANTA_FASE_D_AUTORIZADA == github.sha }}
+      CONDICAO_D: ${{ inputs.fase != 'D' || (vars.ENCANTA_FASE_D_AUTORIZADA != '' && vars.ENCANTA_FASE_D_AUTORIZADA == github.sha && github.run_attempt == 1) }}
+      VAL_COMMIT: ${{ vars.ENCANTA_VALIDACAO_COMMIT }}
+    steps:
+      - run: |
+          echo "contexto=workflow chamado"
+          echo "fase=$FASE ref=$REF tentativa=$TENTATIVA"
+          echo "github.sha=$SHA"
+          echo "ENCANTA_FASE_D_AUTORIZADA: nao_vazia=$VAR_NAO_VAZIA tamanho=${#VAR_VALOR} igual_ao_sha=$VAR_IGUAL_SHA"
+          echo "valor_visivel=[$VAR_VALOR]"
+          echo "ENCANTA_VALIDACAO_COMMIT tamanho=${#VAL_COMMIT} igual_ao_sha=$([ "$VAL_COMMIT" = "$SHA" ] && echo true || echo false)"
+          echo "CONDICAO_DO_JOB_D (fase=D simulada com a mesma expressao)=$CONDICAO_D"

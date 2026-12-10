@@ -1,0 +1,1 @@
+Sinal do diagnostico (somente leitura). Sem dados nem segredos.

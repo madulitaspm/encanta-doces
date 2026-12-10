@@ -1,0 +1,28 @@
+# Disparo do diagnóstico (SOMENTE LEITURA, sem segredo e sem ambiente): push que altere o arquivo-sinal.
+name: diagnostico-fase-d
+on:
+  push:
+    branches: [claude/conclusao-integral]
+    paths:
+      - .github/validacao/diagnostico-d.txt
+permissions:
+  contents: read
+jobs:
+  chamado:
+    if: ${{ github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' }}
+    uses: ./.github/workflows/diagnostico-fase-d-chamado.yml
+    with:
+      fase: D
+  direto:
+    if: ${{ github.repository == 'madulitaspm/encanta-doces' && github.ref == 'refs/heads/claude/conclusao-integral' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SHA: ${{ github.sha }}
+      VAR_VALOR: ${{ vars.ENCANTA_FASE_D_AUTORIZADA }}
+      IGUAL: ${{ vars.ENCANTA_FASE_D_AUTORIZADA == github.sha }}
+    steps:
+      - run: |
+          echo "contexto=job direto (nao chamado)"
+          echo "github.sha=$SHA"
+          echo "ENCANTA_FASE_D_AUTORIZADA tamanho=${#VAR_VALOR} igual_ao_sha=$IGUAL valor_visivel=[$VAR_VALOR]"
