@@ -161,11 +161,17 @@ function cloudflareFalsa(opcoes = {}) {
       return ok({ id: opcoes.workerRetornado ?? ALVO.worker });
     if (p.endsWith('/subdomain') && m === 'POST')
       return ok({ enabled: !opcoes.workersDevDesligado, previews_enabled: false });
-    if (p.endsWith('/subdomain') && m === 'GET')
+    if (p.endsWith('/subdomain') && m === 'GET') {
+      // Consistência eventual: as primeiras leituras ainda devolvem o estado anterior.
+      if (opcoes.leiturasAtrasadas > 0) {
+        opcoes.leiturasAtrasadas -= 1;
+        return ok({ enabled: false, previews_enabled: false });
+      }
       return ok({
         enabled: !opcoes.workersDevDesligado,
         previews_enabled: opcoes.previsoesLigadas ?? false,
       });
+    }
     if (p.endsWith('/secrets') && m === 'GET')
       return ok((opcoes.segredos ?? []).map((name) => ({ name, type: 'secret_text' })));
     if (p.endsWith('/schedules')) return ok({ schedules: [] });
@@ -948,6 +954,15 @@ describe('B02 — a fase D só termina bem se TUDO passar (inclusive workers.dev
   });
   it('aprova o caminho feliz', async () => {
     expect(await rodarD({})).toMatchObject({ enviado: true, workersDev: true, previsoes: false });
+  });
+  it('leitura do workers.dev atrasada (consistência eventual) é relida e aprova só quando habilitado', async () => {
+    expect(await rodarD({ leiturasAtrasadas: 3 })).toMatchObject({
+      enviado: true,
+      workersDev: true,
+    });
+  });
+  it('workers.dev que não habilita dentro da janela reprova (nunca vira aprovado)', async () => {
+    await expect(rodarD({ leiturasAtrasadas: 99 })).rejects.toThrow(/workers\.dev NÃO está/);
   });
   it('workers.dev desabilitado reprova', async () => {
     await expect(rodarD({ workersDevDesligado: true })).rejects.toThrow(/workers\.dev/);

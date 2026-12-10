@@ -521,9 +521,22 @@ export async function faseD({
 
   const resumo = { enviado: true, workersDev: false, previsoes: false, origem };
   try {
-    const conferencia = await cliente.chamar('workerSubdominioLer');
-    resumo.workersDev = conferencia.json?.result?.enabled === true;
-    resumo.previsoes = conferencia.json?.result?.previews_enabled === true;
+    // A leitura logo após o POST pode devolver o estado anterior (consistência eventual da API).
+    // Relê por uma janela curta; o estado final exigido continua sendo "habilitado": sem isso reprova.
+    const espera = esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    let conferencia;
+    for (let t = 1; t <= 6; t += 1) {
+      conferencia = await cliente.chamar('workerSubdominioLer');
+      resumo.workersDev = conferencia.json?.result?.enabled === true;
+      resumo.previsoes = conferencia.json?.result?.previews_enabled === true;
+      if (conferencia.ok && resumo.workersDev) break;
+      log.registrar(
+        'D',
+        'workers.dev',
+        `leitura ${t}/6: HTTP ${conferencia.status}, enabled=${String(conferencia.json?.result?.enabled)}`,
+      );
+      if (t < 6) await espera(esperaMs ?? 5000);
+    }
     if (!conferencia.ok || !resumo.workersDev)
       throw new Divergencia('workers.dev NÃO está habilitado para o Worker: publicação reprovada');
     if (
