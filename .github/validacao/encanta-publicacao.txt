@@ -1,2 +1,2 @@
 Disparo da publicacao privada de validacao (Encanta Doces). Sem dados nem segredos.
-Tentativa: 5 (revisao visual D16, IA real gratuita, migracao 0049)
+Tentativa: 6 (verificacao final aceita a IA acordada; migracao 0049 ja aplicada)
