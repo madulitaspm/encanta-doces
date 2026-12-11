@@ -13,6 +13,7 @@ import {
   lerConviteDoEndereco,
   MENSAGEM_ACESSO,
   recuperarSenha,
+  cadastrarConta,
   suportaPasskey,
   type MotivoAcesso,
 } from './passkey';
@@ -113,9 +114,78 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
         Use um aparelho só seu para manter a conexão. Em computador compartilhado, deixe a opção
         desmarcada e use Sair ao terminar.
       </p>
+      <CriarConta />
       <EsqueciSenha />
       {aoAtivar ? <PrimeiroAcesso aoAtivar={aoAtivar} /> : null}
     </>
+  );
+}
+
+/** Cadastro aberto: e-mail e senha (6+ caracteres). A conta nova começa com a sua própria empresa, vazia. */
+function CriarConta() {
+  const { tentarDeNovo } = useControleSessao();
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [repete, setRepete] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  async function criar(e: React.FormEvent) {
+    e.preventDefault();
+    if (senha !== repete) return setAviso('As duas senhas não são iguais.');
+    setAviso(null);
+    setOcupado(true);
+    setMotivo(null);
+    const r = await cadastrarConta(email.trim(), senha);
+    setOcupado(false);
+    setSenha('');
+    setRepete('');
+    if (r.ok) tentarDeNovo();
+    else setMotivo(r.motivo);
+  }
+
+  return (
+    <details className="criar-conta">
+      <summary>Criar uma conta</summary>
+      <form onSubmit={criar}>
+        <p>
+          Sua conta começa com uma empresa nova e vazia. Ela não enxerga os dados de nenhuma outra
+          conta.
+        </p>
+        <Campo
+          rotulo="E-mail da nova conta"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Campo
+          rotulo="Crie uma senha"
+          ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
+          type="password"
+          autoComplete="new-password"
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+        />
+        <Campo
+          rotulo="Repita a senha da nova conta"
+          type="password"
+          autoComplete="new-password"
+          value={repete}
+          onChange={(e) => setRepete(e.target.value)}
+        />
+        <Botao
+          type="submit"
+          disabled={ocupado || !email.includes('@') || senha.length < 6}
+          aria-busy={ocupado}
+        >
+          {ocupado ? 'Criando…' : 'Criar conta e entrar'}
+        </Botao>
+        {aviso ? <p role="alert">{aviso}</p> : null}
+        {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
+      </form>
+    </details>
   );
 }
 
@@ -174,7 +244,7 @@ function EsqueciSenha() {
         />
         <Campo
           rotulo="Nova senha"
-          ajuda="Pelo menos 12 caracteres. Uma frase longa funciona bem."
+          ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
           type="password"
           autoComplete="new-password"
           value={senha}
@@ -190,7 +260,7 @@ function EsqueciSenha() {
         <Botao
           type="submit"
           disabled={
-            ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 12
+            ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 6
           }
           aria-busy={ocupado}
         >
@@ -279,7 +349,7 @@ function PrimeiroAcesso({ aoAtivar }: { aoAtivar: (convite: string) => void }) {
       />
       <Campo
         rotulo="Crie sua senha"
-        ajuda="Pelo menos 12 caracteres. Uma frase longa funciona bem."
+        ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
         type="password"
         autoComplete="new-password"
         value={senha}
@@ -294,7 +364,7 @@ function PrimeiroAcesso({ aoAtivar }: { aoAtivar: (convite: string) => void }) {
       />
       <Botao
         onClick={criarSenha}
-        disabled={ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 12}
+        disabled={ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 6}
         aria-busy={ocupado}
       >
         {ocupado ? 'Conferindo…' : 'Criar minha senha e entrar'}

@@ -46,6 +46,7 @@ const CorpoSenhaEntrar = z
 const CorpoSenhaDefinir = z
   .object({ codigo: z.string().min(1).max(200), email: Email, senha: z.string().max(300) })
   .strict();
+const CorpoCadastro = z.object({ email: Email, senha: z.string().max(300) }).strict();
 const CorpoSenhaTrocar = z
   .object({ senhaAtual: z.string().min(1).max(128), senhaNova: z.string().max(300) })
   .strict();
@@ -284,8 +285,8 @@ export function registrarRotasAcesso(
           `INSERT INTO convites_acesso (id, usuario_id, perfil_na_emissao, token_hash, criado_por, criado_em, expira_em)
            SELECT ?, u.id, u.perfil, ?, 'primeiro-acesso', ?, ?
              FROM usuarios u
-            WHERE u.perfil = 'proprietaria' AND u.ativo = 1
-              AND (SELECT COUNT(*) FROM usuarios x WHERE x.perfil = 'proprietaria' AND x.ativo = 1) = 1
+            WHERE u.perfil = 'proprietaria' AND u.ativo = 1 AND u.autocadastro = 0
+              AND (SELECT COUNT(*) FROM usuarios x WHERE x.perfil = 'proprietaria' AND x.ativo = 1 AND x.autocadastro = 0) = 1
               AND NOT EXISTS (SELECT 1 FROM credenciais_acesso k WHERE k.usuario_id = u.id)
               AND NOT EXISTS (SELECT 1 FROM credenciais_senha cs WHERE cs.usuario_id = u.id)
               AND NOT EXISTS (SELECT 1 FROM convites_acesso c2
@@ -332,7 +333,9 @@ export function registrarRotasAcesso(
     const motivo = validarSenhaNova(b.data.senha, b.data.email);
     if (motivo) return c.json({ erro: motivo }, 422);
     const alvo = await db
-      .prepare(`SELECT id, identificador FROM usuarios WHERE perfil = 'proprietaria' AND ativo = 1`)
+      .prepare(
+        `SELECT id, identificador FROM usuarios WHERE perfil = 'proprietaria' AND ativo = 1 AND autocadastro = 0`,
+      )
       .all<{ id: string; identificador: string }>();
     if (alvo.results.length !== 1) return c.json({ erro: 'PRIMEIRO_ACESSO_ENCERRADO' }, 409);
     const dono = alvo.results[0]!;
@@ -349,7 +352,7 @@ export function registrarRotasAcesso(
           .prepare(
             `INSERT INTO credenciais_senha (usuario_id, salt, hash, iteracoes, definida_em)
              SELECT u.id, ?, ?, ?, ? FROM usuarios u
-              WHERE u.id = ? AND u.perfil = 'proprietaria' AND u.ativo = 1
+              WHERE u.id = ? AND u.perfil = 'proprietaria' AND u.ativo = 1 AND u.autocadastro = 0
                 AND NOT EXISTS (SELECT 1 FROM credenciais_senha cs WHERE cs.usuario_id = u.id)
                 AND NOT EXISTS (SELECT 1 FROM credenciais_acesso k WHERE k.usuario_id = u.id)
                 AND NOT EXISTS (SELECT 1 FROM convites_acesso c2
@@ -423,7 +426,7 @@ export function registrarRotasAcesso(
       .prepare(
         `SELECT u.id, u.identificador FROM usuarios u
            JOIN credenciais_senha s ON s.usuario_id = u.id
-          WHERE u.perfil = 'proprietaria' AND u.ativo = 1`,
+          WHERE u.perfil = 'proprietaria' AND u.ativo = 1 AND u.autocadastro = 0`,
       )
       .all<{ id: string; identificador: string }>();
     if (alvo.results.length !== 1) return c.json({ erro: 'RECUPERACAO_INDISPONIVEL' }, 409);
@@ -650,6 +653,78 @@ export function registrarRotasAcesso(
     c.header('set-cookie', cookieDeSessao(cfg, sessao.token, manter), { append: true });
     limpar();
     return c.redirect('/', 302);
+  });
+
+  /**
+   * Cadastro aberto (V1): e-mail + senha, sem código, Passkey ou verificação de e-mail. Cada conta nova
+   * ganha a SUA empresa, vazia, e vira proprietária só dela. Nunca toca na empresa nem nas contas
+   * existentes, e nunca reutiliza um e-mail já cadastrado. Marca `autocadastro = 1`, o que a exclui dos
+   * fluxos de primeiro acesso e de "esqueci minha senha" da proprietária original.
+   */
+  app.post('/api/acesso/cadastro', async (c) => {
+    const cfg = acessoWeb(c);
+    if (!cfg) return naoEncontrado(c);
+    const agora = relogio();
+    const db = c.env.DB;
+    for (const [acao, origem, limite, janelaMs] of [
+      ['cadastro-ip', ipDe(c), 5, 3_600_000],
+      ['cadastro-ip-dia', ipDe(c), 15, 86_400_000],
+      ['cadastro-global', 'global', 200, 86_400_000],
+    ] as const)
+      if (!(await permitirTentativa(db, { acao, origem, limite, janelaMs, agora })))
+        return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const b = CorpoCadastro.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+    const motivo = validarSenhaNova(b.data.senha, b.data.email);
+    if (motivo) return c.json({ erro: motivo }, 422);
+    const existe = await db
+      .prepare(`SELECT 1 AS x FROM usuarios WHERE lower(identificador) = ?`)
+      .bind(b.data.email)
+      .first();
+    if (existe) return c.json({ erro: 'EMAIL_JA_CADASTRADO' }, 409);
+    const cred = await gerarCredencialDeSenha(b.data.senha);
+    const empresaId = novoId();
+    const usuarioId = novoId();
+    try {
+      await db.batch([
+        db
+          .prepare(
+            `INSERT INTO empresas (id, nome, ficticia, criado_em) VALUES (?, 'Minha empresa', 0, ?)`,
+          )
+          .bind(empresaId, agora),
+        db
+          .prepare(
+            `INSERT INTO usuarios (id, empresa_id, identificador, perfil, ativo, criado_em, autocadastro)
+             VALUES (?, ?, ?, 'proprietaria', 1, ?, 1)`,
+          )
+          .bind(usuarioId, empresaId, b.data.email, agora),
+        db
+          .prepare(
+            `INSERT INTO credenciais_senha (usuario_id, salt, hash, iteracoes, definida_em) VALUES (?, ?, ?, ?, ?)`,
+          )
+          .bind(usuarioId, cred.salt, cred.hash, cred.iteracoes, agora),
+      ]);
+    } catch {
+      // Corrida de dois cadastros com o mesmo e-mail: a restrição UNIQUE desfaz o lote inteiro.
+      return c.json({ erro: 'EMAIL_JA_CADASTRADO' }, 409);
+    }
+    const sessao = await criarSessao(db, {
+      usuarioId,
+      credencialId: null,
+      aparelho: 'Navegador',
+      agora,
+    });
+    await auditar(db, {
+      atorTipo: 'sistema',
+      atorId: 'cadastro',
+      acao: 'acesso.cadastro',
+      entidade: 'usuario',
+      entidadeId: usuarioId,
+      agora,
+    });
+    c.header('set-cookie', cookieDeSessao(cfg, sessao.token));
+    c.header('cache-control', 'no-store');
+    return c.json({ ok: true, perfil: 'proprietaria' }, 201);
   });
 
   app.post('/api/acesso/senha/trocar', autenticado, permissao('sessao:ler'), async (c) => {

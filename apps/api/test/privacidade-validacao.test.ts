@@ -28,6 +28,7 @@ it('validação Passkey: todo endpoint de negócio cadastrado recusa visitante s
     'POST /api/acesso/senha/definir',
     'POST /api/acesso/senha/entrar',
     'POST /api/acesso/senha/recuperar',
+    'POST /api/acesso/cadastro',
     'GET /api/acesso/google',
     'GET /api/acesso/opcoes',
   ]);

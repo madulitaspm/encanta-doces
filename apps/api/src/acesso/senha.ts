@@ -6,12 +6,25 @@
 import { deBase64url, aleatorio, paraBase64url } from './nucleo';
 
 export const ITERACOES_SENHA = 100_000;
-export const SENHA_MIN = 12;
+export const SENHA_MIN = 6;
 export const SENHA_MAX = 128;
 
 /** Senhas notoriamente comuns (comparadas sem diferenciar maiúsculas e sem separadores). */
 const COMUNS = new Set(
   [
+    '123456',
+    '1234567',
+    '12345678',
+    '123123',
+    '111111',
+    '000000',
+    'abcdef',
+    'qwerty',
+    'qwerty123',
+    'senha',
+    'senha123',
+    'password',
+    'mudar123',
     'senha1234567',
     '123456789012',
     'qwertyuiop12',
@@ -40,7 +53,7 @@ export function validarSenhaNova(senha: unknown, email?: string): string | null 
   if (senha.length > SENHA_MAX || new TextEncoder().encode(senha).length > 256)
     return 'SENHA_LONGA';
   const chave = senha.toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (COMUNS.has(chave) || new Set(senha).size < 6) return 'SENHA_FRACA';
+  if (COMUNS.has(chave) || new Set(senha).size < 4) return 'SENHA_FRACA';
   const local =
     (email ?? '')
       .split('@')[0]

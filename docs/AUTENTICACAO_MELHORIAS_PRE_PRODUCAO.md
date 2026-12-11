@@ -31,3 +31,15 @@
 - **Login com Google:** `GET /api/acesso/google`, OAuth 2.0 com `state` em cookie, e-mail verificado (`email_verified`) de exatamente um usuário ativo já cadastrado. Nunca cria conta nem perfil. Sem `GOOGLE_ID` e `GOOGLE_SECRET` (Secrets do Worker) a rota não existe e o botão não aparece. Fluxo escrito direto no formato oficial do Google (a biblioteca `@hono/oauth-providers` foi avaliada e descartada: envia o corpo do token em formato não documentado e não pôde ser testada contra o Google).
 - **Troca de senha:** agora em Configurações ("Minha senha").
 - **Recuperação por link de e-mail:** NÃO implementada. Exige provedor de e-mail gratuito, sem cartão e sem domínio, ainda não confirmado.
+
+## Cadastro aberto (V1, a pedido da proprietária)
+
+- **O que existe:** `POST /api/acesso/cadastro` (e-mail + senha de 6+ caracteres, sem código, Passkey, Google ou verificação por e-mail). Cada conta nova cria a **sua** empresa, vazia, e é proprietária só dela. Migração aditiva `0051` (`usuarios.autocadastro`): contas existentes ficam com 0; os fluxos de primeiro acesso, código temporário e "esqueci minha senha" só enxergam contas com 0, então um cadastro novo nunca assume nem redefine a conta da proprietária original.
+- **Isolamento:** todo dado de negócio já é por `empresa_id`. Testes cobrem usuários, pedidos, revogação e tabelas da empresa original.
+- **Hash:** PBKDF2 (mesmo da conta original). Limites de cadastro: 5 por hora e 15 por dia por IP, 200 por dia no total.
+- **Riscos assumidos na V1 (decisão da proprietária) — tratar antes da versão definitiva:**
+  - Sem verificação de e-mail: qualquer pessoa pode cadastrar qualquer e-mail não usado, e a existência de uma conta pode ser descoberta pelo cadastro (limitada por taxa).
+  - Senha mínima de 6 caracteres (com bloqueio das mais óbvias): fraca contra adivinhação. Recomendado voltar a 10+ e exigir verificação de e-mail.
+  - **IA para todas as contas:** todas compartilham o orçamento gratuito do Workers AI (8.000 neurons e 150 chamadas por dia). Estranhos podem esgotá-lo e deixar a IA indisponível para a proprietária. Mitigação futura: IA só para contas aprovadas, ou cota por empresa.
+  - Cadastros ocupam o D1 gratuito. Mitigação: limites acima e, se necessário, fechar o cadastro.
+- **Como fechar o cadastro:** hoje não há interruptor; é preciso nova publicação. Um interruptor por variável do Worker é a melhoria mais simples.

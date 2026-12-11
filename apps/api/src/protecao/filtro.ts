@@ -267,6 +267,7 @@ const ROTAS_SEM_USUARIO = new Set([
   '/api/acesso/primeiro-acesso',
   '/api/acesso/senha/definir',
   '/api/acesso/senha/recuperar',
+  '/api/acesso/cadastro',
   '/api/acesso/senha/entrar',
   '/api/acesso/opcoes',
   '/api/acesso/google',

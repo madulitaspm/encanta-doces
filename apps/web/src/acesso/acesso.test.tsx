@@ -279,6 +279,47 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(screen.queryByText(/Sem conexão/)).toBeNull();
   });
 
+  it('criar conta: envia só e-mail e senha à rota de cadastro, esvazia a senha da tela e entra', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/cadastro': () => {
+          s.e.logado = true;
+          return json({ ok: true, perfil: 'proprietaria' }, 201);
+        },
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Criar uma conta'));
+    await userEvent.type(screen.getByLabelText('E-mail da nova conta'), 'ana@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Crie uma senha'), 'abc123');
+    await userEvent.type(screen.getByLabelText('Repita a senha da nova conta'), 'abc123');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta e entrar' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/cadastro')!;
+    expect(c.metodo).toBe('POST');
+    expect(Object.keys(c.corpo as object).sort()).toEqual(['email', 'senha']);
+  });
+
+  it('criar conta: e-mail já usado (409) e senhas diferentes mostram mensagens próprias', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/cadastro': () => json({ erro: 'EMAIL_JA_CADASTRADO' }, 409),
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Criar uma conta'));
+    await userEvent.type(screen.getByLabelText('E-mail da nova conta'), 'ana@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Crie uma senha'), 'abc123');
+    await userEvent.type(screen.getByLabelText('Repita a senha da nova conta'), 'abc124');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta e entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/não são iguais/);
+    await userEvent.clear(screen.getByLabelText('Repita a senha da nova conta'));
+    await userEvent.type(screen.getByLabelText('Repita a senha da nova conta'), 'abc123');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta e entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Já existe uma conta/);
+    expect(screen.queryByText(/Sem conexão/)).toBeNull();
+  });
+
   it('e-mail e senha: entra, não guarda a senha na tela e mostra erro uniforme se falhar', async () => {
     const s = servidor({
       respostas: {

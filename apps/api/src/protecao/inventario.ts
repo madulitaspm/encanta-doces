@@ -192,6 +192,13 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   },
   {
     metodo: 'POST',
+    caminho: '/api/acesso/cadastro',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada (IP/dia e global); cria uma empresa nova e vazia e uma proprietária só dela (autocadastro = 1); nunca reutiliza e-mail existente nem acessa a empresa de outra conta.',
+  },
+  {
+    metodo: 'POST',
     caminho: '/api/acesso/senha/entrar',
     permissao: null,
     protegidos: [],

@@ -41,7 +41,7 @@ export function TrocarSenha() {
           c === 'SENHA_ATUAL_INCORRETA'
             ? 'A senha atual não confere.'
             : c === 'SENHA_CURTA'
-              ? 'A senha nova precisa ter pelo menos 12 caracteres.'
+              ? 'A senha nova precisa ter pelo menos 6 caracteres.'
               : c === 'SENHA_FRACA'
                 ? 'Essa senha é fácil de adivinhar. Use uma frase longa.'
                 : 'Não foi possível alterar a senha agora.',
@@ -64,7 +64,7 @@ export function TrocarSenha() {
         />
         <Campo
           rotulo="Nova senha"
-          ajuda="Pelo menos 12 caracteres."
+          ajuda="Pelo menos 6 caracteres."
           type="password"
           autoComplete="new-password"
           value={nova}
@@ -79,7 +79,7 @@ export function TrocarSenha() {
         />
         <Botao
           type="submit"
-          disabled={ocupado || atual.length < 1 || nova.length < 12}
+          disabled={ocupado || atual.length < 1 || nova.length < 6}
           aria-busy={ocupado}
         >
           {ocupado ? 'Alterando…' : 'Alterar senha'}

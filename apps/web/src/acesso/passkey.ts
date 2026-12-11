@@ -25,6 +25,7 @@ export type MotivoAcesso =
   | 'senha-curta'
   | 'senha-fraca'
   | 'email-diferente'
+  | 'email-ja-cadastrado'
   | 'ativacao-indisponivel';
 
 export type ResultadoAcesso = { ok: true } | { ok: false; motivo: MotivoAcesso };
@@ -46,10 +47,12 @@ export const MENSAGEM_ACESSO: Readonly<Record<MotivoAcesso, string>> = {
   rede: 'Sem conexão com o servidor. Confira a internet e tente de novo.',
   indisponivel: 'A entrada por chave de acesso não está disponível neste ambiente.',
   'credenciais-invalidas': 'E-mail ou senha incorretos. Confira e tente de novo.',
-  'senha-curta': 'A senha precisa ter pelo menos 12 caracteres.',
+  'senha-curta': 'A senha precisa ter pelo menos 6 caracteres.',
   'senha-fraca':
     'Essa senha é fácil de adivinhar. Use uma frase longa, sem seu nome nem o nome da loja.',
   'email-diferente': 'Este não é o e-mail cadastrado para a proprietária. Confira o endereço.',
+  'email-ja-cadastrado':
+    'Já existe uma conta com este e-mail. Use Entrar, ou Esqueci minha senha se não lembra dela.',
   'ativacao-indisponivel':
     'O código de ativação ainda não está valendo neste ambiente. Confira, no painel da Cloudflare, os dois segredos (código e data limite em até 7 dias) e se clicou em Deploy.',
 };
@@ -171,7 +174,11 @@ const motivoDaSenha = (status: number, erro: unknown): MotivoAcesso => {
   if (status === 403) return 'codigo-invalido';
   if (status === 404) return 'ativacao-indisponivel';
   if (status === 409)
-    return erro === 'EMAIL_DIFERENTE' ? 'email-diferente' : 'primeiro-acesso-encerrado';
+    return erro === 'EMAIL_DIFERENTE'
+      ? 'email-diferente'
+      : erro === 'EMAIL_JA_CADASTRADO'
+        ? 'email-ja-cadastrado'
+        : 'primeiro-acesso-encerrado';
   if (status === 422) return erro === 'SENHA_CURTA' ? 'senha-curta' : 'senha-fraca';
   if (status === 429) return 'tentativas';
   return 'recusado';
@@ -191,6 +198,22 @@ export async function entrarComSenha(
       fetchImpl,
     );
     return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Cadastro aberto: e-mail e senha criam uma conta com a sua empresa vazia e já abrem a sessão. */
+export async function cadastrarConta(
+  email: string,
+  senha: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/cadastro', { email, senha }, fetchImpl);
+    return r.status === 201 && r.corpo?.['ok'] === true
       ? { ok: true }
       : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
   } catch (e) {
