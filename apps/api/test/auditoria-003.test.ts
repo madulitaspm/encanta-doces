@@ -98,6 +98,8 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
     expect(rotas.map((r) => `${r.method} ${r.path}`).sort()).toEqual(
       [
         'GET /api/acesso/aparelhos',
+        'GET /api/acesso/google',
+        'GET /api/acesso/opcoes',
         'GET /api/acesso/usuarios',
         'GET /api/agentes',
         'GET /api/agentes/consumo',
@@ -196,6 +198,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'POST /api/acesso/primeiro-acesso',
         'POST /api/acesso/senha/definir',
         'POST /api/acesso/senha/entrar',
+        'POST /api/acesso/senha/recuperar',
         'POST /api/acesso/senha/trocar',
         'POST /api/acesso/sair',
         'POST /api/acesso/sair-todos',
