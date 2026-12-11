@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 132 rotas.
+Total: 135 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -46,7 +46,10 @@ Total: 132 rotas.
 | POST | `/api/acesso/passkey/registro/opcoes` | pública | — | Pública; convite de uso único; sem dado da empresa. |
 | POST | `/api/acesso/passkey/registro/verificar` | pública | — | Pública; convite + desafio de uso único. |
 | POST | `/api/acesso/senha/definir` | pública | — | Pública e limitada; exige o código de ativação (segredo do Worker); cria a senha UMA vez da única proprietária sem credencial. |
+| POST | `/api/acesso/senha/recuperar` | pública | — | Pública e limitada; exige o código temporário do painel da Cloudflare; só a única proprietária ativa, com o e-mail dela; encerra as sessões antigas. |
 | POST | `/api/acesso/senha/entrar` | pública | — | Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada. |
+| GET | `/api/acesso/opcoes` | pública | — | Pública; só informa se o login com Google está configurado (verdadeiro/falso). |
+| GET | `/api/acesso/google` | pública | — | Pública e limitada; OAuth do Google com state; só entra e-mail verificado de usuário já autorizado; nunca cria conta nem perfil; resposta uniforme na recusa. |
 | POST | `/api/acesso/primeiro-acesso` | pública | — | Pública e limitada; código de ativação (segredo do Worker) emite só convite de uso único da proprietária sem Passkey. |
 | POST | `/api/acesso/passkey/entrada/opcoes` | pública | — | Pública; só opções WebAuthn. |
 | POST | `/api/acesso/passkey/entrada/verificar` | pública | — | Pública; assinatura da passkey + desafio de uso único. |

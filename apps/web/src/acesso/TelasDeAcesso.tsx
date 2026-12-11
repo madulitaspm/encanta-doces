@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Botao } from '../componentes/Botao';
 import { Campo } from '../componentes/Campo';
+import { lerOpcoesDeAcesso } from '../api/cliente';
 import { navegar, useCaminho } from '../app/roteador';
 import { useControleSessao } from '../sessao/SessaoProvider';
 import {
@@ -42,13 +43,9 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
 
   useEffect(() => {
     let vivo = true;
-    fetch('/api/acesso/opcoes', { credentials: 'same-origin' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((o: unknown) => {
-        if (vivo && o && typeof o === 'object' && (o as Record<string, unknown>)['google'] === true)
-          setGoogleLigado(true);
-      })
-      .catch(() => undefined);
+    lerOpcoesDeAcesso().then((o) => {
+      if (vivo && o.google) setGoogleLigado(true);
+    });
     return () => {
       vivo = false;
     };
@@ -156,9 +153,9 @@ function EsqueciSenha() {
         <p>
           Por enquanto a redefinição usa um código temporário que só você cria, no painel da
           Cloudflare (Workers e Pages, encanta-doces-teste, Settings, Variables and Secrets). Crie
-          os segredos <code>CODIGO_PRIMEIRO_ACESSO</code> (24 caracteres ou mais) e{' '}
-          <code>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</code> (uma data até 7 dias à frente, como{' '}
-          <code>2026-12-17T23:59:00Z</code>), clique em Deploy e volte aqui. Depois de entrar,
+          os segredos <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou mais) e{' '}
+          <strong>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</strong> (uma data até 7 dias à frente, como{' '}
+          <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de entrar,
           apague os dois segredos.
         </p>
         <Campo
@@ -169,7 +166,7 @@ function EsqueciSenha() {
           onChange={(e) => setCodigo(e.target.value)}
         />
         <Campo
-          rotulo="Seu e-mail"
+          rotulo="E-mail da sua conta"
           type="email"
           autoComplete="username"
           value={email}

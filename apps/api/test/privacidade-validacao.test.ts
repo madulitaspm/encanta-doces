@@ -27,6 +27,9 @@ it('validação Passkey: todo endpoint de negócio cadastrado recusa visitante s
     'POST /api/acesso/primeiro-acesso',
     'POST /api/acesso/senha/definir',
     'POST /api/acesso/senha/entrar',
+    'POST /api/acesso/senha/recuperar',
+    'GET /api/acesso/google',
+    'GET /api/acesso/opcoes',
   ]);
   const rotas = new Map<string, { method: string; path: string }>();
   for (const { method, path } of app.routes) {

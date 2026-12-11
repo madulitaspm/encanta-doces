@@ -73,6 +73,21 @@ export interface RespostaPublica {
   corpo: Record<string, unknown> | null;
 }
 
+/** Opções públicas da tela de entrada (só verdadeiro/falso; nada da empresa). */
+export async function lerOpcoesDeAcesso(fetchImpl?: typeof fetch): Promise<{ google: boolean }> {
+  try {
+    const executar = fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
+    const r = await executar('/api/acesso/opcoes', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    const j = r.ok ? ((await r.json()) as Record<string, unknown> | null) : null;
+    return { google: j?.['google'] === true };
+  } catch {
+    return { google: false };
+  }
+}
+
 /** POST sem sessão para a entrada por passkey. Nunca guarda nada no navegador; o cookie de sessão é do servidor. */
 export async function postarAcessoPublico(
   caminho: string,
