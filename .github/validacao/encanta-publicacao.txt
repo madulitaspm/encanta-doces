@@ -1,2 +1,2 @@
 Disparo da publicacao privada de validacao (Encanta Doces). Sem dados nem segredos.
-Tentativa: 12 (acesso por e-mail e senha, manter conectada, esqueci minha senha; migração 0050)
+Tentativa: 13 (cadastro aberto por e-mail e senha, esqueci minha senha corrigido; migração 0051)
