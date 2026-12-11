@@ -25,3 +25,9 @@
 - "Manter conectada neste aparelho": sessão por senha de 30 dias, sem corte por ociosidade (migração aditiva 0050, coluna `sessoes_senha.lembrar`). Sem marcar, vale 12 h de ociosidade e 7 dias no máximo, como antes.
 - Troca de senha: já existe em "Minha sessão" (exige a senha atual e encerra as outras sessões).
 - Fase 2 (login com Google, `@hono/oauth-providers`) e Fase 3 (recuperação por link de e-mail) dependem de credenciais e de um provedor de e-mail gratuito ainda não confirmados.
+
+## Fase 2 e "Esqueci minha senha" (12/2026)
+- **Esqueci minha senha (na tela de entrada):** sem e-mail, usa o código temporário do painel da Cloudflare (`CODIGO_PRIMEIRO_ACESSO` e `CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE`, até 7 dias). Só a única proprietária ativa, com o e-mail dela e só se já tem senha. Troca a senha, encerra as sessões antigas e abre uma nova. Limite de 5 tentativas por hora por IP. Depois de usar, apagar os dois segredos. Rota: `POST /api/acesso/senha/recuperar`.
+- **Login com Google:** `GET /api/acesso/google`, OAuth 2.0 com `state` em cookie, e-mail verificado (`email_verified`) de exatamente um usuário ativo já cadastrado. Nunca cria conta nem perfil. Sem `GOOGLE_ID` e `GOOGLE_SECRET` (Secrets do Worker) a rota não existe e o botão não aparece. Fluxo escrito direto no formato oficial do Google (a biblioteca `@hono/oauth-providers` foi avaliada e descartada: envia o corpo do token em formato não documentado e não pôde ser testada contra o Google).
+- **Troca de senha:** agora em Configurações ("Minha senha").
+- **Recuperação por link de e-mail:** NÃO implementada. Exige provedor de e-mail gratuito, sem cartão e sem domínio, ainda não confirmado.

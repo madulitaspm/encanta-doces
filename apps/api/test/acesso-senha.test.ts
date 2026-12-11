@@ -163,7 +163,7 @@ describe('e-mail e senha (V1)', () => {
   it('e-mail diferente do já cadastrado é recusado (409)', async () => {
     const m = await montar();
     await m.db
-      .prepare(`UPDATE usuarios SET identificador = 'outra@exemplo.com' WHERE id='usr-dona'`)
+      .prepare(`UPDATE usuarios SET identificador = 'maria.x@exemplo.com' WHERE id='usr-dona'`)
       .run();
     expect((await m.definir()).status).toBe(409);
   });
@@ -287,6 +287,69 @@ describe('e-mail e senha (V1)', () => {
       .prepare(`SELECT lembrar, count(*) AS n FROM sessoes_senha GROUP BY lembrar ORDER BY lembrar`)
       .all<{ lembrar: number; n: number }>();
     expect(leitura.results.map((l) => l.lembrar)).toEqual([0, 1]);
+  });
+
+  it('esqueci minha senha: código do painel + e-mail da dona; troca a senha, encerra sessões antigas, sem enumeração', async () => {
+    const m = await montar();
+    const r0 = await m.definir();
+    expect(r0.status).toBe(200);
+    const antiga = m.cookieDe(r0);
+    const NOVA = 'Outra-frase-bem-longa-2027';
+    const rec = (o: Record<string, unknown> = {}, ip = '203.0.113.81') =>
+      m.post(
+        '/api/acesso/senha/recuperar',
+        { codigo: CODIGO, email: EMAIL, senha: NOVA, ...o },
+        ip,
+      );
+    // Código errado, e-mail errado e senha fraca: recusados sem trocar nada.
+    expect((await rec({ codigo: 'x'.repeat(30) }, '203.0.113.82')).status).toBe(403);
+    expect((await rec({ email: 'maria.x@exemplo.com' }, '203.0.113.83')).status).toBe(409);
+    expect((await rec({ senha: 'curta' }, '203.0.113.84')).status).toBe(422);
+    expect((await m.entrar(EMAIL, SENHA, '203.0.113.85')).status).toBe(200);
+    // Correto: troca, abre sessão nova e encerra a antiga.
+    const ok = await rec();
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('set-cookie')).toContain('HttpOnly');
+    expect(
+      (await m.app.request('/api/sessao', { headers: { cookie: antiga } }, m.env)).status,
+    ).toBe(401);
+    expect((await m.entrar(EMAIL, SENHA, '203.0.113.86')).status).toBe(401);
+    expect((await m.entrar(EMAIL, NOVA, '203.0.113.87')).status).toBe(200);
+    // Só uma conta, nenhuma criada, e sem segredo no banco.
+    const n = await m.db
+      .prepare(`SELECT count(*) AS n FROM credenciais_senha`)
+      .first<{ n: number }>();
+    expect(n?.n).toBe(1);
+    // Limite de tentativas por IP.
+    let ultimo = 0;
+    for (let i = 0; i < 7; i++)
+      ultimo = (await rec({ codigo: 'y'.repeat(30) }, '198.51.100.99')).status;
+    expect(ultimo).toBe(429);
+  });
+
+  it('esqueci minha senha: sem código válido no painel a rota não existe; sem senha prévia não cria conta', async () => {
+    const m = await montar();
+    // Ainda sem senha: não é recuperação (usa o primeiro acesso).
+    expect(
+      (
+        await m.post('/api/acesso/senha/recuperar', {
+          codigo: CODIGO,
+          email: EMAIL,
+          senha: 'Uma-senha-nova-forte-1',
+        })
+      ).status,
+    ).toBe(409);
+    const semSegredo = { ...m.env, CODIGO_PRIMEIRO_ACESSO: undefined };
+    const r = await m.app.request(
+      '/api/acesso/senha/recuperar',
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', origin: ORIGEM },
+        body: JSON.stringify({ codigo: CODIGO, email: EMAIL, senha: 'Uma-senha-nova-forte-1' }),
+      },
+      semSegredo,
+    );
+    expect(r.status).toBe(404);
   });
 
   it('sair encerra a sessão por senha', async () => {

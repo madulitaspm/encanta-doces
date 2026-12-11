@@ -61,6 +61,9 @@ export interface Env {
   /** RP ID do WebAuthn: precisa ser o host da origem. */
   ACESSO_RP_ID?: string | undefined;
   ACESSO_RP_NOME?: string | undefined;
+  /** Login com Google (opcional): cliente OAuth criado pela proprietária; cadastrados como Secret no painel. */
+  GOOGLE_ID?: string | undefined;
+  GOOGLE_SECRET?: string | undefined;
   /** Cloudflare Access está DESATIVADO (decisão D1: sem cartão); só reativável com '1' por decisão explícita. */
   ACCESS_LEGADO_HABILITADO?: string | undefined;
   /** Domínio do time Zero Trust (ex.: meutime.cloudflareaccess.com). */

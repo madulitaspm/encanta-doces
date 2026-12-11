@@ -35,6 +35,7 @@ interface Estado {
   respostas: Record<string, () => Response>;
   confirmar: boolean;
   modoAcesso: boolean;
+  google?: boolean;
 }
 function servidor(parcial: Partial<Estado> = {}) {
   const e: Estado = {
@@ -99,6 +100,8 @@ function servidor(parcial: Partial<Estado> = {}) {
               fuso: 'America/Sao_Paulo',
             })
           : json({ erro: 'NAO_AUTENTICADO' }, 401);
+      case 'GET /api/acesso/opcoes':
+        return json({ google: e.google === true });
       case 'POST /api/acesso/passkey/entrada/opcoes':
         return json({ opcoes: { challenge: 'C'.repeat(43), rpId: 'localhost' } });
       case 'POST /api/acesso/passkey/entrada/verificar':
@@ -164,8 +167,20 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(screen.getByText(/Ambiente de testes · dados fictícios/)).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByLabelText('Perfil de desenvolvimento')).toBeNull();
-    expect(s.e.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao']);
+    expect(s.e.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao', '/api/acesso/opcoes']);
+    expect(screen.queryByRole('link', { name: 'Entrar com o Google' })).toBeNull();
     expect(await violacoesAxe(container)).toEqual([]);
+  });
+
+  it('com Google configurado no servidor, mostra o link e leva a opção de manter conectada', async () => {
+    abrir(servidor({ google: true }));
+    const l = await screen.findByRole('link', { name: 'Entrar com o Google' });
+    expect(l).toHaveAttribute('href', '/api/acesso/google');
+    await userEvent.click(screen.getByLabelText(/Manter conectada neste aparelho/));
+    expect(screen.getByRole('link', { name: 'Entrar com o Google' })).toHaveAttribute(
+      'href',
+      '/api/acesso/google?manter=1',
+    );
   });
 
   it.each([

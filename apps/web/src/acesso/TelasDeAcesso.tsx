@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Botao } from '../componentes/Botao';
 import { Campo } from '../componentes/Campo';
 import { navegar, useCaminho } from '../app/roteador';
@@ -11,6 +11,7 @@ import {
   gerarCodigoDeAtivacao,
   lerConviteDoEndereco,
   MENSAGEM_ACESSO,
+  recuperarSenha,
   suportaPasskey,
   type MotivoAcesso,
 } from './passkey';
@@ -36,6 +37,22 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [manter, setManter] = useState(false);
+  const [googleLigado, setGoogleLigado] = useState(false);
+  const googleNegado = new URLSearchParams(window.location.search).get('google') === 'negado';
+
+  useEffect(() => {
+    let vivo = true;
+    fetch('/api/acesso/opcoes', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((o: unknown) => {
+        if (vivo && o && typeof o === 'object' && (o as Record<string, unknown>)['google'] === true)
+          setGoogleLigado(true);
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   async function entrarSenha(e: React.FormEvent) {
     e.preventDefault();
@@ -78,13 +95,114 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
           {ocupado ? 'Entrando…' : 'Entrar'}
         </Botao>
       </form>
+      {googleLigado ? (
+        <p>
+          <a
+            className="botao botao-secundario"
+            href={`/api/acesso/google${manter ? '?manter=1' : ''}`}
+          >
+            Entrar com o Google
+          </a>
+        </p>
+      ) : null}
+      {googleNegado ? (
+        <p role="alert">
+          Não foi possível entrar com essa conta Google. Ela precisa ter o mesmo e-mail de uma conta
+          já autorizada na Encanta Doces.
+        </p>
+      ) : null}
       {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
       <p className="nota">
         Use um aparelho só seu para manter a conexão. Em computador compartilhado, deixe a opção
         desmarcada e use Sair ao terminar.
       </p>
+      <EsqueciSenha />
       {aoAtivar ? <PrimeiroAcesso aoAtivar={aoAtivar} /> : null}
     </>
+  );
+}
+
+/** "Esqueci minha senha": enquanto não há e-mail de recuperação, vale o código temporário do painel da Cloudflare. */
+function EsqueciSenha() {
+  const { tentarDeNovo } = useControleSessao();
+  const [codigo, setCodigo] = useState('');
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [repete, setRepete] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  async function redefinir(e: React.FormEvent) {
+    e.preventDefault();
+    if (senha !== repete) return setAviso('As duas senhas não são iguais.');
+    setAviso(null);
+    setOcupado(true);
+    setMotivo(null);
+    const r = await recuperarSenha(codigo, email.trim(), senha);
+    setOcupado(false);
+    setSenha('');
+    setRepete('');
+    if (r.ok) {
+      setCodigo('');
+      tentarDeNovo();
+    } else setMotivo(r.motivo);
+  }
+
+  return (
+    <details className="esqueci-senha">
+      <summary>Esqueci minha senha</summary>
+      <form onSubmit={redefinir}>
+        <p>
+          Por enquanto a redefinição usa um código temporário que só você cria, no painel da
+          Cloudflare (Workers e Pages, encanta-doces-teste, Settings, Variables and Secrets). Crie
+          os segredos <code>CODIGO_PRIMEIRO_ACESSO</code> (24 caracteres ou mais) e{' '}
+          <code>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</code> (uma data até 7 dias à frente, como{' '}
+          <code>2026-12-17T23:59:00Z</code>), clique em Deploy e volte aqui. Depois de entrar,
+          apague os dois segredos.
+        </p>
+        <Campo
+          rotulo="Código temporário"
+          type="password"
+          autoComplete="off"
+          value={codigo}
+          onChange={(e) => setCodigo(e.target.value)}
+        />
+        <Campo
+          rotulo="Seu e-mail"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Campo
+          rotulo="Nova senha"
+          ajuda="Pelo menos 12 caracteres. Uma frase longa funciona bem."
+          type="password"
+          autoComplete="new-password"
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+        />
+        <Campo
+          rotulo="Repita a nova senha"
+          type="password"
+          autoComplete="new-password"
+          value={repete}
+          onChange={(e) => setRepete(e.target.value)}
+        />
+        <Botao
+          type="submit"
+          disabled={
+            ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 12
+          }
+          aria-busy={ocupado}
+        >
+          {ocupado ? 'Conferindo…' : 'Redefinir minha senha e entrar'}
+        </Botao>
+        {aviso ? <p role="alert">{aviso}</p> : null}
+        {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
+      </form>
+    </details>
   );
 }
 

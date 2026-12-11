@@ -266,7 +266,10 @@ const ROTAS_SEM_USUARIO = new Set([
   '/api/acesso/passkey/entrada/verificar',
   '/api/acesso/primeiro-acesso',
   '/api/acesso/senha/definir',
+  '/api/acesso/senha/recuperar',
   '/api/acesso/senha/entrar',
+  '/api/acesso/opcoes',
+  '/api/acesso/google',
 ]);
 const CLASSIFICADAS: ReadonlySet<string> = new Set(
   INVENTARIO_DE_ROTAS.map((r) => `${r.metodo} ${r.caminho}`),

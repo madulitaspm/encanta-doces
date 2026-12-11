@@ -5,6 +5,7 @@ import { pode } from '../sessao/permissoes';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
 import { ConfiguracaoEmpresa } from './configuracao/ConfiguracaoEmpresa';
 import { AtalhosDeRegistro } from './comum/AtalhosDeRegistro';
+import { TrocarSenha } from '../acesso/TrocarSenha';
 
 /**
  * Configurações: preferência visual (só guarda a escolha, nunca dados) e atalhos para as áreas de
@@ -33,6 +34,8 @@ export function Preferencias() {
       <p className="nota">
         Sem esta opção, o aplicativo segue a configuração de movimento do seu aparelho.
       </p>
+      <h2>Minha senha</h2>
+      <TrocarSenha />
       <h2>Seus dados</h2>
       <ul className="lista-simples">
         <li>

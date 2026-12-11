@@ -198,6 +198,27 @@ export async function entrarComSenha(
   }
 }
 
+/** "Esqueci minha senha": código temporário do painel + e-mail da proprietária + senha nova. Já abre a sessão. */
+export async function recuperarSenha(
+  codigo: string,
+  email: string,
+  senha: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico(
+      '/api/acesso/senha/recuperar',
+      { codigo, email, senha },
+      fetchImpl,
+    );
+    return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
 /** Primeiro acesso: código de ativação + e-mail + a senha escolhida (uma única vez). Já abre a sessão. */
 export async function definirSenhaPrimeiroAcesso(
   codigo: string,

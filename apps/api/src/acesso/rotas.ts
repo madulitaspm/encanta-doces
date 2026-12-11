@@ -22,6 +22,7 @@ import {
 } from './passkey';
 import {
   cookieDeSessao,
+  lerCookie,
   cookieLimpo,
   criarSessao,
   revogarSessao,
@@ -392,6 +393,73 @@ export function registrarRotasAcesso(
     return c.json({ ok: true, perfil: 'proprietaria' });
   });
 
+  // "Esqueci minha senha" (V1, sem e-mail): vale o mesmo código temporário do painel da Cloudflare.
+  // Quem tem esse código controla a conta Cloudflare do ambiente. Só a ÚNICA proprietária ativa, só
+  // com o e-mail dela e só se ela já tem senha; as sessões antigas são encerradas.
+  app.post('/api/acesso/senha/recuperar', async (c) => {
+    const cfg = acessoWeb(c);
+    const segredo = (c.env.CODIGO_PRIMEIRO_ACESSO ?? '').trim();
+    const agora = relogio();
+    const ate = Date.parse(c.env.CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE ?? '');
+    const prazoValido = Number.isFinite(ate) && ate > agora && ate <= agora + 7 * 86_400_000;
+    if (!cfg || segredo.length < 24 || new Set(segredo).size < 12 || !prazoValido)
+      return naoEncontrado(c);
+    const db = c.env.DB;
+    for (const [acao, origem, limite] of [
+      ['recuperar-senha', ipDe(c), 5],
+      ['recuperar-senha-global', 'global', 30],
+    ] as const)
+      if (!(await permitirTentativa(db, { acao, origem, limite, janelaMs: 3_600_000, agora })))
+        return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const b = CorpoSenhaDefinir.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+    const [a, h] = await Promise.all([hashDe(b.data.codigo.trim()), hashDe(segredo)]);
+    let dif = a.length ^ h.length;
+    for (let i = 0; i < a.length; i++) dif |= a.charCodeAt(i) ^ (h.charCodeAt(i) || 0);
+    if (dif !== 0) return c.json({ erro: 'CODIGO_INVALIDO' }, 403);
+    const motivo = validarSenhaNova(b.data.senha, b.data.email);
+    if (motivo) return c.json({ erro: motivo }, 422);
+    const alvo = await db
+      .prepare(
+        `SELECT u.id, u.identificador FROM usuarios u
+           JOIN credenciais_senha s ON s.usuario_id = u.id
+          WHERE u.perfil = 'proprietaria' AND u.ativo = 1`,
+      )
+      .all<{ id: string; identificador: string }>();
+    if (alvo.results.length !== 1) return c.json({ erro: 'RECUPERACAO_INDISPONIVEL' }, 409);
+    const dono = alvo.results[0]!;
+    if (dono.identificador.toLowerCase() !== b.data.email)
+      return c.json({ erro: 'EMAIL_DIFERENTE' }, 409);
+    const cred = await gerarCredencialDeSenha(b.data.senha);
+    const [upd] = await db.batch([
+      db
+        .prepare(
+          `UPDATE credenciais_senha SET salt = ?, hash = ?, iteracoes = ?, trocada_em = ?
+            WHERE usuario_id = ?`,
+        )
+        .bind(cred.salt, cred.hash, cred.iteracoes, agora, dono.id),
+    ]);
+    if ((upd?.meta?.changes ?? 0) !== 1) return c.json({ erro: 'RECUPERACAO_INDISPONIVEL' }, 409);
+    await revogarSessoesDoUsuario(db, { usuarioId: dono.id, motivo: 'senha-recuperada', agora });
+    const sessao = await criarSessao(db, {
+      usuarioId: dono.id,
+      credencialId: null,
+      aparelho: 'Navegador',
+      agora,
+    });
+    await auditar(db, {
+      atorTipo: 'sistema',
+      atorId: 'recuperar-senha',
+      acao: 'acesso.senha.recuperada',
+      entidade: 'usuario',
+      entidadeId: dono.id,
+      agora,
+    });
+    c.header('set-cookie', cookieDeSessao(cfg, sessao.token));
+    c.header('cache-control', 'no-store');
+    return c.json({ ok: true, perfil: 'proprietaria' });
+  });
+
   app.post('/api/acesso/senha/entrar', async (c) => {
     const cfg = acessoWeb(c);
     if (!cfg) return naoEncontrado(c);
@@ -445,6 +513,143 @@ export function registrarRotasAcesso(
     c.header('set-cookie', cookieDeSessao(cfg, sessao.token, b.data.manter === true));
     c.header('cache-control', 'no-store');
     return c.json({ ok: true, perfil: u.perfil });
+  });
+
+  // ---- Login com Google (opcional): só existe com GOOGLE_ID e GOOGLE_SECRET; nunca cria conta nem perfil.
+  const googleLigado = (c: C) => !!(c.env.GOOGLE_ID && c.env.GOOGLE_SECRET && acessoWeb(c));
+  app.get('/api/acesso/opcoes', (c) => {
+    c.header('cache-control', 'no-store');
+    return c.json({ google: googleLigado(c) });
+  });
+  const nomeEstadoGoogle = (cfg: { cookieSeguro: boolean }) =>
+    `${cfg.cookieSeguro ? '__Host-' : ''}encanta_google_estado`;
+  const atributosCurtos = (cfg: { cookieSeguro: boolean }, vida: number) =>
+    `Path=/; Max-Age=${vida}; HttpOnly; SameSite=Lax${cfg.cookieSeguro ? '; Secure' : ''}`;
+  app.get('/api/acesso/google', async (c) => {
+    if (!googleLigado(c)) return naoEncontrado(c);
+    const cfg = acessoWeb(c)!;
+    const agora = relogio();
+    const db = c.env.DB;
+    c.header('cache-control', 'no-store');
+    if (
+      !(await permitirTentativa(db, {
+        acao: 'google-ip',
+        origem: ipDe(c),
+        limite: 30,
+        janelaMs: 900_000,
+        agora,
+      }))
+    )
+      return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const retorno = `${cfg.origem}/api/acesso/google`;
+    const limpar = () => {
+      c.header('set-cookie', `${nomeEstadoGoogle(cfg)}=; ${atributosCurtos(cfg, 0)}`, {
+        append: true,
+      });
+      c.header('set-cookie', `encanta_manter=; ${atributosCurtos(cfg, 0)}`, { append: true });
+    };
+    const negar = () => {
+      limpar();
+      return c.redirect('/?google=negado', 302);
+    };
+    const codigo = c.req.query('code');
+    // 1) Início: guarda um estado aleatório (e a opção de manter conectada) e vai ao Google.
+    if (!codigo) {
+      const estado = aleatorio(32);
+      const manter = c.req.query('manter') === '1' ? '1' : '0';
+      c.header('set-cookie', `${nomeEstadoGoogle(cfg)}=${estado}; ${atributosCurtos(cfg, 600)}`, {
+        append: true,
+      });
+      c.header('set-cookie', `encanta_manter=${manter}; ${atributosCurtos(cfg, 600)}`, {
+        append: true,
+      });
+      const q = new URLSearchParams({
+        client_id: c.env.GOOGLE_ID!,
+        redirect_uri: retorno,
+        response_type: 'code',
+        scope: 'openid email',
+        state: estado,
+        prompt: 'select_account',
+      });
+      return c.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${q.toString()}`, 302);
+    }
+    // 2) Volta: o estado precisa ser o mesmo do cookie (proteção contra CSRF).
+    const cookies = c.req.header('cookie') ?? '';
+    const guardado = lerCookie(cookies, nomeEstadoGoogle(cfg));
+    const recebido = c.req.query('state') ?? '';
+    if (!guardado || guardado.length !== recebido.length) return negar();
+    let dif = 0;
+    for (let i = 0; i < guardado.length; i++)
+      dif |= guardado.charCodeAt(i) ^ recebido.charCodeAt(i);
+    if (dif !== 0) return negar();
+    const manter = lerCookie(cookies, 'encanta_manter') === '1';
+    let email = '';
+    let verificado = false;
+    try {
+      const t = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          accept: 'application/json',
+        },
+        body: new URLSearchParams({
+          code: codigo,
+          client_id: c.env.GOOGLE_ID!,
+          client_secret: c.env.GOOGLE_SECRET!,
+          redirect_uri: retorno,
+          grant_type: 'authorization_code',
+        }).toString(),
+      });
+      const tj = (await t.json()) as { access_token?: unknown };
+      if (!t.ok || typeof tj.access_token !== 'string') return negar();
+      const u = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+        headers: { authorization: `Bearer ${tj.access_token}` },
+      });
+      const uj = (await u.json()) as { email?: unknown; email_verified?: unknown };
+      if (!u.ok) return negar();
+      email = typeof uj.email === 'string' ? uj.email.trim().toLowerCase() : '';
+      verificado = uj.email_verified === true;
+    } catch {
+      return negar();
+    }
+    // Só e-mail VERIFICADO pelo Google e que seja de EXATAMENTE um usuário ativo já cadastrado.
+    if (!email || !verificado) return negar();
+    const achados = await db
+      .prepare(
+        `SELECT id, perfil FROM usuarios WHERE lower(identificador) = ? AND ativo = 1 LIMIT 2`,
+      )
+      .bind(email)
+      .all<{ id: string; perfil: string }>();
+    if (achados.results.length !== 1) {
+      await auditar(db, {
+        atorTipo: 'sistema',
+        atorId: 'google',
+        acao: 'acesso.google.recusado',
+        entidade: 'usuario',
+        entidadeId: 'desconhecido',
+        agora,
+      });
+      return negar();
+    }
+    const u = achados.results[0]!;
+    const sessao = await criarSessao(db, {
+      usuarioId: u.id,
+      credencialId: null,
+      aparelho: 'Navegador (Google)',
+      agora,
+      lembrar: manter,
+    });
+    await auditar(db, {
+      atorTipo: 'usuario',
+      atorId: u.id,
+      acao: 'acesso.entrada_google',
+      entidade: 'sessao',
+      entidadeId: sessao.id,
+      agora,
+    });
+    c.header('set-cookie', cookieDeSessao(cfg, sessao.token, manter), { append: true });
+    limpar();
+    return c.redirect('/', 302);
   });
 
   app.post('/api/acesso/senha/trocar', autenticado, permissao('sessao:ler'), async (c) => {

@@ -185,10 +185,31 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   },
   {
     metodo: 'POST',
+    caminho: '/api/acesso/senha/recuperar',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; exige o código temporário do painel da Cloudflare; só a única proprietária ativa, com o e-mail dela; encerra as sessões antigas.',
+  },
+  {
+    metodo: 'POST',
     caminho: '/api/acesso/senha/entrar',
     permissao: null,
     protegidos: [],
     nota: 'Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada.',
+  },
+  {
+    metodo: 'GET',
+    caminho: '/api/acesso/opcoes',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública; só informa se o login com Google está configurado (verdadeiro/falso).',
+  },
+  {
+    metodo: 'GET',
+    caminho: '/api/acesso/google',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; OAuth do Google com state; só entra e-mail verificado de usuário já autorizado; nunca cria conta nem perfil; resposta uniforme na recusa.',
   },
   {
     metodo: 'POST',
