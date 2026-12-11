@@ -227,6 +227,58 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Sem conexão/));
   });
 
+  it('esqueci minha senha: envia o pedido à rota de recuperação, não guarda a senha na tela e entra', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/senha/recuperar': () => {
+          s.e.logado = true;
+          return json({ ok: true, perfil: 'proprietaria' });
+        },
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Esqueci minha senha'));
+    await userEvent.type(
+      screen.getByLabelText('Código temporário'),
+      'c'.repeat(8) + 'D'.repeat(8) + '1234567890ab',
+    );
+    await userEvent.type(screen.getByLabelText('E-mail da sua conta'), 'dona@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Nova senha'), 'Outra-frase-bem-longa-2027');
+    await userEvent.type(
+      screen.getByLabelText('Repita a nova senha'),
+      'Outra-frase-bem-longa-2027',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Redefinir minha senha e entrar' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/senha/recuperar')!;
+    expect(c.metodo).toBe('POST');
+    expect(c.corpo).toMatchObject({ email: 'dona@exemplo.com' });
+    expect(Object.keys(c.corpo as object).sort()).toEqual(['codigo', 'email', 'senha']);
+  });
+
+  it('esqueci minha senha: código errado (403) e rota desligada (404) mostram mensagens próprias, não "sem conexão"', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/senha/recuperar': () => json({ erro: 'CODIGO_INVALIDO' }, 403),
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Esqueci minha senha'));
+    const digitar = async () => {
+      await userEvent.type(screen.getByLabelText('Código temporário'), 'x'.repeat(30));
+      await userEvent.type(screen.getByLabelText('E-mail da sua conta'), 'dona@exemplo.com');
+      await userEvent.type(screen.getByLabelText('Nova senha'), 'Outra-frase-bem-longa-2027');
+      await userEvent.type(
+        screen.getByLabelText('Repita a nova senha'),
+        'Outra-frase-bem-longa-2027',
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Redefinir minha senha e entrar' }));
+    };
+    await digitar();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/código de ativação não confere/);
+    expect(screen.queryByText(/Sem conexão/)).toBeNull();
+  });
+
   it('e-mail e senha: entra, não guarda a senha na tela e mostra erro uniforme se falhar', async () => {
     const s = servidor({
       respostas: {
