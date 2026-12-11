@@ -1,2 +1,2 @@
 Disparo da publicacao privada de validacao (Encanta Doces). Sem dados nem segredos.
-Tentativa: 11 (D no ambiente-teste; e-mail opcional; CI reaproveitado do commit anterior)
+Tentativa: 12 (acesso por e-mail e senha, manter conectada, esqueci minha senha; migração 0050)
