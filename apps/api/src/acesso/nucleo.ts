@@ -10,6 +10,8 @@ export const PRAZOS = {
   /** Sessão: vida máxima e ociosidade máxima. */
   sessaoMs: 7 * 24 * 3_600_000,
   ociosidadeMs: 12 * 3_600_000,
+  /** "Manter conectado" (só sessão por senha, opção marcada pela usuária): vida máxima. */
+  conectadaMs: 30 * 24 * 3_600_000,
   /** A sessão só regrava o último uso depois deste intervalo (economiza gravações no D1 gratuito). */
   toqueMs: 10 * 60_000,
   /** Ações sensíveis (emitir convite, remover aparelho) exigem passkey confirmada neste prazo. */

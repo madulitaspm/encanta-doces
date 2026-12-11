@@ -19,3 +19,9 @@
 7. **Auditoria independente** (Codex) da autenticação antes de chamar o ambiente de produção.
 
 8. **Passkey para quem entra só por senha:** adicionar aparelho exige confirmação recente; a sessão por senha conta como confirmação por 10 minutos (aceito na V1).
+
+## Fase 1 do acesso simplificado (12/2026)
+- Tela de entrada só com e-mail e senha; a chave de acesso (Passkey) segue no sistema, fora da tela de entrada.
+- "Manter conectada neste aparelho": sessão por senha de 30 dias, sem corte por ociosidade (migração aditiva 0050, coluna `sessoes_senha.lembrar`). Sem marcar, vale 12 h de ociosidade e 7 dias no máximo, como antes.
+- Troca de senha: já existe em "Minha sessão" (exige a senha atual e encerra as outras sessões).
+- Fase 2 (login com Google, `@hono/oauth-providers`) e Fase 3 (recuperação por link de e-mail) dependem de credenciais e de um provedor de e-mail gratuito ainda não confirmados.

@@ -17,7 +17,7 @@ afterEach(async () => {
   banco = undefined;
 });
 
-async function montar(unica = true) {
+async function montar(unica = true, relogio: () => number = () => T0) {
   banco = await criarBancoSemeado();
   if (unica)
     await banco.db
@@ -32,7 +32,7 @@ async function montar(unica = true) {
     CODIGO_PRIMEIRO_ACESSO: CODIGO,
     CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE: ATE,
   };
-  const app = criarApp(() => T0);
+  const app = criarApp(relogio);
   const post = (
     caminho: string,
     corpo: unknown,
@@ -58,8 +58,12 @@ async function montar(unica = true) {
     );
   const definir = (o: Record<string, unknown> = {}, ip?: string) =>
     post('/api/acesso/senha/definir', { codigo: CODIGO, email: EMAIL, senha: SENHA, ...o }, ip);
-  const entrar = (email: unknown, senha: unknown, ip?: string) =>
-    post('/api/acesso/senha/entrar', { email, senha }, ip);
+  const entrar = (email: unknown, senha: unknown, ip?: string, manter?: unknown) =>
+    post(
+      '/api/acesso/senha/entrar',
+      manter === undefined ? { email, senha } : { email, senha, manter },
+      ip,
+    );
   const cookieDe = (r: Response) => (r.headers.get('set-cookie') ?? '').split(';')[0]!;
   return { env, app, post, definir, entrar, cookieDe, db: banco.db };
 }
@@ -249,6 +253,40 @@ describe('e-mail e senha (V1)', () => {
     expect(
       (await m.post('/api/acesso/senha/trocar', { senhaAtual: nova, senhaNova: SENHA })).status,
     ).toBe(401);
+  });
+
+  it('manter conectada: sessão de 30 dias sem corte por ociosidade; sem a opção, corta em 12 h', async () => {
+    let agora = T0;
+    const m = await montar(true, () => agora);
+    expect((await m.definir()).status).toBe(200);
+    const sessaoDe = async (manter: boolean | undefined, ip: string) => {
+      const r = await m.entrar(EMAIL, SENHA, ip, manter);
+      expect(r.status).toBe(200);
+      return r;
+    };
+    const normal = await sessaoDe(undefined, '203.0.113.61');
+    const longa = await sessaoDe(true, '203.0.113.62');
+    expect(normal.headers.get('set-cookie')).toContain(`Max-Age=${7 * 86_400}`);
+    expect(longa.headers.get('set-cookie')).toContain(`Max-Age=${30 * 86_400}`);
+    expect(longa.headers.get('set-cookie')).toMatch(/HttpOnly.*SameSite=Strict.*Secure/);
+    const ler = (r: Response) =>
+      m.app.request('/api/sessao', { headers: { cookie: m.cookieDe(r) } }, m.env);
+    expect((await ler(normal)).status).toBe(200);
+    expect((await ler(longa)).status).toBe(200);
+    agora = T0 + 13 * 3_600_000; // 13 h sem uso
+    expect((await ler(normal)).status).toBe(401);
+    expect((await ler(longa)).status).toBe(200);
+    agora = T0 + 29 * 86_400_000;
+    expect((await ler(longa)).status).toBe(200);
+    agora = T0 + 31 * 86_400_000; // vida máxima vencida
+    expect((await ler(longa)).status).toBe(401);
+    // A opção só aceita booleano verdadeiro/falso (corpo estrito).
+    expect((await m.entrar(EMAIL, SENHA, '203.0.113.63', 'sim')).status).toBe(401);
+    await m.db.prepare(`UPDATE sessoes_senha SET revogada_em = NULL`).run();
+    const leitura = await m.db
+      .prepare(`SELECT lembrar, count(*) AS n FROM sessoes_senha GROUP BY lembrar ORDER BY lembrar`)
+      .all<{ lembrar: number; n: number }>();
+    expect(leitura.results.map((l) => l.lembrar)).toEqual([0, 1]);
   });
 
   it('sair encerra a sessão por senha', async () => {

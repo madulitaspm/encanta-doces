@@ -154,12 +154,12 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('tela de entrada (sem sessão, build de produção)', () => {
-  it('mostra a entrada por chave de acesso, o aviso de testes, nenhum menu, nenhum seletor de perfil e passa no axe', async () => {
+  it('mostra a entrada por e-mail e senha, o aviso de testes, sem chave de acesso, sem menu, sem seletor de perfil e passa no axe', async () => {
     const s = servidor();
     const { container } = abrir(s);
-    expect(
-      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
-    ).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Entrar com a chave de acesso' })).toBeNull();
+    expect(screen.getByLabelText(/Manter conectada neste aparelho/)).not.toBeChecked();
     expect(screen.getByText('Doces que encantam')).toBeInTheDocument();
     expect(screen.getByText(/Ambiente de testes · dados fictícios/)).toBeInTheDocument();
     expect(screen.queryByRole('navigation')).toBeNull();
@@ -168,78 +168,48 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(await violacoesAxe(container)).toEqual([]);
   });
 
-  it('entra: opções → chave do aparelho → verificação → sessão ativa (menu aparece)', async () => {
-    lib.autenticar.mockResolvedValue({ id: 'cred', response: {} });
-    const s = servidor();
-    abrir(s);
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
-    );
-    expect(await screen.findByRole('navigation')).toBeInTheDocument();
-    expect(lib.autenticar).toHaveBeenCalledWith({
-      optionsJSON: { challenge: 'C'.repeat(43), rpId: 'localhost' },
-    });
-    const v = s.e.chamadas.find((c) => c.caminho.endsWith('/entrada/verificar'))!;
-    expect(v.corpo).toEqual({ resposta: { id: 'cred', response: {} } });
-    expect(v.metodo).toBe('POST');
-  });
-
   it.each([
-    [
-      'cancelou a confirmação',
-      () => Promise.reject(Object.assign(new Error('x'), { name: 'NotAllowedError' })),
-      /confirmação foi cancelada/,
-    ],
-    [
-      'erro inesperado do navegador',
-      () => Promise.reject(new Error('boom')),
-      /Não foi possível confirmar/,
-    ],
-  ])('mensagem clara quando %s (e nenhum menu)', async (_n, rejeitar, msg) => {
-    lib.autenticar.mockImplementation(rejeitar);
-    const s = servidor();
-    abrir(s);
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
-    );
-    expect(await screen.findByRole('alert')).toHaveTextContent(msg);
-    expect(screen.queryByRole('navigation')).toBeNull();
-  });
+    [false, { email: 'dona@exemplo.com', senha: 'senha-correta-1' }],
+    [true, { email: 'dona@exemplo.com', senha: 'senha-correta-1', manter: true }],
+  ])(
+    'manter conectada = %s: o corpo enviado ao servidor reflete a opção',
+    async (marcar, corpo) => {
+      const s = servidor({
+        respostas: {
+          'POST /api/acesso/senha/entrar': () => {
+            s.e.logado = true;
+            return json({ ok: true, perfil: 'proprietaria' });
+          },
+        },
+      });
+      abrir(s);
+      await userEvent.type(await screen.findByLabelText('E-mail'), 'dona@exemplo.com');
+      await userEvent.type(screen.getByLabelText('Senha'), 'senha-correta-1');
+      if (marcar) await userEvent.click(screen.getByLabelText(/Manter conectada neste aparelho/));
+      await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+      expect(await screen.findByRole('navigation')).toBeInTheDocument();
+      const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/senha/entrar')!;
+      expect(c.corpo).toEqual(corpo);
+    },
+  );
 
-  it('servidor recusa (401), limita (429) ou fica sem rede: mensagens próprias, sem vazar detalhes', async () => {
-    lib.autenticar.mockResolvedValue({ id: 'cred', response: {} });
+  it('429 e falta de rede na entrada por senha: mensagens próprias, sem vazar detalhes', async () => {
     const s = servidor({
       respostas: {
-        'POST /api/acesso/passkey/entrada/verificar': () => json({ erro: 'NAO_AUTENTICADO' }, 401),
+        'POST /api/acesso/senha/entrar': () => json({ erro: 'MUITAS_TENTATIVAS' }, 429),
       },
     });
     abrir(s);
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
-    );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      /Não foi possível confirmar a chave/,
-    );
-    s.e.respostas['POST /api/acesso/passkey/entrada/opcoes'] = () =>
-      json({ erro: 'MUITAS_TENTATIVAS' }, 429);
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar com a chave de acesso' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Muitas tentativas/));
-    s.e.respostas['POST /api/acesso/passkey/entrada/opcoes'] = () => {
+    await userEvent.type(await screen.findByLabelText('E-mail'), 'dona@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha-correta-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Muitas tentativas/);
+    s.e.respostas['POST /api/acesso/senha/entrar'] = () => {
       throw new TypeError('rede');
     };
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar com a chave de acesso' }));
+    await userEvent.type(screen.getByLabelText('Senha'), 'senha-correta-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/Sem conexão/));
-  });
-
-  it('navegador sem suporte a chave de acesso: botão desativado e explicação', async () => {
-    lib.suporta = false;
-    abrir(servidor());
-    expect(
-      await screen.findByRole('button', { name: 'Entrar com a chave de acesso' }),
-    ).toBeDisabled();
-    // A chave de acesso é opcional: sem suporte, a entrada por e-mail e senha segue disponível.
-    expect(screen.getByText(/não consegue usar chave de acesso/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
   });
 
   it('e-mail e senha: entra, não guarda a senha na tela e mostra erro uniforme se falhar', async () => {

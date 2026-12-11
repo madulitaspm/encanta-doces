@@ -182,9 +182,14 @@ export async function entrarComSenha(
   email: string,
   senha: string,
   fetchImpl?: typeof fetch,
+  manter = false,
 ): Promise<ResultadoAcesso> {
   try {
-    const r = await postarAcessoPublico('/api/acesso/senha/entrar', { email, senha }, fetchImpl);
+    const r = await postarAcessoPublico(
+      '/api/acesso/senha/entrar',
+      manter ? { email, senha, manter: true } : { email, senha },
+      fetchImpl,
+    );
     return r.status === 200 && r.corpo?.['ok'] === true
       ? { ok: true }
       : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };

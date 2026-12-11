@@ -23,7 +23,7 @@ export async function lerSessao(
          FROM sessoes_todas s
          JOIN usuarios u ON u.id = s.usuario_id
     LEFT JOIN credenciais_acesso c ON c.id = s.credencial_id
-        WHERE s.token_hash = ? AND s.revogada_em IS NULL AND s.expira_em > ? AND s.ultimo_uso_em > ?
+        WHERE s.token_hash = ? AND s.revogada_em IS NULL AND s.expira_em > ? AND (s.ultimo_uso_em > ? OR s.lembrar = 1)
           AND u.ativo = 1 AND (s.credencial_id IS NULL OR c.revogada_em IS NULL)`,
     )
     .bind(await hashDe(token), agora, agora - PRAZOS.ociosidadeMs)
@@ -72,7 +72,14 @@ export async function tocarSessao(
 /** Cria uma sessão NOVA (o token é sempre gerado aqui: nunca se aceita um token vindo do cliente). */
 export async function criarSessao(
   db: D1Database,
-  p: { usuarioId: string; credencialId: string | null; aparelho: string; agora: number },
+  p: {
+    usuarioId: string;
+    credencialId: string | null;
+    aparelho: string;
+    agora: number;
+    /** Só sessão por senha: vida de 30 dias, sem corte por ociosidade. */
+    lembrar?: boolean;
+  },
 ): Promise<{ id: string; token: string }> {
   const token = aleatorio(32);
   const id = novoId();
@@ -80,7 +87,7 @@ export async function criarSessao(
     await hashDe(token),
     p.aparelho.slice(0, 60),
     p.agora,
-    p.agora + PRAZOS.sessaoMs,
+    p.agora + (p.lembrar && !p.credencialId ? PRAZOS.conectadaMs : PRAZOS.sessaoMs),
     p.agora,
     p.agora,
   ];
@@ -95,10 +102,10 @@ export async function criarSessao(
           .bind(id, p.usuarioId, p.credencialId, ...comuns)
       : db
           .prepare(
-            `INSERT INTO sessoes_senha (id, usuario_id, token_hash, aparelho, criada_em, expira_em, ultimo_uso_em, verificada_em)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO sessoes_senha (id, usuario_id, token_hash, aparelho, criada_em, expira_em, ultimo_uso_em, verificada_em, lembrar)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(id, p.usuarioId, ...comuns)
+          .bind(id, p.usuarioId, ...comuns, p.lembrar ? 1 : 0)
   ).run();
   return { id, token };
 }
@@ -141,8 +148,9 @@ export async function revogarSessoesDoUsuario(
 export const nomeDoCookie = (cfg: AcessoWebConfig): string =>
   cfg.cookieSeguro ? '__Host-encanta_sessao' : 'encanta_sessao';
 
-export function cookieDeSessao(cfg: AcessoWebConfig, token: string): string {
-  return `${nomeDoCookie(cfg)}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(PRAZOS.sessaoMs / 1000)}${cfg.cookieSeguro ? '; Secure' : ''}`;
+export function cookieDeSessao(cfg: AcessoWebConfig, token: string, lembrar = false): string {
+  const vidaMs = lembrar ? PRAZOS.conectadaMs : PRAZOS.sessaoMs;
+  return `${nomeDoCookie(cfg)}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor(vidaMs / 1000)}${cfg.cookieSeguro ? '; Secure' : ''}`;
 }
 
 export const cookieLimpo = (cfg: AcessoWebConfig): string =>

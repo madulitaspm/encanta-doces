@@ -7,7 +7,6 @@ import {
   ativarPrimeiroAcesso,
   cadastrarAparelho,
   definirSenhaPrimeiroAcesso,
-  entrarComPasskey,
   entrarComSenha,
   gerarCodigoDeAtivacao,
   lerConviteDoEndereco,
@@ -29,28 +28,20 @@ function Cabecalho() {
   );
 }
 
-/** Entrada diária: um toque na chave de acesso do aparelho (digital, rosto ou PIN). Sem senha. */
+/** Entrada diária por e-mail e senha. A chave de acesso (Passkey) segue no sistema, mas fora desta tela. */
 export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void }) {
   const { tentarDeNovo } = useControleSessao();
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
-
-  async function entrar() {
-    setOcupado(true);
-    setMotivo(null);
-    const r = await entrarComPasskey();
-    setOcupado(false);
-    if (r.ok) tentarDeNovo();
-    else setMotivo(r.motivo);
-  }
+  const [manter, setManter] = useState(false);
 
   async function entrarSenha(e: React.FormEvent) {
     e.preventDefault();
     setOcupado(true);
     setMotivo(null);
-    const r = await entrarComSenha(email.trim(), senha);
+    const r = await entrarComSenha(email.trim(), senha, undefined, manter);
     setOcupado(false);
     setSenha('');
     if (r.ok) tentarDeNovo();
@@ -75,6 +66,10 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
         />
+        <label className="manter-conectada">
+          <input type="checkbox" checked={manter} onChange={(e) => setManter(e.target.checked)} />{' '}
+          Manter conectada neste aparelho (30 dias)
+        </label>
         <Botao
           type="submit"
           disabled={ocupado || !email.includes('@') || senha.length < 1}
@@ -83,26 +78,10 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
           {ocupado ? 'Entrando…' : 'Entrar'}
         </Botao>
       </form>
-      <p>
-        Ou entre com a chave de acesso deste aparelho: basta tocar e confirmar com a digital, o
-        rosto ou o PIN.
-      </p>
-      <Botao
-        variante="secundario"
-        onClick={entrar}
-        disabled={ocupado || !suportaPasskey()}
-        aria-busy={ocupado}
-      >
-        {ocupado ? 'Confirmando…' : 'Entrar com a chave de acesso'}
-      </Botao>
-      {motivo ? (
-        <p role="alert">{MENSAGEM_ACESSO[motivo]}</p>
-      ) : !suportaPasskey() ? (
-        <p className="nota">{MENSAGEM_ACESSO['sem-suporte']}</p>
-      ) : null}
+      {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
       <p className="nota">
-        Primeiro acesso neste aparelho? Abra o link de convite que você recebeu. Ele vale uma vez
-        só.
+        Use um aparelho só seu para manter a conexão. Em computador compartilhado, deixe a opção
+        desmarcada e use Sair ao terminar.
       </p>
       {aoAtivar ? <PrimeiroAcesso aoAtivar={aoAtivar} /> : null}
     </>

@@ -39,7 +39,9 @@ const CorpoRegistro = z
   .object({ convite: Convite, aparelho: Aparelho, resposta: z.record(z.unknown()) })
   .strict();
 const Email = z.string().trim().toLowerCase().email().max(254);
-const CorpoSenhaEntrar = z.object({ email: Email, senha: z.string().min(1).max(128) }).strict();
+const CorpoSenhaEntrar = z
+  .object({ email: Email, senha: z.string().min(1).max(128), manter: z.boolean().optional() })
+  .strict();
 const CorpoSenhaDefinir = z
   .object({ codigo: z.string().min(1).max(200), email: Email, senha: z.string().max(300) })
   .strict();
@@ -430,6 +432,7 @@ export function registrarRotasAcesso(
       credencialId: null,
       aparelho: 'Navegador',
       agora,
+      lembrar: b.data.manter === true,
     });
     await auditar(db, {
       atorTipo: 'usuario',
@@ -439,7 +442,7 @@ export function registrarRotasAcesso(
       entidadeId: sessao.id,
       agora,
     });
-    c.header('set-cookie', cookieDeSessao(cfg, sessao.token));
+    c.header('set-cookie', cookieDeSessao(cfg, sessao.token, b.data.manter === true));
     c.header('cache-control', 'no-store');
     return c.json({ ok: true, perfil: u.perfil });
   });
