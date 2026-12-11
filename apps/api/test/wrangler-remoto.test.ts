@@ -7,7 +7,7 @@ const bloco = toml.slice(toml.indexOf('[env.remoto-teste]'));
 
 describe('wrangler.toml — ambiente remoto de testes (preparado, não publicado)', () => {
   it('Worker exclusivo, staging, sessão por passkey, IA real acordada (gratuita, ≤ 8.000/dia) e sem segredos', () => {
-    expect(bloco).toMatch(/name = "encanta-doces-teste"/);
+    expect(bloco).toMatch(/name = "encanta-doces"/);
     expect(bloco).toMatch(/APP_ENV = "staging"/);
     expect(bloco).toMatch(/AUTH_MODE = "sessao"/);
     expect(bloco).toMatch(/AMBIENTE_TESTE_REMOTO = "1"/);

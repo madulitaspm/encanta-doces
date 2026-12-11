@@ -72,7 +72,7 @@ jobs:
           FASE: ${{ inputs.fase }}
         run: |
           set -euo pipefail
-          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa
+          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa
 
   executar:
     # Trava da fase D: só inicia (e só pede aprovação) se ENCANTA_FASE_D_AUTORIZADA for EXATAMENTE o commit
@@ -126,4 +126,4 @@ jobs:
             [ -n "$ACCESS_ORIGEM" ] || { echo "Falta ENCANTA_ACCESS_ORIGEM"; exit 1; }
           fi
           echo "::add-mask::$CLOUDFLARE_API_TOKEN"
-          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar "--autorizacao=$AUTORIZACAO" "--access-origem=$ACCESS_ORIGEM" "--privacidade=$PRIVACIDADE"
+          node scripts/publicacao/publicar.mjs "$FASE" --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar "--autorizacao=$AUTORIZACAO" "--access-origem=$ACCESS_ORIGEM" "--privacidade=$PRIVACIDADE"

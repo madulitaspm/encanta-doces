@@ -157,14 +157,14 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('tela de entrada (sem sessão, build de produção)', () => {
-  it('mostra a entrada por e-mail e senha, o aviso de testes, sem chave de acesso, sem menu, sem seletor de perfil e passa no axe', async () => {
+  it('mostra a entrada por e-mail e senha, sem aviso de teste, sem chave de acesso, sem menu, sem seletor de perfil e passa no axe', async () => {
     const s = servidor();
     const { container } = abrir(s);
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Entrar com a chave de acesso' })).toBeNull();
     expect(screen.getByLabelText(/Manter conectada neste aparelho/)).not.toBeChecked();
     expect(screen.getByText('Doces que encantam')).toBeInTheDocument();
-    expect(screen.getByText(/Ambiente de testes · dados fictícios/)).toBeInTheDocument();
+    expect(screen.queryByText(/Ambiente de testes|dados fictícios/)).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByLabelText('Perfil de desenvolvimento')).toBeNull();
     expect(s.e.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao', '/api/acesso/opcoes']);

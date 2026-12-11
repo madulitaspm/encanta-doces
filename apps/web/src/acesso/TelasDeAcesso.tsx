@@ -18,15 +18,12 @@ import {
   type MotivoAcesso,
 } from './passkey';
 
-/** Cabeçalho comum: nome, slogan da marca e aviso honesto de que é ambiente de TESTES com dados fictícios. */
+/** Cabeçalho comum: nome e slogan da marca. */
 function Cabecalho() {
   return (
     <>
       <h1>Encanta Doces</h1>
       <p className="slogan">Doces que encantam</p>
-      <p className="faixa-teste" role="note">
-        Ambiente de testes · dados fictícios
-      </p>
     </>
   );
 }
@@ -222,8 +219,8 @@ function EsqueciSenha() {
       <form onSubmit={redefinir}>
         <p>
           Por enquanto a redefinição usa um código temporário que só você cria, no painel da
-          Cloudflare (Workers e Pages, encanta-doces-teste, Settings, Variables and Secrets). Crie
-          os segredos <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou mais) e{' '}
+          Cloudflare (Workers e Pages, encanta-doces, Settings, Variables and Secrets). Crie os
+          segredos <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou mais) e{' '}
           <strong>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</strong> (uma data até 7 dias à frente, como{' '}
           <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de entrar,
           apague os dois segredos.

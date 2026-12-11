@@ -8,10 +8,8 @@ import { join } from 'node:path';
 // O endereço vem da variável ENCANTA_HOST_VALIDACAO (mascarada no log pelo workflow): o subdomínio da
 // conta deriva de dados pessoais e não fica no repositório público.
 const HOST = String(process.env.ENCANTA_HOST_VALIDACAO ?? '');
-if (!/^encanta-doces-teste\.[a-z0-9-]{1,63}\.workers\.dev$/.test(HOST)) {
-  console.error(
-    'ABORTADO: defina ENCANTA_HOST_VALIDACAO (encanta-doces-teste.<subdominio>.workers.dev)',
-  );
+if (!/^encanta-doces\.[a-z0-9-]{1,63}\.workers\.dev$/.test(HOST)) {
+  console.error('ABORTADO: defina ENCANTA_HOST_VALIDACAO (encanta-doces.<subdominio>.workers.dev)');
   process.exit(2);
 }
 const SUBDOMINIO_CONTA = HOST.split('.')[1];

@@ -56,7 +56,7 @@ d1_databases = [
 # database_id real do D1 (placeholder abaixo). Sem eles a API recusa tudo (503): um deploy acidental fica fechado
 # e o `wrangler d1 migrations apply --remote` nem encontra o banco.
 [env.remoto-teste]
-name = "encanta-doces-teste"
+name = "encanta-doces"
 preview_urls = false
 vars = { APP_ENV = "staging", AUTH_MODE = "sessao", AMBIENTE_TESTE_REMOTO = "1", AI_PROVIDER = "workers-ai", IA_MODELO = "@cf/openai/gpt-oss-120b", IA_CONFIRMA_PLANO_GRATUITO = "1", IA_LIMITE_NEURONS_DIA = "8000", IA_LIMITE_CHAMADAS_DIA = "150", IA_NEURONS_ENTRADA_POR_MILHAO = "31818", IA_NEURONS_SAIDA_POR_MILHAO = "68182", IA_FORMATO = "chat", LIMITE_CONSULTAS_D1 = "45" }
 d1_databases = [

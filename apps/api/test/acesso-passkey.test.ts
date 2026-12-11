@@ -802,7 +802,7 @@ describe('modo sessao: configuração fail-closed e Cloudflare Access desativado
     APP_ENV: 'staging',
     AUTH_MODE: 'sessao',
     AMBIENTE_TESTE_REMOTO: '1',
-    ACESSO_ORIGEM: 'https://encanta-doces-teste.exemplo.workers.dev',
+    ACESSO_ORIGEM: 'https://encanta-doces.exemplo.workers.dev',
     AI_PROVIDER: 'nenhum',
   } as Partial<Env>;
   it('aceita staging de testes com origem https exata; cookie __Host- seguro; RP ID = host', () => {
@@ -810,8 +810,8 @@ describe('modo sessao: configuração fail-closed e Cloudflare Access desativado
     expect(r.ok).toBe(true);
     if (r.ok)
       expect(r.config.acessoWeb).toEqual({
-        origem: 'https://encanta-doces-teste.exemplo.workers.dev',
-        rpId: 'encanta-doces-teste.exemplo.workers.dev',
+        origem: 'https://encanta-doces.exemplo.workers.dev',
+        rpId: 'encanta-doces.exemplo.workers.dev',
         rpNome: 'Encanta Doces — TESTES',
         cookieSeguro: true,
       });

@@ -74,4 +74,4 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "$CLOUDFLARE_API_TOKEN_LEITURA" ] || [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "Falta o token no ambiente-teste"; exit 1; }
-          node scripts/publicacao/publicar.mjs estado --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces-teste --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar --autorizacao=AUTORIZADO-LEITURA
+          node scripts/publicacao/publicar.mjs estado --conta=217e9660ddf1641ce5d3c495ac9b0ecf --worker=encanta-doces --d1-id=05c31b44-c748-426e-a47a-3d6591482aaa --executar --autorizacao=AUTORIZADO-LEITURA

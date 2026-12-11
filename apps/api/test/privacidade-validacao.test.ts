@@ -4,7 +4,7 @@ import { caminhoDaApi } from '../src/publicado/estatico';
 import { type Env } from '../src/config';
 import { CAMINHO_WEBHOOK_WHATSAPP, tratarWebhookWhatsapp } from '../src/social/webhook-publico';
 
-const origem = 'https://encanta-doces-teste.exemplo.workers.dev';
+const origem = 'https://encanta-doces.exemplo.workers.dev';
 const env = {
   // Este contrato é anterior a qualquer leitura do D1. Um acesso inesperado falha no teste.
   DB: {} as D1Database,

@@ -7,7 +7,7 @@ import { criarBancoSemeado, type BancoTeste } from './d1';
  * Paridade com o ambiente publicado: entrada REAL do Worker (`fetch`), configuração igual à da Cloudflare
  * (staging remoto, AUTH_MODE=sessao, origem https) e os dois segredos do código de ativação.
  */
-const ORIGEM = 'https://encanta-doces-teste.exemplo.workers.dev';
+const ORIGEM = 'https://encanta-doces.exemplo.workers.dev';
 const CODIGO = 'codigo-de-ativacao-com-mais-de-24-caracteres';
 const ATE = new Date(Date.now() + 86_400_000).toISOString();
 let banco: BancoTeste | undefined;

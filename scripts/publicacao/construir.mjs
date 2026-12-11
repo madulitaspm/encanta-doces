@@ -104,7 +104,7 @@ export function construirPacote({ raiz: raizBruta, executarWrangler = true }) {
   );
   writeFileSync(
     join(tmp, 'wrangler.toml'),
-    `name = "encanta-doces-teste"\nmain = "entrada.ts"\ncompatibility_date = "${compat}"\n`,
+    `name = "encanta-doces"\nmain = "entrada.ts"\ncompatibility_date = "${compat}"\n`,
   );
   const saida = join(tmp, 'saida');
   if (executarWrangler) {

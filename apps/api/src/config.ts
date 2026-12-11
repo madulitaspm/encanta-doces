@@ -56,7 +56,7 @@ export interface Env {
   CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE?: string | undefined;
   /** Ambiente REMOTO de testes (staging, dados fictícios) protegido pelo Cloudflare Access. */
   AMBIENTE_TESTE_REMOTO?: string | undefined;
-  /** Origem pública do ambiente (ex.: https://encanta-doces-teste.<subdominio>.workers.dev) — autenticação por passkey. */
+  /** Origem pública do ambiente (ex.: https://encanta-doces.<subdominio>.workers.dev) — autenticação por passkey. */
   ACESSO_ORIGEM?: string | undefined;
   /** RP ID do WebAuthn: precisa ser o host da origem. */
   ACESSO_RP_ID?: string | undefined;

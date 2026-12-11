@@ -145,7 +145,7 @@ describe('gatilho exclusivo da fase estado (somente leitura)', () => {
     const execucoes = e.match(/publicar\.mjs [^\n]*/g) ?? [];
     expect(execucoes).toHaveLength(1);
     expect(execucoes[0]).toMatch(
-      /^publicar\.mjs estado --conta=\S+ --worker=encanta-doces-teste --d1-id=\S+ --executar --autorizacao=AUTORIZADO-LEITURA$/,
+      /^publicar\.mjs estado --conta=\S+ --worker=encanta-doces --d1-id=\S+ --executar --autorizacao=AUTORIZADO-LEITURA$/,
     );
     expect(e).not.toMatch(
       /AUTORIZADO-(?:B|C|D)\b|fase: (?:B|C|D)\b|ENCANTA_PROPRIETARIA_EMAIL|wrangler|d1 execute/,

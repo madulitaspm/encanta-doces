@@ -230,7 +230,7 @@ describe('alvo fixo e divergências', () => {
     ).not.toThrow();
     for (const [campo, valor] of [
       ['conta', 'outra'],
-      ['worker', 'encanta-doces'],
+      ['worker', 'encanta-doces-teste'],
       ['d1Id', '00000000-0000-0000-0000-000000000000'],
     ])
       expect(() =>
@@ -414,7 +414,7 @@ describe('fase C (configuração) e variáveis', () => {
     });
     const f = preparar();
     const r = await faseC({ cliente: f.cliente, log: f.log, doToml });
-    expect(r.origem).toBe('https://encanta-doces-teste.conta-teste.workers.dev');
+    expect(r.origem).toBe('https://encanta-doces.conta-teste.workers.dev');
     expect(r.variaveis.ACESSO_ORIGEM).toBe(r.origem);
     expect(f.chamadas.every((c) => c.metodo === 'GET')).toBe(true);
   });
@@ -442,7 +442,7 @@ describe('fase C (configuração) e variáveis', () => {
   });
   it('metadados: apenas D1 no ambiente de validação, sem IA, rotas ou segredos', () => {
     const m = montarMetadados({
-      variaveis: { ...doToml, ACESSO_ORIGEM: 'https://encanta-doces-teste.a.workers.dev' },
+      variaveis: { ...doToml, ACESSO_ORIGEM: 'https://encanta-doces.a.workers.dev' },
       compatibilityDate: '2025-10-01',
     });
     expect(m.bindings.find((b) => b.type === 'd1')).toEqual({
@@ -474,7 +474,7 @@ describe('fase D (deploy)', () => {
     APP_ENV: 'staging',
     AUTH_MODE: 'sessao',
     AMBIENTE_TESTE_REMOTO: '1',
-    ACESSO_ORIGEM: 'https://encanta-doces-teste.conta-teste.workers.dev',
+    ACESSO_ORIGEM: 'https://encanta-doces.conta-teste.workers.dev',
   };
   const publico = publicoBom;
   it('envia só o Worker acordado, habilita workers.dev sem pré-visualização, agenda o cron e confere', async () => {
@@ -628,7 +628,7 @@ describe('fase D (deploy)', () => {
         buscarPublico: publico,
       }),
     ).rejects.toThrow(Divergencia);
-    const f = preparar({ workerRetornado: 'encanta-doces' });
+    const f = preparar({ workerRetornado: 'encanta-doces-teste' });
     await expect(
       faseD({
         cliente: f.cliente,
@@ -719,11 +719,11 @@ describe('convite, fase E e desativação', () => {
       cliente: f.cliente,
       log: f.log,
       identificador: 'teste-proprietaria',
-      origem: 'https://encanta-doces-teste.a.workers.dev',
+      origem: 'https://encanta-doces.a.workers.dev',
       minutos: 15,
       gerar: () => ({ token: 'T'.repeat(43), id: 'id-1', agora: 1000 }),
     });
-    expect(r.link).toBe(`https://encanta-doces-teste.a.workers.dev/convite#${'T'.repeat(43)}`);
+    expect(r.link).toBe(`https://encanta-doces.a.workers.dev/convite#${'T'.repeat(43)}`);
     const sql = JSON.parse(f.chamadas.at(-1).corpo).sql;
     expect(sql).not.toContain('T'.repeat(43));
     expect(sql).toContain(`empresa_id = '${ALVO.empresa}'`);
@@ -812,7 +812,7 @@ describe('portões: autorização explícita e relógio', () => {
 });
 
 /* ---------- B02: verificação pública obrigatória ---------- */
-const ORIGEM = 'https://encanta-doces-teste.conta-teste.workers.dev';
+const ORIGEM = 'https://encanta-doces.conta-teste.workers.dev';
 const html = '<!doctype html><title>x</title>';
 function publicoBom(url) {
   if (url.endsWith('/api/saude'))

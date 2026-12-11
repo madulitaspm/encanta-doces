@@ -2,7 +2,7 @@
  * Núcleo da publicação do ambiente REMOTO DE TESTES da Encanta Doces (Cloudflare, API REST).
  *
  * Regras de segurança (todas testadas em scripts/publicacao/publicar.test.mjs):
- *  - ALVO fixo: uma conta, um Worker (`encanta-doces-teste`) e um D1 (`encanta-doces-test`). Qualquer divergência aborta.
+ *  - ALVO fixo: uma conta, um Worker (`encanta-doces`) e um D1 (`encanta-doces-test`). Qualquer divergência aborta.
  *  - O cliente só monta URLs a partir do ALVO e de uma lista fechada de operações; nunca lista nem toca em outros
  *    recursos da conta (outros Workers, bancos, zonas).
  *  - Sem `--executar` + autorização da fase, NADA é enviado à rede (simulação).
@@ -12,7 +12,7 @@ import { createHash } from 'node:crypto';
 
 export const ALVO = Object.freeze({
   conta: '217e9660ddf1641ce5d3c495ac9b0ecf',
-  worker: 'encanta-doces-teste',
+  worker: 'encanta-doces',
   d1Id: '05c31b44-c748-426e-a47a-3d6591482aaa',
   d1Nome: 'encanta-doces-test',
   empresa: 'emp-teste',
@@ -848,7 +848,7 @@ export async function fumaca({
   esperar = (ms) => new Promise((r) => setTimeout(r, ms)),
   esperaMs = 8000,
 }) {
-  if (!/^https:\/\/encanta-doces-teste\.[a-z0-9-]+\.workers\.dev$/.test(origem))
+  if (!/^https:\/\/encanta-doces\.[a-z0-9-]+\.workers\.dev$/.test(origem))
     throw new Divergencia('Origem da verificação pública fora do acordado');
   const exigencias = [
     {
