@@ -404,4 +404,94 @@ describe('execução da produção (Operação)', () => {
       .first<{ r: number; mv: number }>();
     expect(n).toEqual({ r: 0, mv: 0 });
   });
+
+  it('marcações simultâneas na disputa pelo mesmo ingrediente: só uma passa; cancelar a produção libera; lote vencido não conta; outra empresa não interfere', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const b = await m.conta('b@exemplo.com');
+    const prod1 = await semear(m.db, a.empresa!, 'a');
+    await semear(m.db, b.empresa!, 'b');
+    await m.db
+      .prepare(
+        `INSERT INTO producoes (id, empresa_id, receita_versao_id, unidades_planejadas, data_planejada, estado, versao, criado_em)
+         VALUES ('prod2', ?, 'va', 10, '2026-12-21', 'planejada', 1, 0)`,
+      )
+      .bind(a.empresa!)
+      .run();
+    const lote = (id: string, empresa: string, insumo: string, validade: string, saldo: number) =>
+      m.db
+        .prepare(
+          `INSERT INTO lotes (id, empresa_id, item_tipo, insumo_id, origem_tipo, validade, validade_status, conservacao_status, estado, saldo_milesimos, criado_em)
+           VALUES (?, ?, 'insumo', ?, 'ajuste', ?, 'confirmada', 'adequada', 'disponivel', ?, 0)`,
+        )
+        .bind(id, empresa, insumo, validade, saldo)
+        .run();
+    await lote('ovos-a', a.empresa!, 'ovoa', '2030-01-01', 10000);
+    // Lote vencido (2020) do mesmo insumo: não entra no disponível.
+    await lote('ovos-velho', a.empresa!, 'ovoa', '2020-01-01', 50000);
+    // A outra empresa tem o seu próprio estoque e não vê nem consome o da empresa A.
+    await lote('ovos-b', b.empresa!, 'ovob', '2030-01-01', 3000);
+    const iniciar = async (cookie: string, producao: string) =>
+      (
+        (await (
+          await m.req('/api/producao/execucoes', { producao_id: producao }, cookie)
+        ).json()) as {
+          id: string;
+        }
+      ).id;
+    const e1 = await iniciar(a.cookie, prod1);
+    const e2 = await iniciar(a.cookie, 'prod2');
+    const marcar = (cookie: string, id: string, q: number) =>
+      m.req(
+        `/api/producao/execucoes/${id}/itens/ingrediente/1`,
+        { marcado: true, quantidade_usada_milesimos: q },
+        cookie,
+      );
+    const comprometido = async (cookie: string, item: string) =>
+      (
+        (await (await m.req('/api/estoque', undefined, cookie)).json()) as {
+          itens: Record<string, number | string>[];
+        }
+      ).itens.find((i) => i.item_id === item);
+    // Disputa real: duas marcações de 6 sobre 10 disponíveis, disparadas juntas.
+    const [r1, r2] = await Promise.all([marcar(a.cookie, e1, 6000), marcar(a.cookie, e2, 6000)]);
+    const aceitas = [r1.status, r2.status].filter((x) => x === 200).length;
+    // Invariante de segurança: nunca as duas. Em corrida exata o servidor pode recusar as duas (e pedir nova tentativa).
+    expect(aceitas).toBeLessThanOrEqual(1);
+    expect([r1.status, r2.status].every((x) => x === 200 || x === 409)).toBe(true);
+    expect(await comprometido(a.cookie, 'ovoa')).toMatchObject({
+      fisico_milesimos: 60000,
+      comprometido_milesimos: 6000 * aceitas,
+      disponivel_milesimos: 10000 - 6000 * aceitas,
+    });
+    if (aceitas === 0) expect((await marcar(a.cookie, e1, 6000)).status).toBe(200);
+    // A empresa B continua intacta e vê só o dela.
+    expect(await comprometido(b.cookie, 'ovob')).toMatchObject({
+      fisico_milesimos: 3000,
+      comprometido_milesimos: 0,
+    });
+    // Desmarcar devolve a quantidade.
+    const quem = aceitas === 0 || r1.status === 200 ? e1 : e2;
+    await m.req(
+      `/api/producao/execucoes/${quem}/itens/ingrediente/1`,
+      { marcado: false },
+      a.cookie,
+    );
+    expect(await comprometido(a.cookie, 'ovoa')).toMatchObject({ comprometido_milesimos: 0 });
+    // Marca de novo e cancela a PRODUÇÃO: o comprometido some sem baixa.
+    expect((await marcar(a.cookie, quem, 6000)).status).toBe(200);
+    await m.db
+      .prepare(`UPDATE producoes SET estado = 'cancelada', versao = 2 WHERE id = ?`)
+      .bind(quem === e1 ? prod1 : 'prod2')
+      .run();
+    expect(await comprometido(a.cookie, 'ovoa')).toMatchObject({ comprometido_milesimos: 0 });
+    const saldos = await m.db
+      .prepare(`SELECT id, saldo_milesimos AS s FROM lotes WHERE empresa_id = ? ORDER BY id`)
+      .bind(a.empresa!)
+      .all<{ id: string; s: number }>();
+    expect(saldos.results).toEqual([
+      { id: 'ovos-a', s: 10000 },
+      { id: 'ovos-velho', s: 50000 },
+    ]);
+  });
 });

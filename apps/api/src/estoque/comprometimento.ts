@@ -6,15 +6,15 @@ import { COLUNAS_LOTE, type LoteMemoria } from '../memoria/memoria';
  * Grimorium — quantidade COMPROMETIDA com produções (derivada, sem escrita própria).
  *
  * Compromete o ingrediente confirmado no checklist de uma execução que ainda não consumiu o estoque:
- *  - execução em andamento ou pausada; ou
- *  - execução finalizada cuja produção continua PLANEJADA (consumo ainda pendente de aprovação).
- * Some quando a produção é realizada (a proposta aprovada baixa o estoque físico pelo mecanismo
+ *  - execução em andamento, pausada ou finalizada, desde que a produção continue PLANEJADA
+ *    (finalizada = consumo ainda pendente de aprovação).
+ * Some quando a produção é realizada ou cancelada (a proposta aprovada baixa o estoque físico pelo mecanismo
  * existente — por isso nada é descontado duas vezes) ou quando a execução é cancelada.
  * Não é reserva de lote: lote, validade, aprovação e movimentação única seguem só no mecanismo atual.
  */
-export const CONDICAO_COMPROMETE = `(e.estado IN ('em_andamento', 'pausada')
-    OR (e.estado = 'finalizada' AND EXISTS (
-          SELECT 1 FROM producoes p WHERE p.empresa_id = e.empresa_id AND p.id = e.producao_id AND p.estado = 'planejada')))`;
+export const CONDICAO_COMPROMETE = `(e.estado IN ('em_andamento', 'pausada', 'finalizada')
+    AND EXISTS (
+      SELECT 1 FROM producoes p WHERE p.empresa_id = e.empresa_id AND p.id = e.producao_id AND p.estado = 'planejada'))`;
 
 export async function comprometidoPorInsumo(
   db: D1Database,
