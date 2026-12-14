@@ -9,7 +9,7 @@ import { useControleSessao } from '../sessao/SessaoProvider';
 export function TelaIdentificando() {
   return (
     <main className="tela-neutra" id="conteudo">
-      <h1>Encanta Doces</h1>
+      <h1>Grimorium</h1>
       <EstadoCarregando rotulo="Identificando sessão" />
     </main>
   );
@@ -26,7 +26,7 @@ export function TelaSemSessao() {
     );
   return (
     <main className="tela-neutra" id="conteudo">
-      <h1>Encanta Doces</h1>
+      <h1>Grimorium</h1>
       <p role="status">Sessão não identificada. Nenhuma informação da empresa é mostrada.</p>
       <p className="faixa-dev" role="note">
         Ambiente de desenvolvimento · dados fictícios · identidade DEV, não é autenticação
@@ -39,7 +39,7 @@ export function TelaSemSessao() {
 export function TelaErroSessao({ erro, aoTentar }: { erro: ErroApi; aoTentar: () => void }) {
   return (
     <main className="tela-neutra" id="conteudo">
-      <h1>Encanta Doces</h1>
+      <h1>Grimorium</h1>
       <div role="alert">
         <p>Não foi possível identificar a sessão. {MENSAGEM_ERRO[erro.tipo]}</p>
         <Botao variante="secundario" onClick={aoTentar}>

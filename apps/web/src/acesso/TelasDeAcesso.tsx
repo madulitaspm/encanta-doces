@@ -22,8 +22,8 @@ import {
 function Cabecalho() {
   return (
     <>
-      <h1>Encanta Doces</h1>
-      <p className="slogan">Doces que encantam</p>
+      <h1>Grimorium</h1>
+      <p className="slogan">Todo grande império começa com um plano.</p>
     </>
   );
 }

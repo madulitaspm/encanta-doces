@@ -163,7 +163,7 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Entrar com a chave de acesso' })).toBeNull();
     expect(screen.getByLabelText(/Manter conectada neste aparelho/)).not.toBeChecked();
-    expect(screen.getByText('Doces que encantam')).toBeInTheDocument();
+    expect(screen.getByText('Todo grande império começa com um plano.')).toBeInTheDocument();
     expect(screen.queryByText(/Ambiente de testes|dados fictícios/)).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByLabelText('Perfil de desenvolvimento')).toBeNull();

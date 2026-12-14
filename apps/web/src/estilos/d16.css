@@ -1921,3 +1921,153 @@ main input[type='search'] {
 .marca-grimorium.marca-compacta .marca-filete {
   display: none;
 }
+
+/* ---------- Grimorium: composição editorial (sem scrapbook) ---------- */
+:root[data-tema='grimorium'] .topo {
+  border-bottom: 1px solid var(--contorno-sutil);
+}
+:root[data-tema='grimorium'] .painel-secao,
+:root[data-tema='grimorium'] .secao,
+:root[data-tema='grimorium'] .proposta-caixa,
+:root[data-tema='grimorium'] .cartao-guardiao,
+:root[data-tema='grimorium'] .tab,
+:root[data-tema='grimorium'] .cartao,
+:root[data-tema='grimorium'] .olhar-cartao {
+  border: 1px solid var(--contorno-sutil);
+  border-radius: 16px;
+  box-shadow: none;
+  background: var(--superficie);
+}
+:root[data-tema='grimorium'] .painel-secao-topo {
+  border-bottom: 1px solid var(--ponto);
+}
+:root[data-tema='grimorium'] .painel-secao-topo::before {
+  display: none;
+}
+:root[data-tema='grimorium'] .painel-secao h2 {
+  padding-left: 0;
+  font-weight: 400;
+}
+:root[data-tema='grimorium'] .grade-resumo {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+@media (min-width: 1100px) {
+  :root[data-tema='grimorium'] .grade-resumo {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+:root[data-tema='grimorium'] .cartao-azulejo {
+  border-radius: 50%;
+  background: var(--cartao-destaque);
+  color: var(--faixa-fundo);
+}
+:root[data-tema='grimorium'] .olhar-cabeca {
+  font-weight: 400;
+  color: var(--faixa-fundo);
+}
+:root[data-tema='grimorium'] .olhar-cabeca::after {
+  border-top: 1px solid var(--ponto);
+}
+:root[data-tema='grimorium'] .olhar-titulo {
+  padding: 0;
+  background: none;
+  font: 400 1.15rem var(--font-destaque);
+  color: var(--faixa-fundo);
+}
+:root[data-tema='grimorium'] .olhar-mel {
+  color: var(--ponto);
+}
+:root[data-tema='grimorium'] .olhar-arte {
+  display: none;
+}
+:root[data-tema='grimorium'] .olhar-corpo {
+  justify-content: center;
+  text-align: center;
+}
+
+:root[data-tema='grimorium'] .topo-botao {
+  border: 1px solid var(--ponto);
+}
+@media (min-width: 1280px) {
+  :root[data-tema='grimorium'] .painel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1100px) {
+  :root[data-tema='grimorium'] .painel-lateral {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :root[data-tema='grimorium'] .painel-lateral > .painel-conselho {
+    grid-column: 1 / -1;
+  }
+}
+:root[data-tema='grimorium'] .olhar-mel {
+  color: var(--ouro);
+  filter: brightness(0.8);
+}
+:root[data-tema='grimorium'] .painel-kpis {
+  border: 0;
+  background: none;
+}
+
+/* ---------- Grimorium: portal de acesso e seletor da Fundadora ---------- */
+:root[data-tema='grimorium']:has(.tela-neutra) {
+  background-color: var(--faixa-fundo);
+}
+:root[data-tema='grimorium']:has(.tela-neutra) body {
+  background: transparent;
+}
+:root[data-tema='grimorium'] .tela-neutra {
+  max-width: 30rem;
+  margin: clamp(1rem, 6vh, 4rem) auto;
+  width: calc(100% - 2 * var(--e3));
+  padding: var(--e6) var(--e4);
+  border: 1px solid var(--ponto);
+  border-radius: 20px;
+  background: var(--superficie);
+  box-shadow:
+    0 0 0 4px var(--faixa-fundo),
+    0 0 0 5px var(--ponto);
+}
+:root[data-tema='grimorium'] .tela-neutra > h1 {
+  margin: 0;
+  text-align: center;
+  font: 400 clamp(2rem, 6vw, 2.6rem) / 1.1 var(--font-destaque);
+  color: var(--faixa-fundo);
+}
+:root[data-tema='grimorium'] .tela-neutra > h1::before {
+  content: '\2726';
+  display: block;
+  font-size: 1.4rem;
+  color: var(--ponto);
+}
+:root[data-tema='grimorium'] .tela-neutra .slogan {
+  margin: var(--e1) 0 var(--e4);
+  text-align: center;
+  font-style: italic;
+  font-family: var(--font-destaque);
+  color: var(--tinta-suave);
+}
+:root[data-tema='grimorium'] .seletor-ambientes {
+  max-width: 44rem;
+}
+:root[data-tema='grimorium'] .seletor-ambientes__lista {
+  display: grid;
+  gap: var(--e4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  padding: 0;
+  list-style: none;
+}
+:root[data-tema='grimorium'] .seletor-ambientes__lista li {
+  display: grid;
+  gap: var(--e2);
+  padding: var(--e4);
+  border: 1px solid var(--contorno-sutil);
+  border-radius: 16px;
+  text-align: center;
+}
+:root[data-tema='grimorium'] .seletor-ambientes__lista h2 {
+  margin: 0;
+  font: 400 1.4rem var(--font-destaque);
+  color: var(--faixa-fundo);
+}
