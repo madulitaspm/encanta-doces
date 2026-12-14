@@ -221,6 +221,27 @@ export async function cadastrarConta(
   }
 }
 
+/** Código de redefinição emitido pela Fundadora (curto, uso único, 30 min): e-mail + código + senha nova. Já abre a sessão. */
+export async function redefinirSenha(
+  codigo: string,
+  email: string,
+  senha: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico(
+      '/api/acesso/senha/redefinir',
+      { codigo, email, senha },
+      fetchImpl,
+    );
+    return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
 /** "Esqueci minha senha": código temporário do painel + e-mail da proprietária + senha nova. Já abre a sessão. */
 export async function recuperarSenha(
   codigo: string,

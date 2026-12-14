@@ -13,6 +13,7 @@ import {
   lerConviteDoEndereco,
   MENSAGEM_ACESSO,
   recuperarSenha,
+  redefinirSenha,
   cadastrarConta,
   suportaPasskey,
   type MotivoAcesso,
@@ -203,7 +204,12 @@ function EsqueciSenha() {
     setAviso(null);
     setOcupado(true);
     setMotivo(null);
-    const r = await recuperarSenha(codigo, email.trim(), senha);
+    const limpo = codigo.replace(/[\s-]/g, '');
+    // Código curto = emitido pela Fundadora; longo = segredo temporário da Cloudflare (recuperação da própria proprietária).
+    const r =
+      limpo.length < 24
+        ? await redefinirSenha(limpo, email.trim(), senha)
+        : await recuperarSenha(codigo, email.trim(), senha);
     setOcupado(false);
     setSenha('');
     setRepete('');
@@ -218,15 +224,20 @@ function EsqueciSenha() {
       <summary>Esqueci minha senha</summary>
       <form onSubmit={redefinir}>
         <p>
-          Por enquanto a redefinição usa um código temporário que só você cria, no painel da
-          Cloudflare (Workers e Pages, encanta-doces, Settings, Variables and Secrets). Crie os
-          segredos <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou mais) e{' '}
-          <strong>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</strong> (uma data até 7 dias à frente, como{' '}
-          <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de entrar,
-          apague os dois segredos.
+          Se você usa a Encanta Doces de outra pessoa ou de uma confeiteira cadastrada, peça à
+          administração do Grimorium um <strong>código de redefinição</strong> (vale 30 minutos e só
+          pode ser usado uma vez), digite-o abaixo com o seu e-mail e escolha a nova senha.
+        </p>
+        <p>
+          Se você é a proprietária e não tem esse código, a redefinição usa um código temporário que
+          só você cria, no painel da Cloudflare (Workers e Pages, encanta-doces, Settings, Variables
+          and Secrets). Crie os segredos <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou
+          mais) e <strong>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</strong> (uma data até 7 dias à frente,
+          como <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de
+          entrar, apague os dois segredos.
         </p>
         <Campo
-          rotulo="Código temporário"
+          rotulo="Código de redefinição ou código temporário"
           type="password"
           autoComplete="off"
           value={codigo}
@@ -257,7 +268,10 @@ function EsqueciSenha() {
         <Botao
           type="submit"
           disabled={
-            ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 6
+            ocupado ||
+            codigo.replace(/[\s-]/g, '').length < 12 ||
+            !email.includes('@') ||
+            senha.length < 6
           }
           aria-busy={ocupado}
         >

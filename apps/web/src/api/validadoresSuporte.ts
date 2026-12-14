@@ -1,3 +1,4 @@
+import { ErroApi } from './erros';
 import { inteiro, inteiroOuNulo, lista, obj, texto } from './validadores';
 
 export const TIPOS_CHAMADO = ['bug', 'sugestao', 'reclamacao', 'duvida'] as const;
@@ -194,4 +195,12 @@ export function validarMetricasAdmin(b: unknown): MetricasAdmin {
       Object.entries(obj(x.indisponivel)).map(([k, v]) => [k, texto(v)]),
     ),
   };
+}
+
+export function validarCodigoRedefinicao(v: unknown): { codigo: string } {
+  const o = obj(v);
+  const codigo = o['codigo'];
+  if (typeof codigo !== 'string' || !/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(codigo))
+    throw new ErroApi('resposta-invalida');
+  return { codigo };
 }

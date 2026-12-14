@@ -6,6 +6,7 @@ import {
   validarChamadoDetalhe,
   validarChamados,
   validarEmpresasAdmin,
+  validarCodigoRedefinicao,
   validarMetricasAdmin,
   validarOk,
   validarResumoAdmin,
@@ -336,6 +337,44 @@ function Crescimento() {
   );
 }
 
+/** Emite o código de redefinição de uma pessoa: aparece uma única vez; o servidor guarda só o hash. */
+function CodigoDeRedefinicao({ id, nome }: { id: string; nome: string }) {
+  const { cliente } = useSessaoAtiva();
+  const [codigo, setCodigo] = useState<string | null>(null);
+  const [erro, setErro] = useState(false);
+  async function emitir() {
+    setErro(false);
+    try {
+      const r = await cliente.enviar(
+        `/api/administracao/usuarios/${id}/codigo-redefinicao`,
+        {},
+        validarCodigoRedefinicao,
+      );
+      setCodigo(r.codigo);
+    } catch {
+      setErro(true);
+    }
+  }
+  return (
+    <span>
+      <Botao
+        variante="secundario"
+        onClick={() => void emitir()}
+        aria-label={`Gerar código de redefinição de ${nome}`}
+      >
+        Gerar código
+      </Botao>
+      {codigo ? (
+        <output aria-live="polite">
+          {' '}
+          <strong>{codigo}</strong> (30 min, uso único; anote agora)
+        </output>
+      ) : null}
+      {erro ? <span role="alert"> Não foi possível gerar.</span> : null}
+    </span>
+  );
+}
+
 /** Pessoas cadastradas: sem e-mail (privacidade); só perfil, empresa e datas. */
 function Usuarios() {
   const { estado, recarregar } = useConsulta('/api/administracao/metricas', validarMetricasAdmin);
@@ -359,6 +398,16 @@ function Usuarios() {
                 celula: (u) => (u.autocadastro ? 'Cadastro próprio' : 'Convite'),
               },
               { id: 'a', titulo: 'Situação', celula: (u) => (u.ativo ? 'Ativa' : 'Inativa') },
+              {
+                id: 'r',
+                titulo: 'Senha esquecida',
+                celula: (u) =>
+                  u.ativo && u.perfil !== 'fundadora' ? (
+                    <CodigoDeRedefinicao id={u.id} nome={u.empresa} />
+                  ) : (
+                    '—'
+                  ),
+              },
               { id: 'c', titulo: 'Cadastro', celula: (u) => formatarInstante(u.criadoEm) },
               {
                 id: 'u',

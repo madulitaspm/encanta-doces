@@ -239,7 +239,7 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     abrir(s);
     await userEvent.click(await screen.findByText('Esqueci minha senha'));
     await userEvent.type(
-      screen.getByLabelText('Código temporário'),
+      screen.getByLabelText('Código de redefinição ou código temporário'),
       'c'.repeat(8) + 'D'.repeat(8) + '1234567890ab',
     );
     await userEvent.type(screen.getByLabelText('E-mail da sua conta'), 'dona@exemplo.com');
@@ -256,6 +256,34 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(Object.keys(c.corpo as object).sort()).toEqual(['codigo', 'email', 'senha']);
   });
 
+  it('esqueci minha senha: código curto da administração usa a rota de redefinição assistida', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/acesso/senha/redefinir': () => {
+          s.e.logado = true;
+          return json({ ok: true, perfil: 'confeiteira' });
+        },
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Esqueci minha senha'));
+    await userEvent.type(
+      screen.getByLabelText('Código de redefinição ou código temporário'),
+      'ABCD-EFGH-2345',
+    );
+    await userEvent.type(screen.getByLabelText('E-mail da sua conta'), 'ela@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Nova senha'), 'Outra-frase-bem-longa-2027');
+    await userEvent.type(
+      screen.getByLabelText('Repita a nova senha'),
+      'Outra-frase-bem-longa-2027',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Redefinir minha senha e entrar' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/senha/redefinir')!;
+    expect((c.corpo as { codigo: string }).codigo).toBe('ABCDEFGH2345');
+    expect(s.e.chamadas.some((x) => x.caminho === '/api/acesso/senha/recuperar')).toBe(false);
+  });
+
   it('esqueci minha senha: código errado (403) e rota desligada (404) mostram mensagens próprias, não "sem conexão"', async () => {
     const s = servidor({
       respostas: {
@@ -265,7 +293,10 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     abrir(s);
     await userEvent.click(await screen.findByText('Esqueci minha senha'));
     const digitar = async () => {
-      await userEvent.type(screen.getByLabelText('Código temporário'), 'x'.repeat(30));
+      await userEvent.type(
+        screen.getByLabelText('Código de redefinição ou código temporário'),
+        'x'.repeat(30),
+      );
       await userEvent.type(screen.getByLabelText('E-mail da sua conta'), 'dona@exemplo.com');
       await userEvent.type(screen.getByLabelText('Nova senha'), 'Outra-frase-bem-longa-2027');
       await userEvent.type(

@@ -42,7 +42,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   // Gerenciamento de aparelhos e sessões da PRÓPRIA pessoa (ambiente remoto de testes, passkey).
   /^\/api\/fundadora\/reivindicar$/, // designa a Fundadora com o código secreto; o servidor decide e só vale uma vez
   /^\/api\/suporte\/chamados(\/[A-Za-z0-9-]{1,64}\/respostas)?$/, // abre chamado e responde; só da própria empresa
-  /^\/api\/administracao\/(empresas\/[A-Za-z0-9-]{1,64}\/cota|chamados\/[A-Za-z0-9-]{1,64}\/(responder|classificar))$/, // só a Fundadora; o servidor decide
+  /^\/api\/administracao\/(empresas\/[A-Za-z0-9-]{1,64}\/cota|usuarios\/[A-Za-z0-9-]{1,64}\/codigo-redefinicao|chamados\/[A-Za-z0-9-]{1,64}\/(responder|classificar))$/, // só a Fundadora; o servidor decide
   /^\/api\/sessao\/nome$/, // só o PRÓPRIO nome de exibição; o servidor não altera e-mail, perfil nem permissões
   /^\/api\/acesso\/(sair|sair-todos|convites|senha\/trocar)$/,
   /^\/api\/acesso\/sessoes\/[A-Za-z0-9-]{1,64}\/revogar$/,
@@ -72,6 +72,7 @@ export const ROTAS_PUBLICAS_DE_ACESSO: readonly string[] = [
   '/api/acesso/senha/definir',
   '/api/acesso/senha/entrar',
   '/api/acesso/senha/recuperar',
+  '/api/acesso/senha/redefinir',
   '/api/acesso/cadastro',
 ];
 
