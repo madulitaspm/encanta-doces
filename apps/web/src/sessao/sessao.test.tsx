@@ -48,7 +48,7 @@ describe('padrão negar até identificar a sessão (C9, fundação)', () => {
     renderizarApp(api, { desenvolvimento: false }); // sem cabeçalho DEV o servidor responde 401
     // Em produção a tela é a de acesso (um único título, sem repetir o aviso de desenvolvimento).
     expect(await screen.findByRole('button', { name: 'Entrar' })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { name: 'Encanta Doces' })).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: 'Grimorium' })).toHaveLength(1);
     // Em produção a tela oferece a entrada por e-mail e senha, nunca a identidade de desenvolvimento.
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.queryByLabelText(SELETOR)).toBeNull();

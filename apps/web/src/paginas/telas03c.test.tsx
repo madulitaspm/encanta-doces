@@ -486,7 +486,7 @@ describe('Política A nas rotas e no menu da 03C', () => {
     await abrir('/', 'dev-proprietaria');
     await screen.findByRole('heading', { name: 'Visão geral' });
     const nav = screen.getByRole('navigation');
-    for (const nome of ['Pedidos e vendas', 'Financeiro', 'Receitas', 'Produção', 'Estoque'])
+    for (const nome of ['Pedidos e vendas', 'Financeiro', 'Operação', 'Estoque'])
       expect(within(nav).getByRole('link', { name: nome })).toBeInTheDocument();
   });
 
@@ -503,7 +503,7 @@ describe('Política A nas rotas e no menu da 03C', () => {
     await screen.findByRole('heading', { name: 'Visão geral' });
     const nav = screen.getByRole('navigation');
     expect(within(nav).getByRole('link', { name: 'Pedidos e vendas' })).toBeInTheDocument();
-    for (const nome of ['Financeiro', 'Receitas', 'Produção', 'Estoque'])
+    for (const nome of ['Financeiro', 'Operação', 'Estoque'])
       expect(within(nav).queryByRole('link', { name: nome })).toBeNull();
   });
 
