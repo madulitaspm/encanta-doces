@@ -48,7 +48,6 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Produção',
       'Estoque',
       'Compras',
-      'Receitas',
       'Precificação',
       'Financeiro',
       'Metas',
@@ -58,7 +57,7 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Central de aprovações',
       'Conselho',
       // Telas reais fora da lista principal do protótipo ficam em "Mais áreas" (recolhido).
-      'Mais áreasVendasCadernetaInteligência comercialEstúdio de copyAteliê dos EncantosFechamentosInformarConfiguraçõesUsuários e acessos',
+      'Mais áreasReceitasVendasCadernetaInteligência comercialEstúdio de copyAteliê dos EncantosFechamentosInformarConfiguraçõesUsuários e acessos',
     ]);
     // Todas as áreas do menu já têm tela: nenhuma fica "em breve".
     expect(menu().queryByText('em breve')).toBeNull();

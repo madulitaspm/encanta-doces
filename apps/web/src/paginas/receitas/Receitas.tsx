@@ -23,11 +23,11 @@ import { Voltar } from '../comum/Voltar';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
 
 /** Lista de receitas (03C). Os campos da lista não são protegidos; o preço só existe no detalhe. */
-export function Receitas() {
+export function Receitas({ embutida = false }: { embutida?: boolean } = {}) {
   const { estado, recarregar } = useConsulta('/api/memoria/receitas', validarReceitas);
   return (
     <>
-      <h1>Receitas</h1>
+      {embutida ? <h2>Processos e fichas</h2> : <h1>Receitas</h1>}
       <ResumoDaTela rotulo="Resumo das receitas">
         <CartaoIndicador
           titulo="Receitas cadastradas"

@@ -42,6 +42,7 @@ describe('Precificação (Q7)', () => {
     document.documentElement.lang = 'pt-BR';
     irPara('/precificacao');
     const api = criarApiFalsa();
+    api.definir('/api/memoria/receitas', { receitas: [] });
     api.definir('/api/memoria/insumos', {
       insumos: [
         { id: 'ins-teste', nome: 'Cacau fictício', tipo: 'ingrediente', dimensao: 'massa' },
@@ -77,6 +78,7 @@ describe('Precificação (Q7)', () => {
     });
     renderizarApp(api);
     await entrar('dev-proprietaria');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Processos e fichas' }));
     await userEvent.selectOptions(await screen.findByLabelText('Insumo do histórico'), 'ins-teste');
     const tabela = await screen.findByRole('table', { name: 'Histórico de preços do insumo' });
     expect(tabela).toHaveTextContent('Fornecedor A');
@@ -107,6 +109,7 @@ describe('Precificação (Q7)', () => {
     expect(
       screen.getAllByRole('link', { name: 'Propor novo preço' })[0]!.getAttribute('href'),
     ).toMatch(/^\/informar\?form=preco_produto&alvo=/);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Calculadora de preços' }));
     await userEvent.selectOptions(screen.getByLabelText('Produto'), 'Bolo de pote');
     await userEvent.type(screen.getByLabelText('Preço promocional (R$)'), '5,00');
     await userEvent.type(screen.getByLabelText('Quantidade de unidades'), '10');
@@ -157,6 +160,7 @@ describe('Precificação (Q7)', () => {
     });
     renderizarApp(api);
     await entrar('dev-proprietaria');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Calculadora de preços' }));
     const tabela = await screen.findByRole('table', { name: 'Rentabilidade por produto' });
     const bolo = within(tabela).getByText('Bolo de pote').closest('tr') as HTMLElement;
     expect(bolo).toHaveTextContent('12');
@@ -185,6 +189,7 @@ describe('Precificação (Q7)', () => {
     });
     renderizarApp(api);
     await entrar('dev-proprietaria');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Calculadora de preços' }));
     await screen.findByRole('form', { name: 'Período do ranking' });
     await userEvent.type(screen.getByLabelText('Entregas de'), '2027-02-01');
     await userEvent.type(screen.getByLabelText('até'), '2027-01-01');

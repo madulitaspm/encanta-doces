@@ -289,6 +289,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/compras/cmp-1': 'compras:ler',
   '/api/memoria/produtos': 'cardapio:ler',
   '/api/memoria/insumos': 'memoria:ler',
+  '/api/memoria/receitas': 'receitas:ler',
   '/api/ocorrencias-entrega': 'pedidos:ler',
   '/api/fornecedores': 'compras:ler',
   '/api/conteudos': 'conteudo:ler',

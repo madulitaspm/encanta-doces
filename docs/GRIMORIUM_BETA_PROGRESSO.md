@@ -35,3 +35,9 @@ Testes: `fundadora.test.ts` (8), `ambientes.test.tsx` (6), inventário/rotas reg
 **O que NÃO está provado ainda (e por quê):** esta sessão não tem acesso à Cloudflare, então não foi medido o consumo real de neurons de conversas individuais nem de uma Tábula completa, e não há evidência nova de que os sete Guardiões respondem na plataforma publicada. Isso só se comprova depois da publicação, com a IA ligada. Até lá, a estimativa de quantas confeiteiras cabem na franquia gratuita (10.000 neurons/dia na conta toda, nosso teto de 8.000) fica pendente; qualquer número agora seria chute.
 
 **Testes:** `agentes-ia.test.ts` (4 novos da Tábula simultânea), `agentes-ia-002.test.ts` (3 novos da cota; arquivo 31/31), web `tabula.test.tsx` reescrito para o diálogo RPG, `estatico.test.ts` (23 rotas de escrita), typecheck API e web, ESLint e Prettier sem erros.
+
+## Etapa 3 (parcial) — Precificação em três subabas
+
+- Precificação agora tem **Visão geral**, **Calculadora de preços** (rentabilidade e simulador de promoção já existentes) e **Processos e fichas** (a lista de Receitas e o histórico de preços de insumo, as mesmas telas, sem cadastro duplicado). Componente novo e reutilizável `Subabas` (setas, Home e End; só a subaba aberta consulta o servidor).
+- "Receitas" deixou de ser item principal do menu e passou para "Mais áreas"; a rota e o detalhe continuam funcionando.
+- Pendente na Etapa 3: camada de execução da Operação (temporizador, pausa, checklists, rendimento real, histórico) e o tema visual Grimorium em React. A baixa automática de estoque ao marcar o ingrediente depende de uma decisão (ver abaixo).
