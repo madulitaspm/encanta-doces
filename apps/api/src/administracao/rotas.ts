@@ -5,7 +5,7 @@ import type { Configuracao } from '../config';
 import type { Permissao, PrincipalUsuario } from '../auth/rbac';
 import { fundadoraObrigatoria } from '../acesso/fundadora';
 import { permitirTentativa } from '../acesso/limitador';
-import { novoId } from '../acesso/nucleo';
+import { hashDe, novoId } from '../acesso/nucleo';
 import { diaUTC } from '../agentes/consumo';
 
 type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
@@ -432,6 +432,58 @@ export function registrarRotasAdministracao(
       if ((r.meta?.changes ?? 0) !== 1) return c.json({ erro: 'NAO_ENCONTRADO' }, 404);
       await audit(c, 'chamado.classificado', 'chamado', id);
       return c.json({ ok: true });
+    },
+  );
+
+  // Redefinição ASSISTIDA de senha (sem e-mail): gera um código de uso único (30 min) para a pessoa,
+  // que a Fundadora entrega fora do sistema. O código só aparece nesta resposta; no banco fica o hash.
+  const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 símbolos: sem viés no sorteio
+  app.post(
+    '/api/administracao/usuarios/:id/codigo-redefinicao',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const agora = relogio();
+      if (
+        !(await permitirTentativa(db(c), {
+          acao: 'emitir-redefinicao',
+          origem: u(c).id,
+          limite: 10,
+          janelaMs: 3_600_000,
+          agora,
+        }))
+      )
+        return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+      const id = c.req.param('id');
+      const alvo = await db(c)
+        .prepare(
+          `SELECT u.id FROM usuarios u
+             JOIN credenciais_senha s ON s.usuario_id = u.id
+            WHERE u.id = ? AND u.ativo = 1 AND u.id <> ?
+              AND NOT EXISTS (SELECT 1 FROM fundadora f WHERE f.usuario_id = u.id)`,
+        )
+        .bind(id, u(c).id)
+        .first<{ id: string }>();
+      if (!alvo) return c.json({ erro: 'NAO_ENCONTRADO' }, 404);
+      const bytes = crypto.getRandomValues(new Uint8Array(12));
+      const codigo = Array.from(bytes, (b) => ALFABETO[b & 31]).join('');
+      await db(c)
+        .prepare(
+          `UPDATE redefinicoes_senha SET usado_em = ? WHERE usuario_id = ? AND usado_em IS NULL`,
+        )
+        .bind(agora, alvo.id)
+        .run();
+      await db(c)
+        .prepare(
+          `INSERT INTO redefinicoes_senha (id, usuario_id, token_hash, criado_por, criado_em, expira_em)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(novoId(), alvo.id, await hashDe(codigo), u(c).id, agora, agora + 30 * 60_000)
+        .run();
+      await audit(c, 'senha.redefinicao_emitida', 'usuario', alvo.id);
+      return c.json({ codigo: codigo.replace(/(.{4})(?=.)/g, '$1-'), valido_por_minutos: 30 });
     },
   );
 }

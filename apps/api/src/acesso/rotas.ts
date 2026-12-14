@@ -463,6 +463,79 @@ export function registrarRotasAcesso(
     return c.json({ ok: true, perfil: 'proprietaria' });
   });
 
+  // Redefinição ASSISTIDA (sem e-mail): a Fundadora emite um código de uso único (30 min) e o entrega
+  // fora do sistema. Aqui o código + e-mail + senha nova trocam a senha. Respostas uniformes (sem
+  // enumeração de contas), tentativas limitadas, código consumido de forma atômica, sessões antigas encerradas.
+  app.post('/api/acesso/senha/redefinir', async (c) => {
+    const cfg = acessoWeb(c);
+    if (!cfg) return naoEncontrado(c);
+    const agora = relogio();
+    const db = c.env.DB;
+    for (const [acao, origem, limite] of [
+      ['redefinir-ip', ipDe(c), 10],
+      ['redefinir-global', 'global', 60],
+    ] as const)
+      if (!(await permitirTentativa(db, { acao, origem, limite, janelaMs: 3_600_000, agora })))
+        return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const b = CorpoSenhaDefinir.safeParse(await c.req.json().catch(() => null));
+    if (!b.success) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+    if (
+      !(await permitirTentativa(db, {
+        acao: 'redefinir-email',
+        origem: b.data.email,
+        limite: 6,
+        janelaMs: 3_600_000,
+        agora,
+      }))
+    )
+      return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const motivo = validarSenhaNova(b.data.senha, b.data.email);
+    if (motivo) return c.json({ erro: motivo }, 422);
+    const codigo = b.data.codigo.trim().toUpperCase().replace(/[\s-]/g, '');
+    const alvo = await db
+      .prepare(
+        `SELECT r.id AS rid, u.id AS uid FROM redefinicoes_senha r
+           JOIN usuarios u ON u.id = r.usuario_id
+          WHERE r.token_hash = ? AND r.usado_em IS NULL AND r.expira_em > ? AND u.ativo = 1
+            AND lower(u.identificador) = ?`,
+      )
+      .bind(await hashDe(codigo), agora, b.data.email)
+      .first<{ rid: string; uid: string }>();
+    if (!alvo) return c.json({ erro: 'CODIGO_INVALIDO' }, 403);
+    const uso = await db
+      .prepare(`UPDATE redefinicoes_senha SET usado_em = ? WHERE id = ? AND usado_em IS NULL`)
+      .bind(agora, alvo.rid)
+      .run();
+    if ((uso.meta?.changes ?? 0) !== 1) return c.json({ erro: 'CODIGO_INVALIDO' }, 403);
+    const cred = await gerarCredencialDeSenha(b.data.senha);
+    await db
+      .prepare(
+        `INSERT INTO credenciais_senha (usuario_id, salt, hash, iteracoes, definida_em)
+         VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (usuario_id) DO UPDATE SET salt = ?2, hash = ?3, iteracoes = ?4, trocada_em = ?5`,
+      )
+      .bind(alvo.uid, cred.salt, cred.hash, cred.iteracoes, agora)
+      .run();
+    await revogarSessoesDoUsuario(db, { usuarioId: alvo.uid, motivo: 'senha-redefinida', agora });
+    const sessao = await criarSessao(db, {
+      usuarioId: alvo.uid,
+      credencialId: null,
+      aparelho: 'Navegador',
+      agora,
+    });
+    await auditar(db, {
+      atorTipo: 'sistema',
+      atorId: 'redefinir-senha',
+      acao: 'acesso.senha.redefinida',
+      entidade: 'usuario',
+      entidadeId: alvo.uid,
+      agora,
+    });
+    c.header('set-cookie', cookieDeSessao(cfg, sessao.token));
+    c.header('cache-control', 'no-store');
+    return c.json({ ok: true });
+  });
+
   app.post('/api/acesso/senha/entrar', async (c) => {
     const cfg = acessoWeb(c);
     if (!cfg) return naoEncontrado(c);

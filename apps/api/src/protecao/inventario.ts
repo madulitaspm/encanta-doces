@@ -62,6 +62,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     [],
     'Só a Fundadora (404 uniforme); só contagens e datas, sem dado empresarial nem e-mail.',
   ),
+  P(
+    '/api/administracao/usuarios/:id/codigo-redefinicao',
+    'sessao:ler',
+    [],
+    'Só a Fundadora (404 uniforme); gera código de uso único; nunca para a própria Fundadora; só contas com senha.',
+  ),
   G(
     '/api/administracao/empresas',
     'sessao:ler',
@@ -266,6 +272,13 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     permissao: null,
     protegidos: [],
     nota: 'Pública e limitada; exige o código temporário do painel da Cloudflare; só a única proprietária ativa, com o e-mail dela; encerra as sessões antigas.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/acesso/senha/redefinir',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; exige o código de uso único emitido pela Fundadora (30 min, só o hash no banco); resposta uniforme; encerra as sessões antigas.',
   },
   {
     metodo: 'POST',

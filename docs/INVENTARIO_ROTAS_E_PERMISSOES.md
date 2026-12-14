@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 158 rotas.
+Total: 160 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -15,6 +15,7 @@ Total: 158 rotas.
 | POST | `/api/suporte/chamados/:id/respostas` | `sessao:ler` | — | Só da própria empresa; chamado aberto. |
 | GET | `/api/administracao/resumo` | `sessao:ler` | — | Só a Fundadora (404 uniforme); só contagens e IA. |
 | GET | `/api/administracao/metricas` | `sessao:ler` | — | Só a Fundadora (404 uniforme); só contagens e datas, sem dado empresarial nem e-mail. |
+| POST | `/api/administracao/usuarios/:id/codigo-redefinicao` | `sessao:ler` | — | Só a Fundadora (404 uniforme); gera código de uso único; nunca para a própria Fundadora; só contas com senha. |
 | GET | `/api/administracao/empresas` | `sessao:ler` | — | Só a Fundadora; nome e contagens, sem dados da empresa. |
 | POST | `/api/administracao/empresas/:id/cota` | `sessao:ler` | — | Só a Fundadora; cota de IA 0..10000; auditada. |
 | GET | `/api/administracao/chamados` | `sessao:ler` | — | Só a Fundadora; ordena por prioridade. |
@@ -69,6 +70,7 @@ Total: 158 rotas.
 | POST | `/api/acesso/passkey/registro/verificar` | pública | — | Pública; convite + desafio de uso único. |
 | POST | `/api/acesso/senha/definir` | pública | — | Pública e limitada; exige o código de ativação (segredo do Worker); cria a senha UMA vez da única proprietária sem credencial. |
 | POST | `/api/acesso/senha/recuperar` | pública | — | Pública e limitada; exige o código temporário do painel da Cloudflare; só a única proprietária ativa, com o e-mail dela; encerra as sessões antigas. |
+| POST | `/api/acesso/senha/redefinir` | pública | — | Pública e limitada; exige o código de uso único emitido pela Fundadora (30 min, só o hash no banco); resposta uniforme; encerra as sessões antigas. |
 | POST | `/api/acesso/cadastro` | pública | — | Pública e limitada (IP/dia e global); cria uma empresa nova e vazia e uma proprietária só dela (autocadastro = 1); nunca reutiliza e-mail existente nem acessa a empresa de outra conta. |
 | POST | `/api/acesso/senha/entrar` | pública | — | Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada. |
 | GET | `/api/acesso/opcoes` | pública | — | Pública; só informa se o login com Google está configurado (verdadeiro/falso). |

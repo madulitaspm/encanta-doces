@@ -247,4 +247,68 @@ describe('suporte e administração da Fundadora', () => {
       expect.arrayContaining(['erros_da_aplicacao', 'backups', 'saude_da_plataforma']),
     );
   });
+
+  it('redefinição assistida: código de uso único e curto, resposta uniforme, sessões antigas encerradas', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const f = await m.conta('f@exemplo.com');
+    await m.db
+      .prepare(
+        `INSERT INTO fundadora (usuario_id, designada_em) SELECT id, 0 FROM usuarios WHERE identificador = 'f@exemplo.com'`,
+      )
+      .run();
+    const uid = async (email: string) =>
+      (
+        await m.db
+          .prepare(`SELECT id FROM usuarios WHERE identificador = ?`)
+          .bind(email)
+          .first<{ id: string }>()
+      )?.id;
+    const ua = (await uid('a@exemplo.com'))!;
+    const uf = (await uid('f@exemplo.com'))!;
+    // Quem não é Fundadora e a própria Fundadora não conseguem emitir.
+    expect(
+      (await m.req(`/api/administracao/usuarios/${ua}/codigo-redefinicao`, {}, a.cookie)).status,
+    ).toBe(404);
+    expect(
+      (await m.req(`/api/administracao/usuarios/${uf}/codigo-redefinicao`, {}, f.cookie)).status,
+    ).toBe(404);
+    const emitido = await m.req(
+      `/api/administracao/usuarios/${ua}/codigo-redefinicao`,
+      {},
+      f.cookie,
+    );
+    expect(emitido.status).toBe(200);
+    const { codigo } = (await emitido.json()) as { codigo: string };
+    // O código não fica em claro no banco.
+    const guardado = await m.db
+      .prepare('SELECT token_hash FROM redefinicoes_senha')
+      .first<{ token_hash: string }>();
+    expect(guardado?.token_hash).not.toContain(codigo.replaceAll('-', ''));
+    const NOVA = 'nova-senha-123';
+    const tentar = (corpo: Record<string, string>) => m.req('/api/acesso/senha/redefinir', corpo);
+    // Código errado ou e-mail de outra conta: mesma resposta.
+    expect(
+      (await tentar({ email: 'a@exemplo.com', codigo: 'ERRADO-ERRADO', senha: NOVA })).status,
+    ).toBe(403);
+    expect((await tentar({ email: 'f@exemplo.com', codigo, senha: NOVA })).status).toBe(403);
+    const ok = await tentar({ email: 'a@exemplo.com', codigo, senha: NOVA });
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('set-cookie')).toContain('HttpOnly');
+    // Sessão antiga encerrada; a senha nova entra; o código não vale duas vezes.
+    expect((await m.req('/api/sessao', undefined, a.cookie)).status).toBe(401);
+    expect(
+      (await m.req('/api/acesso/senha/entrar', { email: 'a@exemplo.com', senha: NOVA })).status,
+    ).toBe(200);
+    expect(
+      (await tentar({ email: 'a@exemplo.com', codigo, senha: 'outra-senha-456' })).status,
+    ).toBe(403);
+    // Código vencido (30 min).
+    const novo = await m.req(`/api/administracao/usuarios/${ua}/codigo-redefinicao`, {}, f.cookie);
+    const { codigo: c2 } = (await novo.json()) as { codigo: string };
+    m.avancar(31 * 60_000);
+    expect(
+      (await tentar({ email: 'a@exemplo.com', codigo: c2, senha: 'outra-senha-456' })).status,
+    ).toBe(403);
+  });
 });
