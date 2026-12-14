@@ -98,6 +98,17 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
     expect(rotas.map((r) => `${r.method} ${r.path}`).sort()).toEqual(
       [
         'GET /api/acesso/aparelhos',
+        'GET /api/administracao/chamados',
+        'GET /api/administracao/chamados/:id',
+        'GET /api/administracao/empresas',
+        'GET /api/administracao/resumo',
+        'GET /api/suporte/chamados',
+        'GET /api/suporte/chamados/:id',
+        'POST /api/administracao/chamados/:id/classificar',
+        'POST /api/administracao/chamados/:id/responder',
+        'POST /api/administracao/empresas/:id/cota',
+        'POST /api/suporte/chamados',
+        'POST /api/suporte/chamados/:id/respostas',
         'GET /api/acesso/google',
         'GET /api/acesso/opcoes',
         'GET /api/acesso/usuarios',

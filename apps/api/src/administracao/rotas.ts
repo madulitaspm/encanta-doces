@@ -1,0 +1,336 @@
+import type { Context, Hono, MiddlewareHandler } from 'hono';
+import { z } from 'zod';
+import type { Env } from '../config';
+import type { Configuracao } from '../config';
+import type { Permissao, PrincipalUsuario } from '../auth/rbac';
+import { fundadoraObrigatoria } from '../acesso/fundadora';
+import { permitirTentativa } from '../acesso/limitador';
+import { novoId } from '../acesso/nucleo';
+import { diaUTC } from '../agentes/consumo';
+
+type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
+type Amb = { Bindings: Env; Variables: Variaveis };
+type C = Context<Amb>;
+
+const TIPOS = ['bug', 'sugestao', 'reclamacao', 'duvida'] as const;
+const STATUS = ['aberto', 'em_analise', 'respondido', 'resolvido', 'descartado'] as const;
+const PRIORIDADES = ['baixa', 'normal', 'alta', 'urgente'] as const;
+
+const Novo = z
+  .object({
+    tipo: z.enum(TIPOS),
+    titulo: z.string().trim().min(3).max(120),
+    descricao: z.string().trim().min(1).max(4000),
+  })
+  .strict();
+const Texto = z.object({ texto: z.string().trim().min(1).max(4000) }).strict();
+const Responder = z
+  .object({ texto: z.string().trim().min(1).max(4000), status: z.enum(STATUS).optional() })
+  .strict();
+const Classificar = z
+  .object({ status: z.enum(STATUS).optional(), prioridade: z.enum(PRIORIDADES).optional() })
+  .strict()
+  .refine((b) => b.status !== undefined || b.prioridade !== undefined);
+const Cota = z.object({ limite_neurons_dia: z.number().int().min(0).max(10000) }).strict();
+
+const COLUNAS = `id, empresa_id, autor_id, tipo, titulo, descricao, status, prioridade, criado_em, atualizado_em`;
+
+/**
+ * Central de suporte (qualquer pessoa autenticada, só da PRÓPRIA empresa) e painel da Fundadora.
+ * A Fundadora é decidida no servidor (`fundadoraObrigatoria`); para as demais as rotas administrativas
+ * respondem 404 uniforme. O painel nunca devolve dados empresariais (pedidos, finanças, receitas):
+ * só contagens, nomes de empresa, chamados enviados ao suporte e consumo de IA.
+ */
+export function registrarRotasAdministracao(
+  app: Hono<Amb>,
+  autenticado: MiddlewareHandler<Amb>,
+  permissao: (p: Permissao) => MiddlewareHandler<Amb>,
+  relogio: () => number,
+): void {
+  const db = (c: C) => c.env.DB;
+  const u = (c: C) => c.get('usuario');
+  const privado = (c: C) => c.header('cache-control', 'no-store');
+  const corpo = async <T>(c: C, s: z.ZodType<T>): Promise<T | null> => {
+    const r = s.safeParse(await c.req.json().catch(() => undefined));
+    return r.success ? r.data : null;
+  };
+  const audit = (c: C, acao: string, entidade: string, id: string) =>
+    db(c)
+      .prepare(
+        `INSERT INTO auditoria (id, ocorrido_em, ator_tipo, ator_id, acao, entidade, entidade_id, fonte)
+         VALUES (?, ?, 'usuario', ?, ?, ?, ?, 'suporte')`,
+      )
+      .bind(novoId(), relogio(), u(c).id, acao, entidade, id)
+      .run();
+
+  // ---------- suporte: a pessoa e a própria empresa ----------
+  app.post('/api/suporte/chamados', autenticado, permissao('sessao:ler'), async (c) => {
+    privado(c);
+    const b = await corpo(c, Novo);
+    if (!b) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+    const agora = relogio();
+    if (
+      !(await permitirTentativa(db(c), {
+        acao: 'chamado',
+        origem: u(c).id,
+        limite: 10,
+        janelaMs: 3_600_000,
+        agora,
+      }))
+    )
+      return c.json({ erro: 'MUITAS_TENTATIVAS' }, 429);
+    const id = novoId();
+    await db(c)
+      .prepare(
+        `INSERT INTO chamados (id, empresa_id, autor_id, tipo, titulo, descricao, criado_em, atualizado_em)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(id, u(c).empresaId, u(c).id, b.tipo, b.titulo, b.descricao, agora, agora)
+      .run();
+    await audit(c, 'chamado.aberto', 'chamado', id);
+    return c.json({ id }, 201);
+  });
+
+  app.get('/api/suporte/chamados', autenticado, permissao('sessao:ler'), async (c) => {
+    privado(c);
+    const r = await db(c)
+      .prepare(
+        `SELECT ${COLUNAS} FROM chamados WHERE empresa_id = ? ORDER BY atualizado_em DESC, id LIMIT 100`,
+      )
+      .bind(u(c).empresaId)
+      .all();
+    return c.json({ chamados: r.results });
+  });
+
+  const detalhe = async (c: C, id: string, empresaId: string | null) => {
+    const ch = await db(c)
+      .prepare(
+        `SELECT ${COLUNAS} FROM chamados WHERE id = ? ${empresaId ? 'AND empresa_id = ?' : ''}`,
+      )
+      .bind(...(empresaId ? [id, empresaId] : [id]))
+      .first();
+    if (!ch) return null;
+    const rs = await db(c)
+      .prepare(
+        `SELECT id, autoria, texto, criado_em FROM chamado_respostas WHERE chamado_id = ? ORDER BY criado_em, id`,
+      )
+      .bind(id)
+      .all();
+    return { ...ch, respostas: rs.results };
+  };
+
+  app.get('/api/suporte/chamados/:id', autenticado, permissao('sessao:ler'), async (c) => {
+    privado(c);
+    const d = await detalhe(c, c.req.param('id'), u(c).empresaId);
+    return d ? c.json(d) : c.json({ erro: 'NAO_ENCONTRADO' }, 404);
+  });
+
+  app.post(
+    '/api/suporte/chamados/:id/respostas',
+    autenticado,
+    permissao('sessao:ler'),
+    async (c) => {
+      privado(c);
+      const b = await corpo(c, Texto);
+      if (!b) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+      const agora = relogio();
+      const id = c.req.param('id');
+      const ch = await db(c)
+        .prepare(`SELECT status FROM chamados WHERE id = ? AND empresa_id = ?`)
+        .bind(id, u(c).empresaId)
+        .first<{ status: string }>();
+      if (!ch) return c.json({ erro: 'NAO_ENCONTRADO' }, 404);
+      if (ch.status === 'resolvido' || ch.status === 'descartado')
+        return c.json({ erro: 'CHAMADO_ENCERRADO' }, 409);
+      await db(c).batch([
+        db(c)
+          .prepare(
+            `INSERT INTO chamado_respostas (id, chamado_id, empresa_id, autor_id, autoria, texto, criado_em)
+             VALUES (?, ?, ?, ?, 'usuario', ?, ?)`,
+          )
+          .bind(novoId(), id, u(c).empresaId, u(c).id, b.texto, agora),
+        db(c)
+          .prepare(
+            `UPDATE chamados SET atualizado_em = ?, status = CASE WHEN status = 'respondido' THEN 'aberto' ELSE status END WHERE id = ? AND empresa_id = ?`,
+          )
+          .bind(agora, id, u(c).empresaId),
+      ]);
+      return c.json({ ok: true }, 201);
+    },
+  );
+
+  // ---------- administração da Fundadora ----------
+  app.get(
+    '/api/administracao/resumo',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const dia = diaUTC(relogio());
+      const [cont, ch, ia] = await Promise.all([
+        db(c)
+          .prepare(
+            `SELECT (SELECT COUNT(*) FROM empresas WHERE ficticia = 0) AS empresas,
+                    (SELECT COUNT(*) FROM usuarios WHERE ativo = 1) AS usuarios_ativos,
+                    (SELECT COUNT(*) FROM usuarios WHERE ativo = 0) AS usuarios_inativos`,
+          )
+          .first(),
+        db(c).prepare(`SELECT status, COUNT(*) AS n FROM chamados GROUP BY status`).all(),
+        db(c)
+          .prepare(
+            `SELECT chamadas, neurons_reservados, neurons_estimados FROM agente_consumo_global WHERE dia = ?`,
+          )
+          .bind(dia)
+          .first(),
+      ]);
+      return c.json({
+        dia_utc: dia,
+        ...cont,
+        chamados_por_status: Object.fromEntries(
+          (ch.results as { status: string; n: number }[]).map((x) => [x.status, x.n]),
+        ),
+        ia_hoje: ia ?? { chamadas: 0, neurons_reservados: 0, neurons_estimados: 0 },
+      });
+    },
+  );
+
+  app.get(
+    '/api/administracao/empresas',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const dia = diaUTC(relogio());
+      const r = await db(c)
+        .prepare(
+          `SELECT e.id, e.nome, e.tema, e.criado_em,
+                  (SELECT COUNT(*) FROM usuarios x WHERE x.empresa_id = e.id AND x.ativo = 1) AS usuarios_ativos,
+                  (SELECT COUNT(*) FROM chamados h WHERE h.empresa_id = e.id AND h.status IN ('aberto','em_analise')) AS chamados_abertos,
+                  COALESCE((SELECT neurons_reservados FROM agente_consumo a WHERE a.empresa_id = e.id AND a.dia = ?), 0) AS neurons_hoje,
+                  (SELECT limite_neurons_dia FROM ia_cotas_empresa q WHERE q.empresa_id = e.id) AS cota_neurons_dia
+             FROM empresas e WHERE e.ficticia = 0 ORDER BY e.criado_em, e.id LIMIT 500`,
+        )
+        .bind(dia)
+        .all();
+      return c.json({ dia_utc: dia, empresas: r.results });
+    },
+  );
+
+  app.post(
+    '/api/administracao/empresas/:id/cota',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const b = await corpo(c, Cota);
+      if (!b) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+      const id = c.req.param('id');
+      const e = await db(c).prepare(`SELECT 1 AS ok FROM empresas WHERE id = ?`).bind(id).first();
+      if (!e) return c.json({ erro: 'NAO_ENCONTRADO' }, 404);
+      await db(c)
+        .prepare(
+          `INSERT INTO ia_cotas_empresa (empresa_id, limite_neurons_dia, definido_em, definido_por)
+           VALUES (?, ?, ?, ?)
+           ON CONFLICT (empresa_id) DO UPDATE SET limite_neurons_dia = excluded.limite_neurons_dia,
+             definido_em = excluded.definido_em, definido_por = excluded.definido_por`,
+        )
+        .bind(id, b.limite_neurons_dia, relogio(), u(c).id)
+        .run();
+      await audit(c, 'ia.cota_definida', 'empresa', id);
+      return c.json({ ok: true, limite_neurons_dia: b.limite_neurons_dia });
+    },
+  );
+
+  app.get(
+    '/api/administracao/chamados',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const st = c.req.query('status');
+      if (st !== undefined && !(STATUS as readonly string[]).includes(st))
+        return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+      const r = await db(c)
+        .prepare(
+          `SELECT h.id, h.tipo, h.titulo, h.status, h.prioridade, h.criado_em, h.atualizado_em, e.nome AS empresa
+             FROM chamados h JOIN empresas e ON e.id = h.empresa_id
+            ${st ? 'WHERE h.status = ?' : ''}
+            ORDER BY CASE h.prioridade WHEN 'urgente' THEN 0 WHEN 'alta' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
+                     h.atualizado_em DESC, h.id LIMIT 200`,
+        )
+        .bind(...(st ? [st] : []))
+        .all();
+      return c.json({ chamados: r.results });
+    },
+  );
+
+  app.get(
+    '/api/administracao/chamados/:id',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const d = await detalhe(c, c.req.param('id'), null);
+      return d ? c.json(d) : c.json({ erro: 'NAO_ENCONTRADO' }, 404);
+    },
+  );
+
+  app.post(
+    '/api/administracao/chamados/:id/responder',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const b = await corpo(c, Responder);
+      if (!b) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+      const id = c.req.param('id');
+      const ch = await db(c)
+        .prepare(`SELECT empresa_id FROM chamados WHERE id = ?`)
+        .bind(id)
+        .first<{ empresa_id: string }>();
+      if (!ch) return c.json({ erro: 'NAO_ENCONTRADO' }, 404);
+      const agora = relogio();
+      await db(c).batch([
+        db(c)
+          .prepare(
+            `INSERT INTO chamado_respostas (id, chamado_id, empresa_id, autor_id, autoria, texto, criado_em)
+             VALUES (?, ?, ?, ?, 'fundadora', ?, ?)`,
+          )
+          .bind(novoId(), id, ch.empresa_id, u(c).id, b.texto, agora),
+        db(c)
+          .prepare(`UPDATE chamados SET status = ?, atualizado_em = ? WHERE id = ?`)
+          .bind(b.status ?? 'respondido', agora, id),
+      ]);
+      await audit(c, 'chamado.respondido', 'chamado', id);
+      return c.json({ ok: true }, 201);
+    },
+  );
+
+  app.post(
+    '/api/administracao/chamados/:id/classificar',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const b = await corpo(c, Classificar);
+      if (!b) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
+      const id = c.req.param('id');
+      const r = await db(c)
+        .prepare(
+          `UPDATE chamados SET status = COALESCE(?, status), prioridade = COALESCE(?, prioridade), atualizado_em = ? WHERE id = ?`,
+        )
+        .bind(b.status ?? null, b.prioridade ?? null, relogio(), id)
+        .run();
+      if ((r.meta?.changes ?? 0) !== 1) return c.json({ erro: 'NAO_ENCONTRADO' }, 404);
+      await audit(c, 'chamado.classificado', 'chamado', id);
+      return c.json({ ok: true });
+    },
+  );
+}

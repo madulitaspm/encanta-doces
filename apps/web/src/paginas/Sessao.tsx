@@ -3,6 +3,7 @@ import { Etiqueta } from '../componentes/Etiqueta';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
 import { ReivindicarFundadora } from '../ambientes/ReivindicarFundadora';
 import { NomeExibicao } from './NomeExibicao';
+import { Suporte } from './Suporte';
 
 const ROTULO = {
   proprietaria: 'Proprietária',
@@ -28,6 +29,7 @@ export function Sessao() {
         </div>
       </dl>
       <NomeExibicao />
+      <Suporte />
       <ReivindicarFundadora />
       <h2>Permissões informadas pelo servidor</h2>
       <p className="nota">

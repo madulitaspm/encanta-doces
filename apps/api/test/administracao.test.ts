@@ -1,0 +1,223 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { criarApp } from '../src/http/app';
+import type { Env } from '../src/config';
+import { criarBancoSemeado, type BancoTeste } from './d1';
+
+const ORIGEM = 'https://encanta.exemplo.workers.dev';
+const SENHA = 'abc123xyz';
+let banco: BancoTeste | undefined;
+afterEach(async () => {
+  await banco?.fechar();
+  banco = undefined;
+});
+
+async function montar() {
+  banco = await criarBancoSemeado();
+  const env: Env = {
+    DB: banco.db,
+    APP_ENV: 'test',
+    AUTH_MODE: 'sessao',
+    ACESSO_ORIGEM: ORIGEM,
+    AI_PROVIDER: 'nenhum',
+  };
+  let agora = 1_800_000_000_000;
+  const app = criarApp(() => agora);
+  const req = (caminho: string, corpo?: unknown, cookie?: string, metodo?: string) =>
+    Promise.resolve(
+      app.request(
+        caminho,
+        {
+          method: metodo ?? (corpo === undefined ? 'GET' : 'POST'),
+          headers: {
+            'content-type': 'application/json',
+            origin: ORIGEM,
+            'cf-connecting-ip': '203.0.113.9',
+            ...(cookie ? { cookie } : {}),
+          },
+          ...(corpo === undefined ? {} : { body: JSON.stringify(corpo) }),
+        },
+        env,
+      ),
+    );
+  const conta = async (email: string) => {
+    const r = await req('/api/acesso/cadastro', { email, senha: SENHA });
+    expect(r.status).toBe(201);
+    const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const emp = await banco!.db
+      .prepare(`SELECT empresa_id AS e FROM usuarios WHERE identificador = ?`)
+      .bind(email)
+      .first<{ e: string }>();
+    return { cookie, empresa: emp?.e };
+  };
+  return { db: banco.db, req, conta, avancar: (ms: number) => (agora += ms) };
+}
+
+describe('suporte e administração da Fundadora', () => {
+  it('chamado só da própria empresa; Fundadora vê todos e responde; quem não é Fundadora recebe 404', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const b = await m.conta('b@exemplo.com');
+    const f = await m.conta('f@exemplo.com');
+    await m.db
+      .prepare(
+        `INSERT INTO fundadora (usuario_id, designada_em) SELECT id, 0 FROM usuarios WHERE identificador = 'f@exemplo.com'`,
+      )
+      .run();
+    const novo = await m.req(
+      '/api/suporte/chamados',
+      { tipo: 'bug', titulo: 'Erro no estoque', descricao: 'Não carrega' },
+      a.cookie,
+    );
+    expect(novo.status).toBe(201);
+    const { id } = (await novo.json()) as { id: string };
+    // Outra empresa não enxerga nem responde.
+    expect((await m.req(`/api/suporte/chamados/${id}`, undefined, b.cookie)).status).toBe(404);
+    expect(
+      (await m.req(`/api/suporte/chamados/${id}/respostas`, { texto: 'oi' }, b.cookie)).status,
+    ).toBe(404);
+    expect(
+      (
+        (await (await m.req('/api/suporte/chamados', undefined, b.cookie)).json()) as {
+          chamados: unknown[];
+        }
+      ).chamados,
+    ).toHaveLength(0);
+    // Quem não é Fundadora não alcança nada administrativo (404 uniforme).
+    for (const rota of [
+      '/api/administracao/resumo',
+      '/api/administracao/empresas',
+      '/api/administracao/chamados',
+      `/api/administracao/chamados/${id}`,
+    ])
+      expect((await m.req(rota, undefined, a.cookie)).status).toBe(404);
+    expect(
+      (await m.req(`/api/administracao/chamados/${id}/responder`, { texto: 'x' }, a.cookie)).status,
+    ).toBe(404);
+    expect(
+      (
+        await m.req(
+          `/api/administracao/empresas/${a.empresa}/cota`,
+          { limite_neurons_dia: 9999 },
+          a.cookie,
+        )
+      ).status,
+    ).toBe(404);
+    // Fundadora lê, classifica e responde.
+    const lista = (await (
+      await m.req('/api/administracao/chamados', undefined, f.cookie)
+    ).json()) as { chamados: { id: string }[] };
+    expect(lista.chamados.map((x) => x.id)).toContain(id);
+    expect(
+      (
+        await m.req(
+          `/api/administracao/chamados/${id}/classificar`,
+          { prioridade: 'alta' },
+          f.cookie,
+        )
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await m.req(
+          `/api/administracao/chamados/${id}/responder`,
+          { texto: 'Estamos vendo.' },
+          f.cookie,
+        )
+      ).status,
+    ).toBe(201);
+    const d = (await (await m.req(`/api/suporte/chamados/${id}`, undefined, a.cookie)).json()) as {
+      status: string;
+      prioridade: string;
+      respostas: { autoria: string }[];
+    };
+    expect(d).toMatchObject({ status: 'respondido', prioridade: 'alta' });
+    expect(d.respostas.map((r) => r.autoria)).toEqual(['fundadora']);
+    // Nova resposta da pessoa reabre; encerrado não aceita mais.
+    await m.req(`/api/suporte/chamados/${id}/respostas`, { texto: 'Obrigada' }, a.cookie);
+    expect(
+      (
+        (await (await m.req(`/api/suporte/chamados/${id}`, undefined, a.cookie)).json()) as {
+          status: string;
+        }
+      ).status,
+    ).toBe('aberto');
+    await m.req(`/api/administracao/chamados/${id}/classificar`, { status: 'resolvido' }, f.cookie);
+    expect(
+      (await m.req(`/api/suporte/chamados/${id}/respostas`, { texto: 'mais uma' }, a.cookie))
+        .status,
+    ).toBe(409);
+    // Histórico imutável.
+    await expect(
+      m.db.prepare(`DELETE FROM chamados WHERE id = ?`).bind(id).run(),
+    ).rejects.toThrow();
+    await expect(
+      m.db.prepare(`UPDATE chamados SET titulo = 'x' WHERE id = ?`).bind(id).run(),
+    ).rejects.toThrow();
+  });
+
+  it('entrada inválida é recusada e a cota da empresa é definida só pela Fundadora, com auditoria', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const f = await m.conta('f@exemplo.com');
+    await m.db
+      .prepare(
+        `INSERT INTO fundadora (usuario_id, designada_em) SELECT id, 0 FROM usuarios WHERE identificador = 'f@exemplo.com'`,
+      )
+      .run();
+    expect(
+      (
+        await m.req(
+          '/api/suporte/chamados',
+          { tipo: 'outro', titulo: 'abc', descricao: 'x' },
+          a.cookie,
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await m.req(
+          '/api/suporte/chamados',
+          { tipo: 'bug', titulo: 'ab', descricao: 'x' },
+          a.cookie,
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await m.req(
+          `/api/administracao/empresas/${a.empresa}/cota`,
+          { limite_neurons_dia: 20000 },
+          f.cookie,
+        )
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await m.req(
+          `/api/administracao/empresas/${a.empresa}/cota`,
+          { limite_neurons_dia: 1200 },
+          f.cookie,
+        )
+      ).status,
+    ).toBe(200);
+    const q = await m.db
+      .prepare(`SELECT limite_neurons_dia AS n FROM ia_cotas_empresa WHERE empresa_id = ?`)
+      .bind(a.empresa!)
+      .first<{ n: number }>();
+    expect(q?.n).toBe(1200);
+    const lista = (await (
+      await m.req('/api/administracao/empresas', undefined, f.cookie)
+    ).json()) as { empresas: { id: string; cota_neurons_dia: number | null }[] };
+    expect(lista.empresas.find((x) => x.id === a.empresa)?.cota_neurons_dia).toBe(1200);
+    const au = await m.db
+      .prepare(`SELECT COUNT(*) AS n FROM auditoria WHERE acao = 'ia.cota_definida'`)
+      .first<{ n: number }>();
+    expect(au?.n).toBe(1);
+    const r = (await (await m.req('/api/administracao/resumo', undefined, f.cookie)).json()) as {
+      usuarios_ativos: number;
+      ia_hoje: { chamadas: number };
+    };
+    expect(r.usuarios_ativos).toBeGreaterThanOrEqual(2);
+    expect(r.ia_hoje.chamadas).toBe(0);
+  });
+});

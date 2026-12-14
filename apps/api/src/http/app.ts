@@ -39,6 +39,7 @@ import { registrarRotasConclusao } from './rotas-conclusao';
 import { registrarRotasSocial } from './rotas-social';
 import { registrarRotasTabula } from './rotas-tabula';
 import { registrarRotasExecucao } from '../producao/execucao';
+import { registrarRotasAdministracao } from '../administracao/rotas';
 import { registrarRotas03E } from './rotas-03e';
 import type { OpcoesApp } from '../conversas/servico';
 
@@ -291,6 +292,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
   registrarRotasAcesso(app, autenticado, permissao, relogio);
   registrarRotasFundadora(app, autenticado, permissao, relogio);
+  registrarRotasAdministracao(app, autenticado, permissao, relogio);
 
   app.notFound((c) => c.json({ erro: 'NAO_ENCONTRADO' }, 404));
   app.onError((e, c) => {

@@ -2,13 +2,24 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 146 rotas.
+Total: 157 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
 | GET | `/api/saude` | pública | — | Pública; sem dado da empresa. |
 | GET | `/api/sessao` | `sessao:ler` | — |  |
 | POST | `/api/fundadora/reivindicar` | `sessao:ler` | — | Só quem já está autenticada; código único (segredo da Cloudflare); uma Fundadora para sempre. |
+| POST | `/api/suporte/chamados` | `sessao:ler` | — | Só da própria empresa; 10 por hora por pessoa. |
+| GET | `/api/suporte/chamados` | `sessao:ler` | — | Só chamados da própria empresa; no-store. |
+| GET | `/api/suporte/chamados/:id` | `sessao:ler` | — | Só da própria empresa (404 uniforme). |
+| POST | `/api/suporte/chamados/:id/respostas` | `sessao:ler` | — | Só da própria empresa; chamado aberto. |
+| GET | `/api/administracao/resumo` | `sessao:ler` | — | Só a Fundadora (404 uniforme); só contagens e IA. |
+| GET | `/api/administracao/empresas` | `sessao:ler` | — | Só a Fundadora; nome e contagens, sem dados da empresa. |
+| POST | `/api/administracao/empresas/:id/cota` | `sessao:ler` | — | Só a Fundadora; cota de IA 0..10000; auditada. |
+| GET | `/api/administracao/chamados` | `sessao:ler` | — | Só a Fundadora; ordena por prioridade. |
+| GET | `/api/administracao/chamados/:id` | `sessao:ler` | — | Só a Fundadora. |
+| POST | `/api/administracao/chamados/:id/responder` | `sessao:ler` | — | Só a Fundadora; auditada. |
+| POST | `/api/administracao/chamados/:id/classificar` | `sessao:ler` | — | Só a Fundadora; auditada. |
 | POST | `/api/sessao/nome` | `sessao:ler` | — | Só o nome de exibição da PRÓPRIA pessoa. |
 | GET | `/api/auditoria` | `auditoria:ler` | — | Só campos estruturais (sem texto livre). |
 | POST | `/api/tarefas` | `tarefas:enfileirar` | — |  |

@@ -284,6 +284,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/pedidos': 'pedidos:ler',
   '/api/producoes': 'producao:ler',
   '/api/producao/execucoes': 'producao:ler',
+  '/api/suporte/chamados': 'sessao:ler',
   '/api/conselho/salas': 'entradas:ler',
   '/api/precificacao/lucro': 'financeiro:ler',
   '/api/compras': 'compras:ler',
@@ -433,6 +434,7 @@ export function criarApiFalsa(): ApiFalsa {
       fim: c.url.searchParams.get('fim'),
     },
   }));
+  respostas.set('/api/suporte/chamados', { chamados: [] });
   respostas.set('/api/aprovacoes', PROPOSTAS_PADRAO);
   respostas.set('/api/alertas', ALERTAS_OPERACIONAIS_PADRAO);
   respostas.set('/api/compromissos', COMPROMISSOS_PADRAO);
