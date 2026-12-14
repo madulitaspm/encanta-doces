@@ -1,0 +1,9 @@
+# NÃO aplicado automaticamente. Só vale depois que a proprietária autorizar a criação do projeto Pages (nome global: pode estar ocupado).
+name = "grimorium"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "./public"
+
+# Encaminha ao Worker existente; não cria banco, não duplica código e não muda o D1.
+[[services]]
+binding = "GRIMORIUM_API"
+service = "encanta-doces"
