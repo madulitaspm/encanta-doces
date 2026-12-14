@@ -108,3 +108,33 @@ Esta sessão **só acessa** `madulitaspm/encanta-doces`; os repositórios extern
 - **Redefinição de senha sem e-mail (gratuita):** a Fundadora gera, em Pessoas, um código de 12 caracteres (30 min, uso único, só o hash fica no banco, migração aditiva 0057). A pessoa usa "Esqueci minha senha" com e-mail + código + nova senha; sessões antigas são revogadas. Resposta uniforme para erro, limites por IP/e-mail/global. **Pendente para a versão comercial:** recuperação automática por e-mail (exige provedor de e-mail gratuito comprovado).
 - **Backup criptografado:** `scripts/backup/` (AES-256-GCM, chave em `BACKUP_KEY`, só leitura do D1, exclui credenciais/sessões/convites/tokens e colunas sensíveis, um arquivo por empresa/ano/mês, manifesto com SHA-256, restauração para arquivo SQL com verificação de hash). Modelo de workflow em `docs/modelos/backup-grimorium.yml.modelo` para o repositório privado `grimorium-backup`. **Falta (depende da proprietária):** criar o repositório privado, cadastrar os 4 segredos e rodar o primeiro backup + restauração de prova. Até lá "Monitoramento > backups" continua "indisponível".
 - **grimorium.pages.dev (preparado, não criado):** `deploy/pages/` (Pages Function com service binding ao Worker `encanta-doces`, mesma origem). Exige autorização para criar o projeto Pages, verificar se o nome está livre e incluir a origem em `ACESSO_ORIGEM`.
+
+## Cadastro em duas etapas e personalização empresarial (commits `aef110c`, `f49d71b`)
+
+- **Migração 0058 (aditiva):** `perfil_pessoa`, `empresa_perfil` (nome fantasia, CNPJ opcional ou `sem_cnpj`, ramos, complemento em JSON), `empresa_logo` (PNG/JPEG/WebP até 128 KB, validado por assinatura; SVG recusado).
+- **Etapa 1:** nome completo, e-mail, senha, confirmação (sem papel administrativo possível; o e-mail digitado nunca concede Fundadora). **Etapa 2:** nome fantasia, CNPJ (dígitos verificadores, sem consulta externa, nunca usado para autenticar), ramos, logo opcional. Em seguida, boas-vindas e ambiente vazio.
+- **Perfil complementar** em Configurações (somente a proprietária da própria empresa edita; não bloqueia o acesso).
+- **Guardiões:** recebem nome fantasia, ramo e estágio; objetivos, dificuldades, meta, equipe e disponibilidade só para os Guardiões a que cabem; **nunca CNPJ, contato ou cidade**.
+- **Painel da Fundadora:** funil de cadastro (iniciados, concluídos, pendentes, taxa) e segmentos por ramo, só contagens.
+- **Testes:** isolamento entre empresas, validação, logo (tipo, tamanho, nosniff, outra empresa 404), minimização por Guardião, funil.
+- **Evidências visuais:** `docs/capturas-cadastro/` (build real, API simulada; ver LEIAME).
+- **Limite:** a vinculação da conta `eduardaspm.ofc@gmail.com` à empresa Encanta Doces **já existente** não está implementada nem foi verificada: depende do estado real do D1 (inacessível nesta sessão) e de decisão da proprietária. Hoje, a designação como Fundadora marca a empresa da própria conta como `encanta`.
+
+## Checklist de publicação assistida (ordem de execução)
+
+Legenda: **[C]** Claude consegue preparar/executar no repositório; **[V]** depende da proprietária (painel Cloudflare/GitHub). Nunca enviar segredo no chat.
+
+1. [C] Fixar o SHA definitivo e confirmar o CI verde desse SHA.
+2. [V] Criar o repositório privado `grimorium-backup` (sem arquivos de código).
+3. [V] No `grimorium-backup`, cadastrar os 4 segredos (`CLOUDFLARE_API_TOKEN` somente leitura de D1, `CLOUDFLARE_ACCOUNT_ID`, `D1_DATABASE_ID`, `BACKUP_KEY`); guardar a `BACKUP_KEY` fora do GitHub (gerenciador de senhas e cópia offline).
+4. [V] Cloudflare Pages: tentar criar o projeto `grimorium`; se o nome estiver ocupado, escolher alternativa gratuita sem nome/e-mail pessoal (ex.: `grimorium-confeitaria`).
+5. [V] Configurar a ligação interna (service binding `GRIMORIUM_API` → Worker `encanta-doces`) conforme `deploy/pages/`.
+6. [V] Incluir a origem do Pages em `ACESSO_ORIGEM` (segredo/variável do Worker).
+7. [V] GitHub: atualizar `ENCANTA_VALIDACAO_COMMIT` e `ENCANTA_FASE_D_AUTORIZADA` com o SHA completo e aprovar os ambientes (`ambiente-teste`, `ambiente-teste-d`).
+8. [C+V] Migrações aditivas 0053–0058 aplicadas pela fase "banco" do fluxo existente (com backup antes; nenhuma exclusão).
+9. [V] Confirmar plano Free, sem cartão, e ativar Workers AI; manter limite interno de 8.000 neurons/dia.
+10. [V] Definir `CODIGO_FUNDADORA` (≥ 24 caracteres) como segredo; usar `POST /api/fundadora/reivindicar` logada com a conta a designar; **depois apagar o segredo**. Decidir antes, comigo, como vincular à empresa Encanta Doces existente (ver limite acima).
+11. [C+V] Publicar (só após sua autorização explícita) e validar HTTPS, 401 nas rotas empresariais sem login, cabeçalhos.
+12. [V] Testes reais: sete Guardiões com IA real; Tábula completa; cadastro de uma nova confeitaria (outro e-mail); isolamento (a nova conta não vê nada da Encanta Doces nem o seletor/admin); chamado de suporte e resposta.
+13. [V] Primeiro backup real e restauração de prova (`scripts/backup`).
+14. **Reversão:** reexecutar o fluxo com o SHA anterior aprovado; migrações são aditivas, sem rollback destrutivo; desligar o Pages/binding não afeta o Worker nem o D1.
