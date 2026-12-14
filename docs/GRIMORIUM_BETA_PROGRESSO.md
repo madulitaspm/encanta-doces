@@ -92,3 +92,11 @@ Esta sessão **só acessa** `madulitaspm/encanta-doces`; os repositórios extern
 - **Testes:** `administracao.test.ts` (isolamento, 404 para não Fundadora, imutabilidade, cota auditada), `administracao.test.tsx` (resumo, cota, resposta), inventário e auditoria de rotas atualizados.
 - **Licenças verificadas nos repositórios clonados (leitura):** InvenTree MIT; TanStack Table MIT; Recharts MIT; Cloudflare Agents MIT; shadcndashboard MIT; FullCalendar MIT; Playwright Apache-2.0; workers-sdk Apache-2.0/MIT; Chatwoot MIT com partes proprietárias ("enterprise") → só conceito; ERPNext GPL-3.0 → só conceito. **Nenhum código desses repositórios foi copiado**: o painel usa os componentes próprios (Tailwind/Radix do shadcndashboard não entram, para não duplicar sistema de estilo); TanStack Table fica para quando as listas passarem de centenas de linhas.
 - **Pendente da Etapa 4:** investigação de `grimorium.pages.dev`, gráficos de crescimento/uso (Recharts já instalado), saúde da plataforma e monitoramento de backups.
+
+### Endereço `grimorium.pages.dev` — análise (não verificável daqui)
+
+- **Disponibilidade do nome:** não consigo consultar a Cloudflare nesta sessão; só a criação do projeto Pages confirma se `grimorium` está livre (nomes de `pages.dev` são globais).
+- **Front em Pages + API no Worker em outro domínio NÃO é recomendado:** `pages.dev` e `workers.dev` são sites diferentes; o cookie de sessão (`SameSite`) deixaria de ser enviado, e o contorno (`SameSite=None` + CORS com credenciais) é bloqueado como cookie de terceiros por Safari e, aos poucos, por outros navegadores. Também enfraqueceria a verificação de origem/CSRF atual.
+- **Opção viável (mesma origem):** projeto Pages `grimorium` com uma Pages Function que encaminha `/api/*` ao Worker `encanta-doces` por *service binding* (sem sair da Cloudflare, sem custo). O navegador só enxerga `grimorium.pages.dev`; o cookie fica de primeira parte, e `ACESSO_ORIGEM` passa a aceitar essa origem. Mantém o mesmo D1 e o isolamento por empresa.
+- **Custo/limites:** Pages e service bindings no plano gratuito; as requisições da Function contam na franquia diária de Workers (100 mil) junto com a do Worker.
+- **Depende de aprovação:** criar o projeto Pages é mudança de infraestrutura na Cloudflare; não foi feita.
