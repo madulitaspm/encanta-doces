@@ -5,6 +5,7 @@ import {
   ALVO,
   Divergencia,
   migracaoAditiva,
+  diagnosticoDeResposta,
   OPERACOES,
   checarPortoes,
   criarCliente,
@@ -653,6 +654,73 @@ describe('fase D (deploy)', () => {
     expect(JSON.parse(fechamento.corpo)).toEqual({ enabled: false, previews_enabled: false });
     expect(f.chamadas.some((c) => c.metodo === 'PUT' && c.caminho.endsWith('/schedules'))).toBe(
       false,
+    );
+  });
+  it('qualquer rota empresarial anônima reprovada mostra o diagnóstico seguro e fecha o hostname', async () => {
+    const rotas = [
+      '/api/sessao',
+      '/api/clientes',
+      '/api/financeiro/contas',
+      '/api/estoque',
+      '/api/conversas',
+      '/api/auditoria',
+      '/api/acesso/aparelhos',
+    ];
+    const defeitos = [
+      () =>
+        new Response('{"erro":"NAO_AUTENTICADO"}', {
+          status: 401,
+          headers: { 'content-type': 'application/json' },
+        }),
+      () =>
+        Response.json(
+          { erro: 'NAO_AUTENTICADO', clientes: [{ nome: 'Maria Segredo' }] },
+          { status: 401, headers: { 'cache-control': 'no-store' } },
+        ),
+      () => Response.json({ erro: 'LIMITE', cpf: '123.456.789-00' }, { status: 429 }),
+      () => new Response('<html>erro 1101</html>', { status: 500 }),
+    ];
+    for (const rota of rotas)
+      for (const defeito of defeitos) {
+        const f = preparar();
+        let msg = '';
+        try {
+          await faseD({
+            cliente: f.cliente,
+            log: f.log,
+            pacote,
+            passkey: true,
+            variaveis: { ...variaveis, AI_PROVIDER: 'nenhum' },
+            origem: variaveis.ACESSO_ORIGEM,
+            buscarPublico: async (url) => (url.endsWith(rota) ? defeito() : publicoPasskey(url)),
+          });
+        } catch (e) {
+          msg = String(e.message);
+        }
+        expect(msg).toMatch(
+          new RegExp(`REPROVADA: ${rota} não negou o acesso anônimo sem dados — status=\\d+;`),
+        );
+        expect(msg).toMatch(/cache-control=.*content-type=.*cf-ray=.*corpo=/);
+        expect(msg).not.toMatch(/Maria|Segredo|123\.456|clientes: |html/);
+        const fechamento = f.chamadas.findLast(
+          (c) => c.metodo === 'POST' && c.caminho.endsWith('/subdomain'),
+        );
+        expect(JSON.parse(fechamento.corpo)).toEqual({ enabled: false, previews_enabled: false });
+      }
+  });
+  it('diagnosticoDeResposta nunca devolve valores do corpo nem cookies', () => {
+    const r = new Response('x', {
+      status: 429,
+      headers: { 'cache-control': 'no-store', 'set-cookie': 'sessao=SEGREDO', 'cf-ray': 'abc' },
+    });
+    const d = diagnosticoDeResposta(r, { erro: 'LIMITE', cpf: '123', 'Ch?ve': 1 });
+    expect(d).toContain('status=429');
+    expect(d).toContain('cache-control=no-store');
+    expect(d).toContain('chaves=erro,cpf,');
+    expect(d).toContain('erro=LIMITE');
+    expect(d).not.toMatch(/SEGREDO|123\b|set-cookie/);
+    expect(diagnosticoDeResposta(new Response('x', { status: 500 }), null)).toContain(
+      'corpo=nao-json',
     );
   });
   it('aborta se as pré-visualizações ficarem ligadas ou se a API responder por outro Worker', async () => {

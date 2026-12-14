@@ -796,7 +796,9 @@ export async function fumacaPasskey({
       Object.keys(corpo).length !== 1 ||
       !r.headers.get('cache-control')?.includes('no-store')
     )
-      throw new Divergencia(`Validação REPROVADA: ${caminho} não negou o acesso anônimo sem dados`);
+      throw new Divergencia(
+        `Validação REPROVADA: ${caminho} não negou o acesso anônimo sem dados — ${diagnosticoDeResposta(r, corpo)}`,
+      );
   }
   if ((await requisitar('/webhooks/whatsapp')).status !== 404)
     throw new Divergencia('Validação REPROVADA: webhook de WhatsApp não está desativado');
@@ -806,6 +808,41 @@ export async function fumacaPasskey({
     `sessão obrigatória, IA conforme declarada (${iaDeclarada}) e webhook desligado`,
   );
   return { ...basico, passkey: true };
+}
+
+/**
+ * Diagnóstico SEGURO de uma resposta reprovada: só status, nomes de cabeçalhos técnicos e a FORMA do corpo
+ * (tipo, quantidade e nomes de chaves em minúsculas). Nunca valores do corpo, cookies ou dados de clientes.
+ */
+export function diagnosticoDeResposta(r, corpo) {
+  const cab = (nome) => {
+    const v = r.headers.get(nome);
+    return v === null
+      ? 'ausente'
+      : String(v)
+          .replace(/[^\x20-\x7e]/g, '?')
+          .slice(0, 60);
+  };
+  const forma =
+    corpo === null || corpo === undefined
+      ? 'corpo=nao-json'
+      : Array.isArray(corpo)
+        ? `corpo=lista(${corpo.length})`
+        : typeof corpo === 'object'
+          ? `corpo=objeto(chaves=${Object.keys(corpo)
+              .slice(0, 8)
+              .map((k) =>
+                String(k)
+                  .replace(/[^a-z0-9_]/gi, '?')
+                  .slice(0, 24),
+              )
+              .join(',')};erro=${
+              typeof corpo.erro === 'string' && /^[A-Z_]{1,40}$/.test(corpo.erro)
+                ? corpo.erro
+                : typeof corpo.erro
+            })`
+          : `corpo=${typeof corpo}`;
+  return `status=${r.status}; cache-control=${cab('cache-control')}; content-type=${cab('content-type')}; x-encanta-aplicacao=${cab('x-encanta-aplicacao')}; server=${cab('server')}; cf-ray=${r.headers.get('cf-ray') ? 'presente' : 'ausente'}; ${forma}`;
 }
 
 /** Confere o controle externo sem credenciais, sem seguir redirecionamentos e sem registrar tokens. */
