@@ -75,10 +75,15 @@ async function montar() {
     )?.e as string;
   const entrar = (email: string, senha: string) =>
     req('/api/acesso/senha/entrar', { email, senha });
+  const configurarSemSegredo = () => {
+    const resto: Env = { ...base };
+    delete resto.CODIGO_FUNDADORA;
+    env = resto;
+  };
   const configurar = (empresa: string) => {
     env = { ...base, ENCANTA_EMPRESA_ID: empresa };
   };
-  return { req, reqMesmoIp, conta, empresaDe, entrar, configurar, db };
+  return { req, reqMesmoIp, conta, empresaDe, entrar, configurar, configurarSemSegredo, db };
 }
 
 describe('Fundadora: recuperação e vínculo seguros (sem painel, sem e-mail)', () => {
@@ -298,5 +303,39 @@ describe('Fundadora: recuperação e vínculo seguros (sem painel, sem e-mail)',
     expect(status.slice(0, 5).every((x) => x === 403)).toBe(true);
     expect(status.slice(5)).toEqual([429, 429]);
     expect((await m.entrar('maria@exemplo.com', SENHA)).status).toBe(200);
+  });
+
+  it('login diário: só e-mail e senha, sem código e sem Passkey; o servidor já traz a permissão de Fundadora', async () => {
+    const m = await montar();
+    await m.conta('maria@exemplo.com');
+    await m.req('/api/fundadora/recuperar', {
+      codigo: CODIGO,
+      email: 'maria@exemplo.com',
+      senha: NOVA,
+    });
+    // O segredo some da infraestrutura (como recomendado): o login diário continua igual.
+    m.configurarSemSegredo();
+    const r = await m.entrar('maria@exemplo.com', NOVA);
+    expect(r.status).toBe(200);
+    const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0]!;
+    const s = (await (await m.req('/api/sessao', undefined, cookie)).json()) as {
+      fundadora: boolean;
+    };
+    expect(s.fundadora).toBe(true);
+    expect(
+      (await m.db.prepare(`SELECT COUNT(*) AS n FROM credenciais_acesso`).first<{ n: number }>())
+        ?.n,
+    ).toBe(0);
+    // Sem o segredo, as rotas de emergência deixam de existir (404) e nada muda para quem entra.
+    expect(
+      (
+        await m.req('/api/fundadora/recuperar', {
+          codigo: CODIGO,
+          email: 'maria@exemplo.com',
+          senha: 'outra-senha-forte-88',
+        })
+      ).status,
+    ).toBe(404);
+    expect((await m.entrar('maria@exemplo.com', NOVA)).status).toBe(200);
   });
 });

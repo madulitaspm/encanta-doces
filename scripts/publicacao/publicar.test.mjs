@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   ALVO,
   Divergencia,
+  migracaoAditiva,
   OPERACOES,
   checarPortoes,
   criarCliente,
@@ -330,17 +331,54 @@ describe('fase B (backup, migrações, seed)', () => {
     ).rejects.toThrow(Divergencia);
     expect(f.d1.migracoes).toEqual([]);
   });
-  it('empresa que não é a fictícia de teste aborta', async () => {
+  it('com dados reais (empresa oficial): só migrações aditivas, sem seed fictício e com ponto de restauração', async () => {
+    const f = preparar({
+      empresas: [
+        { id: 'emp-teste', ficticia: 1 },
+        { id: 'emp-real', ficticia: 0 },
+      ],
+      tabelas: ['empresas', 'usuarios', 'd1_migrations'],
+    });
+    const r = await faseB({
+      cliente: f.cliente,
+      log: f.log,
+      migracoes: migracoesFalsas,
+      seed: seedFalso,
+    });
+    expect(r).toMatchObject({ seedAplicado: false, bookmark: 'bm-123' });
+    expect(f.d1.empresas.map((e) => e.id)).toEqual(['emp-teste', 'emp-real']);
+  });
+  it('com dados reais, migração que apaga ou altera dados aborta ANTES de qualquer escrita', async () => {
     const f = preparar({
       empresas: [{ id: 'emp-real', ficticia: 0 }],
       tabelas: ['empresas', 'd1_migrations'],
     });
-    await expect(
-      faseB({ cliente: f.cliente, log: f.log, migracoes: migracoesFalsas, seed: seedFalso }),
-    ).rejects.toThrow(Divergencia);
-    const consultas = f.chamadas.filter((c) => c.caminho.endsWith('/query'));
-    expect(consultas).toHaveLength(2);
-    expect(consultas.every((c) => /^SELECT /i.test(JSON.parse(c.corpo).sql))).toBe(true);
+    for (const sql of [
+      'DROP TABLE usuarios;',
+      'DELETE FROM empresas;',
+      'UPDATE usuarios SET ativo = 0;',
+      'ALTER TABLE usuarios DROP COLUMN perfil;',
+    ])
+      await expect(
+        faseB({
+          cliente: f.cliente,
+          log: f.log,
+          migracoes: [{ nome: '0001_x.sql', sql }],
+          seed: seedFalso,
+        }),
+      ).rejects.toThrow(Divergencia);
+    expect(f.d1.migracoes).toEqual([]);
+    const escritas = f.chamadas
+      .filter((c) => c.caminho.endsWith('/query'))
+      .filter((c) => !/^SELECT /i.test(JSON.parse(c.corpo).sql));
+    expect(escritas).toHaveLength(0);
+  });
+  it('classifica migrações: criar é aditivo; apagar/alterar dados não; comentários não enganam', () => {
+    expect(migracaoAditiva('CREATE TABLE a (x TEXT); CREATE INDEX i ON a (x);')).toBe(true);
+    expect(migracaoAditiva('-- DROP TABLE x\nCREATE TABLE a (x TEXT);')).toBe(true);
+    expect(migracaoAditiva('DROP VIEW v; CREATE VIEW v AS SELECT 1;')).toBe(true);
+    expect(migracaoAditiva('drop table a;')).toBe(false);
+    expect(migracaoAditiva('INSERT OR REPLACE INTO a VALUES (1);')).toBe(false);
   });
   it('falha numa instrução interrompe e informa o ponto de restauração', async () => {
     const f = preparar({ falharEm: 'CREATE TABLE usuarios' });

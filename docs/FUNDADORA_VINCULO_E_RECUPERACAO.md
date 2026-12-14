@@ -70,3 +70,14 @@ antiga bloqueada, empresa e permissões intactas, ausência de acesso ao painel.
 | Outra proprietária desativada? | Só com a opção explícita `desativar_outras`; por padrão ninguém é desativado. | mesmo teste (`desativadas: 0`, a antiga continua entrando) |
 | Cliente comum acessa o administrativo? | Não: 404 uniforme em todas as rotas de administração; sem seletor da Fundadora. | `administracao.test.ts`, `redefinicao-cliente.test.ts`, captura 10 |
 | Cadastro empresarial e personalização persistem? | Sim, em `empresa_perfil`/`empresa_logo`/`perfil_pessoa` (D1), isolados por empresa; relidos pela sessão. | `acesso-cadastro.test.ts` (cadastro em duas etapas) |
+
+## Entrada diária: somente e-mail e senha
+
+- A tela de entrada pede só e-mail e senha (e "manter conectada"). O corpo de `POST /api/acesso/senha/entrar` aceita apenas `email`, `senha` e `manter`.
+- Foram removidos da interface o "Primeiro acesso da proprietária" (código de ativação, convite e Passkey) e o bloco antigo de código da proprietária em "Esqueci minha senha". As rotas de Passkey e convite continuam no servidor, sem uso na tela.
+- O código de recuperação da Fundadora fica num campo recolhido de "Esqueci minha senha", usado só em emergência. Não é exigido para entrar.
+- Depois do login normal, o servidor consulta a tabela `fundadora` pelo identificador interno e devolve `fundadora: true`; o seletor com "Encanta Doces" e "Administração Grimorium" aparece sozinho.
+
+## Publicação sobre o banco real
+
+O guarda de `faseB` abortava quando existia empresa que não fosse a fictícia e reaplicava a semente de teste. Agora, com dados reais: o ponto de restauração (Time Travel) continua obrigatório; a semente é pulada; e toda migração pendente precisa ser aditiva (sem DROP, DELETE, UPDATE, REPLACE ou ALTER DROP/RENAME), senão a fase aborta antes de qualquer escrita. A migração 0059 é aditiva e está incluída.

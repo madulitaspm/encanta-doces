@@ -5,14 +5,10 @@ import { lerOpcoesDeAcesso } from '../api/cliente';
 import { navegar, useCaminho } from '../app/roteador';
 import { useControleSessao } from '../sessao/SessaoProvider';
 import {
-  ativarPrimeiroAcesso,
   cadastrarAparelho,
-  definirSenhaPrimeiroAcesso,
   entrarComSenha,
-  gerarCodigoDeAtivacao,
   lerConviteDoEndereco,
   MENSAGEM_ACESSO,
-  recuperarSenha,
   recuperarFundadora,
   pedirRedefinicao,
   redefinirSenha,
@@ -32,7 +28,7 @@ function Cabecalho() {
 }
 
 /** Entrada diária por e-mail e senha. A chave de acesso (Passkey) segue no sistema, mas fora desta tela. */
-export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void }) {
+export function TelaEntrar() {
   const { tentarDeNovo } = useControleSessao();
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
@@ -116,7 +112,6 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
       </p>
       <CriarConta />
       <EsqueciSenha />
-      {aoAtivar ? <PrimeiroAcesso aoAtivar={aoAtivar} /> : null}
     </>
   );
 }
@@ -197,7 +192,7 @@ function CriarConta() {
   );
 }
 
-/** "Esqueci minha senha": enquanto não há e-mail de recuperação, vale o código temporário do painel da Cloudflare. */
+/** "Esqueci minha senha": sem e-mail de recuperação, vale o código emitido pela administração; a Fundadora tem a recuperação emergencial protegida. Nada disto é exigido no login diário. */
 function EsqueciSenha() {
   const { tentarDeNovo } = useControleSessao();
   const [codigo, setCodigo] = useState('');
@@ -236,9 +231,7 @@ function EsqueciSenha() {
           vincular,
           desativarOutras: vincular && desativar,
         })
-      : limpo.length < 24
-        ? await redefinirSenha(limpo, email.trim(), senha)
-        : await recuperarSenha(codigo, email.trim(), senha);
+      : await redefinirSenha(limpo, email.trim(), senha);
     setOcupado(false);
     setSenha('');
     setRepete('');
@@ -274,17 +267,6 @@ function EsqueciSenha() {
             Pedido registrado. Se houver uma conta com esse e-mail, a administração verá o pedido.
           </p>
         ) : null}
-        <details className="ajuda-tecnica">
-          <summary>Sou a proprietária e não tenho esse código</summary>
-          <p>
-            A redefinição usa um código temporário que só você cria, no painel da Cloudflare
-            (Workers e Pages, encanta-doces, Settings, Variables and Secrets). Crie os segredos{' '}
-            <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou mais) e{' '}
-            <strong>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</strong> (uma data até 7 dias à frente, como{' '}
-            <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de entrar,
-            apague os dois segredos.
-          </p>
-        </details>
         <details className="ajuda-tecnica">
           <summary>Sou a Fundadora e perdi o acesso</summary>
           <p>
@@ -373,117 +355,6 @@ function EsqueciSenha() {
   );
 }
 
-/** Primeiro acesso da proprietária: código de ativação (painel da Cloudflare) → convite comum → Passkey. */
-function PrimeiroAcesso({ aoAtivar }: { aoAtivar: (convite: string) => void }) {
-  const { tentarDeNovo } = useControleSessao();
-  const [codigo, setCodigo] = useState('');
-  const [email, setEmail] = useState('');
-  const [senha, setSenha] = useState('');
-  const [repete, setRepete] = useState('');
-  const [ocupado, setOcupado] = useState(false);
-  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
-  const [sugerido, setSugerido] = useState<string | null>(null);
-  const [avisoSenha, setAvisoSenha] = useState<string | null>(null);
-
-  async function ativar() {
-    setOcupado(true);
-    setMotivo(null);
-    const r = await ativarPrimeiroAcesso(codigo);
-    setOcupado(false);
-    setCodigo('');
-    if (r.ok) aoAtivar(r.convite);
-    else setMotivo(r.motivo);
-  }
-
-  async function criarSenha() {
-    if (senha !== repete) {
-      setMotivo(null);
-      setAvisoSenha('As duas senhas não são iguais.');
-      return;
-    }
-    setAvisoSenha(null);
-    setOcupado(true);
-    setMotivo(null);
-    const r = await definirSenhaPrimeiroAcesso(codigo, email.trim(), senha);
-    setOcupado(false);
-    setSenha('');
-    setRepete('');
-    if (r.ok) {
-      setCodigo('');
-      tentarDeNovo();
-    } else setMotivo(r.motivo);
-  }
-
-  return (
-    <details className="primeiro-acesso">
-      <summary>Primeiro acesso da proprietária</summary>
-      <p>
-        Digite o código de ativação que você cadastrou no painel da Cloudflare. Ele só vale até a
-        sua primeira senha ou chave de acesso ser criada.
-      </p>
-      <p>
-        Ainda não tem um código?{' '}
-        <Botao variante="secundario" onClick={() => setSugerido(gerarCodigoDeAtivacao())}>
-          Gerar um código seguro
-        </Botao>
-      </p>
-      {sugerido ? (
-        <p role="note">
-          Copie este código, cadastre-o no painel da Cloudflare (com a data limite) e guarde-o:{' '}
-          <code>{sugerido}</code>. Ele não é enviado nem salvo por esta tela.
-        </p>
-      ) : null}
-      <Campo
-        rotulo="Código de ativação"
-        type="password"
-        autoComplete="off"
-        value={codigo}
-        onChange={(e) => setCodigo(e.target.value)}
-      />
-      <Campo
-        rotulo="Seu e-mail"
-        type="email"
-        autoComplete="username"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <Campo
-        rotulo="Crie sua senha"
-        ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
-        type="password"
-        autoComplete="new-password"
-        value={senha}
-        onChange={(e) => setSenha(e.target.value)}
-      />
-      <Campo
-        rotulo="Repita a senha"
-        type="password"
-        autoComplete="new-password"
-        value={repete}
-        onChange={(e) => setRepete(e.target.value)}
-      />
-      <Botao
-        onClick={criarSenha}
-        disabled={ocupado || codigo.trim().length < 24 || !email.includes('@') || senha.length < 6}
-        aria-busy={ocupado}
-      >
-        {ocupado ? 'Conferindo…' : 'Criar minha senha e entrar'}
-      </Botao>
-      <p className="nota">Prefere usar só uma chave de acesso (digital, rosto ou PIN)?</p>
-      <Botao
-        variante="secundario"
-        onClick={ativar}
-        disabled={ocupado || codigo.trim().length < 24}
-        aria-busy={ocupado}
-      >
-        {ocupado ? 'Conferindo…' : 'Continuar com chave de acesso'}
-      </Botao>
-      {avisoSenha ? <p role="alert">{avisoSenha}</p> : null}
-      {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
-    </details>
-  );
-}
-
 /** Cadastro do aparelho a partir do link de convite (o convite vem no fragmento do endereço). */
 export function TelaConvite({ conviteInicial }: { conviteInicial?: string }) {
   const { tentarDeNovo } = useControleSessao();
@@ -550,7 +421,5 @@ export function TelaConvite({ conviteInicial }: { conviteInicial?: string }) {
 /** O que a tela "sem sessão" mostra em produção: convite (se o endereço for /convite) ou entrada. */
 export function AcessoSemSessao() {
   const caminho = useCaminho();
-  const [ativado, setAtivado] = useState<string | null>(null);
-  if (ativado) return <TelaConvite conviteInicial={ativado} />;
-  return caminho === '/convite' ? <TelaConvite /> : <TelaEntrar aoAtivar={setAtivado} />;
+  return caminho === '/convite' ? <TelaConvite /> : <TelaEntrar />;
 }

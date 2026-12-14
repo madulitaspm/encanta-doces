@@ -415,6 +415,14 @@ export async function consumirAutorizacaoD(cliente, ctx, agora = new Date()) {
   }
 }
 
+/** Aditiva = só cria (tabelas, índices, colunas, views); nunca apaga nem altera dados existentes. */
+export function migracaoAditiva(sql) {
+  const semComentarios = sql.replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  return !/\b(DROP\s+(TABLE|COLUMN|INDEX|TRIGGER)|DELETE\s+FROM|TRUNCATE|UPDATE\s+\w+\s+SET|ALTER\s+TABLE\s+\w+\s+(DROP|RENAME)|REPLACE\s+INTO|INSERT\s+OR\s+REPLACE)\b/i.test(
+    semComentarios,
+  );
+}
+
 /* ---------- Fase B: backup + migrações + seed ---------- */
 export async function faseB({ cliente, log, migracoes, seed }) {
   await verificarIdentidade(cliente, log, 'B');
@@ -434,14 +442,13 @@ export async function faseB({ cliente, log, migracoes, seed }) {
     throw new Divergencia(
       'O D1 já tem tabelas sem controle de migrações: não é o banco vazio acordado. Abortado.',
     );
-  const somenteEmpresaDeTeste = (empresas) => {
-    if (empresas.some((e) => e.id !== ALVO.empresa || Number(e.ficticia) !== 1))
-      throw new Divergencia(
-        'Há empresa que não é a de teste fictícia no D1: nenhuma publicação autorizada',
-      );
-  };
-  if (nomes.has('empresas'))
-    somenteEmpresaDeTeste(await consulta(cliente, 'SELECT id, ficticia FROM empresas'));
+  // Dados reais (cadastros oficiais): a publicação só segue se as migrações pendentes forem ADITIVAS
+  // (nada de apagar/alterar dados) e o seed fictício deixa de ser aplicado. O ponto de restauração
+  // (Time Travel) já foi registrado acima e continua obrigatório.
+  const empresasAtuais = nomes.has('empresas')
+    ? await consulta(cliente, 'SELECT id, ficticia FROM empresas')
+    : [];
+  const dadosReais = empresasAtuais.some((e) => e.id !== ALVO.empresa || Number(e.ficticia) !== 1);
   if (temControle && !nomes.has('empresas') && nomes.size > 1)
     throw new Divergencia(
       'D1 parcialmente inicializado e sem tabela de empresas: revisar antes de alterar',
@@ -460,6 +467,15 @@ export async function faseB({ cliente, log, migracoes, seed }) {
     throw new Divergencia(
       'Histórico de migrações diverge da branch autorizada; não aplicar novas migrações',
     );
+  if (dadosReais) {
+    const naoAditiva = migracoes.find(
+      ({ nome, sql }) => !aplicadas.has(nome) && !migracaoAditiva(sql),
+    );
+    if (naoAditiva)
+      throw new Divergencia(
+        `Há dados reais no D1 e a migração ${naoAditiva.nome} não é aditiva (apaga ou altera dados): abortado antes de alterar`,
+      );
+  }
   let novas = 0;
   for (const { nome, sql } of migracoes) {
     if (aplicadas.has(nome)) continue;
@@ -478,7 +494,7 @@ export async function faseB({ cliente, log, migracoes, seed }) {
     novas += 1;
   }
   let seedAplicado = false;
-  if (seed) {
+  if (seed && !dadosReais) {
     for (const instr of dividirSql(seed)) await consulta(cliente, instr);
     seedAplicado = true;
   }
@@ -497,7 +513,6 @@ export async function faseB({ cliente, log, migracoes, seed }) {
     seedAplicado,
     bookmark,
   };
-  somenteEmpresaDeTeste(emp);
   log.registrar('B', 'resumo', JSON.stringify(resumo));
   return resumo;
 }
