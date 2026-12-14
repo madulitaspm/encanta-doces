@@ -19,7 +19,7 @@ describe('busca de telas e áreas do menu (Etapa 2, decisão 5)', () => {
   });
 
   it('acha telas pelo nome, sem acento e sem diferenciar maiúsculas', () => {
-    expect(titulos('proprietaria', 'producao')).toContain('Produção');
+    expect(titulos('proprietaria', 'producao')).toContain('Operação');
     expect(titulos('proprietaria', 'APROV')).toContain('Aprovações');
     expect(titulos('proprietaria', 'estoq')[0]).toBe('Estoque');
   });

@@ -1,4 +1,5 @@
 import { arquivoDoAtivo, ativoPorId } from '../design/ativos';
+import { useSessaoAtiva } from '../sessao/SessaoProvider';
 
 /**
  * D16 — faixa ilustrada do topo de cada tela do universo Encanta Doces: frase à mão e mascotes
@@ -52,6 +53,42 @@ const TITULO_DA_FAIXA: Readonly<Record<string, string>> = {
   vendas: 'Pedidos e vendas',
 };
 
+/**
+ * Tema Grimorium (protótipo aprovado): banner esmeralda com a ilustração do módulo (arquivos copiados
+ * sem alteração do protótipo, ver docs/ATIVOS_GRIMORIUM_MANIFESTO.json) e subtítulo empresarial.
+ * Vale para qualquer confeitaria; não menciona marca, mascote nem nome de pessoa.
+ */
+const GRIMORIUM: Readonly<Record<string, { arte: string; frase: string }>> = {
+  'minha-empresa': { arte: 'visao-geral', frase: 'Todo grande império começa com um plano.' },
+  planner: { arte: 'planner', frase: 'Organize o dia, conquiste o mês.' },
+  pedidos: { arte: 'pedidos', frase: 'Pedidos, clientes e cobranças num só lugar.' },
+  vendas: { arte: 'pedidos', frase: 'Vendas acompanhadas com clareza.' },
+  producao: { arte: 'operacao', frase: 'Receitas, produção e rendimento sob controle.' },
+  estoque: { arte: 'estoque', frase: 'Ingredientes, lotes e validades em ordem.' },
+  compras: { arte: 'compras', frase: 'Compre bem, cuide da margem.' },
+  receitas: { arte: 'livro', frase: 'O livro de encantamentos da sua cozinha.' },
+  precificacao: { arte: 'precificacao', frase: 'Preço justo, margem saudável.' },
+  financeiro: { arte: 'livro', frase: 'Equilíbrio entre vendas, custos e crescimento.' },
+  fechamentos: { arte: 'livro', frase: 'Mês a mês, sem sustos.' },
+  metas: { arte: 'metas', frase: 'Grandes conquistas começam com boas metas.' },
+  caderneta: { arte: 'livro', frase: 'Cada compra anotada, cada pagamento conferido.' },
+  atelie: { arte: 'conteudo', frase: 'Artes que contam a sua história.' },
+  comercial: { arte: 'metas', frase: 'Enxergar para vender melhor.' },
+  conteudo: { arte: 'conteudo', frase: 'Ideias que despertam o apetite.' },
+  copy: { arte: 'conteudo', frase: 'Palavras que convidam a comprar.' },
+  atendimento: { arte: 'atendimento', frase: 'Atender bem é fidelizar.' },
+  materiais: { arte: 'estoque', frase: 'Tudo à mão, no tom da marca.' },
+  central: { arte: 'visao-geral', frase: 'Os Guardiões recomendam. Você decide.' },
+  informar: { arte: 'visao-geral', frase: 'Conte uma vez, o sistema organiza.' },
+  usuarios: { arte: 'visao-geral', frase: 'Cada pessoa com o seu acesso.' },
+  sessao: { arte: 'visao-geral', frase: 'Seu acesso, sob o seu controle.' },
+  preferencias: { arte: 'visao-geral', frase: 'Do seu jeito.' },
+};
+
+const TITULO_GRIMORIUM: Readonly<Record<string, string>> = {
+  producao: 'Operação',
+};
+
 export function FaixaPagina({
   rotaId,
   titulo,
@@ -60,7 +97,21 @@ export function FaixaPagina({
   /** Título grande do banner (o <h1> real da página continua no conteúdo, só para leitores de tela). */
   titulo?: string | undefined;
 }) {
+  const { sessao } = useSessaoAtiva();
   const chave = rotaId ? (HERDA[rotaId] ?? rotaId) : undefined;
+  const g = sessao.tema !== 'encanta' && chave ? GRIMORIUM[chave] : undefined;
+  if (g && chave) {
+    const nome = (TITULO_GRIMORIUM[chave] ?? TITULO_DA_FAIXA[chave] ?? titulo) || '';
+    return (
+      <div className="faixa faixa-grimorium" aria-hidden="true" data-faixa={chave}>
+        <div className="faixa-texto">
+          {nome ? <span className="faixa-titulo">{nome}</span> : null}
+          <span className="faixa-frase">{g.frase}</span>
+        </div>
+        <img className="faixa-arte" src={`/assets/grimorium/banner-${g.arte}.webp`} alt="" />
+      </div>
+    );
+  }
   const f = chave ? FAIXAS[chave] : undefined;
   if (!f) return null;
   const ativo = ativoPorId(f.arte);

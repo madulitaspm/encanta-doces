@@ -27,6 +27,20 @@ function Logo({ id, tamanho, classe }: { id: string; tamanho: number; classe: st
 
 /** Marca da casca: wordmark no menu lateral; versão horizontal no topo do celular. */
 function Marca({ compacta }: { compacta?: boolean }) {
+  const { sessao } = useSessaoAtiva();
+  if (sessao.tema !== 'encanta') {
+    return (
+      <div className={`topo-marca marca-grimorium${compacta ? ' marca-compacta' : ''}`}>
+        <svg className="marca-estrela" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+          <path d="M24 3 L27 21 L45 24 L27 27 L24 45 L21 27 L3 24 L21 21 Z" fill="currentColor" />
+          <circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" strokeWidth="0.8" />
+        </svg>
+        <span className="marca-nome">Grimorium</span>
+        {compacta ? null : <span className="marca-sub">Gestão inteligente</span>}
+        <span className="marca-filete" aria-hidden="true" />
+      </div>
+    );
+  }
   return (
     <div className="topo-marca">
       {compacta ? (

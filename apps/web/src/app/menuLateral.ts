@@ -30,7 +30,7 @@ export const MENU_LATERAL: readonly (ItemDeRota | ItemEmBreve)[] = [
   { id: 'minha-empresa', titulo: 'Visão geral', icone: 'casa', rota: 'minha-empresa' },
   { id: 'planner', titulo: 'Planner', icone: 'caderno', rota: 'planner' },
   { id: 'pedidos', titulo: 'Pedidos e vendas', icone: 'sacola', rota: 'pedidos' },
-  { id: 'producao', titulo: 'Produção', icone: 'panela', rota: 'producao' },
+  { id: 'producao', titulo: 'Operação', icone: 'panela', rota: 'producao' },
   { id: 'estoque', titulo: 'Estoque', icone: 'caixa', rota: 'estoque' },
   { id: 'compras', titulo: 'Compras', icone: 'sacola', rota: 'compras' },
   // Receitas/fichas ficam também dentro de Precificação > "Processos e fichas" (sem duplicar cadastro).

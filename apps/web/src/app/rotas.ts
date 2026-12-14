@@ -54,7 +54,7 @@ export const ROTAS: readonly DefRota[] = [
     comParametro: true,
     menuPai: '/receitas',
   }),
-  ativa('producao', '/producao', 'Produção', ['producao:ler'], { noMenu: true }),
+  ativa('producao', '/producao', 'Operação', ['producao:ler'], { noMenu: true }),
   ativa('producao-detalhe', '/producao', 'Produção realizada', ['producao:ler'], {
     comParametro: true,
     menuPai: '/producao',

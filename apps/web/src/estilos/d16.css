@@ -1840,3 +1840,84 @@ main input[type='search'] {
   outline: 2px solid var(--detalhe-amarelo);
   outline-offset: 2px;
 }
+
+/* ---------- Tema Grimorium (protótipo aprovado): banner esmeralda com ilustração, serifa e ouro ---------- */
+:root[data-tema='grimorium'] {
+  --font-destaque: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+}
+.faixa.faixa-grimorium {
+  min-height: clamp(8rem, 15vw, 11.5rem);
+  border: 1px solid var(--ouro);
+  border-radius: 18px;
+  background: var(--faixa-fundo);
+  box-shadow:
+    inset 0 0 0 3px var(--faixa-fundo),
+    inset 0 0 0 4px var(--ouro);
+}
+.faixa-grimorium .faixa-arte {
+  width: clamp(16rem, 68%, 46rem);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 38%);
+  mask-image: linear-gradient(90deg, transparent, black 38%);
+}
+.faixa-grimorium .faixa-titulo {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--faixa-tinta);
+}
+.faixa-grimorium .faixa-frase {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  transform: none;
+  color: var(--realce);
+  font: italic 400 clamp(0.95rem, 1.6vw, 1.2rem) / 1.35 var(--font-destaque);
+}
+
+/* Marca Grimorium no menu lateral (tema grimorium) */
+.marca-grimorium {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 20px 12px 14px;
+  color: var(--ouro);
+}
+.marca-grimorium .marca-estrela {
+  width: 40px;
+  height: 40px;
+}
+.marca-grimorium .marca-nome {
+  font-family: var(--font-destaque);
+  font-size: 2rem;
+  line-height: 1.1;
+  color: var(--menu-tinta);
+  letter-spacing: 0.02em;
+}
+.marca-grimorium .marca-sub {
+  font-size: 0.68rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ouro);
+}
+.marca-grimorium .marca-filete {
+  width: 70%;
+  height: 1px;
+  margin-top: 8px;
+  background: linear-gradient(90deg, transparent, var(--ouro), transparent);
+}
+.marca-grimorium.marca-compacta {
+  flex-direction: row;
+  justify-content: center;
+  padding: 10px 12px 4px;
+}
+.marca-grimorium.marca-compacta .marca-estrela {
+  width: 26px;
+  height: 26px;
+}
+.marca-grimorium.marca-compacta .marca-nome {
+  font-size: 1.5rem;
+  color: var(--faixa-fundo);
+}
+.marca-grimorium.marca-compacta .marca-filete {
+  display: none;
+}

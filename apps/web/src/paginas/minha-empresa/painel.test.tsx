@@ -45,7 +45,7 @@ describe('painel principal — estrutura de software com menu lateral', () => {
       'Visão geral',
       'Planner',
       'Pedidos e vendas',
-      'Produção',
+      'Operação',
       'Estoque',
       'Compras',
       'Precificação',

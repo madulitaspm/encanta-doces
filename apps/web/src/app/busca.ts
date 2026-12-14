@@ -52,10 +52,10 @@ const ALVOS: readonly Alvo[] = [
   },
   {
     id: 'producao',
-    titulo: 'Produção',
+    titulo: 'Operação',
     rota: 'producao',
     descricao: 'Produções planejadas e realizadas',
-    palavras: ['producao', 'producoes', 'cozinha', 'lote produzido'],
+    palavras: ['operacao', 'producao', 'producoes', 'cozinha', 'lote produzido'],
   },
   {
     id: 'receitas',

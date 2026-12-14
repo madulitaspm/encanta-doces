@@ -1,0 +1,78 @@
+{
+  "versao": "1.0",
+  "aviso": "Banners ilustrados do protótipo Grimorium aprovado, copiados sem redesenho. Uso: tema Grimorium (BannerModulo).",
+  "arquivos": [
+    {
+      "arquivo": "assets/grimorium/banner-visao-geral.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "ee7923b79f95d8d0cba0f7a70861e32ffa4638dd1c0446817fe87bd617fd91c8",
+      "bytes": 24826
+    },
+    {
+      "arquivo": "assets/grimorium/banner-planner.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "5b9925e1629ab28ac39bd84e5def4a9e2ab195defe68ee6c2d23d76a87f65fc0",
+      "bytes": 13546
+    },
+    {
+      "arquivo": "assets/grimorium/banner-pedidos.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "f4bda2398d73b1dd2e4111c29706c9b1e82d3c5d664e291005743750c34bd92b",
+      "bytes": 24240
+    },
+    {
+      "arquivo": "assets/grimorium/banner-atendimento.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "0b1cee27c0c6b21498c0e8f2cdc055586682ad952034f57662df206eb1d6f36a",
+      "bytes": 36970
+    },
+    {
+      "arquivo": "assets/grimorium/banner-estoque.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "da807822d30943d9faaba2135daf67d1cc75f02710a113516904be456c213a8a",
+      "bytes": 36890
+    },
+    {
+      "arquivo": "assets/grimorium/banner-metas.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "7336d14d5b8ee22d6c84933de67a089560baf505d3d2c85722583099412e19cc",
+      "bytes": 33160
+    },
+    {
+      "arquivo": "assets/grimorium/banner-conteudo.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "e1a7b78ac3b3311ef400e32a4ff6a9482395a593d7e06c0421bcf7cf3c545cef",
+      "bytes": 49382
+    },
+    {
+      "arquivo": "assets/grimorium/banner-operacao.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "0548d766420de13652bc743458a15c832cff5aa569a881fdbe69e156ad367cb0",
+      "bytes": 28684
+    },
+    {
+      "arquivo": "assets/grimorium/banner-producao.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "8c2d1266cb14af0425ebc67751ae75ce58c6a560cce28c91df71b74cafccc550",
+      "bytes": 30886
+    },
+    {
+      "arquivo": "assets/grimorium/banner-livro.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "d5c40f22c0e7782f026f52740c0b3209ff630438b15b1eb7a89034c03d97329c",
+      "bytes": 33258
+    },
+    {
+      "arquivo": "assets/grimorium/banner-precificacao.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "a2bbfe7ef2f69f9f5ceedcb49257cda93502c9a509edd04831b14e43bb40e626",
+      "bytes": 39812
+    },
+    {
+      "arquivo": "assets/grimorium/banner-compras.webp",
+      "origem": "protótipo visual Grimorium aprovado pela proprietária (sessão de 12–13/12/2026), extraído sem alteração do HTML aprovado",
+      "sha256": "e43542e0923aebce969b0737ab492109f8bbf63208a4b25cfe1715a1b276aef2",
+      "bytes": 40618
+    }
+  ]
+}
