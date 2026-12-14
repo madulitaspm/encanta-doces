@@ -104,7 +104,7 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
       {googleNegado ? (
         <p role="alert">
           Não foi possível entrar com essa conta Google. Ela precisa ter o mesmo e-mail de uma conta
-          já autorizada na Encanta Doces.
+          já autorizada no Grimorium.
         </p>
       ) : null}
       {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
@@ -224,18 +224,21 @@ function EsqueciSenha() {
       <summary>Esqueci minha senha</summary>
       <form onSubmit={redefinir}>
         <p>
-          Se você usa a Encanta Doces de outra pessoa ou de uma confeiteira cadastrada, peça à
-          administração do Grimorium um <strong>código de redefinição</strong> (vale 30 minutos e só
-          pode ser usado uma vez), digite-o abaixo com o seu e-mail e escolha a nova senha.
+          Peça à administração do Grimorium um <strong>código de redefinição</strong> (vale 30
+          minutos e só pode ser usado uma vez), digite-o abaixo com o seu e-mail e escolha a nova
+          senha.
         </p>
-        <p>
-          Se você é a proprietária e não tem esse código, a redefinição usa um código temporário que
-          só você cria, no painel da Cloudflare (Workers e Pages, encanta-doces, Settings, Variables
-          and Secrets). Crie os segredos <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou
-          mais) e <strong>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</strong> (uma data até 7 dias à frente,
-          como <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de
-          entrar, apague os dois segredos.
-        </p>
+        <details className="ajuda-tecnica">
+          <summary>Sou a proprietária e não tenho esse código</summary>
+          <p>
+            A redefinição usa um código temporário que só você cria, no painel da Cloudflare
+            (Workers e Pages, encanta-doces, Settings, Variables and Secrets). Crie os segredos{' '}
+            <strong>CODIGO_PRIMEIRO_ACESSO</strong> (24 caracteres ou mais) e{' '}
+            <strong>CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE</strong> (uma data até 7 dias à frente, como{' '}
+            <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de entrar,
+            apague os dois segredos.
+          </p>
+        </details>
         <Campo
           rotulo="Código de redefinição ou código temporário"
           type="password"

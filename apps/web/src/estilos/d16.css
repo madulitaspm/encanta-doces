@@ -2075,3 +2075,62 @@ main input[type='search'] {
 :root[data-tema='grimorium'] .tela-administracao {
   max-width: 76rem;
 }
+
+/* Grimorium: formulários do portal de acesso (linha própria para o botão, seções recolhíveis em linhas) */
+:root[data-tema='grimorium'] .tela-neutra form {
+  display: grid;
+  gap: var(--e3);
+}
+:root[data-tema='grimorium'] .tela-neutra form .botao {
+  width: 100%;
+  justify-content: center;
+  min-height: 2.9rem;
+}
+:root[data-tema='grimorium'] .tela-neutra .manter-conectada {
+  display: flex;
+  align-items: center;
+  gap: var(--e2);
+  font-size: 0.95rem;
+}
+:root[data-tema='grimorium'] .tela-neutra .nota {
+  margin: var(--e3) 0;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+:root[data-tema='grimorium'] .tela-neutra details {
+  border-top: 1px solid var(--contorno-sutil);
+  padding: var(--e3) 0;
+}
+:root[data-tema='grimorium'] .tela-neutra details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--faixa-fundo);
+  list-style: none;
+}
+:root[data-tema='grimorium'] .tela-neutra details > summary::before {
+  content: '\2726';
+  margin-right: var(--e2);
+  color: var(--ponto);
+}
+:root[data-tema='grimorium'] .tela-neutra details > summary::-webkit-details-marker {
+  display: none;
+}
+:root[data-tema='grimorium'] .tela-neutra details[open] > summary {
+  margin-bottom: var(--e3);
+}
+:root[data-tema='grimorium'] .tela-neutra details details {
+  border: 1px dashed var(--contorno-sutil);
+  border-radius: 12px;
+  padding: var(--e2) var(--e3);
+  font-size: 0.9rem;
+}
+
+/* Grimorium: a tabela rola dentro do cartão da administração e não empurra a página */
+:root[data-tema='grimorium'] .tela-administracao,
+:root[data-tema='grimorium'] .tela-administracao > *,
+:root[data-tema='grimorium'] .tela-administracao [role='tabpanel'] {
+  min-width: 0;
+}
+:root[data-tema='grimorium'] .tela-administracao .tab {
+  max-width: 100%;
+}

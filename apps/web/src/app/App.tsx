@@ -18,7 +18,10 @@ export interface PropsApp {
 function Portal() {
   const { sessao } = useSessaoAtiva();
   const [ambiente, setAmbiente] = useState<Ambiente | null>(null);
-  const tema = ambiente === 'administracao' ? 'grimorium' : (sessao.tema ?? 'grimorium');
+  // O portal (escolha do ambiente) e a administração são sempre Grimorium; o planner usa o tema da empresa.
+  const noPortal = sessao.fundadora === true && ambiente === null;
+  const tema =
+    noPortal || ambiente === 'administracao' ? 'grimorium' : (sessao.tema ?? 'grimorium');
   useEffect(() => {
     document.documentElement.dataset['tema'] = tema;
   }, [tema]);

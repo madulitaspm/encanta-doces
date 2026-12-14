@@ -200,4 +200,14 @@ describe('Precificação (Q7)', () => {
     expect(await screen.findByText('despesas fixas não configuradas')).toBeInTheDocument();
     expect(screen.getByText('Simulação: nada foi gravado.')).toBeInTheDocument();
   });
+
+  it('tem exatamente Visão geral, Calculadora de preços e Processos e fichas', async () => {
+    await abrir('dev-proprietaria');
+    const abas = await screen.findByRole('tablist');
+    expect(
+      within(abas)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Visão geral', 'Calculadora de preços', 'Processos e fichas']);
+  });
 });
