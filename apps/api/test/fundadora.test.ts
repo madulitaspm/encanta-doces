@@ -43,7 +43,7 @@ async function montar(codigo: string | null = CODIGO) {
       ),
     );
   const conta = async (email: string, ip?: string) => {
-    const r = await req('/api/acesso/cadastro', { email, senha: SENHA }, undefined, ip);
+    const r = await req('/api/acesso/cadastro', { nome: 'Ana Souza', email, senha: SENHA }, undefined, ip);
     return (r.headers.get('set-cookie') ?? '').split(';')[0]!;
   };
   return { env, req, conta, db: banco.db };

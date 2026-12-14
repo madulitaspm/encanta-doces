@@ -431,6 +431,26 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   G('/api/estoque/inventarios/:id', 'estoque:ler', ['texto_livre']),
   G('/api/empresa/configuracao', 'sessao:ler', ['texto_livre']),
   G(
+    '/api/empresa/perfil',
+    'sessao:ler',
+    ['texto_livre'],
+    'Só da própria empresa; CNPJ, contato e metas só para a proprietária; no-store.',
+  ),
+  P(
+    '/api/empresa/perfil',
+    'sessao:ler',
+    [],
+    'Só a proprietária; validado e auditado; CNPJ nunca autentica.',
+  ),
+  G('/api/empresa/logo', 'sessao:ler', [], 'Só a imagem da própria empresa; nosniff e sandbox.'),
+  P(
+    '/api/empresa/logo',
+    'sessao:ler',
+    [],
+    'Só a proprietária; PNG, JPEG ou WebP até 128 KB; nunca SVG.',
+  ),
+  P('/api/empresa/logo/remover', 'sessao:ler', [], 'Só a proprietária.'),
+  G(
     '/api/caderneta',
     'clientes:ler',
     ['cliente'],

@@ -215,7 +215,7 @@ export function registrarRotasAdministracao(
       const DIA = 86_400_000;
       const desde30 = agora - 29 * DIA;
       const desde14 = diaUTC(agora - 13 * DIA);
-      const [cad, usu, ia, resp, tab, ch30] = await Promise.all([
+      const [cad, usu, ia, resp, tab, ch30, funil, segs] = await Promise.all([
         db(c)
           .prepare(
             `SELECT u.criado_em FROM usuarios u JOIN empresas e ON e.id = u.empresa_id
@@ -253,7 +253,28 @@ export function registrarRotasAdministracao(
           .prepare(`SELECT COUNT(*) AS n FROM chamados WHERE criado_em >= ?`)
           .bind(desde30)
           .first(),
+        // Funil do cadastro em duas etapas: só contagens (etapa 1 = conta criada; etapa 2 = perfil concluído).
+        db(c)
+          .prepare(
+            `SELECT COUNT(*) AS iniciados,
+                    COALESCE(SUM(CASE WHEN p.concluido_em IS NOT NULL THEN 1 ELSE 0 END), 0) AS concluidos
+               FROM usuarios u JOIN empresas e ON e.id = u.empresa_id
+               LEFT JOIN empresa_perfil p ON p.empresa_id = u.empresa_id
+              WHERE e.ficticia = 0 AND u.autocadastro = 1`,
+          )
+          .first(),
+        db(c)
+          .prepare(
+            `SELECT j.value AS ramo, COUNT(*) AS n
+               FROM empresa_perfil p JOIN empresas e ON e.id = p.empresa_id, json_each(p.ramos) j
+              WHERE p.concluido_em IS NOT NULL AND e.ficticia = 0 GROUP BY j.value ORDER BY n DESC`,
+          )
+          .all(),
       ]);
+      const f = (funil ?? { iniciados: 0, concluidos: 0 }) as {
+        iniciados: number;
+        concluidos: number;
+      };
       const porDia = new Map<string, number>();
       for (const r of cad.results as { criado_em: number }[]) {
         const d = diaUTC(r.criado_em);
@@ -292,6 +313,15 @@ export function registrarRotasAdministracao(
         guardioes_7_dias: guardioes,
         tabula_rodadas_7_dias: (tab as { n: number } | null)?.n ?? 0,
         chamados_30_dias: (ch30 as { n: number } | null)?.n ?? 0,
+        funil_cadastro: {
+          iniciados: f.iniciados,
+          concluidos: f.concluidos,
+          pendentes: f.iniciados - f.concluidos,
+          // Sem cadastros, a taxa não existe (nunca 0%).
+          taxa_conclusao_pct:
+            f.iniciados > 0 ? Math.round((f.concluidos / f.iniciados) * 100) : null,
+        },
+        segmentos: segs.results,
         // Honestidade: o que ainda não é medido pelo sistema.
         indisponivel: {
           erros_da_aplicacao: 'Sem registro de erros próprio; use os logs do Worker na Cloudflare.',

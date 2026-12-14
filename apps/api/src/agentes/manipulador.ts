@@ -3,6 +3,7 @@ import { carregarUsuarioPorId } from '../auth/identidade';
 import type { Configuracao, ConfiguracaoAgentes, Env } from '../config';
 import { instrucaoEnfileirar, type Manipulador } from '../engine/tarefas';
 import { ErroFerramenta, type ExecutorInterno } from './ferramentas';
+import { perfilParaGuardiao } from '../empresa/perfil';
 import {
   conhecimentoEmpresarial,
   guardarNota,
@@ -372,7 +373,7 @@ export function criarManipuladorAgente(
     };
 
     const est = novoEstado(agentes.modelo.id);
-    const [historico, notas, anteriores, empresarial] = await Promise.all([
+    const [historico, notas, anteriores, empresarialBase, perfilEmpresa] = await Promise.all([
       historicoDaConversa(db, empresaId, resp.conversa_id, resp.mensagem_id),
       agentes.modelo.simulado && resp.tabula_sintese === null
         ? recuperarMemorias(db, empresaId, usuario.id, resp.guardiao, msg.conteudo)
@@ -391,7 +392,12 @@ export function criarManipuladorAgente(
       agentes.modelo.simulado && resp.tabula_sintese === null
         ? conhecimentoEmpresarial(db, usuario, resp.guardiao, dataLocal(ctx.agora(), fuso))
         : [],
+      // Perfil informado no cadastro, recortado por Guardião (sem CNPJ, contato nem cidade); só a proprietária.
+      usuario.perfil === 'proprietaria'
+        ? perfilParaGuardiao(db, empresaId, resp.guardiao)
+        : Promise.resolve([] as string[]),
     ]);
+    const empresarial = [...perfilEmpresa, ...empresarialBase];
     const memorias = [...notas, ...anteriores];
     const r = await executarTurno(
       deps,

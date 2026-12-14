@@ -36,6 +36,10 @@ export interface ContextoDaSessao {
   nomeExibicao: string | null;
   fundadora: boolean;
   fundadoraAberta: boolean;
+  empresaNome: string;
+  empresaLogo: boolean;
+  /** null = a empresa não tem perfil (anterior ao cadastro em duas etapas: não precisa da etapa 2). */
+  perfilConcluido: boolean | null;
 }
 
 /**
@@ -54,11 +58,23 @@ export async function contextoDaSessao(
               (SELECT nome_exibicao FROM preferencias_usuario WHERE usuario_id = ?1) AS nome,
               (SELECT COUNT(*) FROM fundadora f JOIN usuarios u ON u.id = f.usuario_id
                 WHERE f.usuario_id = ?1 AND u.ativo = 1) AS eh,
-              (SELECT COUNT(*) FROM fundadora) AS total
+              (SELECT COUNT(*) FROM fundadora) AS total,
+              e.nome AS empresa_nome,
+              (SELECT COUNT(*) FROM empresa_logo WHERE empresa_id = ?2) AS logo,
+              (SELECT CASE WHEN concluido_em IS NULL THEN 0 ELSE 1 END FROM empresa_perfil WHERE empresa_id = ?2) AS perfil
          FROM empresas e WHERE e.id = ?2`,
     )
     .bind(usuarioId, empresaId)
-    .first<{ fuso: string; tema: string; nome: string | null; eh: number; total: number }>();
+    .first<{
+      fuso: string;
+      tema: string;
+      nome: string | null;
+      eh: number;
+      total: number;
+      empresa_nome: string | null;
+      logo: number;
+      perfil: number | null;
+    }>();
   const segredo = (env.CODIGO_FUNDADORA ?? '').trim();
   const segredoOk = segredo.length >= 24 && new Set(segredo).size >= 12;
   return {
@@ -67,6 +83,9 @@ export async function contextoDaSessao(
     nomeExibicao: r?.nome ?? null,
     fundadora: (r?.eh ?? 0) > 0,
     fundadoraAberta: segredoOk && (r?.total ?? 0) === 0,
+    empresaNome: r?.empresa_nome ?? '',
+    empresaLogo: (r?.logo ?? 0) > 0,
+    perfilConcluido: r?.perfil === null || r?.perfil === undefined ? null : r.perfil === 1,
   };
 }
 

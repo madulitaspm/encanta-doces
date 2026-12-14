@@ -40,6 +40,7 @@ import { registrarRotasSocial } from './rotas-social';
 import { registrarRotasTabula } from './rotas-tabula';
 import { registrarRotasExecucao } from '../producao/execucao';
 import { registrarRotasAdministracao } from '../administracao/rotas';
+import { registrarRotasPerfil } from '../empresa/perfil';
 import { registrarRotas03E } from './rotas-03e';
 import type { OpcoesApp } from '../conversas/servico';
 
@@ -224,6 +225,10 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       tema: ctx.tema,
       fundadora: ctx.fundadora,
       fundadoraAberta: ctx.fundadoraAberta,
+      // Identificação da empresa (nome, logotipo, etapa 2 do cadastro concluída?); null = empresa anterior ao cadastro novo.
+      empresaNome: ctx.empresaNome,
+      empresaLogo: ctx.empresaLogo,
+      perfilConcluido: ctx.perfilConcluido,
     });
   });
 
@@ -293,6 +298,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotasAcesso(app, autenticado, permissao, relogio);
   registrarRotasFundadora(app, autenticado, permissao, relogio);
   registrarRotasAdministracao(app, autenticado, permissao, relogio);
+  registrarRotasPerfil(app, autenticado, permissao, relogio);
 
   app.notFound((c) => c.json({ erro: 'NAO_ENCONTRADO' }, 404));
   app.onError((e, c) => {

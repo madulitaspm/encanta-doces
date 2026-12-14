@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 160 rotas.
+Total: 165 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -124,6 +124,11 @@ Total: 160 rotas.
 | GET | `/api/estoque/inventarios` | `estoque:ler` | — |  |
 | GET | `/api/estoque/inventarios/:id` | `estoque:ler` | texto_livre |  |
 | GET | `/api/empresa/configuracao` | `sessao:ler` | texto_livre |  |
+| GET | `/api/empresa/perfil` | `sessao:ler` | texto_livre | Só da própria empresa; CNPJ, contato e metas só para a proprietária; no-store. |
+| POST | `/api/empresa/perfil` | `sessao:ler` | — | Só a proprietária; validado e auditado; CNPJ nunca autentica. |
+| GET | `/api/empresa/logo` | `sessao:ler` | — | Só a imagem da própria empresa; nosniff e sandbox. |
+| POST | `/api/empresa/logo` | `sessao:ler` | — | Só a proprietária; PNG, JPEG ou WebP até 128 KB; nunca SVG. |
+| POST | `/api/empresa/logo/remover` | `sessao:ler` | — | Só a proprietária. |
 | GET | `/api/caderneta` | `clientes:ler` | cliente | Caderneta Encantada (leitura): exige também financeiro:ler. |
 | GET | `/api/caderneta/lembretes` | `clientes:ler` | cliente | PRÉVIA dos lembretes de cobrança (nada é enviado; envio desativado); exige também financeiro:ler. |
 | GET | `/api/caderneta/pix` | `clientes:ler` | — | Gera o código Pix (sem gravar a chave); exige também financeiro:ler. |

@@ -50,7 +50,7 @@ async function montar() {
   const ler = (caminho: string, cookie: string) =>
     Promise.resolve(app.request(caminho, { headers: { cookie } }, env));
   const cadastrar = (email: unknown, senha: unknown, ip?: string) =>
-    post('/api/acesso/cadastro', { email, senha }, ip);
+    post('/api/acesso/cadastro', { nome: 'Ana Souza', email, senha }, ip);
   const cookieDe = (r: Response) => (r.headers.get('set-cookie') ?? '').split(';')[0]!;
   return { env, app, post, ler, cadastrar, cookieDe, db: banco.db };
 }
@@ -217,5 +217,209 @@ describe('cadastro aberto: e-mail e senha, empresa própria e vazia', () => {
       senha: 'Outra-senha-forte-2026',
     });
     expect(dona.status).toBe(200);
+  });
+});
+
+const CNPJ_OK = '11.222.333/0001-81';
+
+describe('cadastro em duas etapas: perfil empresarial, logotipo e contexto dos Guardiões', () => {
+  const novaConta = async (m: Awaited<ReturnType<typeof montar>>, email = 'bia@exemplo.com') => {
+    const r = await m.cadastrar(email, SENHA);
+    return m.cookieDe(r);
+  };
+  const salvar = (m: Awaited<ReturnType<typeof montar>>, cookie: string, corpo: unknown) =>
+    m.post('/api/empresa/perfil', corpo, '203.0.113.9', cookie);
+
+  it('exige o nome completo, guarda a pessoa e usa o primeiro nome na saudação', async () => {
+    const m = await montar();
+    expect(
+      (await m.post('/api/acesso/cadastro', { email: 'x@exemplo.com', senha: SENHA })).status,
+    ).toBe(400);
+    expect(
+      (
+        await m.post('/api/acesso/cadastro', {
+          nome: '<b>x</b>',
+          email: 'y@exemplo.com',
+          senha: SENHA,
+        })
+      ).status,
+    ).toBe(400);
+    const cookie = await novaConta(m);
+    const s = (await (await m.ler('/api/sessao', cookie)).json()) as {
+      nomeExibicao: string | null;
+      perfilConcluido: boolean | null;
+    };
+    expect(s.nomeExibicao).toBe('Ana');
+    expect(s.perfilConcluido).toBeNull();
+    const p = await m.db
+      .prepare(`SELECT nome_completo FROM perfil_pessoa`)
+      .first<{ nome_completo: string }>();
+    expect(p?.nome_completo).toBe('Ana Souza');
+  });
+
+  it('etapa 2: nome fantasia e ramo são obrigatórios; CNPJ é opcional e validado pelos dígitos', async () => {
+    const m = await montar();
+    const cookie = await novaConta(m);
+    expect((await salvar(m, cookie, { nome_fantasia: 'Doce Encanto' })).status).toBe(422);
+    expect((await salvar(m, cookie, { ramos: ['bolos_pote'] })).status).toBe(422);
+    expect(
+      (await salvar(m, cookie, { nome_fantasia: 'Doce Encanto', ramos: ['outro'] })).status,
+    ).toBe(422);
+    expect(
+      (
+        await salvar(m, cookie, {
+          nome_fantasia: 'Doce Encanto',
+          ramos: ['bolos_pote'],
+          cnpj: '11.222.333/0001-82',
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await salvar(m, cookie, {
+          nome_fantasia: 'Doce Encanto',
+          ramos: ['bolos_pote'],
+          cnpj: '11111111111111',
+        })
+      ).status,
+    ).toBe(422);
+    const ok = await salvar(m, cookie, {
+      nome_fantasia: 'Doce Encanto',
+      ramos: ['bolos_pote', 'outro'],
+      ramo_outro: 'Doces veganos',
+      cnpj: CNPJ_OK,
+    });
+    expect(ok.status).toBe(200);
+    const s = (await (await m.ler('/api/sessao', cookie)).json()) as {
+      empresaNome: string;
+      perfilConcluido: boolean;
+    };
+    expect(s).toMatchObject({ empresaNome: 'Doce Encanto', perfilConcluido: true });
+    const l = await m.db.prepare(`SELECT cnpj FROM empresa_perfil`).first<{ cnpj: string }>();
+    expect(l?.cnpj).toBe('11222333000181');
+  });
+
+  it('"Ainda não possuo CNPJ" funciona sem CNPJ; os dados complementares são opcionais e editáveis', async () => {
+    const m = await montar();
+    const cookie = await novaConta(m);
+    expect(
+      (
+        await salvar(m, cookie, {
+          nome_fantasia: 'Doce Encanto',
+          ramos: ['brownies_cookies'],
+          sem_cnpj: true,
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await salvar(m, cookie, {
+          complemento: { cidade: 'Campinas', uf: 'SP', estagio: 'comecando', equipe_qtd: 2 },
+        })
+      ).status,
+    ).toBe(200);
+    expect((await salvar(m, cookie, { complemento: { uf: 'XX' } })).status).toBe(400);
+    expect((await salvar(m, cookie, { complemento: { produtos: '<script>' } })).status).toBe(400);
+    const p = (await (await m.ler('/api/empresa/perfil', cookie)).json()) as {
+      perfil: { nome_fantasia: string; sem_cnpj: boolean; complemento: { cidade: string } };
+    };
+    expect(p.perfil).toMatchObject({ nome_fantasia: 'Doce Encanto', sem_cnpj: true });
+    expect(p.perfil.complemento.cidade).toBe('Campinas');
+  });
+
+  it('isolamento: cada empresa lê só o próprio perfil e não consegue gravar no de outra', async () => {
+    const m = await montar();
+    const a = await novaConta(m, 'a@exemplo.com');
+    const b = await novaConta(m, 'b@exemplo.com');
+    await salvar(m, a, { nome_fantasia: 'Empresa A', ramos: ['sobremesas'], cnpj: CNPJ_OK });
+    await salvar(m, b, { nome_fantasia: 'Empresa B', ramos: ['chocolateria'] });
+    const doB = (await (await m.ler('/api/empresa/perfil', b)).json()) as {
+      perfil: { nome_fantasia: string; cnpj: string | null };
+    };
+    expect(doB.perfil).toMatchObject({ nome_fantasia: 'Empresa B', cnpj: null });
+    const linhas = await m.db
+      .prepare(`SELECT COUNT(*) AS n FROM empresa_perfil`)
+      .first<{ n: number }>();
+    expect(linhas?.n).toBe(2);
+  });
+
+  it('logotipo: só PNG/JPEG/WebP pelos bytes (nunca SVG), até 128 KB, só a proprietária, servido com nosniff', async () => {
+    const m = await montar();
+    const cookie = await novaConta(m);
+    const png = Uint8Array.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 1, 2, 3,
+    ]);
+    const b64 = (u: Uint8Array) => {
+      let t = '';
+      for (const x of u) t += String.fromCharCode(x);
+      return btoa(t);
+    };
+    const svg = btoa('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    expect(
+      (await m.post('/api/empresa/logo', { dados_base64: svg }, '203.0.113.9', cookie)).status,
+    ).toBe(422);
+    expect(
+      (await m.post('/api/empresa/logo', { dados_base64: '!!!não-base64' }, '203.0.113.9', cookie))
+        .status,
+    ).toBe(422);
+    const grande = new Uint8Array(131_073);
+    grande.set(png);
+    expect(
+      (await m.post('/api/empresa/logo', { dados_base64: b64(grande) }, '203.0.113.9', cookie))
+        .status,
+    ).toBe(413);
+    expect(
+      (await m.post('/api/empresa/logo', { dados_base64: b64(png) }, '203.0.113.9', cookie)).status,
+    ).toBe(200);
+    const r = await m.ler('/api/empresa/logo', cookie);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toBe('image/png');
+    expect(r.headers.get('x-content-type-options')).toBe('nosniff');
+    expect((await m.ler('/api/empresa/logo', await novaConta(m, 'c@exemplo.com'))).status).toBe(
+      404,
+    );
+    expect((await m.post('/api/empresa/logo/remover', {}, '203.0.113.9', cookie)).status).toBe(200);
+    expect((await m.ler('/api/empresa/logo', cookie)).status).toBe(404);
+  });
+
+  it('cada Guardião recebe só o que precisa do perfil: nunca CNPJ, contato nem cidade', async () => {
+    const { resumoParaGuardiao } = await import('../src/empresa/perfil');
+    const p = {
+      nome_fantasia: 'Doce Encanto',
+      cnpj: '11222333000181',
+      sem_cnpj: false,
+      ramos: ['bolos_pote'],
+      ramo_outro: null,
+      concluido: true,
+      complemento: {
+        estagio: 'crescendo',
+        objetivos: 'dobrar as encomendas',
+        dificuldades: 'tempo',
+        meta_faturamento_centavos: 800000,
+        cidade: 'Campinas',
+        contato: '(19) 99999-0000',
+        equipe_qtd: 2,
+      },
+    };
+    const todos = [
+      'precificacao',
+      'financeiro',
+      'producao',
+      'atendimento',
+      'conteudo',
+      'vendas',
+      'planner',
+    ];
+    for (const g of todos) {
+      const t = resumoParaGuardiao(p, g)!;
+      expect(t).toContain('Doce Encanto');
+      expect(t).toContain('Bolos de pote');
+      for (const segredo of ['11222333000181', 'Campinas', '99999-0000'])
+        expect(t).not.toContain(segredo);
+    }
+    expect(resumoParaGuardiao(p, 'financeiro')).toContain('800000');
+    expect(resumoParaGuardiao(p, 'atendimento')).not.toContain('800000');
+    expect(resumoParaGuardiao(p, 'atendimento')).not.toContain('dobrar');
+    expect(resumoParaGuardiao({ ...p, concluido: false }, 'planner')).toBeNull();
   });
 });

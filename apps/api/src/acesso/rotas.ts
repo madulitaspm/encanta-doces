@@ -12,6 +12,7 @@ import {
 import { criarDesafio, reivindicarDesafio } from './desafios';
 import { permitirTentativa } from './limitador';
 import { conferirSenha, gerarCredencialDeSenha, validarSenhaNova } from './senha';
+import { normalizarNome } from '../http/nome-exibicao';
 import { LIMITES, novoId, PRAZOS, aleatorio, hashDe } from './nucleo';
 import {
   desafioDaResposta,
@@ -46,7 +47,19 @@ const CorpoSenhaEntrar = z
 const CorpoSenhaDefinir = z
   .object({ codigo: z.string().min(1).max(200), email: Email, senha: z.string().max(300) })
   .strict();
-const CorpoCadastro = z.object({ email: Email, senha: z.string().max(300) }).strict();
+const NomeCompleto = z
+  .string()
+  .transform((v) => v.normalize('NFC').replace(/\s+/g, ' ').trim())
+  .pipe(
+    z
+      .string()
+      .min(3)
+      .max(120)
+      .regex(/^[\p{L}][\p{L}\p{M} '’.-]*$/u),
+  );
+const CorpoCadastro = z
+  .object({ nome: NomeCompleto, email: Email, senha: z.string().max(300) })
+  .strict();
 const CorpoSenhaTrocar = z
   .object({ senhaAtual: z.string().min(1).max(128), senhaNova: z.string().max(300) })
   .strict();
@@ -758,6 +771,8 @@ export function registrarRotasAcesso(
     const cred = await gerarCredencialDeSenha(b.data.senha);
     const empresaId = novoId();
     const usuarioId = novoId();
+    const primeiro = normalizarNome(b.data.nome.split(/\s+/)[0] ?? '');
+    const primeiroNome = typeof primeiro === 'string' ? primeiro : null;
     try {
       await db.batch([
         db
@@ -776,6 +791,21 @@ export function registrarRotasAcesso(
             `INSERT INTO credenciais_senha (usuario_id, salt, hash, iteracoes, definida_em) VALUES (?, ?, ?, ?, ?)`,
           )
           .bind(usuarioId, cred.salt, cred.hash, cred.iteracoes, agora),
+        db
+          .prepare(
+            `INSERT INTO perfil_pessoa (usuario_id, nome_completo, atualizado_em) VALUES (?, ?, ?)`,
+          )
+          .bind(usuarioId, b.data.nome.replace(/\s+/g, ' '), agora),
+        // Saudação: o primeiro nome, que a pessoa pode trocar depois em Minha conta.
+        ...(primeiroNome
+          ? [
+              db
+                .prepare(
+                  `INSERT INTO preferencias_usuario (usuario_id, nome_exibicao, atualizado_em) VALUES (?, ?, ?)`,
+                )
+                .bind(usuarioId, primeiroNome, agora),
+            ]
+          : []),
       ]);
     } catch {
       // Corrida de dois cadastros com o mesmo e-mail: a restrição UNIQUE desfaz o lote inteiro.

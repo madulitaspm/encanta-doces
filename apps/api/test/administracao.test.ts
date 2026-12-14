@@ -40,7 +40,7 @@ async function montar() {
       ),
     );
   const conta = async (email: string) => {
-    const r = await req('/api/acesso/cadastro', { email, senha: SENHA });
+    const r = await req('/api/acesso/cadastro', { nome: 'Ana Souza', email, senha: SENHA });
     expect(r.status).toBe(201);
     const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0]!;
     const emp = await banco!.db
@@ -233,13 +233,35 @@ describe('suporte e administração da Fundadora', () => {
       )
       .run();
     expect((await m.req('/api/administracao/metricas', undefined, a.cookie)).status).toBe(404);
+    // A conclui a etapa 2 (nome fantasia e ramo); F fica pendente: o funil mede só contagens.
+    const salvou = await m.req(
+      '/api/empresa/perfil',
+      { nome_fantasia: 'Doce Encanto', ramos: ['bolos_pote'], cnpj: '11.222.333/0001-81' },
+      a.cookie,
+    );
+    expect(salvou.status).toBe(200);
     const r = await m.req('/api/administracao/metricas', undefined, f.cookie);
     expect(r.status).toBe(200);
     const corpo = (await r.json()) as {
       cadastros_30_dias: { dia: string; novos: number }[];
       usuarios: Record<string, unknown>[];
       indisponivel: Record<string, string>;
+      funil_cadastro: {
+        iniciados: number;
+        concluidos: number;
+        pendentes: number;
+        taxa_conclusao_pct: number | null;
+      };
+      segmentos: { ramo: string; n: number }[];
     };
+    expect(corpo.funil_cadastro).toEqual({
+      iniciados: 2,
+      concluidos: 1,
+      pendentes: 1,
+      taxa_conclusao_pct: 50,
+    });
+    expect(corpo.segmentos).toEqual([{ ramo: 'bolos_pote', n: 1 }]);
+    expect(JSON.stringify(corpo)).not.toContain('11222333000181');
     expect(corpo.cadastros_30_dias).toHaveLength(30);
     expect(corpo.cadastros_30_dias.reduce((t, x) => t + x.novos, 0)).toBeGreaterThanOrEqual(2);
     expect(corpo.usuarios.length).toBeGreaterThanOrEqual(2);
