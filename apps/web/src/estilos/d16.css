@@ -2172,3 +2172,9 @@ main input[type='search'] {
   object-fit: contain;
   border-radius: 0.35rem;
 }
+
+/* Recuperação da Fundadora: cada opção em sua linha. */
+.esqueci-senha .ajuda-tecnica label {
+  display: block;
+  margin-top: 0.5rem;
+}
