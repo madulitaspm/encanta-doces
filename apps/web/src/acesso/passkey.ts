@@ -207,12 +207,13 @@ export async function entrarComSenha(
 
 /** Cadastro aberto: e-mail e senha criam uma conta com a sua empresa vazia e já abrem a sessão. */
 export async function cadastrarConta(
+  nome: string,
   email: string,
   senha: string,
   fetchImpl?: typeof fetch,
 ): Promise<ResultadoAcesso> {
   try {
-    const r = await postarAcessoPublico('/api/acesso/cadastro', { email, senha }, fetchImpl);
+    const r = await postarAcessoPublico('/api/acesso/cadastro', { nome, email, senha }, fetchImpl);
     return r.status === 201 && r.corpo?.['ok'] === true
       ? { ok: true }
       : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };

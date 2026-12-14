@@ -145,6 +145,9 @@ export interface MetricasAdmin {
   guardioes: Record<string, GuardiaoMedido>;
   tabulaRodadas: number;
   chamados30: number;
+  /** Cadastro em duas etapas: contas criadas, etapa 2 concluída, pendentes e a taxa (null = sem cadastros). */
+  funil: { iniciados: number; concluidos: number; pendentes: number; taxa: number | null };
+  segmentos: { ramo: string; n: number }[];
   indisponivel: Record<string, string>;
 }
 export function validarMetricasAdmin(b: unknown): MetricasAdmin {
@@ -191,6 +194,19 @@ export function validarMetricasAdmin(b: unknown): MetricasAdmin {
     ),
     tabulaRodadas: inteiro(x.tabula_rodadas_7_dias),
     chamados30: inteiro(x.chamados_30_dias),
+    funil: (() => {
+      const f = obj(x.funil_cadastro);
+      return {
+        iniciados: inteiro(f.iniciados),
+        concluidos: inteiro(f.concluidos),
+        pendentes: inteiro(f.pendentes),
+        taxa: inteiroOuNulo(f.taxa_conclusao_pct),
+      };
+    })(),
+    segmentos: lista(x.segmentos).map((i) => {
+      const o = obj(i);
+      return { ramo: texto(o.ramo), n: inteiro(o.n) };
+    }),
     indisponivel: Object.fromEntries(
       Object.entries(obj(x.indisponivel)).map(([k, v]) => [k, texto(v)]),
     ),

@@ -276,6 +276,8 @@ const json = (corpo: unknown, status = 200) =>
 const EXIGE: Record<string, Permissao> = {
   '/api/sessao': 'sessao:ler',
   '/api/sessao/nome': 'sessao:ler',
+  '/api/empresa/perfil': 'sessao:ler',
+  '/api/empresa/logo': 'sessao:ler',
   '/api/indicadores': 'indicadores:ler',
   '/api/aprovacoes': 'aprovacoes:ler',
   '/api/alertas': 'alertas:ler',
@@ -1161,6 +1163,8 @@ export function criarApiFalsa(): ApiFalsa {
         empresa: 'emp-a',
         permissoes,
         nomeExibicao: nomesSalvos.get(usuario ?? '') ?? null,
+        // Campos extras da sessão que um teste quer simular (ex.: etapa 2 do cadastro pendente).
+        ...((respostas.get('/api/sessao:extra') as object | undefined) ?? {}),
       });
     if (url.pathname === '/api/sessao/nome' && init?.method === 'POST') {
       const { nome } = JSON.parse(String(init.body)) as { nome: string };

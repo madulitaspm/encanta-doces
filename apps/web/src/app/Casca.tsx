@@ -38,6 +38,14 @@ function Marca({ compacta }: { compacta?: boolean }) {
         <span className="marca-nome">Grimorium</span>
         {compacta ? null : <span className="marca-sub">Gestão inteligente</span>}
         <span className="marca-filete" aria-hidden="true" />
+        {sessao.perfilConcluido === true && sessao.empresaNome ? (
+          <span className="marca-empresa">
+            {sessao.empresaLogo ? (
+              <img className="marca-empresa-logo" src="/api/empresa/logo" alt="" />
+            ) : null}
+            <span>{sessao.empresaNome}</span>
+          </span>
+        ) : null}
       </div>
     );
   }

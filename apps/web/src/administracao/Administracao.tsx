@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { RAMOS } from '../empresa/ramos';
 import { useConsulta } from '../api/useConsulta';
 import {
   PRIORIDADES_CHAMADO,
@@ -278,6 +279,7 @@ const ROTULO_GUARDIAO: Record<string, string> = {
   vendas: 'Estrategista',
   planner: 'Sábio do Tempo e da Memória',
 };
+const ROTULO_RAMO = new Map<string, string>(RAMOS);
 const diaCurto = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
 /** Crescimento e uso: contagens reais do servidor; nada é estimado nem inventado aqui. */
@@ -297,6 +299,27 @@ function Crescimento() {
             dados={m.ia.map((i) => ({ nome: diaCurto(i.dia), chamadas: i.chamadas }))}
             series={[{ chave: 'chamadas', rotulo: 'Chamadas', cor: CORES_GRAFICO.amarelo }]}
           />
+          <CartaoIndicador
+            titulo="Cadastros concluídos"
+            icone="usuario"
+            valor={`${m.funil.concluidos} de ${m.funil.iniciados}`}
+            fonte={
+              m.funil.taxa === null
+                ? 'Ainda sem cadastros novos'
+                : `Taxa de conclusão ${m.funil.taxa}% · ${m.funil.pendentes} pendente(s)`
+            }
+          />
+          {m.segmentos.length > 0 ? (
+            <Tabela
+              legenda="Empresas por segmento de atuação (cadastros concluídos)"
+              chave={(r) => r.ramo}
+              linhas={m.segmentos}
+              colunas={[
+                { id: 'r', titulo: 'Segmento', celula: (r) => ROTULO_RAMO.get(r.ramo) ?? r.ramo },
+                { id: 'n', titulo: 'Empresas', numerica: true, celula: (r) => r.n },
+              ]}
+            />
+          ) : null}
           <CartaoIndicador
             titulo="Reuniões da Tábula (7 dias)"
             icone="estrela"

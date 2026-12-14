@@ -310,7 +310,7 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(screen.queryByText(/Sem conexão/)).toBeNull();
   });
 
-  it('criar conta: envia só e-mail e senha à rota de cadastro, esvazia a senha da tela e entra', async () => {
+  it('criar conta: envia nome, e-mail e senha à rota de cadastro, esvazia a senha da tela e entra', async () => {
     const s = servidor({
       respostas: {
         'POST /api/acesso/cadastro': () => {
@@ -321,6 +321,7 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     });
     abrir(s);
     await userEvent.click(await screen.findByText('Criar uma conta'));
+    await userEvent.type(screen.getByLabelText('Seu nome completo'), 'Ana Souza');
     await userEvent.type(screen.getByLabelText('E-mail da nova conta'), 'ana@exemplo.com');
     await userEvent.type(screen.getByLabelText('Crie uma senha'), 'abc123');
     await userEvent.type(screen.getByLabelText('Repita a senha da nova conta'), 'abc123');
@@ -328,7 +329,7 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(await screen.findByRole('navigation')).toBeInTheDocument();
     const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/cadastro')!;
     expect(c.metodo).toBe('POST');
-    expect(Object.keys(c.corpo as object).sort()).toEqual(['email', 'senha']);
+    expect(Object.keys(c.corpo as object).sort()).toEqual(['email', 'nome', 'senha']);
   });
 
   it('criar conta: e-mail já usado (409) e senhas diferentes mostram mensagens próprias', async () => {
@@ -339,6 +340,7 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     });
     abrir(s);
     await userEvent.click(await screen.findByText('Criar uma conta'));
+    await userEvent.type(screen.getByLabelText('Seu nome completo'), 'Ana Souza');
     await userEvent.type(screen.getByLabelText('E-mail da nova conta'), 'ana@exemplo.com');
     await userEvent.type(screen.getByLabelText('Crie uma senha'), 'abc123');
     await userEvent.type(screen.getByLabelText('Repita a senha da nova conta'), 'abc124');

@@ -51,6 +51,9 @@ export function validarSessao(bruto: unknown): Sessao {
     tema: o.tema === 'encanta' ? 'encanta' : 'grimorium',
     fundadora: o.fundadora === true,
     fundadoraAberta: o.fundadoraAberta === true,
+    empresaNome: typeof o.empresaNome === 'string' ? o.empresaNome : '',
+    empresaLogo: o.empresaLogo === true,
+    perfilConcluido: typeof o.perfilConcluido === 'boolean' ? o.perfilConcluido : null,
   };
 }
 

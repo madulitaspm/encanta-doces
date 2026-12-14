@@ -2134,3 +2134,41 @@ main input[type='search'] {
 :root[data-tema='grimorium'] .tela-administracao .tab {
   max-width: 100%;
 }
+
+/* Cadastro em duas etapas, boas-vindas e identificação da empresa (tema Grimorium). */
+.cadastro-empresa form,
+.boas-vindas {
+  display: grid;
+  gap: var(--espaco-3, 0.9rem);
+}
+.cadastro-empresa .ramos {
+  display: grid;
+  gap: 0.35rem;
+  border: 1px solid var(--cor-borda, currentColor);
+  border-radius: 0.6rem;
+  padding: 0.8rem 1rem;
+}
+.cadastro-empresa .ramos label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.boas-vindas-destaque {
+  font-family: var(--fonte-titulo, serif);
+  font-size: 1.25rem;
+}
+.marca-empresa {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  opacity: 0.95;
+  overflow-wrap: anywhere;
+}
+.marca-empresa-logo {
+  width: 1.8rem;
+  height: 1.8rem;
+  object-fit: contain;
+  border-radius: 0.35rem;
+}

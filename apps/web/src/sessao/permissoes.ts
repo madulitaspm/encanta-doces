@@ -53,6 +53,12 @@ export interface Sessao {
   fundadora?: boolean;
   /** true enquanto a designação da Fundadora ainda está aberta (nenhuma designada e segredo configurado). */
   fundadoraAberta?: boolean;
+  /** Nome da empresa (o nome fantasia, depois do cadastro). */
+  empresaNome?: string;
+  /** true se a empresa tem logotipo (a imagem vem de /api/empresa/logo). */
+  empresaLogo?: boolean;
+  /** false = etapa 2 do cadastro pendente; null = empresa anterior ao cadastro em duas etapas. */
+  perfilConcluido?: boolean | null;
 }
 
 /** Padrão negar: sem sessão ou sem a permissão listada, a resposta é sempre falso. */

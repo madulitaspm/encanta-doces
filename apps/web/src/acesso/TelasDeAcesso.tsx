@@ -122,6 +122,7 @@ export function TelaEntrar({ aoAtivar }: { aoAtivar?: (convite: string) => void 
 /** Cadastro aberto: e-mail e senha (6+ caracteres). A conta nova começa com a sua própria empresa, vazia. */
 function CriarConta() {
   const { tentarDeNovo } = useControleSessao();
+  const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [repete, setRepete] = useState('');
@@ -135,7 +136,7 @@ function CriarConta() {
     setAviso(null);
     setOcupado(true);
     setMotivo(null);
-    const r = await cadastrarConta(email.trim(), senha);
+    const r = await cadastrarConta(nome.trim(), email.trim(), senha);
     setOcupado(false);
     setSenha('');
     setRepete('');
@@ -148,9 +149,16 @@ function CriarConta() {
       <summary>Criar uma conta</summary>
       <form onSubmit={criar}>
         <p>
-          Sua conta começa com uma empresa nova e vazia. Ela não enxerga os dados de nenhuma outra
-          conta.
+          Passo 1 de 2. Sua conta começa com uma empresa nova e vazia. Ela não enxerga os dados de
+          nenhuma outra conta.
         </p>
+        <Campo
+          rotulo="Seu nome completo"
+          autoComplete="name"
+          value={nome}
+          maxLength={120}
+          onChange={(e) => setNome(e.target.value)}
+        />
         <Campo
           rotulo="E-mail da nova conta"
           type="email"
@@ -175,7 +183,7 @@ function CriarConta() {
         />
         <Botao
           type="submit"
-          disabled={ocupado || !email.includes('@') || senha.length < 6}
+          disabled={ocupado || nome.trim().length < 3 || !email.includes('@') || senha.length < 6}
           aria-busy={ocupado}
         >
           {ocupado ? 'Criando…' : 'Criar conta e entrar'}

@@ -60,6 +60,8 @@ function servidor() {
         },
         tabula_rodadas_7_dias: 2,
         chamados_30_dias: 5,
+        funil_cadastro: { iniciados: 4, concluidos: 3, pendentes: 1, taxa_conclusao_pct: 75 },
+        segmentos: [{ ramo: 'bolos_pote', n: 2 }],
         indisponivel: { backups: 'Rotina de backup ainda não executada.' },
       });
     if (u.endsWith('/api/administracao/empresas'))
@@ -146,6 +148,9 @@ describe('administração da Fundadora', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Crescimento e uso' }));
     expect(await screen.findByText('Protetor do Tesouro')).toBeInTheDocument();
     expect(screen.getByText('Reuniões da Tábula (7 dias)')).toBeInTheDocument();
+    expect(screen.getByText('3 de 4')).toBeInTheDocument();
+    expect(screen.getByText(/Taxa de conclusão 75%/)).toBeInTheDocument();
+    expect(screen.getByText('Bolos de pote')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Pessoas' }));
     expect(await screen.findByText('Cadastro próprio')).toBeInTheDocument();
     expect(screen.getByText('Sem acesso')).toBeInTheDocument();

@@ -7,6 +7,7 @@ import { Paginas } from './Paginas';
 import { PendenciasProvider } from './Pendencias';
 import { RelogioContexto } from './relogio';
 import { TelaErroSessao, TelaIdentificando, TelaSemSessao } from './Telas';
+import { CadastroEmpresa } from '../empresa/CadastroEmpresa';
 
 export interface PropsApp {
   fetchImpl?: typeof fetch;
@@ -25,6 +26,9 @@ function Portal() {
   useEffect(() => {
     document.documentElement.dataset['tema'] = tema;
   }, [tema]);
+  // Etapa 2 do cadastro: só a proprietária de uma empresa nova que ainda não a concluiu.
+  if (sessao.perfil === 'proprietaria' && sessao.perfilConcluido === false)
+    return <CadastroEmpresa />;
   if (sessao.fundadora === true && ambiente === null)
     return <SeletorAmbientes aoEscolher={setAmbiente} />;
   if (ambiente === 'administracao') return <Administracao aoVoltar={() => setAmbiente(null)} />;
