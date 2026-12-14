@@ -47,6 +47,12 @@ export interface Sessao {
   fuso: string;
   /** Como a pessoa prefere ser chamada (escolhido por ela; null = sem nome cadastrado). */
   nomeExibicao?: string | null;
+  /** Tema visual da empresa, decidido pelo servidor (padrão: grimorium). */
+  tema?: 'grimorium' | 'encanta';
+  /** true só para a Fundadora; o servidor confere de novo em cada rota administrativa. */
+  fundadora?: boolean;
+  /** true enquanto a designação da Fundadora ainda está aberta (nenhuma designada e segredo configurado). */
+  fundadoraAberta?: boolean;
 }
 
 /** Padrão negar: sem sessão ou sem a permissão listada, a resposta é sempre falso. */

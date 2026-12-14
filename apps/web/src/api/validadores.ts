@@ -48,6 +48,9 @@ export function validarSessao(bruto: unknown): Sessao {
     fuso: fusoReconhecido(o.fuso) ? o.fuso : FUSO_PADRAO,
     nomeExibicao:
       typeof o.nomeExibicao === 'string' && o.nomeExibicao !== '' ? o.nomeExibicao : null,
+    tema: o.tema === 'encanta' ? 'encanta' : 'grimorium',
+    fundadora: o.fundadora === true,
+    fundadoraAberta: o.fundadoraAberta === true,
   };
 }
 

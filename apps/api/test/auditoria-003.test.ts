@@ -222,6 +222,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'POST /api/calculos/ficha',
         'POST /api/calculos/rendimento',
         'POST /api/entradas',
+        'POST /api/fundadora/reivindicar',
         'POST /api/simulacoes/equilibrio-mix',
         'POST /api/social/copy',
         'POST /api/social/copy/estudio',

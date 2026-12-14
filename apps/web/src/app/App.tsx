@@ -1,4 +1,7 @@
-import { PortaoSessao, SessaoProvider } from '../sessao/SessaoProvider';
+import { useEffect, useState } from 'react';
+import { Administracao } from '../administracao/Administracao';
+import { SeletorAmbientes, type Ambiente } from '../ambientes/SeletorAmbientes';
+import { PortaoSessao, SessaoProvider, useSessaoAtiva } from '../sessao/SessaoProvider';
 import { Casca } from './Casca';
 import { Paginas } from './Paginas';
 import { PendenciasProvider } from './Pendencias';
@@ -9,6 +12,26 @@ export interface PropsApp {
   fetchImpl?: typeof fetch;
   agora?: () => Date;
   desenvolvimento?: boolean;
+}
+
+/** Só a Fundadora escolhe o ambiente; as demais pessoas entram direto no planner da própria empresa. */
+function Portal() {
+  const { sessao } = useSessaoAtiva();
+  const [ambiente, setAmbiente] = useState<Ambiente | null>(null);
+  const tema = ambiente === 'administracao' ? 'grimorium' : (sessao.tema ?? 'grimorium');
+  useEffect(() => {
+    document.documentElement.dataset['tema'] = tema;
+  }, [tema]);
+  if (sessao.fundadora === true && ambiente === null)
+    return <SeletorAmbientes aoEscolher={setAmbiente} />;
+  if (ambiente === 'administracao') return <Administracao aoVoltar={() => setAmbiente(null)} />;
+  return (
+    <PendenciasProvider>
+      <Casca>
+        <Paginas />
+      </Casca>
+    </PendenciasProvider>
+  );
 }
 
 export function App({ fetchImpl, agora, desenvolvimento }: PropsApp) {
@@ -23,11 +46,7 @@ export function App({ fetchImpl, agora, desenvolvimento }: PropsApp) {
           semSessao={<TelaSemSessao />}
           erro={(e, tentar) => <TelaErroSessao erro={e} aoTentar={tentar} />}
         >
-          <PendenciasProvider>
-            <Casca>
-              <Paginas />
-            </Casca>
-          </PendenciasProvider>
+          <Portal />
         </PortaoSessao>
       </SessaoProvider>
     </RelogioContexto.Provider>

@@ -19,6 +19,7 @@ import {
 } from '../auth/acesso-teste';
 import { buscarChavesDoAccess, verificarJwtAccess } from '../auth/access';
 import { registrarRotasAcesso } from '../acesso/rotas';
+import { contextoDaSessao, registrarRotasFundadora } from '../acesso/fundadora';
 import { cabecalhosDeSeguranca, origemPermitida } from '../acesso/protecao';
 import { lerCookie, lerSessao, nomeDoCookie, tocarSessao, type SessaoWeb } from '../acesso/sessao';
 import { tokenBemFormado } from '../acesso/nucleo';
@@ -26,8 +27,7 @@ import { pode, PERMISSOES_POR_PERFIL, type Permissao, type PrincipalUsuario } fr
 import { enfileirar } from '../engine/tarefas';
 import { TIPOS_TAREFA } from '../engine/manipuladores';
 import { ErroCentral } from '../central/tipos';
-import { fusoDaEmpresa } from '../central/consultas';
-import { nomeDeExibicao, normalizarNome } from './nome-exibicao';
+import { normalizarNome } from './nome-exibicao';
 import { filtroDeSaida } from '../protecao/filtro';
 import { registrarRotas02A } from './rotas-02a';
 import { registrarRotas02B } from './rotas-02b';
@@ -208,15 +208,20 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
 
   app.get('/api/sessao', autenticado, permissao('sessao:ler'), async (c) => {
     const u = c.get('usuario');
+    // Uma única consulta traz fuso, tema, nome de exibição e a situação da Fundadora (decidida só aqui, pelo id).
+    const ctx = await contextoDaSessao(c.env.DB, c.env, u.id, u.empresaId);
     return c.json({
       usuario: u.identificador ?? u.id,
       perfil: u.perfil,
       empresa: u.empresaId,
       permissoes: PERMISSOES_POR_PERFIL[u.perfil],
       // Fuso cadastrado da empresa (D1): base das datas e períodos exibidos; campo aditivo.
-      fuso: await fusoDaEmpresa(c.env.DB, u.empresaId),
+      fuso: ctx.fuso,
       // Preferência da própria pessoa ("Como você gostaria de ser chamada?"); null se não definida.
-      nomeExibicao: await nomeDeExibicao(c.env.DB, u.id),
+      nomeExibicao: ctx.nomeExibicao,
+      tema: ctx.tema,
+      fundadora: ctx.fundadora,
+      fundadoraAberta: ctx.fundadoraAberta,
     });
   });
 
@@ -283,6 +288,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotasTabula(app, autenticado, permissao, relogio, opcoes);
   registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
   registrarRotasAcesso(app, autenticado, permissao, relogio);
+  registrarRotasFundadora(app, autenticado, permissao, relogio);
 
   app.notFound((c) => c.json({ erro: 'NAO_ENCONTRADO' }, 404));
   app.onError((e, c) => {

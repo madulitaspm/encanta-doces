@@ -567,6 +567,7 @@ export async function faseC({ cliente, log, doToml, limiteNeurons }) {
 export const SEGREDOS_PERMITIDOS = Object.freeze([
   'CODIGO_PRIMEIRO_ACESSO',
   'CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE',
+  'CODIGO_FUNDADORA',
   // Login com Google: só o cliente OAuth da proprietária; sem eles a rota do Google não existe.
   'GOOGLE_ID',
   'GOOGLE_SECRET',

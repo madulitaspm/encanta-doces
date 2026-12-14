@@ -1,6 +1,7 @@
 import { Aparelhos } from '../acesso/Aparelhos';
 import { Etiqueta } from '../componentes/Etiqueta';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
+import { ReivindicarFundadora } from '../ambientes/ReivindicarFundadora';
 import { NomeExibicao } from './NomeExibicao';
 
 const ROTULO = {
@@ -27,6 +28,7 @@ export function Sessao() {
         </div>
       </dl>
       <NomeExibicao />
+      <ReivindicarFundadora />
       <h2>Permissões informadas pelo servidor</h2>
       <p className="nota">
         A interface só mostra o que estas permissões liberam. O servidor confere de novo em cada

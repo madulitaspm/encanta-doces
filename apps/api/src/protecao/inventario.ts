@@ -35,6 +35,12 @@ const P = (caminho: string, permissao: Permissao, protegidos: Categoria[] = [], 
 export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   G('/api/saude', null, [], 'Pública; sem dado da empresa.'),
   G('/api/sessao', 'sessao:ler'),
+  P(
+    '/api/fundadora/reivindicar',
+    'sessao:ler',
+    [],
+    'Só quem já está autenticada; código único (segredo da Cloudflare); uma Fundadora para sempre.',
+  ),
   P('/api/sessao/nome', 'sessao:ler', [], 'Só o nome de exibição da PRÓPRIA pessoa.'),
   G('/api/auditoria', 'auditoria:ler', [], 'Só campos estruturais (sem texto livre).'),
   P('/api/tarefas', 'tarefas:enfileirar'),

@@ -2,12 +2,13 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 136 rotas.
+Total: 137 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
 | GET | `/api/saude` | pública | — | Pública; sem dado da empresa. |
 | GET | `/api/sessao` | `sessao:ler` | — |  |
+| POST | `/api/fundadora/reivindicar` | `sessao:ler` | — | Só quem já está autenticada; código único (segredo da Cloudflare); uma Fundadora para sempre. |
 | POST | `/api/sessao/nome` | `sessao:ler` | — | Só o nome de exibição da PRÓPRIA pessoa. |
 | GET | `/api/auditoria` | `auditoria:ler` | — | Só campos estruturais (sem texto livre). |
 | POST | `/api/tarefas` | `tarefas:enfileirar` | — |  |
