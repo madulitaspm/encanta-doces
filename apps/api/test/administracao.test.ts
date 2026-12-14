@@ -52,6 +52,8 @@ async function montar() {
   return { db: banco.db, req, conta, avancar: (ms: number) => (agora += ms) };
 }
 
+const CONFERIDO = { verificacao: 'contato_conhecido', observacao: 'telefone já cadastrado' };
+
 describe('suporte e administração da Fundadora', () => {
   it('chamado só da própria empresa; Fundadora vê todos e responde; quem não é Fundadora recebe 404', async () => {
     const m = await montar();
@@ -268,14 +270,16 @@ describe('suporte e administração da Fundadora', () => {
     const uf = (await uid('f@exemplo.com'))!;
     // Quem não é Fundadora e a própria Fundadora não conseguem emitir.
     expect(
-      (await m.req(`/api/administracao/usuarios/${ua}/codigo-redefinicao`, {}, a.cookie)).status,
+      (await m.req(`/api/administracao/usuarios/${ua}/codigo-redefinicao`, CONFERIDO, a.cookie))
+        .status,
     ).toBe(404);
     expect(
-      (await m.req(`/api/administracao/usuarios/${uf}/codigo-redefinicao`, {}, f.cookie)).status,
+      (await m.req(`/api/administracao/usuarios/${uf}/codigo-redefinicao`, CONFERIDO, f.cookie))
+        .status,
     ).toBe(404);
     const emitido = await m.req(
       `/api/administracao/usuarios/${ua}/codigo-redefinicao`,
-      {},
+      CONFERIDO,
       f.cookie,
     );
     expect(emitido.status).toBe(200);
@@ -304,11 +308,68 @@ describe('suporte e administração da Fundadora', () => {
       (await tentar({ email: 'a@exemplo.com', codigo, senha: 'outra-senha-456' })).status,
     ).toBe(403);
     // Código vencido (30 min).
-    const novo = await m.req(`/api/administracao/usuarios/${ua}/codigo-redefinicao`, {}, f.cookie);
+    const novo = await m.req(
+      `/api/administracao/usuarios/${ua}/codigo-redefinicao`,
+      CONFERIDO,
+      f.cookie,
+    );
     const { codigo: c2 } = (await novo.json()) as { codigo: string };
     m.avancar(31 * 60_000);
     expect(
       (await tentar({ email: 'a@exemplo.com', codigo: c2, senha: 'outra-senha-456' })).status,
     ).toBe(403);
+  });
+
+  it('redefinição: emissão exige conferir a identidade (registrada na auditoria); limites, enumeração e auditoria do uso', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const f = await m.conta('f@exemplo.com');
+    await m.db
+      .prepare(
+        `INSERT INTO fundadora (usuario_id, designada_em) SELECT id, 0 FROM usuarios WHERE identificador = 'f@exemplo.com'`,
+      )
+      .run();
+    const ua = (
+      await m.db
+        .prepare(`SELECT id FROM usuarios WHERE identificador = 'a@exemplo.com'`)
+        .first<{ id: string }>()
+    )?.id;
+    const rota = `/api/administracao/usuarios/${ua}/codigo-redefinicao`;
+    // Sem declarar como a identidade foi conferida, ou com campo extra: recusa, e nada é emitido.
+    expect((await m.req(rota, {}, f.cookie)).status).toBe(400);
+    expect((await m.req(rota, { verificacao: 'sei_o_email' }, f.cookie)).status).toBe(400);
+    expect((await m.req(rota, { ...CONFERIDO, extra: 1 }, f.cookie)).status).toBe(400);
+    expect(
+      (await m.db.prepare('SELECT count(*) AS n FROM redefinicoes_senha').first<{ n: number }>())
+        ?.n,
+    ).toBe(0);
+    const { codigo } = (await (await m.req(rota, CONFERIDO, f.cookie)).json()) as {
+      codigo: string;
+    };
+    // Auditoria da emissão guarda quem emitiu e como a identidade foi conferida, nunca o código.
+    const emissao = await m.db
+      .prepare(`SELECT ator_id, motivo FROM auditoria WHERE acao = 'senha.redefinicao_emitida'`)
+      .first<{ ator_id: string; motivo: string }>();
+    expect(emissao?.motivo).toContain('contato_conhecido');
+    expect(emissao?.motivo).not.toContain(codigo.replaceAll('-', ''));
+    // Enumeração: e-mail inexistente e código errado dão exatamente a mesma resposta.
+    const tentar = (corpo: Record<string, string>) => m.req('/api/acesso/senha/redefinir', corpo);
+    const NOVA = 'nova-senha-123';
+    const r1 = await tentar({ email: 'ninguem@exemplo.com', codigo, senha: NOVA });
+    const r2 = await tentar({ email: 'a@exemplo.com', codigo: 'ZZZZ-ZZZZ-ZZZZ', senha: NOVA });
+    expect([r1.status, await r1.text()]).toEqual([r2.status, await r2.text()]);
+    // Uso correto: abre a conta, é auditado e não se repete.
+    expect((await tentar({ email: 'a@exemplo.com', codigo, senha: NOVA })).status).toBe(200);
+    const uso = await m.db
+      .prepare(`SELECT entidade_id FROM auditoria WHERE acao = 'acesso.senha.redefinida'`)
+      .first<{ entidade_id: string }>();
+    expect(uso?.entidade_id).toBe(ua);
+    // Limite por e-mail: depois de várias tentativas na hora, até o código certo recebe 429.
+    const { codigo: novo } = (await (await m.req(rota, CONFERIDO, f.cookie)).json()) as {
+      codigo: string;
+    };
+    for (let i = 0; i < 6; i += 1)
+      await tentar({ email: 'a@exemplo.com', codigo: 'ZZZZ-ZZZZ-ZZZZ', senha: NOVA });
+    expect((await tentar({ email: 'a@exemplo.com', codigo: novo, senha: NOVA })).status).toBe(429);
   });
 });

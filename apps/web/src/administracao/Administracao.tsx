@@ -342,12 +342,13 @@ function CodigoDeRedefinicao({ id, nome }: { id: string; nome: string }) {
   const { cliente } = useSessaoAtiva();
   const [codigo, setCodigo] = useState<string | null>(null);
   const [erro, setErro] = useState(false);
+  const [verificacao, setVerificacao] = useState('');
   async function emitir() {
     setErro(false);
     try {
       const r = await cliente.enviar(
         `/api/administracao/usuarios/${id}/codigo-redefinicao`,
-        {},
+        { verificacao },
         validarCodigoRedefinicao,
       );
       setCodigo(r.codigo);
@@ -357,8 +358,18 @@ function CodigoDeRedefinicao({ id, nome }: { id: string; nome: string }) {
   }
   return (
     <span>
+      <select
+        aria-label={`Como você confirmou quem é a pessoa de ${nome}?`}
+        value={verificacao}
+        onChange={(ev) => setVerificacao(ev.target.value)}
+      >
+        <option value="">Como confirmou quem é?</option>
+        <option value="pessoalmente">Pessoalmente</option>
+        <option value="contato_conhecido">Por um contato que já conheço</option>
+      </select>{' '}
       <Botao
         variante="secundario"
+        disabled={verificacao === ''}
         onClick={() => void emitir()}
         aria-label={`Gerar código de redefinição de ${nome}`}
       >

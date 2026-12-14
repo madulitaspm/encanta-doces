@@ -25,6 +25,8 @@ function servidor() {
       });
     if (metodo === 'POST') {
       escritas.push({ caminho: u, corpo: JSON.parse(String(init?.body ?? 'null')) });
+      if (u.endsWith('/codigo-redefinicao'))
+        return ok({ codigo: 'ABCD-EFGH-2345', valido_por_minutos: 30 });
       return ok({ ok: true }, 201);
     }
     if (u.includes('/api/sessao')) return ok(sessao);
@@ -150,5 +152,24 @@ describe('administração da Fundadora', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Monitoramento' }));
     expect(await screen.findByText('Indisponível')).toBeInTheDocument();
     expect(screen.getByText(/Rotina de backup ainda não executada/)).toBeInTheDocument();
+  });
+
+  it('código de redefinição: só habilita depois de declarar como a identidade foi conferida e mostra o código uma vez', async () => {
+    const { f, escritas } = servidor();
+    render(<App fetchImpl={f} desenvolvimento={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Abrir administração/ }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Pessoas' }));
+    const gerar = await screen.findByRole('button', { name: /Gerar código de redefinição/ });
+    expect(gerar).toBeDisabled();
+    await userEvent.selectOptions(
+      screen.getByLabelText(/Como você confirmou quem é/),
+      'contato_conhecido',
+    );
+    await userEvent.click(gerar);
+    expect(await screen.findByText('ABCD-EFGH-2345')).toBeInTheDocument();
+    expect(escritas).toContainEqual({
+      caminho: expect.stringContaining('/api/administracao/usuarios/u1/codigo-redefinicao'),
+      corpo: { verificacao: 'contato_conhecido' },
+    });
   });
 });

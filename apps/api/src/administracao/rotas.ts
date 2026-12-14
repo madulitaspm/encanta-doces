@@ -16,6 +16,13 @@ const TIPOS = ['bug', 'sugestao', 'reclamacao', 'duvida'] as const;
 const STATUS = ['aberto', 'em_analise', 'respondido', 'resolvido', 'descartado'] as const;
 const PRIORIDADES = ['baixa', 'normal', 'alta', 'urgente'] as const;
 
+const ConferenciaDeIdentidade = z
+  .object({
+    verificacao: z.enum(['pessoalmente', 'contato_conhecido']),
+    observacao: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
 const Novo = z
   .object({
     tipo: z.enum(TIPOS),
@@ -54,13 +61,13 @@ export function registrarRotasAdministracao(
     const r = s.safeParse(await c.req.json().catch(() => undefined));
     return r.success ? r.data : null;
   };
-  const audit = (c: C, acao: string, entidade: string, id: string) =>
+  const audit = (c: C, acao: string, entidade: string, id: string, motivo?: string) =>
     db(c)
       .prepare(
-        `INSERT INTO auditoria (id, ocorrido_em, ator_tipo, ator_id, acao, entidade, entidade_id, fonte)
-         VALUES (?, ?, 'usuario', ?, ?, ?, ?, 'suporte')`,
+        `INSERT INTO auditoria (id, ocorrido_em, ator_tipo, ator_id, acao, entidade, entidade_id, fonte, motivo)
+         VALUES (?, ?, 'usuario', ?, ?, ?, ?, 'suporte', ?)`,
       )
-      .bind(novoId(), relogio(), u(c).id, acao, entidade, id)
+      .bind(novoId(), relogio(), u(c).id, acao, entidade, id, motivo ?? null)
       .run();
 
   // ---------- suporte: a pessoa e a própria empresa ----------
@@ -445,6 +452,9 @@ export function registrarRotasAdministracao(
     fundadoraObrigatoria,
     async (c) => {
       privado(c);
+      // A emissão exige declarar como a identidade foi conferida; saber o e-mail, sozinho, não basta (fica na auditoria).
+      const conferencia = await corpo(c, ConferenciaDeIdentidade);
+      if (!conferencia) return c.json({ erro: 'REQUISICAO_INVALIDA' }, 400);
       const agora = relogio();
       if (
         !(await permitirTentativa(db(c), {
@@ -482,7 +492,13 @@ export function registrarRotasAdministracao(
         )
         .bind(novoId(), alvo.id, await hashDe(codigo), u(c).id, agora, agora + 30 * 60_000)
         .run();
-      await audit(c, 'senha.redefinicao_emitida', 'usuario', alvo.id);
+      await audit(
+        c,
+        'senha.redefinicao_emitida',
+        'usuario',
+        alvo.id,
+        `identidade conferida: ${conferencia.verificacao}${conferencia.observacao ? ` — ${conferencia.observacao}` : ''}`,
+      );
       return c.json({ codigo: codigo.replace(/(.{4})(?=.)/g, '$1-'), valido_por_minutos: 30 });
     },
   );
