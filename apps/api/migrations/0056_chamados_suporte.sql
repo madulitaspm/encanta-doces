@@ -29,9 +29,18 @@ CREATE TABLE chamado_respostas (
 );
 CREATE INDEX chamado_respostas_chamado ON chamado_respostas (chamado_id, criado_em);
 
-CREATE TRIGGER chamados_sem_delete BEFORE DELETE ON chamados BEGIN SELECT RAISE(ABORT, 'HISTORICO_IMUTAVEL'); END;
-CREATE TRIGGER chamado_respostas_sem_delete BEFORE DELETE ON chamado_respostas BEGIN SELECT RAISE(ABORT, 'HISTORICO_IMUTAVEL'); END;
-CREATE TRIGGER chamado_respostas_sem_update BEFORE UPDATE ON chamado_respostas BEGIN SELECT RAISE(ABORT, 'HISTORICO_IMUTAVEL'); END;
+CREATE TRIGGER chamados_sem_delete BEFORE DELETE ON chamados
+BEGIN
+  SELECT RAISE(ABORT, 'HISTORICO_IMUTAVEL');
+END;
+CREATE TRIGGER chamado_respostas_sem_delete BEFORE DELETE ON chamado_respostas
+BEGIN
+  SELECT RAISE(ABORT, 'HISTORICO_IMUTAVEL');
+END;
+CREATE TRIGGER chamado_respostas_sem_update BEFORE UPDATE ON chamado_respostas
+BEGIN
+  SELECT RAISE(ABORT, 'HISTORICO_IMUTAVEL');
+END;
 CREATE TRIGGER chamados_imutaveis BEFORE UPDATE ON chamados
 WHEN NEW.empresa_id IS NOT OLD.empresa_id OR NEW.autor_id IS NOT OLD.autor_id OR NEW.tipo IS NOT OLD.tipo
   OR NEW.titulo IS NOT OLD.titulo OR NEW.descricao IS NOT OLD.descricao OR NEW.criado_em IS NOT OLD.criado_em
