@@ -52,7 +52,7 @@ describe('tokens (03A-2)', () => {
     expect(Object.values(tokens.marca).sort()).toEqual(hexes);
   });
 
-  describe.each(['planner', 'conselho'] as const)('contraste AA — tema %s', (tema) => {
+  describe.each(['planner', 'conselho', 'grimorium'] as const)('contraste AA — tema %s', (tema) => {
     const paleta = tokens.temas[tema] as Record<string, string>;
     it.each(tokens['pares-de-contraste'])(
       '$texto sobre $fundo ≥ $minimo',

@@ -26,5 +26,10 @@ export function gerarCss(): string {
     bloco(':root', comuns),
     bloco(":root,\n[data-universo='planner']", tokens.temas.planner),
     bloco("[data-universo='conselho']", tokens.temas.conselho),
+    // Grimorium: tema por empresa (<html data-tema>). Vence o do planner; o Conselho mantém o seu.
+    bloco(
+      ":root[data-tema='grimorium'],\n:root[data-tema='grimorium'] [data-universo='planner']",
+      tokens.temas.grimorium,
+    ),
   ].join('\n');
 }

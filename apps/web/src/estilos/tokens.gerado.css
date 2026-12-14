@@ -107,3 +107,40 @@
   --ouro: #e3b24e;
   --cartao-destaque: #f6e3a8;
 }
+
+:root[data-tema='grimorium'],
+:root[data-tema='grimorium'] [data-universo='planner'] {
+  --fundo: #f8f6f0;
+  --superficie: #fffdf8;
+  --superficie-destaque: #e8e3d9;
+  --tinta: #242c28;
+  --tinta-suave: #4a554f;
+  --marca: #064e3b;
+  --tinta-sobre-marca: #f8f6f0;
+  --contorno: #6f7a72;
+  --contorno-sutil: #d9d2c3;
+  --foco: #064e3b;
+  --detalhe-rosa: #a77f2e;
+  --detalhe-amarelo: #c5a059;
+  --sucesso-fundo: #dcebe3;
+  --sucesso-tinta: #064e3b;
+  --atencao-fundo: #f3e7c8;
+  --atencao-tinta: #3b2f12;
+  --critico-fundo: #f6e0dc;
+  --critico-tinta: #8a2a22;
+  --critico: #8a2a22;
+  --reservado-fundo: #ece6d6;
+  --reservado-traco: #6f7a72;
+  --sombra-papel: 0 1px 0 #d9d2c3, 0 8px 18px rgba(36, 44, 40, 0.10);
+  --menu-fundo: #064e3b;
+  --menu-tinta: #f8f6f0;
+  --menu-ativo: #c5a059;
+  --menu-ativo-tinta: #242c28;
+  --menu-borda: #c5a059;
+  --ponto: #c5a059;
+  --realce: #e6d3a3;
+  --faixa-fundo: #064e3b;
+  --faixa-tinta: #f1dfae;
+  --ouro: #c5a059;
+  --cartao-destaque: #f3ecd9;
+}
