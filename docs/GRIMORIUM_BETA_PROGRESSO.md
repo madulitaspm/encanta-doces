@@ -96,7 +96,7 @@ Esta sessão **só acessa** `madulitaspm/encanta-doces`; os repositórios extern
 ### Endereço `grimorium.pages.dev` — análise (não verificável daqui)
 
 - **Disponibilidade do nome:** não consigo consultar a Cloudflare nesta sessão; só a criação do projeto Pages confirma se `grimorium` está livre (nomes de `pages.dev` são globais).
-- **Front em Pages + API no Worker em outro domínio NÃO é recomendado:** `pages.dev` e `workers.dev` são sites diferentes; o cookie de sessão (`SameSite`) deixaria de ser enviado, e o contorno (`SameSite=None` + CORS com credenciais) é bloqueado como cookie de terceiros por Safari e, aos poucos, por outros navegadores. Também enfraqueceria a verificação de origem/CSRF atual.
+- **Front em Pages + API no Worker em outro domínio NÃO é recomendado:** os domínios de Pages e de Workers são sites diferentes; o cookie de sessão (`SameSite`) deixaria de ser enviado, e o contorno (`SameSite=None` + CORS com credenciais) é bloqueado como cookie de terceiros por Safari e, aos poucos, por outros navegadores. Também enfraqueceria a verificação de origem/CSRF atual.
 - **Opção viável (mesma origem):** projeto Pages `grimorium` com uma Pages Function que encaminha `/api/*` ao Worker `encanta-doces` por *service binding* (sem sair da Cloudflare, sem custo). O navegador só enxerga `grimorium.pages.dev`; o cookie fica de primeira parte, e `ACESSO_ORIGEM` passa a aceitar essa origem. Mantém o mesmo D1 e o isolamento por empresa.
 - **Custo/limites:** Pages e service bindings no plano gratuito; as requisições da Function contam na franquia diária de Workers (100 mil) junto com a do Worker.
 - **Depende de aprovação:** criar o projeto Pages é mudança de infraestrutura na Cloudflare; não foi feita.
@@ -118,7 +118,7 @@ Esta sessão **só acessa** `madulitaspm/encanta-doces`; os repositórios extern
 - **Painel da Fundadora:** funil de cadastro (iniciados, concluídos, pendentes, taxa) e segmentos por ramo, só contagens.
 - **Testes:** isolamento entre empresas, validação, logo (tipo, tamanho, nosniff, outra empresa 404), minimização por Guardião, funil.
 - **Evidências visuais:** `docs/capturas-cadastro/` (build real, API simulada; ver LEIAME).
-- **Limite:** a vinculação da conta `eduardaspm.ofc@gmail.com` à empresa Encanta Doces **já existente** não está implementada nem foi verificada: depende do estado real do D1 (inacessível nesta sessão) e de decisão da proprietária. Hoje, a designação como Fundadora marca a empresa da própria conta como `encanta`.
+- **Limite:** a vinculação da conta oficial da Fundadora à empresa Encanta Doces **já existente** não está implementada nem foi verificada: depende do estado real do D1 (inacessível nesta sessão) e de decisão da proprietária. Hoje, a designação como Fundadora marca a empresa da própria conta como `encanta`.
 
 ## Checklist de publicação assistida (ordem de execução)
 

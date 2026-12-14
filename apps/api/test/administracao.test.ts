@@ -345,6 +345,7 @@ describe('suporte e administração da Fundadora', () => {
   it('redefinição: emissão exige conferir a identidade (registrada na auditoria); limites, enumeração e auditoria do uso', async () => {
     const m = await montar();
     const f = await m.conta('f@exemplo.com');
+    await m.conta('a@exemplo.com');
     await m.db
       .prepare(
         `INSERT INTO fundadora (usuario_id, designada_em) SELECT id, 0 FROM usuarios WHERE identificador = 'f@exemplo.com'`,
