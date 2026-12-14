@@ -195,6 +195,107 @@ export function registrarRotasAdministracao(
     },
   );
 
+  // Métricas agregadas da plataforma (Fundadora). SÓ contagens e datas: nenhum dado empresarial
+  // (pedidos, valores, clientes, conversas) é lido aqui. O que não é medido é dito como indisponível.
+  app.get(
+    '/api/administracao/metricas',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      const agora = relogio();
+      const DIA = 86_400_000;
+      const desde30 = agora - 29 * DIA;
+      const desde14 = diaUTC(agora - 13 * DIA);
+      const [cad, usu, ia, resp, tab, ch30] = await Promise.all([
+        db(c)
+          .prepare(
+            `SELECT u.criado_em FROM usuarios u JOIN empresas e ON e.id = u.empresa_id
+              WHERE e.ficticia = 0 AND u.criado_em >= ?`,
+          )
+          .bind(desde30)
+          .all(),
+        db(c)
+          .prepare(
+            `SELECT u.id, u.perfil, u.ativo, u.autocadastro, u.criado_em, e.nome AS empresa,
+                    (SELECT MAX(s.ultimo_uso_em) FROM sessoes_todas s WHERE s.usuario_id = u.id) AS ultimo_acesso_em
+               FROM usuarios u JOIN empresas e ON e.id = u.empresa_id
+              WHERE e.ficticia = 0 ORDER BY u.criado_em DESC, u.id LIMIT 200`,
+          )
+          .all(),
+        db(c)
+          .prepare(
+            `SELECT dia, chamadas, neurons_reservados, neurons_estimados
+               FROM agente_consumo_global WHERE dia >= ? ORDER BY dia`,
+          )
+          .bind(desde14)
+          .all(),
+        db(c)
+          .prepare(
+            `SELECT guardiao, estado, COUNT(*) AS n, COALESCE(SUM(neurons_estimados), 0) AS neurons
+               FROM agente_respostas WHERE criado_em >= ? GROUP BY guardiao, estado`,
+          )
+          .bind(agora - 7 * DIA)
+          .all(),
+        db(c)
+          .prepare(`SELECT COUNT(*) AS n FROM tabula_rodadas WHERE criado_em >= ?`)
+          .bind(agora - 7 * DIA)
+          .first(),
+        db(c)
+          .prepare(`SELECT COUNT(*) AS n FROM chamados WHERE criado_em >= ?`)
+          .bind(desde30)
+          .first(),
+      ]);
+      const porDia = new Map<string, number>();
+      for (const r of cad.results as { criado_em: number }[]) {
+        const d = diaUTC(r.criado_em);
+        porDia.set(d, (porDia.get(d) ?? 0) + 1);
+      }
+      const cadastros = Array.from({ length: 30 }, (_, i) => {
+        const d = diaUTC(desde30 + i * DIA);
+        return { dia: d, novos: porDia.get(d) ?? 0 };
+      });
+      const guardioes: Record<
+        string,
+        { respondidas: number; falhas: number; indisponiveis: number; neurons: number }
+      > = {};
+      for (const r of resp.results as {
+        guardiao: string;
+        estado: string;
+        n: number;
+        neurons: number;
+      }[]) {
+        const g = (guardioes[r.guardiao] ??= {
+          respondidas: 0,
+          falhas: 0,
+          indisponiveis: 0,
+          neurons: 0,
+        });
+        if (r.estado === 'respondida') g.respondidas += r.n;
+        else if (r.estado === 'falhou') g.falhas += r.n;
+        else if (r.estado === 'indisponivel') g.indisponiveis += r.n;
+        g.neurons += r.neurons;
+      }
+      return c.json({
+        gerado_em: agora,
+        cadastros_30_dias: cadastros,
+        usuarios: usu.results,
+        ia_14_dias: ia.results,
+        guardioes_7_dias: guardioes,
+        tabula_rodadas_7_dias: (tab as { n: number } | null)?.n ?? 0,
+        chamados_30_dias: (ch30 as { n: number } | null)?.n ?? 0,
+        // Honestidade: o que ainda não é medido pelo sistema.
+        indisponivel: {
+          erros_da_aplicacao: 'Sem registro de erros próprio; use os logs do Worker na Cloudflare.',
+          backups: 'Rotina de backup ainda não executada; nenhum backup para monitorar.',
+          saude_da_plataforma:
+            'Sem verificação ativa; a Cloudflare mostra o estado do Worker e do D1.',
+        },
+      });
+    },
+  );
+
   app.get(
     '/api/administracao/empresas',
     autenticado,

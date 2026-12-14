@@ -6,6 +6,7 @@ import {
   validarChamadoDetalhe,
   validarChamados,
   validarEmpresasAdmin,
+  validarMetricasAdmin,
   validarOk,
   validarResumoAdmin,
   type ChamadoResumo,
@@ -17,6 +18,7 @@ import { Carga } from '../componentes/Carga';
 import { Etiqueta } from '../componentes/Etiqueta';
 import { Subabas } from '../componentes/Subabas';
 import { Tabela } from '../componentes/Tabela';
+import { CORES_GRAFICO, GraficoDeBarras } from '../componentes/Grafico';
 import { EstadoVazio } from '../componentes/estados';
 import { ROTULO_STATUS, ROTULO_TIPO } from '../paginas/Suporte';
 import { formatarInstante } from '../paginas/minha-empresa/periodo';
@@ -260,11 +262,144 @@ function Chamados() {
   );
 }
 
+const ROTULO_PERFIL: Record<string, string> = {
+  proprietaria: 'Proprietária',
+  producao: 'Produção',
+  atendimento: 'Atendimento',
+  marketing: 'Marketing',
+};
+const ROTULO_GUARDIAO: Record<string, string> = {
+  precificacao: 'Alquimista',
+  financeiro: 'Protetor do Tesouro',
+  producao: 'Mestre das Receitas',
+  atendimento: 'Mensageiro dos Encantos',
+  conteudo: 'Feiticeiro do Conteúdo',
+  vendas: 'Estrategista',
+  planner: 'Sábio do Tempo e da Memória',
+};
+const diaCurto = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+/** Crescimento e uso: contagens reais do servidor; nada é estimado nem inventado aqui. */
+function Crescimento() {
+  const { estado, recarregar } = useConsulta('/api/administracao/metricas', validarMetricasAdmin);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando as métricas">
+      {(m) => (
+        <div className="grade-cartoes">
+          <GraficoDeBarras
+            titulo="Novos cadastros por dia (30 dias)"
+            dados={m.cadastros.map((c) => ({ nome: diaCurto(c.dia), novos: c.novos }))}
+            series={[{ chave: 'novos', rotulo: 'Novos cadastros', cor: CORES_GRAFICO.verde }]}
+          />
+          <GraficoDeBarras
+            titulo="Chamadas de IA por dia (14 dias, UTC)"
+            dados={m.ia.map((i) => ({ nome: diaCurto(i.dia), chamadas: i.chamadas }))}
+            series={[{ chave: 'chamadas', rotulo: 'Chamadas', cor: CORES_GRAFICO.amarelo }]}
+          />
+          <CartaoIndicador
+            titulo="Reuniões da Tábula (7 dias)"
+            icone="estrela"
+            valor={String(m.tabulaRodadas)}
+            fonte="Contagem de rodadas registradas"
+          />
+          <CartaoIndicador
+            titulo="Chamados de suporte (30 dias)"
+            icone="balao"
+            valor={String(m.chamados30)}
+            fonte="Contagem de chamados abertos no período"
+          />
+          <Tabela
+            legenda="Guardiões — respostas nos últimos 7 dias (neurons são estimados, não medidos)"
+            chave={([g]) => g}
+            linhas={Object.entries(m.guardioes)}
+            colunas={[
+              { id: 'g', titulo: 'Guardião', celula: ([g]) => ROTULO_GUARDIAO[g] ?? g },
+              { id: 'ok', titulo: 'Respondidas', numerica: true, celula: ([, v]) => v.respondidas },
+              { id: 'f', titulo: 'Falhas', numerica: true, celula: ([, v]) => v.falhas },
+              {
+                id: 'i',
+                titulo: 'Indisponíveis',
+                numerica: true,
+                celula: ([, v]) => v.indisponiveis,
+              },
+              {
+                id: 'n',
+                titulo: 'Neurons (estimados)',
+                numerica: true,
+                celula: ([, v]) => v.neurons,
+              },
+            ]}
+          />
+        </div>
+      )}
+    </Carga>
+  );
+}
+
+/** Pessoas cadastradas: sem e-mail (privacidade); só perfil, empresa e datas. */
+function Usuarios() {
+  const { estado, recarregar } = useConsulta('/api/administracao/metricas', validarMetricasAdmin);
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando as pessoas">
+      {(m) =>
+        m.usuarios.length === 0 ? (
+          <EstadoVazio>Nenhuma pessoa cadastrada ainda.</EstadoVazio>
+        ) : (
+          <Tabela
+            legenda="Pessoas cadastradas (e-mail não é exibido)"
+            chave={(u) => u.id}
+            linhas={m.usuarios}
+            limiteDoServidor={200}
+            colunas={[
+              { id: 'e', titulo: 'Empresa', celula: (u) => u.empresa },
+              { id: 'p', titulo: 'Perfil', celula: (u) => ROTULO_PERFIL[u.perfil] ?? u.perfil },
+              {
+                id: 'o',
+                titulo: 'Origem',
+                celula: (u) => (u.autocadastro ? 'Cadastro próprio' : 'Convite'),
+              },
+              { id: 'a', titulo: 'Situação', celula: (u) => (u.ativo ? 'Ativa' : 'Inativa') },
+              { id: 'c', titulo: 'Cadastro', celula: (u) => formatarInstante(u.criadoEm) },
+              {
+                id: 'u',
+                titulo: 'Último acesso',
+                celula: (u) =>
+                  u.ultimoAcessoEm === null ? 'Sem acesso' : formatarInstante(u.ultimoAcessoEm),
+              },
+            ]}
+          />
+        )
+      }
+    </Carga>
+  );
+}
+
+/** Monitoramento: diz com franqueza o que o sistema ainda não mede. */
+function Monitoramento() {
+  const { estado, recarregar } = useConsulta('/api/administracao/metricas', validarMetricasAdmin);
+  const ROTULO: Record<string, string> = {
+    erros_da_aplicacao: 'Erros da aplicação',
+    backups: 'Backups',
+    saude_da_plataforma: 'Saúde da plataforma',
+  };
+  return (
+    <Carga estado={estado} recarregar={recarregar} rotulo="Carregando o monitoramento">
+      {(m) => (
+        <div className="grade-cartoes">
+          {Object.entries(m.indisponivel).map(([k, v]) => (
+            <CartaoIndicador key={k} titulo={ROTULO[k] ?? k} valor="Indisponível" fonte={v} />
+          ))}
+        </div>
+      )}
+    </Carga>
+  );
+}
+
 /** Administração do Grimorium (só a Fundadora; o servidor confere em cada rota). */
 export function Administracao({ aoVoltar }: { aoVoltar: () => void }) {
   const [aba, setAba] = useState('visao');
   return (
-    <main className="tela-neutra" id="conteudo">
+    <main className="tela-neutra tela-administracao" id="conteudo">
       <h1>Administração — Grimorium</h1>
       <Subabas
         rotulo="Painéis da administração"
@@ -273,7 +408,10 @@ export function Administracao({ aoVoltar }: { aoVoltar: () => void }) {
         abas={[
           { id: 'visao', titulo: 'Visão geral', conteudo: <VisaoGeral /> },
           { id: 'empresas', titulo: 'Empresas e IA', conteudo: <Empresas /> },
+          { id: 'cresc', titulo: 'Crescimento e uso', conteudo: <Crescimento /> },
+          { id: 'usuarios', titulo: 'Pessoas', conteudo: <Usuarios /> },
           { id: 'chamados', titulo: 'Suporte', conteudo: <Chamados /> },
+          { id: 'monit', titulo: 'Monitoramento', conteudo: <Monitoramento /> },
         ]}
       />
       <Botao variante="secundario" onClick={aoVoltar}>

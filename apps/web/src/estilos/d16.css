@@ -2071,3 +2071,7 @@ main input[type='search'] {
   font: 400 1.4rem var(--font-destaque);
   color: var(--faixa-fundo);
 }
+
+:root[data-tema='grimorium'] .tela-administracao {
+  max-width: 76rem;
+}

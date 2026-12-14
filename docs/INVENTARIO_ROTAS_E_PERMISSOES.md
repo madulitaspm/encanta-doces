@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 157 rotas.
+Total: 158 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -14,6 +14,7 @@ Total: 157 rotas.
 | GET | `/api/suporte/chamados/:id` | `sessao:ler` | — | Só da própria empresa (404 uniforme). |
 | POST | `/api/suporte/chamados/:id/respostas` | `sessao:ler` | — | Só da própria empresa; chamado aberto. |
 | GET | `/api/administracao/resumo` | `sessao:ler` | — | Só a Fundadora (404 uniforme); só contagens e IA. |
+| GET | `/api/administracao/metricas` | `sessao:ler` | — | Só a Fundadora (404 uniforme); só contagens e datas, sem dado empresarial nem e-mail. |
 | GET | `/api/administracao/empresas` | `sessao:ler` | — | Só a Fundadora; nome e contagens, sem dados da empresa. |
 | POST | `/api/administracao/empresas/:id/cota` | `sessao:ler` | — | Só a Fundadora; cota de IA 0..10000; auditada. |
 | GET | `/api/administracao/chamados` | `sessao:ler` | — | Só a Fundadora; ordena por prioridade. |

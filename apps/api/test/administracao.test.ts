@@ -220,4 +220,31 @@ describe('suporte e administração da Fundadora', () => {
     expect(r.usuarios_ativos).toBeGreaterThanOrEqual(2);
     expect(r.ia_hoje.chamadas).toBe(0);
   });
+
+  it('métricas: só a Fundadora; contagens e datas, sem e-mail nem dado empresarial; indisponíveis ditos', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const f = await m.conta('f@exemplo.com');
+    await m.db
+      .prepare(
+        `INSERT INTO fundadora (usuario_id, designada_em) SELECT id, 0 FROM usuarios WHERE identificador = 'f@exemplo.com'`,
+      )
+      .run();
+    expect((await m.req('/api/administracao/metricas', undefined, a.cookie)).status).toBe(404);
+    const r = await m.req('/api/administracao/metricas', undefined, f.cookie);
+    expect(r.status).toBe(200);
+    const corpo = (await r.json()) as {
+      cadastros_30_dias: { dia: string; novos: number }[];
+      usuarios: Record<string, unknown>[];
+      indisponivel: Record<string, string>;
+    };
+    expect(corpo.cadastros_30_dias).toHaveLength(30);
+    expect(corpo.cadastros_30_dias.reduce((t, x) => t + x.novos, 0)).toBeGreaterThanOrEqual(2);
+    expect(corpo.usuarios.length).toBeGreaterThanOrEqual(2);
+    const texto = JSON.stringify(corpo);
+    expect(texto).not.toContain('exemplo.com');
+    expect(Object.keys(corpo.indisponivel)).toEqual(
+      expect.arrayContaining(['erros_da_aplicacao', 'backups', 'saude_da_plataforma']),
+    );
+  });
 });

@@ -37,6 +37,29 @@ function servidor() {
         chamados_por_status: { aberto: 2, em_analise: 1 },
         ia_hoje: { chamadas: 4, neurons_reservados: 900, neurons_estimados: 700 },
       });
+    if (u.endsWith('/api/administracao/metricas'))
+      return ok({
+        gerado_em: 1,
+        cadastros_30_dias: [{ dia: '2026-12-14', novos: 2 }],
+        usuarios: [
+          {
+            id: 'u1',
+            perfil: 'proprietaria',
+            ativo: 1,
+            autocadastro: 1,
+            criado_em: 1,
+            empresa: 'Doce Lar',
+            ultimo_acesso_em: null,
+          },
+        ],
+        ia_14_dias: [{ dia: '2026-12-14', chamadas: 4, neurons_reservados: 900 }],
+        guardioes_7_dias: {
+          financeiro: { respondidas: 3, falhas: 1, indisponiveis: 0, neurons: 120 },
+        },
+        tabula_rodadas_7_dias: 2,
+        chamados_30_dias: 5,
+        indisponivel: { backups: 'Rotina de backup ainda não executada.' },
+      });
     if (u.endsWith('/api/administracao/empresas'))
       return ok({
         empresas: [
@@ -112,5 +135,20 @@ describe('administração da Fundadora', () => {
         corpo: { texto: 'Estamos vendo.' },
       }),
     );
+  });
+
+  it('crescimento, pessoas e monitoramento usam dados reais e dizem o que é indisponível', async () => {
+    const { f } = servidor();
+    render(<App fetchImpl={f} desenvolvimento={false} />);
+    await userEvent.click(await screen.findByRole('button', { name: /Abrir administração/ }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Crescimento e uso' }));
+    expect(await screen.findByText('Protetor do Tesouro')).toBeInTheDocument();
+    expect(screen.getByText('Reuniões da Tábula (7 dias)')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Pessoas' }));
+    expect(await screen.findByText('Cadastro próprio')).toBeInTheDocument();
+    expect(screen.getByText('Sem acesso')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Monitoramento' }));
+    expect(await screen.findByText('Indisponível')).toBeInTheDocument();
+    expect(screen.getByText(/Rotina de backup ainda não executada/)).toBeInTheDocument();
   });
 });

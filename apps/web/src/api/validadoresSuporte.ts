@@ -120,3 +120,78 @@ export const validarOk = (b: unknown): true => {
   if (obj(b).ok !== true && typeof obj(b).id !== 'string') throw new Error('resposta inesperada');
   return true;
 };
+
+export interface UsuarioAdmin {
+  id: string;
+  perfil: string;
+  ativo: boolean;
+  autocadastro: boolean;
+  empresa: string;
+  criadoEm: number;
+  ultimoAcessoEm: number | null;
+}
+export interface GuardiaoMedido {
+  respondidas: number;
+  falhas: number;
+  indisponiveis: number;
+  neurons: number;
+}
+export interface MetricasAdmin {
+  geradoEm: number;
+  cadastros: { dia: string; novos: number }[];
+  usuarios: UsuarioAdmin[];
+  ia: { dia: string; chamadas: number; neuronsReservados: number }[];
+  guardioes: Record<string, GuardiaoMedido>;
+  tabulaRodadas: number;
+  chamados30: number;
+  indisponivel: Record<string, string>;
+}
+export function validarMetricasAdmin(b: unknown): MetricasAdmin {
+  const x = obj(b);
+  return {
+    geradoEm: inteiro(x.gerado_em),
+    cadastros: lista(x.cadastros_30_dias).map((i) => {
+      const o = obj(i);
+      return { dia: texto(o.dia), novos: inteiro(o.novos) };
+    }),
+    usuarios: lista(x.usuarios).map((i) => {
+      const o = obj(i);
+      return {
+        id: texto(o.id),
+        perfil: texto(o.perfil),
+        ativo: inteiro(o.ativo) === 1,
+        autocadastro: inteiro(o.autocadastro) === 1,
+        empresa: texto(o.empresa),
+        criadoEm: inteiro(o.criado_em),
+        ultimoAcessoEm: inteiroOuNulo(o.ultimo_acesso_em),
+      };
+    }),
+    ia: lista(x.ia_14_dias).map((i) => {
+      const o = obj(i);
+      return {
+        dia: texto(o.dia),
+        chamadas: inteiro(o.chamadas),
+        neuronsReservados: inteiro(o.neurons_reservados),
+      };
+    }),
+    guardioes: Object.fromEntries(
+      Object.entries(obj(x.guardioes_7_dias)).map(([k, v]) => {
+        const o = obj(v);
+        return [
+          k,
+          {
+            respondidas: inteiro(o.respondidas),
+            falhas: inteiro(o.falhas),
+            indisponiveis: inteiro(o.indisponiveis),
+            neurons: inteiro(o.neurons),
+          },
+        ];
+      }),
+    ),
+    tabulaRodadas: inteiro(x.tabula_rodadas_7_dias),
+    chamados30: inteiro(x.chamados_30_dias),
+    indisponivel: Object.fromEntries(
+      Object.entries(obj(x.indisponivel)).map(([k, v]) => [k, texto(v)]),
+    ),
+  };
+}
