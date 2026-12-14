@@ -264,6 +264,47 @@ export async function recuperarSenha(
   }
 }
 
+/** Pedido de redefinição: só avisa a administração; a resposta é sempre a mesma (não revela se a conta existe). */
+export async function pedirRedefinicao(
+  email: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/senha/solicitar', { email }, fetchImpl);
+    return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Recuperação da Fundadora: código secreto da plataforma + e-mail + senha nova (+ vínculo à Encanta Doces). Já abre a sessão. */
+export async function recuperarFundadora(
+  p: { codigo: string; email: string; senha: string; vincular: boolean; desativarOutras: boolean },
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico(
+      '/api/fundadora/recuperar',
+      {
+        codigo: p.codigo,
+        email: p.email,
+        senha: p.senha,
+        ...(p.vincular
+          ? { vincular_encanta: true, ...(p.desativarOutras ? { desativar_outras: true } : {}) }
+          : {}),
+      },
+      fetchImpl,
+    );
+    return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
 /** Primeiro acesso: código de ativação + e-mail + a senha escolhida (uma única vez). Já abre a sessão. */
 export async function definirSenhaPrimeiroAcesso(
   codigo: string,

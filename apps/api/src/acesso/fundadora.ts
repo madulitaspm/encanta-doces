@@ -4,6 +4,7 @@ import type { Configuracao, Env } from '../config';
 import type { Permissao, PrincipalUsuario } from '../auth/rbac';
 import { permitirTentativa } from './limitador';
 import { hashDe, novoId } from './nucleo';
+import { registrarRotasFundadoraRecuperacao } from './fundadora-recuperacao';
 
 type Variaveis = { config: Configuracao; usuario: PrincipalUsuario };
 type C = Context<{ Bindings: Env; Variables: Variaveis }>;
@@ -120,6 +121,7 @@ export function registrarRotasFundadora(
   permissao: (p: Permissao) => MiddlewareHandler<{ Bindings: Env; Variables: Variaveis }>,
   relogio: () => number,
 ): void {
+  registrarRotasFundadoraRecuperacao(app, relogio);
   app.post('/api/fundadora/reivindicar', autenticado, permissao('sessao:ler'), async (c: C) => {
     const segredo = (c.env.CODIGO_FUNDADORA ?? '').trim();
     if (segredo.length < 24 || new Set(segredo).size < 12)
@@ -149,7 +151,10 @@ export function registrarRotasFundadora(
         .bind(agora, u.id),
     ]);
     if ((ins?.meta?.changes ?? 0) !== 1) return c.json({ erro: 'FUNDADORA_JA_DEFINIDA' }, 409);
-    await db.prepare(`UPDATE empresas SET tema = 'encanta' WHERE id = ?`).bind(u.empresaId).run();
+    // O tema próprio vale só para a empresa Encanta Doces declarada por id; designar uma conta nunca
+    // transforma a empresa dela em Encanta Doces.
+    if ((c.env.ENCANTA_EMPRESA_ID ?? '') !== '' && c.env.ENCANTA_EMPRESA_ID === u.empresaId)
+      await db.prepare(`UPDATE empresas SET tema = 'encanta' WHERE id = ?`).bind(u.empresaId).run();
     await db
       .prepare(
         `INSERT INTO auditoria (id, ocorrido_em, ator_tipo, ator_id, acao, entidade, entidade_id, fonte)

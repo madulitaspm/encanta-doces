@@ -54,6 +54,8 @@ export interface Env {
   CODIGO_PRIMEIRO_ACESSO?: string | undefined;
   /** Código único para designar a Fundadora (segredo no painel da Cloudflare, ≥ 24 caracteres). */
   CODIGO_FUNDADORA?: string | undefined;
+  /** Id interno da empresa Encanta Doces já existente (cadastrado como segredo para sobreviver aos deploys): o ÚNICO destino aceito para o vínculo da Fundadora. */
+  ENCANTA_EMPRESA_ID?: string | undefined;
   /** Prazo OBRIGATÓRIO do código (ISO 8601, no máximo 7 dias à frente); vencido ou ausente = rota desativada. */
   CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE?: string | undefined;
   /** Ambiente REMOTO de testes (staging, dados fictícios) protegido pelo Cloudflare Access. */

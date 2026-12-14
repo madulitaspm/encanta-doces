@@ -568,6 +568,8 @@ export const SEGREDOS_PERMITIDOS = Object.freeze([
   'CODIGO_PRIMEIRO_ACESSO',
   'CODIGO_PRIMEIRO_ACESSO_VALIDO_ATE',
   'CODIGO_FUNDADORA',
+  // Id interno da empresa Encanta Doces existente (destino único do vínculo da Fundadora); segredo para sobreviver aos deploys.
+  'ENCANTA_EMPRESA_ID',
   // Login com Google: só o cliente OAuth da proprietária; sem eles a rota do Google não existe.
   'GOOGLE_ID',
   'GOOGLE_SECRET',

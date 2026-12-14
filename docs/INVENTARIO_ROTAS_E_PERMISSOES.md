@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 165 rotas.
+Total: 168 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -70,6 +70,9 @@ Total: 165 rotas.
 | POST | `/api/acesso/passkey/registro/verificar` | pública | — | Pública; convite + desafio de uso único. |
 | POST | `/api/acesso/senha/definir` | pública | — | Pública e limitada; exige o código de ativação (segredo do Worker); cria a senha UMA vez da única proprietária sem credencial. |
 | POST | `/api/acesso/senha/recuperar` | pública | — | Pública e limitada; exige o código temporário do painel da Cloudflare; só a única proprietária ativa, com o e-mail dela; encerra as sessões antigas. |
+| POST | `/api/acesso/senha/solicitar` | pública | — | Pública e limitada; só registra o pedido de redefinição da pessoa (sem código); resposta sempre igual, sem revelar se a conta existe. |
+| POST | `/api/fundadora/situacao` | pública | — | Pública e limitada; só leitura; exige o código secreto da Fundadora; mostra a situação da conta e da empresa Encanta Doces declarada, com e-mails mascarados. |
+| POST | `/api/fundadora/recuperar` | pública | — | Pública e limitada; exige o código secreto da Fundadora; só a Fundadora (ou, sem designada, a proprietária com o e-mail) define nova senha; vínculo só ao id de ENCANTA_EMPRESA_ID; atômica, auditada, encerra sessões. |
 | POST | `/api/acesso/senha/redefinir` | pública | — | Pública e limitada; exige o código de uso único emitido pela Fundadora (30 min, só o hash no banco); resposta uniforme; encerra as sessões antigas. |
 | POST | `/api/acesso/cadastro` | pública | — | Pública e limitada (IP/dia e global); cria uma empresa nova e vazia e uma proprietária só dela (autocadastro = 1); nunca reutiliza e-mail existente nem acessa a empresa de outra conta. |
 | POST | `/api/acesso/senha/entrar` | pública | — | Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada. |

@@ -1,0 +1,60 @@
+# Fundadora: vínculo com a Encanta Doces e recuperação do acesso
+
+Decisão da proprietária: a permissão de Fundadora é **independente** de possuir uma empresa; a conta
+oficial dela acessa o portal Grimorium e a empresa **Encanta Doces já existente** (mesmo id, dados,
+tema, memórias e atas). Nada é decidido pelo e-mail digitado: a prova de identidade é o **segredo
+`CODIGO_FUNDADORA`**, que só quem controla o painel da Cloudflare consegue cadastrar.
+
+## O que o servidor faz (`/api/fundadora/*`)
+
+| Rota | Efeito |
+| --- | --- |
+| `POST /api/fundadora/situacao` | **Só leitura.** Com o código, mostra se a conta existe, se já é Fundadora, em qual empresa está e a situação da empresa Encanta (e-mails mascarados). |
+| `POST /api/fundadora/recuperar` | Define a nova senha escolhida pela própria Fundadora, designa pelo **id interno**, encerra todas as sessões antigas e entra. Com `vincular_encanta`, move a conta para a empresa do segredo `ENCANTA_EMPRESA_ID` e aplica o tema próprio **só a essa empresa**. Com `desativar_outras`, desativa (sem apagar) outras proprietárias dessa empresa e encerra as sessões delas. |
+| `POST /api/fundadora/reivindicar` | (conta já autenticada) designação única; **não** muda mais o tema da empresa da conta. |
+
+Garantias: código comparado sem atalho, limites por IP/global, resposta uniforme de erro, operação
+atômica (um lote), idempotente (repetir não duplica), auditoria com a empresa anterior em `antes`.
+O destino do vínculo **nunca** é digitado: é sempre o id do segredo `ENCANTA_EMPRESA_ID`. Com uma
+Fundadora já designada, a rota só aceita o e-mail dela; sem designada, só uma proprietária ativa
+com o e-mail informado. Nenhuma empresa é criada nem apagada.
+
+## Passo a passo (pelo navegador, sem instalar nada) — só depois de publicado e autorizado
+
+1. Painel da Cloudflare → Workers e Pages → `encanta-doces` → Settings → Variables and Secrets:
+   crie o **segredo** `CODIGO_FUNDADORA` (≥ 24 caracteres, você inventa) e o **segredo**
+   `ENCANTA_EMPRESA_ID` (id interno da empresa Encanta; ver abaixo). Clique em Deploy/Save.
+2. No portal, em “Esqueci minha senha” → “Sou a Fundadora e perdi o acesso”: marque a opção,
+   marque “Vincular minha conta à empresa Encanta Doces existente”, informe o e-mail oficial, o
+   código (digitado só no navegador) e a nova senha duas vezes.
+3. Ao entrar, você vê o seletor com **Meu planner — Encanta Doces** e **Administração — Grimorium**.
+4. **Apague os dois segredos** na Cloudflare depois de entrar (ou mantenha só se quiser a recuperação
+   permanente; recomendo apagar e recriar quando precisar).
+
+**Como descobrir o id da Encanta** (sem banco, sem comandos): antes de vincular, a Claude consulta a
+situação por leitura quando a Cloudflare estiver acessível; sem isso, a opção é o painel D1
+(Workers e Pages → D1 → `encanta-doces-test` → Console): `SELECT id, nome, tema FROM empresas;`
+(somente leitura). **Nenhuma alteração no banco real é feita sem autorização expressa.**
+
+## Verificação prévia (antes de vincular)
+
+- A empresa de `ENCANTA_EMPRESA_ID` existe, tem o nome esperado e dados (pedidos/receitas/finanças).
+- A conta oficial existe (cadastro público com o e-mail oficial, se ainda não existir) ou já é a Fundadora.
+- Quem são as proprietárias hoje da empresa Encanta (`/api/fundadora/situacao`) para decidir `desativar_outras`.
+
+## Reversão segura
+
+A auditoria `fundadora.vinculada_empresa` guarda `antes` (empresa anterior) e `depois`. Para reverter:
+`UPDATE usuarios SET empresa_id = '<antes>' WHERE id = '<usuario>'` e, se `desativar_outras` foi usado,
+`UPDATE usuarios SET ativo = 1 WHERE id = '<id da auditoria fundadora.outra_proprietaria_desativada>'`.
+Não há exclusão de dados. Remover a Fundadora exige decisão expressa (`DELETE FROM fundadora`).
+
+## Clientes comuns
+
+Sem e-mail e sem painel próprio: em “Esqueci minha senha” ela toca em **Pedir redefinição à
+administração** (informa só o e-mail; resposta sempre igual, sem revelar se a conta existe). A
+Fundadora vê “Pediu em …” em **Administração → Pessoas**, confere a identidade fora do sistema,
+declara como conferiu e emite o código (30 min, uso único, só o hash fica no banco, o pedido é
+limpo). A cliente usa código + e-mail + nova senha; a antiga deixa de valer e as sessões antigas
+são encerradas. Testado: pedido, código válido/incorreto/expirado/reutilizado, login novo, senha
+antiga bloqueada, empresa e permissões intactas, ausência de acesso ao painel.

@@ -437,7 +437,12 @@ function Usuarios() {
                 titulo: 'Senha esquecida',
                 celula: (u) =>
                   u.ativo && u.perfil !== 'fundadora' ? (
-                    <CodigoDeRedefinicao id={u.id} nome={u.empresa} />
+                    <>
+                      {u.pedidoRedefinicaoEm !== null ? (
+                        <strong>Pediu em {formatarInstante(u.pedidoRedefinicaoEm)}. </strong>
+                      ) : null}
+                      <CodigoDeRedefinicao id={u.id} nome={u.empresa} />
+                    </>
                   ) : (
                     '—'
                   ),

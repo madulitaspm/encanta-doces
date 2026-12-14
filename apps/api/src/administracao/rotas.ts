@@ -226,7 +226,8 @@ export function registrarRotasAdministracao(
         db(c)
           .prepare(
             `SELECT u.id, u.perfil, u.ativo, u.autocadastro, u.criado_em, e.nome AS empresa,
-                    (SELECT MAX(s.ultimo_uso_em) FROM sessoes_todas s WHERE s.usuario_id = u.id) AS ultimo_acesso_em
+                    (SELECT MAX(s.ultimo_uso_em) FROM sessoes_todas s WHERE s.usuario_id = u.id) AS ultimo_acesso_em,
+                    (SELECT pedido_em FROM pedidos_redefinicao r WHERE r.usuario_id = u.id) AS pedido_redefinicao_em
                FROM usuarios u JOIN empresas e ON e.id = u.empresa_id
               WHERE e.ficticia = 0 ORDER BY u.criado_em DESC, u.id LIMIT 200`,
           )
@@ -521,6 +522,10 @@ export function registrarRotasAdministracao(
            VALUES (?, ?, ?, ?, ?, ?)`,
         )
         .bind(novoId(), alvo.id, await hashDe(codigo), u(c).id, agora, agora + 30 * 60_000)
+        .run();
+      await db(c)
+        .prepare(`DELETE FROM pedidos_redefinicao WHERE usuario_id = ?`)
+        .bind(alvo.id)
         .run();
       await audit(
         c,

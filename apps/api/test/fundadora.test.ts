@@ -14,7 +14,7 @@ afterEach(async () => {
   banco = undefined;
 });
 
-async function montar(codigo: string | null = CODIGO) {
+async function montar(codigo: string | null = CODIGO, extra: Partial<Env> = {}) {
   banco = await criarBancoSemeado();
   const env: Env = {
     DB: banco.db,
@@ -23,6 +23,7 @@ async function montar(codigo: string | null = CODIGO) {
     ACESSO_ORIGEM: ORIGEM,
     AI_PROVIDER: 'nenhum',
     ...(codigo ? { CODIGO_FUNDADORA: codigo } : {}),
+    ...extra,
   };
   const app = criarApp(() => T0);
   const req = (caminho: string, corpo?: unknown, cookie?: string, ip = '203.0.113.7') =>
@@ -65,7 +66,7 @@ describe('Fundadora: designação única, só no servidor, pelo id da conta', ()
     expect(s).toMatchObject({ fundadora: false, tema: 'grimorium' });
   });
 
-  it('código certo designa a conta autenticada, marca o tema da empresa e audita', async () => {
+  it('código certo designa a conta autenticada e audita; o tema da empresa dela NÃO muda sozinho', async () => {
     const m = await montar();
     const ck = await m.conta('maria@exemplo.com');
     const r = await m.req('/api/fundadora/reivindicar', { codigo: CODIGO }, ck);
@@ -74,7 +75,7 @@ describe('Fundadora: designação única, só no servidor, pelo id da conta', ()
       fundadora: boolean;
       tema: string;
     };
-    expect(s).toMatchObject({ fundadora: true, tema: 'encanta' });
+    expect(s).toMatchObject({ fundadora: true, tema: 'grimorium' });
     const aud = await m.db
       .prepare(`SELECT COUNT(*) AS n FROM auditoria WHERE acao = 'fundadora.designada'`)
       .first<{ n: number }>();

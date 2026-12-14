@@ -118,7 +118,7 @@ Esta sessão **só acessa** `madulitaspm/encanta-doces`; os repositórios extern
 - **Painel da Fundadora:** funil de cadastro (iniciados, concluídos, pendentes, taxa) e segmentos por ramo, só contagens.
 - **Testes:** isolamento entre empresas, validação, logo (tipo, tamanho, nosniff, outra empresa 404), minimização por Guardião, funil.
 - **Evidências visuais:** `docs/capturas-cadastro/` (build real, API simulada; ver LEIAME).
-- **Limite:** a vinculação da conta oficial da Fundadora à empresa Encanta Doces **já existente** não está implementada nem foi verificada: depende do estado real do D1 (inacessível nesta sessão) e de decisão da proprietária. Hoje, a designação como Fundadora marca a empresa da própria conta como `encanta`.
+- **Vínculo da Fundadora (implementado, não executado):** rotas `/api/fundadora/situacao` e `/recuperar`, UI em “Esqueci minha senha” e pedido de redefinição da cliente (migração 0059). Falta **verificar** o estado real: depende do estado real do D1 (inacessível nesta sessão) e de decisão da proprietária. Hoje, a designação como Fundadora marca a empresa da própria conta como `encanta`.
 
 ## Checklist de publicação assistida (ordem de execução)
 
@@ -133,7 +133,7 @@ Legenda: **[C]** Claude consegue preparar/executar no repositório; **[V]** depe
 7. [V] GitHub: atualizar `ENCANTA_VALIDACAO_COMMIT` e `ENCANTA_FASE_D_AUTORIZADA` com o SHA completo e aprovar os ambientes (`ambiente-teste`, `ambiente-teste-d`).
 8. [C+V] Migrações aditivas 0053–0058 aplicadas pela fase "banco" do fluxo existente (com backup antes; nenhuma exclusão).
 9. [V] Confirmar plano Free, sem cartão, e ativar Workers AI; manter limite interno de 8.000 neurons/dia.
-10. [V] Definir `CODIGO_FUNDADORA` (≥ 24 caracteres) como segredo; usar `POST /api/fundadora/reivindicar` logada com a conta a designar; **depois apagar o segredo**. Decidir antes, comigo, como vincular à empresa Encanta Doces existente (ver limite acima).
+10. [V] Definir `CODIGO_FUNDADORA` (≥ 24 caracteres) como segredo; usar `POST /api/fundadora/reivindicar` logada com a conta a designar; **depois apagar o segredo**. Vincular a conta oficial à empresa Encanta Doces existente pelo portal (ver `docs/FUNDADORA_VINCULO_E_RECUPERACAO.md`); cadastrar também o segredo `ENCANTA_EMPRESA_ID`.
 11. [C+V] Publicar (só após sua autorização explícita) e validar HTTPS, 401 nas rotas empresariais sem login, cabeçalhos.
 12. [V] Testes reais: sete Guardiões com IA real; Tábula completa; cadastro de uma nova confeitaria (outro e-mail); isolamento (a nova conta não vê nada da Encanta Doces nem o seletor/admin); chamado de suporte e resposta.
 13. [V] Primeiro backup real e restauração de prova (`scripts/backup`).

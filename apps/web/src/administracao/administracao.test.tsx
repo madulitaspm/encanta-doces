@@ -52,6 +52,7 @@ function servidor() {
             criado_em: 1,
             empresa: 'Doce Lar',
             ultimo_acesso_em: null,
+            pedido_redefinicao_em: 1_800_000_000_000,
           },
         ],
         ia_14_dias: [{ dia: '2026-12-14', chamadas: 4, neurons_reservados: 900 }],
@@ -165,6 +166,8 @@ describe('administração da Fundadora', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Abrir administração/ }));
     await userEvent.click(screen.getByRole('tab', { name: 'Pessoas' }));
     const gerar = await screen.findByRole('button', { name: /Gerar código de redefinição/ });
+    // A pessoa que pediu a redefinição aparece destacada para a Fundadora.
+    expect(screen.getByText(/Pediu em/)).toBeInTheDocument();
     expect(gerar).toBeDisabled();
     await userEvent.selectOptions(
       screen.getByLabelText(/Como você confirmou quem é/),

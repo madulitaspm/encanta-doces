@@ -284,6 +284,51 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(s.e.chamadas.some((x) => x.caminho === '/api/acesso/senha/recuperar')).toBe(false);
   });
 
+  it('esqueci minha senha: a cliente pede a redefinição só com o e-mail e a tela confirma sem revelar a conta', async () => {
+    const s = servidor({
+      respostas: { 'POST /api/acesso/senha/solicitar': () => json({ ok: true }) },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Esqueci minha senha'));
+    await userEvent.type(screen.getByLabelText('E-mail da sua conta'), 'cliente@exemplo.com');
+    await userEvent.click(screen.getByRole('button', { name: /Pedir redefinição/ }));
+    expect(await screen.findByText(/Pedido registrado/)).toBeInTheDocument();
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/senha/solicitar')!;
+    expect(c.corpo).toEqual({ email: 'cliente@exemplo.com' });
+  });
+
+  it('esqueci minha senha: a Fundadora usa o código secreto da plataforma e pede o vínculo à Encanta Doces', async () => {
+    const s = servidor({
+      respostas: {
+        'POST /api/fundadora/recuperar': () => {
+          s.e.logado = true;
+          return json({ ok: true, fundadora: true, vinculada: true, desativadas: 0 });
+        },
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Esqueci minha senha'));
+    await userEvent.click(screen.getByText('Sou a Fundadora e perdi o acesso'));
+    await userEvent.click(screen.getByLabelText(/Estou usando o código secreto da Fundadora/));
+    await userEvent.click(screen.getByLabelText(/Vincular minha conta à empresa Encanta Doces/));
+    await userEvent.type(
+      screen.getByLabelText('Código de redefinição ou código temporário'),
+      'f'.repeat(30),
+    );
+    await userEvent.type(screen.getByLabelText('E-mail da sua conta'), 'fundadora@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Nova senha'), 'Outra-frase-bem-longa-2027');
+    await userEvent.type(
+      screen.getByLabelText('Repita a nova senha'),
+      'Outra-frase-bem-longa-2027',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Redefinir minha senha e entrar' }));
+    expect(await screen.findByRole('navigation')).toBeInTheDocument();
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/fundadora/recuperar')!;
+    expect(c.corpo).toMatchObject({ email: 'fundadora@exemplo.com', vincular_encanta: true });
+    expect(Object.keys(c.corpo as object)).not.toContain('empresa_id');
+    expect(s.e.chamadas.some((x) => x.caminho === '/api/acesso/senha/recuperar')).toBe(false);
+  });
+
   it('esqueci minha senha: código errado (403) e rota desligada (404) mostram mensagens próprias, não "sem conexão"', async () => {
     const s = servidor({
       respostas: {

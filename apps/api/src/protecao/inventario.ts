@@ -275,6 +275,27 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   },
   {
     metodo: 'POST',
+    caminho: '/api/acesso/senha/solicitar',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; só registra o pedido de redefinição da pessoa (sem código); resposta sempre igual, sem revelar se a conta existe.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/fundadora/situacao',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; só leitura; exige o código secreto da Fundadora; mostra a situação da conta e da empresa Encanta Doces declarada, com e-mails mascarados.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/fundadora/recuperar',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; exige o código secreto da Fundadora; só a Fundadora (ou, sem designada, a proprietária com o e-mail) define nova senha; vínculo só ao id de ENCANTA_EMPRESA_ID; atômica, auditada, encerra sessões.',
+  },
+  {
+    metodo: 'POST',
     caminho: '/api/acesso/senha/redefinir',
     permissao: null,
     protegidos: [],

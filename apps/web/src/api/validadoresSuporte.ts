@@ -130,6 +130,8 @@ export interface UsuarioAdmin {
   empresa: string;
   criadoEm: number;
   ultimoAcessoEm: number | null;
+  /** Quando a pessoa pediu a redefinição da senha (null = sem pedido pendente). */
+  pedidoRedefinicaoEm: number | null;
 }
 export interface GuardiaoMedido {
   respondidas: number;
@@ -168,6 +170,7 @@ export function validarMetricasAdmin(b: unknown): MetricasAdmin {
         empresa: texto(o.empresa),
         criadoEm: inteiro(o.criado_em),
         ultimoAcessoEm: inteiroOuNulo(o.ultimo_acesso_em),
+        pedidoRedefinicaoEm: inteiroOuNulo(o.pedido_redefinicao_em),
       };
     }),
     ia: lista(x.ia_14_dias).map((i) => {

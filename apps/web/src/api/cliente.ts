@@ -73,6 +73,9 @@ export const ROTAS_PUBLICAS_DE_ACESSO: readonly string[] = [
   '/api/acesso/senha/definir',
   '/api/acesso/senha/entrar',
   '/api/acesso/senha/recuperar',
+  '/api/acesso/senha/solicitar',
+  '/api/fundadora/situacao',
+  '/api/fundadora/recuperar',
   '/api/acesso/senha/redefinir',
   '/api/acesso/cadastro',
 ];

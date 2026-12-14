@@ -13,6 +13,8 @@ import {
   lerConviteDoEndereco,
   MENSAGEM_ACESSO,
   recuperarSenha,
+  recuperarFundadora,
+  pedirRedefinicao,
   redefinirSenha,
   cadastrarConta,
   suportaPasskey,
@@ -205,6 +207,18 @@ function EsqueciSenha() {
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [fundadora, setFundadora] = useState(false);
+  const [vincular, setVincular] = useState(false);
+  const [desativar, setDesativar] = useState(false);
+  const [pedido, setPedido] = useState(false);
+
+  async function pedir() {
+    setOcupado(true);
+    const r = await pedirRedefinicao(email.trim());
+    setOcupado(false);
+    if (r.ok) setPedido(true);
+    else setMotivo(r.motivo);
+  }
 
   async function redefinir(e: React.FormEvent) {
     e.preventDefault();
@@ -214,8 +228,15 @@ function EsqueciSenha() {
     setMotivo(null);
     const limpo = codigo.replace(/[\s-]/g, '');
     // Código curto = emitido pela Fundadora; longo = segredo temporário da Cloudflare (recuperação da própria proprietária).
-    const r =
-      limpo.length < 24
+    const r = fundadora
+      ? await recuperarFundadora({
+          codigo,
+          email: email.trim(),
+          senha,
+          vincular,
+          desativarOutras: vincular && desativar,
+        })
+      : limpo.length < 24
         ? await redefinirSenha(limpo, email.trim(), senha)
         : await recuperarSenha(codigo, email.trim(), senha);
     setOcupado(false);
@@ -236,6 +257,23 @@ function EsqueciSenha() {
           minutos e só pode ser usado uma vez), digite-o abaixo com o seu e-mail e escolha a nova
           senha.
         </p>
+        <p>
+          Ainda não pediu? Informe o e-mail abaixo e toque em{' '}
+          <button
+            type="button"
+            className="link-botao"
+            onClick={pedir}
+            disabled={ocupado || !email.includes('@')}
+          >
+            Pedir redefinição à administração
+          </button>
+          . A administração confere que é você e entrega o código por outro canal.
+        </p>
+        {pedido ? (
+          <p role="status">
+            Pedido registrado. Se houver uma conta com esse e-mail, a administração verá o pedido.
+          </p>
+        ) : null}
         <details className="ajuda-tecnica">
           <summary>Sou a proprietária e não tenho esse código</summary>
           <p>
@@ -246,6 +284,46 @@ function EsqueciSenha() {
             <strong>2026-12-17T23:59:00Z</strong>), clique em Deploy e volte aqui. Depois de entrar,
             apague os dois segredos.
           </p>
+        </details>
+        <details className="ajuda-tecnica">
+          <summary>Sou a Fundadora e perdi o acesso</summary>
+          <p>
+            No painel da Cloudflare (Workers e Pages, encanta-doces, Settings, Variables and
+            Secrets) crie o segredo <strong>CODIGO_FUNDADORA</strong> (24 caracteres ou mais) e,
+            para ligar sua conta à empresa Encanta Doces já existente, o segredo{' '}
+            <strong>ENCANTA_EMPRESA_ID</strong>. Clique em Deploy, marque a opção abaixo e use esse
+            código no campo seguinte. Depois de entrar, apague o segredo.
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={fundadora}
+              onChange={(e) => setFundadora(e.target.checked)}
+            />{' '}
+            Estou usando o código secreto da Fundadora
+          </label>
+          {fundadora ? (
+            <>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={vincular}
+                  onChange={(e) => setVincular(e.target.checked)}
+                />{' '}
+                Vincular minha conta à empresa Encanta Doces existente
+              </label>
+              {vincular ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={desativar}
+                    onChange={(e) => setDesativar(e.target.checked)}
+                  />{' '}
+                  Desativar (sem apagar) outras proprietárias dessa empresa
+                </label>
+              ) : null}
+            </>
+          ) : null}
         </details>
         <Campo
           rotulo="Código de redefinição ou código temporário"
