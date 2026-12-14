@@ -68,3 +68,18 @@ A ideia (20 ovos físicos, 4 confirmados → 16 disponíveis) casa com o mecanis
 Para fazer sem enfraquecer nada, a reserva automática pelo checkbox exigiria **uma operação nova e restrita**: o servidor escolhe o lote pelo critério existente (validade mais próxima, liberado, com saldo livre), cria a reserva e a proposta já decidida pela própria proprietária no ato do clique, registrando auditoria e aplicando as MESMAS guardas de lote e validade. É uma mudança na arquitetura de aprovação (decisão automática do clique), por isso **não foi feita** sem sua confirmação explícita.
 
 Enquanto isso, a Operação registra a confirmação e a quantidade usada e, ao finalizar, leva à proposta "produção realizada" existente (baixa única pelo mecanismo aprovado).
+
+### Ingredientes confirmados aparecem como "Em produção" (decisão da proprietária, 14/12)
+
+Implementação **sem tocar no mecanismo de aprovação**: a confirmação no checklist já grava `confirmado` e a quantidade usada em `producao_execucao_itens`. O saldo do Estoque (`GET /api/estoque`) passou a devolver `em_execucao_milesimos` por insumo, **derivado** (soma dos ingredientes confirmados das execuções `em_andamento`/`pausada`). Efeitos:
+
+- Físico 20 ovos, 4 confirmados → a tela mostra Físico 20 e "Em produção" 4 (sobram 16 para as outras produções).
+- Desfazer a marcação, finalizar ou cancelar a execução zera o valor (nada para corrigir: não há escrita).
+- **Não há baixa nem reserva de lote**: a baixa definitiva continua só pela proposta "produção realizada" aprovada (guardas de lote, validade e movimentação única intactas); como a execução encerrada sai da soma, nada é descontado em dobro.
+- Limite conhecido: é um indicador. Ele **não impede** outra produção de consumir o mesmo lote pela via existente; o bloqueio efetivo continuaria exigindo reserva de lote por proposta aprovada (alternativa rejeitada por mudar a aprovação).
+
+Teste: `producao-execucao.test.ts` (físico intacto, em produção 4 → 0 ao desfazer e ao cancelar, sem reservas).
+
+### Reaproveitamento de repositórios open source (inventário)
+
+Esta sessão **só acessa** `madulitaspm/encanta-doces`; os repositórios externos pedidos não podem ser lidos daqui (acesso negado), então **nenhum código externo novo foi copiado** e as licenças abaixo **não foram verificadas por mim**. Já estão no projeto, com versões fixadas e licença registradas em `docs/` (OSS-*): Recharts, FullCalendar, Pragmatic DnD, react-dropzone, aws4fetch, simplewebauthn. Regra: InvenTree/ERPNext/Chatwoot/Agents/shadcn dashboard entram só como **referência de conceito** (regras de negócio) até a licença de cada arquivo ser confirmada; ERPNext é GPL-3.0 (conhecimento geral, a confirmar) e não pode ter código copiado sem autorização.

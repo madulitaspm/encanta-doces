@@ -84,6 +84,16 @@ function Saldos() {
                     formatarMilesimos(i.liberadoMilesimos, nomes.unidadeItem(i.itemTipo, i.itemId)),
                 },
                 {
+                  id: 'x',
+                  titulo: 'Em produção',
+                  numerica: true,
+                  celula: (i) =>
+                    formatarMilesimos(
+                      i.emExecucaoMilesimos,
+                      nomes.unidadeItem(i.itemTipo, i.itemId),
+                    ),
+                },
+                {
                   id: 'b',
                   titulo: 'Bloqueado',
                   numerica: true,

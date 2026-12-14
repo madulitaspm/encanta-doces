@@ -65,7 +65,26 @@ export function registrarRotas02B(
       else (r.bloqueado_milesimos as number) += l.disponivel_milesimos;
       resumo.set(k, r);
     }
-    return c.json({ hoje: h, itens: [...resumo.values()] });
+    // Grimorium G3: ingredientes já confirmados em produções EM EXECUÇÃO (derivado, sem escrita).
+    // Não é reserva de lote nem baixa: a baixa definitiva continua só pela proposta aprovada.
+    const emExec = await db(c)
+      .prepare(
+        `SELECT i.insumo_id AS insumo_id,
+                SUM(COALESCE(i.quantidade_usada_milesimos, i.quantidade_prevista_milesimos)) AS total
+           FROM producao_execucao_itens i
+           JOIN producao_execucoes e ON e.id = i.execucao_id AND e.empresa_id = i.empresa_id
+          WHERE i.empresa_id = ? AND i.tipo = 'ingrediente' AND i.confirmado = 1
+            AND e.estado IN ('em_andamento', 'pausada')
+          GROUP BY i.insumo_id`,
+      )
+      .bind(u(c).empresaId)
+      .all<{ insumo_id: string; total: number }>();
+    const mapaExec = new Map(emExec.results.map((x) => [x.insumo_id, x.total]));
+    const itens = [...resumo.values()].map((r) => ({
+      ...r,
+      em_execucao_milesimos: r.item_tipo === 'insumo' ? (mapaExec.get(String(r.item_id)) ?? 0) : 0,
+    }));
+    return c.json({ hoje: h, itens });
   });
 
   app.get('/api/estoque/lotes', autenticado, permissao('estoque:ler'), async (c) => {

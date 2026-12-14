@@ -235,6 +235,53 @@ describe('execução da produção (Operação)', () => {
     expect(depois).toEqual(antes);
   });
 
+  it('saldo do Estoque mostra "em produção" (derivado do checklist) sem baixa nem reserva; desfazer e finalizar zeram', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const prod = await semear(m.db, a.empresa!, 'a');
+    await m.db
+      .prepare(
+        `INSERT INTO lotes (id, empresa_id, item_tipo, insumo_id, origem_tipo, validade_status, conservacao_status, estado, saldo_milesimos, criado_em)
+         VALUES ('lote-ovo', ?, 'insumo', 'ovoa', 'ajuste', 'a_confirmar', 'a_confirmar', 'bloqueado', 20000, 0)`,
+      )
+      .bind(a.empresa!)
+      .run();
+    const e = (await (
+      await m.req('/api/producao/execucoes', { producao_id: prod }, a.cookie)
+    ).json()) as { id: string };
+    const lerOvos = async () => {
+      const r = (await (await m.req('/api/estoque', undefined, a.cookie)).json()) as {
+        itens: { item_id: string; fisico_milesimos: number; em_execucao_milesimos: number }[];
+      };
+      return r.itens.find((i) => i.item_id === 'ovoa');
+    };
+    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, em_execucao_milesimos: 0 });
+    await m.req(
+      `/api/producao/execucoes/${e.id}/itens/ingrediente/1`,
+      { marcado: true, quantidade_usada_milesimos: 4000 },
+      a.cookie,
+    );
+    // Físico intacto; 4 ovos aparecem como "em produção"; nenhum movimento nem reserva.
+    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, em_execucao_milesimos: 4000 });
+    await m.req(
+      `/api/producao/execucoes/${e.id}/itens/ingrediente/1`,
+      { marcado: false },
+      a.cookie,
+    );
+    expect(await lerOvos()).toMatchObject({ em_execucao_milesimos: 0 });
+    await m.req(
+      `/api/producao/execucoes/${e.id}/itens/ingrediente/1`,
+      { marcado: true, quantidade_usada_milesimos: 4000 },
+      a.cookie,
+    );
+    await m.req(`/api/producao/execucoes/${e.id}/cancelar`, {}, a.cookie);
+    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, em_execucao_milesimos: 0 });
+    const reservas = await m.db
+      .prepare('SELECT COUNT(*) AS n FROM reservas')
+      .first<{ n: number }>();
+    expect(reservas?.n).toBe(0);
+  });
+
   it('só produção PLANEJADA e só da própria empresa; histórico lista a execução', async () => {
     const m = await montar();
     const a = await m.conta('a@exemplo.com');
