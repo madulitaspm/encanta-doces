@@ -58,3 +58,15 @@ declara como conferiu e emite o código (30 min, uso único, só o hash fica no 
 limpo). A cliente usa código + e-mail + nova senha; a antiga deixa de valer e as sessões antigas
 são encerradas. Testado: pedido, código válido/incorreto/expirado/reutilizado, login novo, senha
 antiga bloqueada, empresa e permissões intactas, ausência de acesso ao painel.
+
+## Conferências de segurança (14/12/2026)
+
+| Pergunta | Resultado | Evidência |
+| --- | --- | --- |
+| O código permite assumir contas arbitrárias? | **Não, com ressalva.** Com uma Fundadora designada, só o e-mail dela é aceito. **Antes da primeira designação**, quem tem o segredo pode apontar qualquer proprietária ativa pelo e-mail: por isso o segredo só deve existir enquanto você faz a recuperação, e deve ser apagado depois. | `fundadora-recuperacao.test.ts` ("com Fundadora já designada…") |
+| Limite de tentativas e reutilização | Limite de 5/h por IP e 15/h global; código errado nunca altera conta. O segredo **não é de uso único**: vale enquanto existir na Cloudflare; apagá-lo desativa as rotas (404). | testes de limite e "sem o segredo… 403" |
+| Novo código temporário se esquecer de novo | Sim: criar/trocar o segredo `CODIGO_FUNDADORA` no painel da Cloudflare + Deploy; não depende do banco. | passo a passo acima |
+| Vínculo preserva os registros | Sim: nenhuma empresa criada ou apagada; contagens de empresas, usuários e perfil idênticas antes e depois; só o `empresa_id` da conta muda (reversível pela auditoria). | teste "sem autorização específica…" |
+| Outra proprietária desativada? | Só com a opção explícita `desativar_outras`; por padrão ninguém é desativado. | mesmo teste (`desativadas: 0`, a antiga continua entrando) |
+| Cliente comum acessa o administrativo? | Não: 404 uniforme em todas as rotas de administração; sem seletor da Fundadora. | `administracao.test.ts`, `redefinicao-cliente.test.ts`, captura 10 |
+| Cadastro empresarial e personalização persistem? | Sim, em `empresa_perfil`/`empresa_logo`/`perfil_pessoa` (D1), isolados por empresa; relidos pela sessão. | `acesso-cadastro.test.ts` (cadastro em duas etapas) |

@@ -46,6 +46,22 @@ async function montar() {
         env,
       ),
     );
+  const reqMesmoIp = (caminho: string, corpo: unknown) =>
+    Promise.resolve(
+      app.request(
+        caminho,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            origin: ORIGEM,
+            'cf-connecting-ip': '198.51.100.250',
+          },
+          body: JSON.stringify(corpo),
+        },
+        env,
+      ),
+    );
   const conta = async (email: string) => {
     const r = await req('/api/acesso/cadastro', { nome: 'Pessoa Teste', email, senha: SENHA });
     return (r.headers.get('set-cookie') ?? '').split(';')[0]!;
@@ -62,7 +78,7 @@ async function montar() {
   const configurar = (empresa: string) => {
     env = { ...base, ENCANTA_EMPRESA_ID: empresa };
   };
-  return { req, conta, empresaDe, entrar, configurar, db };
+  return { req, reqMesmoIp, conta, empresaDe, entrar, configurar, db };
 }
 
 describe('Fundadora: recuperação e vínculo seguros (sem painel, sem e-mail)', () => {
@@ -219,5 +235,68 @@ describe('Fundadora: recuperação e vínculo seguros (sem painel, sem e-mail)',
     expect(
       (await m.db.prepare(`SELECT COUNT(*) AS n FROM fundadora`).first<{ n: number }>())?.n,
     ).toBe(0);
+  });
+
+  it('sem autorização específica nenhuma outra proprietária é desativada; os registros da Encanta ficam intactos', async () => {
+    const m = await montar();
+    await m.conta('antiga@exemplo.com');
+    const encanta = await m.empresaDe('antiga@exemplo.com');
+    await m.db
+      .prepare(`UPDATE empresas SET nome = 'Encanta Doces' WHERE id = ?`)
+      .bind(encanta)
+      .run();
+    // Registros existentes da Encanta (insumo e perfil): precisam sobreviver ao vínculo.
+    await m.db
+      .prepare(
+        `INSERT INTO empresa_perfil (empresa_id, nome_fantasia, sem_cnpj, ramos, dados, criado_em, atualizado_em) VALUES (?, 'Encanta Doces', 1, '[]', '{}', 1, 1)`,
+      )
+      .bind(encanta)
+      .run();
+    const tabelas = ['empresas', 'usuarios', 'empresa_perfil', 'auditoria'] as const;
+    const contar = async () =>
+      Promise.all(
+        tabelas.map(
+          async (t) =>
+            (await m.db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).first<{ n: number }>())?.n ?? 0,
+        ),
+      );
+    await m.conta('fundadora@exemplo.com');
+    const [empresas0, usuarios0, perfis0] = await contar();
+    m.configurar(encanta);
+    const r = await m.req('/api/fundadora/recuperar', {
+      codigo: CODIGO,
+      email: 'fundadora@exemplo.com',
+      senha: NOVA,
+      vincular_encanta: true,
+    });
+    expect(await r.json()).toMatchObject({ vinculada: true, desativadas: 0 });
+    const [empresas1, usuarios1, perfis1] = await contar();
+    expect([empresas1, usuarios1, perfis1]).toEqual([empresas0, usuarios0, perfis0]);
+    // A proprietária anterior continua ativa e entrando com a senha dela.
+    expect((await m.entrar('antiga@exemplo.com', SENHA)).status).toBe(200);
+    const perfil = await m.db
+      .prepare(`SELECT nome_fantasia FROM empresa_perfil WHERE empresa_id = ?`)
+      .bind(encanta)
+      .first<{ nome_fantasia: string }>();
+    expect(perfil?.nome_fantasia).toBe('Encanta Doces');
+  });
+
+  it('tentativas repetidas são limitadas (por IP e global) e o código errado nunca altera conta', async () => {
+    const m = await montar();
+    await m.conta('maria@exemplo.com');
+    const ruim = {
+      codigo: 'errado-errado-errado-errado-1',
+      email: 'maria@exemplo.com',
+      senha: NOVA,
+    };
+    const status: number[] = [];
+    // Mesmo IP: a 6ª tentativa na hora é barrada.
+    for (let i = 0; i < 7; i++) {
+      const r = await m.reqMesmoIp('/api/fundadora/recuperar', ruim);
+      status.push(r.status);
+    }
+    expect(status.slice(0, 5).every((x) => x === 403)).toBe(true);
+    expect(status.slice(5)).toEqual([429, 429]);
+    expect((await m.entrar('maria@exemplo.com', SENHA)).status).toBe(200);
   });
 });

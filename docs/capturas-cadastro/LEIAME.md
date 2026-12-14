@@ -11,3 +11,5 @@ foram simuladas.
 Capturas 07–09 (14/12/2026): "Esqueci minha senha" com a recuperação da Fundadora (07),
 seletor da Fundadora com as duas opções (08) e planner Encanta Doces com sua identidade (09).
 Mesma ressalva: API simulada; o planner mostra erro de indicadores porque essas rotas não foram simuladas.
+
+Captura 10: cliente comum com a própria empresa (nome e logotipo de exemplo na identificação), sem seletor da Fundadora nem administração.
