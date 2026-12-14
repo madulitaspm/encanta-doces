@@ -8,7 +8,8 @@ import { PedidoDetalhe } from '../paginas/pedidos/PedidoDetalhe';
 import { Conselho } from '../paginas/conselho/Conselho';
 import { Informar } from '../paginas/informar/Informar';
 import { Pedidos } from '../paginas/pedidos/Pedidos';
-import { ProducaoDetalhe, Producoes } from '../paginas/producao/Producoes';
+import { ProducaoDetalhe } from '../paginas/producao/Producoes';
+import { Operacao } from '../paginas/producao/Operacao';
 import { ReceitaDetalhe, Receitas } from '../paginas/receitas/Receitas';
 import { Estoque, LoteDetalhe } from '../paginas/estoque/Estoque';
 import { Atendimento } from '../paginas/atendimento/Atendimento';
@@ -76,7 +77,7 @@ export function Paginas() {
     case 'receita':
       return <ReceitaDetalhe key={id} id={id ?? ''} />;
     case 'producao':
-      return <Producoes />;
+      return <Operacao />;
     case 'producao-detalhe':
       return <ProducaoDetalhe key={id} id={id ?? ''} />;
     case 'atendimento':

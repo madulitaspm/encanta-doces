@@ -54,10 +54,10 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
     const usaFetch = producao.filter((f) => /\bfetch\(/.test(leitura(f)));
     expect(rel(usaFetch)).toEqual(['api/cliente.ts']);
     // Lista fechada: Central de Aprovações (decisão, retomada, lote, correção de grupo) + entradas.
-    expect(ROTAS_DE_ESCRITA.length).toBe(23); // Inclui a designação da Fundadora e a confirmação de leitura da Tábula; inclui o nome de exibição (próprio),  retomada da conversa, feedback privado e as duas rotas do WhatsApp (envio e atendimento).
+    expect(ROTAS_DE_ESCRITA.length).toBe(24); // Inclui a designação da Fundadora e a confirmação de leitura da Tábula; inclui o nome de exibição (próprio),  retomada da conversa, feedback privado e as duas rotas do WhatsApp (envio e atendimento).
     for (const r of ROTAS_DE_ESCRITA)
       expect(r.source).toMatch(
-        /aprovacoes|entradas|conversas|acesso|fundadora|tabula|simulacoes|minha-memoria|whatsapp|copy|sessao.{1,2}nome/,
+        /aprovacoes|entradas|conversas|acesso|fundadora|producao|tabula|simulacoes|minha-memoria|whatsapp|copy|sessao.{1,2}nome/,
       );
   });
 
@@ -68,6 +68,7 @@ describe('regras de código verificadas sobre o fonte (03A)', () => {
       (f) =>
         !f.endsWith('formato/centavos.ts') &&
         !f.endsWith('formato/quantidade.ts') &&
+        !f.endsWith('formato/duracao.ts') &&
         !f.endsWith('formato/arquivo.ts') &&
         !f.endsWith('formato/recorte.ts') &&
         // Parser de entrada de moeda e separador de milhar: só apresentação/entrada, sem regra de negócio.

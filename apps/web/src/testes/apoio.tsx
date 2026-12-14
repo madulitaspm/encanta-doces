@@ -283,6 +283,7 @@ const EXIGE: Record<string, Permissao> = {
   '/api/compromissos': 'alertas:ler',
   '/api/pedidos': 'pedidos:ler',
   '/api/producoes': 'producao:ler',
+  '/api/producao/execucoes': 'producao:ler',
   '/api/conselho/salas': 'entradas:ler',
   '/api/precificacao/lucro': 'financeiro:ler',
   '/api/compras': 'compras:ler',
@@ -1138,7 +1139,10 @@ export function criarApiFalsa(): ApiFalsa {
     if (!perfil) return json({ erro: 'NAO_AUTENTICADO' }, 401);
     const exige =
       EXIGE[url.pathname] ??
-      (/^\/api\/memoria\/insumos\/[^/]+$/.test(url.pathname) ? 'memoria:ler' : undefined);
+      (/^\/api\/memoria\/insumos\/[^/]+$/.test(url.pathname) ? 'memoria:ler' : undefined) ??
+      (/^\/api\/producao\/execucoes\/[^/]+(\/.*)?$/.test(url.pathname)
+        ? 'producao:ler'
+        : undefined);
     if (!exige) return json({ erro: 'NAO_ENCONTRADO' }, 404);
     const permissoes = FIXTURE_PERFIS[perfil];
     if (!permissoes.includes(exige)) return json({ erro: 'SEM_PERMISSAO', permissao: exige }, 403);

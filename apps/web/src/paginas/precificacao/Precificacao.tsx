@@ -286,7 +286,7 @@ export function Precificacao() {
             titulo: 'Processos e fichas',
             conteudo: (
               <>
-                <Receitas embutida />
+                <Receitas embutida="Processos e fichas" />
                 <HistoricoPrecosInsumo />
               </>
             ),

@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 138 rotas.
+Total: 146 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -19,6 +19,14 @@ Total: 138 rotas.
 | POST | `/api/conversas` | `entradas:criar` | — | Cria conversa própria; sala fora do perfil = 404 uniforme. |
 | GET | `/api/tabula/rodadas` | `entradas:ler` | texto_livre | Só as rodadas da própria pessoa; no-store. |
 | GET | `/api/tabula/rodadas/:id` | `entradas:ler` | texto_livre | Só da própria pessoa (404 uniforme); no-store. |
+| GET | `/api/producao/execucoes` | `producao:ler` | — | Histórico de execuções da produção; no-store. |
+| GET | `/api/producao/execucoes/:id` | `producao:ler` | — | Execução com checklists e tempos; no-store. |
+| POST | `/api/producao/execucoes` | `entradas:criar` | — | Inicia a execução de produção PLANEJADA; sem efeito no estoque. |
+| POST | `/api/producao/execucoes/:id/pausar` | `entradas:criar` | — | Idempotente; tempo do servidor. |
+| POST | `/api/producao/execucoes/:id/retomar` | `entradas:criar` | — | Idempotente; tempo do servidor. |
+| POST | `/api/producao/execucoes/:id/itens/:tipo/:ordem` | `entradas:criar` | — | Marca checklist; não movimenta estoque. |
+| POST | `/api/producao/execucoes/:id/finalizar` | `entradas:criar` | — | Rendimento real; a baixa segue só pela proposta aprovada. |
+| POST | `/api/producao/execucoes/:id/cancelar` | `entradas:criar` | — | Encerra sem efeito no estoque. |
 | POST | `/api/tabula/rodadas` | `entradas:criar` | — |  |
 | POST | `/api/tabula/rodadas/:id/falas/:ordem/lida` | `entradas:criar` | — | Só grava que a fala foi lida; não chama a IA. |
 | POST | `/api/tabula/rodadas/:id/avancar` | `entradas:criar` | texto_livre | Etapa idempotente, só para autor e salas do perfil; no-store. |

@@ -41,3 +41,30 @@ Testes: `fundadora.test.ts` (8), `ambientes.test.tsx` (6), inventário/rotas reg
 - Precificação agora tem **Visão geral**, **Calculadora de preços** (rentabilidade e simulador de promoção já existentes) e **Processos e fichas** (a lista de Receitas e o histórico de preços de insumo, as mesmas telas, sem cadastro duplicado). Componente novo e reutilizável `Subabas` (setas, Home e End; só a subaba aberta consulta o servidor).
 - "Receitas" deixou de ser item principal do menu e passou para "Mais áreas"; a rota e o detalhe continuam funcionando.
 - Pendente na Etapa 3: camada de execução da Operação (temporizador, pausa, checklists, rendimento real, histórico) e o tema visual Grimorium em React. A baixa automática de estoque ao marcar o ingrediente depende de uma decisão (ver abaixo).
+
+## Etapa 3 — Operação: execução da produção (concluída localmente)
+
+Migração aditiva `0055_producao_execucao.sql` e rotas `/api/producao/execucoes/*`.
+
+| Item | Estado |
+|---|---|
+| Subabas de Operação: Visão geral (a tela de Produção existente), Produção (execução) e Livro de Encantamentos (as Receitas, sem cadastro duplicado) | Feito |
+| Execução nasce da **receita vigente** da produção PLANEJADA: ingredientes e etapas do modo de preparo vêm do servidor | Feito e testado |
+| Temporizador e pausa/retomada com **relógio do servidor**; uma execução aberta por produção (índice único); pausar/retomar repetidos não contam em dobro; encerrada, o tempo congela | Feito e testado |
+| Checklist de ingredientes com **quantidade realmente usada**; desfazer limpa a quantidade; etapas de preparo | Feito e testado |
+| Conferência final: rendimento real, perdas, observações; histórico imutável (sem DELETE) | Feito e testado |
+| Isolamento entre empresas (404 uniforme) | Testado |
+| **Nenhum efeito no estoque**: nem movimento, nem reserva | Testado (contagens antes/depois iguais) |
+
+### Pedido de reserva ao confirmar o ingrediente — análise e impedimentos (decisão necessária)
+
+A ideia (20 ovos físicos, 4 confirmados → 16 disponíveis) casa com o mecanismo de **reservas** que já existe: a reserva sobe `reservado` do lote (disponível = saldo − reservado) e a aprovação final de "produção realizada" **consome a reserva** (`consumo_producao_reservado`), então não há baixa em dobro e liberar a reserva desfaz o efeito. Os impedimentos reais, que impedem ligar isso direto ao checkbox sem uma decisão sua:
+
+1. **Reserva exige proposta aprovada** (`proposta_id` obrigatório; criação só pelo efeito `reserva.criar` da Central). Um checkbox por ingrediente viraria uma proposta por clique.
+2. **Reserva é por lote, não por insumo.** O sistema precisa escolher o lote (validade, liberado para uso, saldo livre); o checkbox hoje só sabe o insumo.
+3. **Só vale para produção PLANEJADA** e exige a versão do lote no momento (se o lote mudar, a reserva é recusada).
+4. Desfazer o checkbox exigiria outra proposta (`reserva.liberar`).
+
+Para fazer sem enfraquecer nada, a reserva automática pelo checkbox exigiria **uma operação nova e restrita**: o servidor escolhe o lote pelo critério existente (validade mais próxima, liberado, com saldo livre), cria a reserva e a proposta já decidida pela própria proprietária no ato do clique, registrando auditoria e aplicando as MESMAS guardas de lote e validade. É uma mudança na arquitetura de aprovação (decisão automática do clique), por isso **não foi feita** sem sua confirmação explícita.
+
+Enquanto isso, a Operação registra a confirmação e a quantidade usada e, ao finalizar, leva à proposta "produção realizada" existente (baixa única pelo mecanismo aprovado).

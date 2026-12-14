@@ -1819,7 +1819,7 @@ main input[type='search'] {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  border-bottom: 1px solid var(--borda, #d9c7a0);
+  border-bottom: 1px solid var(--contorno-sutil);
   margin: 12px 0 16px;
 }
 .subaba {
@@ -1834,9 +1834,9 @@ main input[type='search'] {
   cursor: pointer;
 }
 .subaba[aria-selected='true'] {
-  border-bottom-color: var(--ouro, #c5a059);
+  border-bottom-color: var(--detalhe-amarelo);
 }
 .subaba:focus-visible {
-  outline: 2px solid var(--ouro, #c5a059);
+  outline: 2px solid var(--detalhe-amarelo);
   outline-offset: 2px;
 }
