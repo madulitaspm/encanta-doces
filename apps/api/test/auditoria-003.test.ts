@@ -214,6 +214,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'POST /api/tabula/rodadas',
         'POST /api/tabula/rodadas/:id/concluir',
         'POST /api/tabula/rodadas/:id/falas',
+        'POST /api/tabula/rodadas/:id/falas/:ordem/lida',
         'POST /api/conversas/:id/mensagens',
         'POST /api/conversas/:id/retomar/:resposta',
         'POST /api/minha-memoria',

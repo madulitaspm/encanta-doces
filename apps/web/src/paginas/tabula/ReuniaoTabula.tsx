@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useState, type ReactNode } from 'react';
 import { Botao } from '../../componentes/Botao';
 import { duracaoDoPasso, REUNIAO_INICIAL, reduzirReuniao, type Passo } from './reuniao';
 
@@ -44,8 +44,8 @@ export type Reuniao = ReturnType<typeof useReuniao>;
  * Texto que "vai sendo escrito"; com movimento reduzido (ou sem suporte) aparece inteiro. O
  * progresso só muda dentro do temporizador (nunca direto no corpo do efeito).
  */
-function useDigitacao(texto: string, chave: string): string {
-  const reduzido = movimentoReduzido();
+export function useDigitacao(texto: string, chave: string, completo = false): string {
+  const reduzido = movimentoReduzido() || completo;
   const [prog, setProg] = useState({ chave: '', n: 0 });
   useEffect(() => {
     if (reduzido) return;
@@ -107,6 +107,71 @@ export function BalaoDaReuniao({
         onClick={() => setAmpliado((a) => !a)}
       >
         {ampliado ? 'Reduzir' : 'Ampliar'}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Balão em estilo RPG: uma fala por vez, com a ilustração oficial de quem fala, nome e especialidade.
+ * O primeiro clique revela o texto inteiro; o seguinte confirma a leitura e chama a próxima fala já
+ * pronta. Clicar NUNCA faz nova consulta à IA (`aoContinuar` só registra a leitura).
+ */
+export function BalaoRPG({
+  passo,
+  especialidade,
+  retrato,
+  posicao,
+  x,
+  y,
+  ultimo,
+  aoContinuar,
+}: {
+  passo: Passo;
+  especialidade: string;
+  retrato: ReactNode;
+  posicao: string;
+  x: number;
+  y: number;
+  /** Verdadeiro quando não há outra fala pronta depois desta. */
+  ultimo: boolean;
+  aoContinuar: () => void;
+}) {
+  const [completo, setCompleto] = useState(false);
+  const visivel = useDigitacao(passo.texto, `rpg-${passo.ordem}`, completo);
+  const terminou = completo || visivel.length >= passo.texto.length;
+  const clicar = () => (terminou ? aoContinuar() : setCompleto(true));
+  return (
+    <div
+      className={`tabula-balao tabula-balao-rpg ${posicao}`}
+      role="group"
+      aria-label={`Fala de ${passo.autor}`}
+      style={{ left: `${x}%`, top: `${y}%` }}
+    >
+      <div className="tabula-balao-cabeca">
+        <span className="tabula-balao-retrato" aria-hidden="true">
+          {retrato}
+        </span>
+        <p className="tabula-balao-autor">
+          {passo.autor}
+          <span className="nota"> · {especialidade}</span>
+        </p>
+      </div>
+      <p className="tabula-balao-texto" aria-hidden="true">
+        {visivel}
+      </p>
+      <p className="so-leitor">{passo.texto}</p>
+      <button type="button" className="tabula-balao-continuar" onClick={clicar}>
+        {terminou ? (
+          <>
+            <span className="tabula-seta" aria-hidden="true">
+              ▼
+            </span>{' '}
+            {ultimo ? 'Li este parecer' : 'Continuar'}
+          </>
+        ) : (
+          'Mostrar o texto completo'
+        )}
       </button>
     </div>
   );

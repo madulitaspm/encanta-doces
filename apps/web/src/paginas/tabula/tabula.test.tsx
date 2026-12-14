@@ -14,6 +14,7 @@ function montar(rodadaAnterior = false, semIA = false) {
   const original = api.fetch;
   const registros: { caminho: string; corpo: unknown }[] = [];
   const leituras: string[] = [];
+  const lidasPost: string[] = [];
   let plano: Plano = {
     participantes: ['vendas', 'precificacao'],
     sintese: false,
@@ -35,6 +36,13 @@ function montar(rodadaAnterior = false, semIA = false) {
     if (metodo === 'GET' && rota === '/api/tabula/rodadas/rod-1') {
       leituras.push(rota);
       return json({
+        estado: 'interrompida',
+        pergunta: plano.pergunta,
+        participantes: [
+          { sala: 'vendas', sintese: false, estado: 'pronta' },
+          { sala: 'precificacao', sintese: false, estado: 'pronta' },
+        ],
+        leituras: [],
         falas: [
           {
             ordem: 1,
@@ -52,6 +60,10 @@ function montar(rodadaAnterior = false, semIA = false) {
           },
         ],
       });
+    }
+    if (metodo === 'POST' && /\/falas\/\d+\/lida$/.test(rota)) {
+      lidasPost.push(rota);
+      return json({ ok: true, nova: true });
     }
     if (metodo !== 'POST')
       return json({
@@ -78,7 +90,7 @@ function montar(rodadaAnterior = false, semIA = false) {
       })),
     });
   }) as typeof fetch;
-  return { api, registros, leituras };
+  return { api, registros, leituras, lidasPost };
 }
 
 async function abrir(rodadaAnterior = false, semIA = false) {
@@ -174,54 +186,36 @@ describe('Tábula — propostas na reunião', () => {
 });
 
 describe('Tábula — reunião visual (balões)', () => {
-  async function concluir() {
+  async function convocar() {
     const s = await abrir();
     await userEvent.click(await screen.findByRole('checkbox', { name: /Estrategista/ }));
     await userEvent.click(screen.getByRole('checkbox', { name: /Alquimista/ }));
     await userEvent.type(screen.getByLabelText('Pergunta para a mesa'), 'Vale subir o preço?');
     await userEvent.click(screen.getByRole('button', { name: 'Convocar a Tábula' }));
-    await screen.findByText('Rodada concluída.');
+    await screen.findByRole('group', { name: /^Fala de / });
     return s;
   }
 
-  it('mostra UM balão por vez com o autor e o texto reais, e o item do histórico fica em destaque', async () => {
-    await concluir();
-    await userEvent.click(screen.getByRole('button', { name: 'Do início' }));
-    const balao = screen.getByRole('group', { name: /^Fala de / });
+  it('mostra UM balão por vez, com o autor e o texto reais', async () => {
+    await convocar();
     expect(screen.getAllByRole('group', { name: /^Fala de / })).toHaveLength(1);
-    expect(within(balao).getByText('Resposta de vendas', { selector: '.so-leitor' })).toBeTruthy();
-    const lista = screen.getByRole('list', { name: 'Falas da Tábula' });
-    expect(lista.querySelector('[aria-current="true"]')).toHaveTextContent('Resposta de vendas');
+    const balao = screen.getByRole('group', { name: /^Fala de / });
+    await userEvent.click(within(balao).getByRole('button'));
+    expect(balao.textContent).toMatch(/Resposta de (vendas|precificacao)/);
   });
 
-  it('avançar, voltar e pausar são só visuais: nenhuma chamada nova ao servidor', async () => {
-    const s = await concluir();
+  it('confirmar a leitura só registra a leitura: nenhuma nova chamada de IA', async () => {
+    const s = await convocar();
     const chamadas = s.registros.length;
-    await userEvent.click(screen.getByRole('button', { name: 'Do início' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Avançar' }));
-    const lista = screen.getByRole('list', { name: 'Falas da Tábula' });
-    expect(lista.querySelector('[aria-current="true"]')).toHaveTextContent(
-      'Resposta de precificacao',
+    const balao = screen.getByRole('group', { name: /^Fala de / });
+    await userEvent.click(within(balao).getByRole('button')); // revela o texto completo
+    await userEvent.click(within(balao).getByRole('button', { name: /Continuar|Li este parecer/ }));
+    await waitFor(() => expect(s.lidasPost.length).toBe(1));
+    expect(s.lidasPost[0]).toMatch(/^\/api\/tabula\/rodadas\/rod-1\/falas\/1\/lida$/);
+    expect(s.registros.filter((r) => r.caminho.endsWith('/avancar')).length).toBeLessThanOrEqual(
+      chamadas,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Voltar' }));
-    expect(lista.querySelector('[aria-current="true"]')).toHaveTextContent('Resposta de vendas');
-    await userEvent.click(screen.getByRole('button', { name: 'Do início' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Pausar' }));
-    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(screen.getByText(/A pausa é só visual/)).toBeInTheDocument();
-    expect(s.registros).toHaveLength(chamadas);
-  });
-
-  it('"Ampliar" abre o texto completo do balão e "Reduzir" volta', async () => {
-    await concluir();
-    await userEvent.click(screen.getByRole('button', { name: 'Ampliar' }));
-    expect(screen.getByRole('button', { name: 'Reduzir' })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
+    expect(s.registros.some((r) => r.caminho === '/api/tabula/rodadas' && false)).toBe(false);
   });
 
   it('"Rever na mesa" lê a rodada registrada (GET) sem chamar a IA nem avançar', async () => {

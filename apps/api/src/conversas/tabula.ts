@@ -84,6 +84,102 @@ function enunciado(r: RodadaTabula, etapa: Etapa, falas: Fala[]): string {
   );
 }
 
+/** Estado REAL de cada participante, lido do que o servidor registrou (nada é inventado). */
+export type EstadoParticipante = 'aguardando' | 'pensando' | 'pronta' | 'falhou';
+export interface ParticipanteTabula {
+  sala: string;
+  sintese: boolean;
+  estado: EstadoParticipante;
+}
+
+interface EtapaLida {
+  ordem: number;
+  tentativa: number;
+  conversa_id: string;
+  mensagem_id: string | null;
+  estado: string | null;
+  texto: string | null;
+  concluida_em: number | null;
+  tarefa: string | null;
+}
+
+/** Última tentativa de cada posição (1..7 = participantes, 8 = síntese), com a situação da resposta e da tarefa. */
+async function etapasDaRodada(db: D1Database, empresa: string, rodada: string) {
+  const r = await db
+    .prepare(
+      `SELECT et.ordem, et.tentativa, et.conversa_id, m.id AS mensagem_id,
+      a.estado, a.texto, a.atualizado_em AS concluida_em, t.status AS tarefa
+    FROM tabula_etapas et
+    LEFT JOIN mensagens m ON m.empresa_id = et.empresa_id AND m.conversa_id = et.conversa_id
+      AND m.chave_idempotencia = ?
+    LEFT JOIN agente_respostas a ON a.empresa_id = m.empresa_id AND a.mensagem_id = m.id
+    LEFT JOIN tarefas t ON t.empresa_id = a.empresa_id AND t.chave_dedupe = 'agente:' || a.id
+    WHERE et.empresa_id = ? AND et.rodada_id = ?
+      AND et.tentativa = (SELECT MAX(e2.tentativa) FROM tabula_etapas e2
+        WHERE e2.empresa_id = et.empresa_id AND e2.rodada_id = et.rodada_id AND e2.ordem = et.ordem)`,
+    )
+    .bind(CHAVE_MENSAGEM, empresa, rodada)
+    .all<EtapaLida>();
+  return r.results;
+}
+
+const concluiu = (e: EtapaLida) => e.estado === 'respondida' || e.estado === 'esclarecimento';
+const falhou = (e: EtapaLida) =>
+  e.tarefa === 'falhou' || e.estado === 'indisponivel' || e.estado === 'falhou';
+
+/** Quantas respostas novas uma chamada pode iniciar (orçamento de 50 consultas ao D1 por invocação). */
+const INICIOS_POR_CHAMADA = 3;
+
+function posicoes(r: RodadaTabula) {
+  const lista = (JSON.parse(r.participantes) as string[]).map((sala, i) => ({
+    ordem: i + 1,
+    sala,
+    sintese: 0,
+  }));
+  if (r.com_sintese === 1) lista.push({ ordem: 8, sala: 'planner', sintese: 1 });
+  return lista;
+}
+
+function estadosDosParticipantes(
+  r: RodadaTabula,
+  falas: { sala: string; sintese: number | boolean }[],
+  etapas: EtapaLida[],
+): ParticipanteTabula[] {
+  return posicoes(r).map((p) => {
+    const sintese = p.sintese === 1;
+    if (falas.some((f) => f.sala === p.sala && Number(f.sintese) === p.sintese))
+      return { sala: p.sala, sintese, estado: 'pronta' };
+    const e = etapas.find((x) => x.ordem === p.ordem);
+    if (!e) return { sala: p.sala, sintese, estado: 'aguardando' };
+    if (concluiu(e)) return { sala: p.sala, sintese, estado: 'pronta' };
+    if (falhou(e)) return { sala: p.sala, sintese, estado: 'falhou' };
+    return { sala: p.sala, sintese, estado: e.tarefa === 'executando' ? 'pensando' : 'aguardando' };
+  });
+}
+
+/** Participantes e leituras de uma rodada, para a tela (somente leitura). */
+export async function situacaoDaRodada(db: D1Database, empresa: string, r: RodadaTabula) {
+  const [falas, etapas, lidas] = await Promise.all([
+    falasDaRodada(db, empresa, r.id),
+    etapasDaRodada(db, empresa, r.id),
+    db
+      .prepare(`SELECT ordem FROM tabula_leituras WHERE empresa_id = ? AND rodada_id = ?`)
+      .bind(empresa, r.id)
+      .all<{ ordem: number }>(),
+  ]);
+  return {
+    estados: estadosDosParticipantes(r, falas, etapas),
+    leituras: lidas.results.map((x) => x.ordem),
+  };
+}
+
+/**
+ * Avança a reunião. Todos os Guardiões escolhidos começam a analisar ao mesmo tempo (uma resposta e uma
+ * tarefa na fila para cada um); NÃO existe ordem fixa de fala. A ordem da fala (`ordem` em
+ * `tabula_falas`) é a ORDEM REAL DE CONCLUSÃO: cada resposta pronta vira fala na ordem em que terminou.
+ * A síntese do Sábio só começa depois de todos os pareceres. Falha individual não derruba os demais.
+ * Idempotente: chamadas repetidas não duplicam resposta nem fala.
+ */
 export async function avancarTabula(
   db: D1Database,
   u: PrincipalUsuario,
@@ -92,117 +188,132 @@ export async function avancarTabula(
   agora: number,
 ) {
   const empresa = u.empresaId;
-  const etapas: Etapa[] = (JSON.parse(r.participantes) as string[]).map((sala) => ({
-    sala,
-    sintese: 0,
-  }));
-  if (r.com_sintese === 1) etapas.push({ sala: 'planner', sintese: 1 });
-  if (!etapas.every((p) => podeNaSala(u.perfil, p.sala))) throw naoEncontrado();
-  const falas = await falasDaRodada(db, empresa, r.id);
+  const lugares = posicoes(r);
+  if (!lugares.every((p) => podeNaSala(u.perfil, p.sala))) throw naoEncontrado();
+  let falas = await falasDaRodada(db, empresa, r.id);
+  const resumo = async (estado: string, extra: Record<string, unknown> = {}) => ({
+    estado,
+    falas,
+    participantes: estadosDosParticipantes(r, falas, await etapasDaRodada(db, empresa, r.id)),
+    ...extra,
+  });
   if (r.estado === 'concluida' || (r.estado === 'interrompida' && !retomar))
-    return { estado: r.estado, falas };
-  const etapa = etapas.find(
-    (e) =>
-      !falas.some(
-        (f) =>
-          f.sala === e.sala &&
-          f.sintese === e.sintese &&
-          ['respondida', 'esclarecimento'].includes(f.estado),
-      ),
+    return resumo(r.estado);
+
+  let etapas = await etapasDaRodada(db, empresa, r.id);
+  const tem = (p: { sala: string; sintese: number }) =>
+    falas.some((f) => f.sala === p.sala && Number(f.sintese) === p.sintese);
+
+  // 1) Respostas prontas viram falas, na ordem em que terminaram.
+  const prontas = lugares
+    .filter((p) => !tem(p))
+    .map((p) => ({ p, e: etapas.find((x) => x.ordem === p.ordem) }))
+    .filter((x): x is { p: (typeof lugares)[number]; e: EtapaLida } => !!x.e && concluiu(x.e))
+    .sort((a, b) => (a.e.concluida_em ?? 0) - (b.e.concluida_em ?? 0));
+  for (const { p, e } of prontas) {
+    try {
+      await db
+        .prepare(
+          `INSERT INTO tabula_falas
+        (id, empresa_id, rodada_id, ordem, sala, sintese, conversa_id, mensagem_id, estado, texto, criado_em)
+        SELECT ?, ?, ?, COALESCE(MAX(ordem), 0) + 1, ?, ?, ?, ?, ?, ?, ?
+          FROM tabula_falas WHERE empresa_id = ? AND rodada_id = ?
+        HAVING NOT EXISTS (SELECT 1 FROM tabula_falas WHERE empresa_id = ? AND rodada_id = ? AND sala = ? AND sintese = ?)`,
+        )
+        .bind(
+          crypto.randomUUID(),
+          empresa,
+          r.id,
+          p.sala,
+          p.sintese,
+          e.conversa_id,
+          e.mensagem_id,
+          e.estado,
+          e.texto?.slice(0, 6000) ?? null,
+          agora,
+          empresa,
+          r.id,
+          empresa,
+          r.id,
+          p.sala,
+          p.sintese,
+        )
+        .run();
+    } catch (erro) {
+      // Duas chamadas simultâneas disputando a mesma posição: a outra venceu; relê abaixo.
+      if (!/UNIQUE|constraint/i.test(String(erro))) throw erro;
+    }
+  }
+  if (prontas.length) falas = await falasDaRodada(db, empresa, r.id);
+  if (falas.length > 8) throw new ErroCentral(409, 'LIMITE_DE_FALAS');
+
+  // 2) O que ainda falta iniciar (todos os participantes juntos; a síntese só depois de todos).
+  const participantes = lugares.filter((p) => p.sintese === 0);
+  const sintese = lugares.find((p) => p.sintese === 1);
+  const todosProntos = participantes.every(tem);
+  const alvo = [...participantes, ...(sintese && todosProntos ? [sintese] : [])].filter(
+    (p) => !tem(p),
   );
-  if (!etapa) {
+  const falhas = alvo.filter((p) => {
+    const e = etapas.find((x) => x.ordem === p.ordem);
+    return !!e && !concluiu(e) && falhou(e);
+  });
+  const aIniciar = alvo
+    .filter((p) => {
+      const e = etapas.find((x) => x.ordem === p.ordem);
+      return !e || (retomar && falhou(e) && !concluiu(e));
+    })
+    .slice(0, INICIOS_POR_CHAMADA);
+  if (r.estado === 'interrompida' && (retomar || aIniciar.length))
+    await gravarEstado(db, empresa, r.id, 'aberta', agora);
+  for (const p of aIniciar) {
+    const anterior = etapas.find((x) => x.ordem === p.ordem);
+    const tentativa = anterior ? anterior.tentativa + 1 : 1;
+    const conversa = `${r.id}:${p.ordem}:${tentativa}`;
+    await db.batch([
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO conversas (id, empresa_id, sala, autor_id, criado_em) VALUES (?, ?, ?, ?, ?)`,
+        )
+        .bind(conversa, empresa, p.sala, u.id, agora),
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO tabula_etapas
+        (empresa_id, rodada_id, ordem, tentativa, sala, sintese, conversa_id, criado_em)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(empresa, r.id, p.ordem, tentativa, p.sala, p.sintese, conversa, agora),
+    ]);
+    await enviarMensagemConversa(
+      db,
+      u,
+      { id: conversa, sala: p.sala },
+      { texto: enunciado(r, p, falas), chave_idempotencia: CHAVE_MENSAGEM },
+      true,
+      agora,
+    );
+  }
+  if (aIniciar.length) etapas = await etapasDaRodada(db, empresa, r.id);
+
+  // 3) Estado da rodada.
+  const emAndamento = alvo.some((p) => {
+    const e = etapas.find((x) => x.ordem === p.ordem);
+    return !e || (!concluiu(e) && !falhou(e)) || (concluiu(e) && !tem(p));
+  });
+  const salaAtual = alvo.find((p) => {
+    const e = etapas.find((x) => x.ordem === p.ordem);
+    return !e || (!concluiu(e) && !falhou(e));
+  })?.sala;
+  if (!alvo.length) {
     await gravarEstado(db, empresa, r.id, 'concluida', agora);
-    return { estado: 'concluida', falas };
+    return resumo('concluida');
   }
-  // Etapas legadas podem ter registrado uma falha como fala. Dê a ela uma nova posição no histórico.
-  const ordem = (falas.at(-1)?.ordem ?? 0) + 1;
-  if (ordem > 8) throw new ErroCentral(409, 'LIMITE_DE_FALAS');
-  const anterior = await db
-    .prepare(
-      `SELECT et.tentativa, et.conversa_id, m.id AS mensagem_id,
-      a.estado, a.texto, a.id AS resposta_id, t.status AS tarefa
-    FROM tabula_etapas et
-    LEFT JOIN mensagens m ON m.empresa_id = et.empresa_id AND m.conversa_id = et.conversa_id
-      AND m.chave_idempotencia = ?
-    LEFT JOIN agente_respostas a ON a.empresa_id = m.empresa_id AND a.mensagem_id = m.id
-    LEFT JOIN tarefas t ON t.empresa_id = a.empresa_id AND t.chave_dedupe = 'agente:' || a.id
-    WHERE et.empresa_id = ? AND et.rodada_id = ? AND et.ordem = ?
-    ORDER BY et.tentativa DESC LIMIT 1`,
-    )
-    .bind(CHAVE_MENSAGEM, empresa, r.id, ordem)
-    .first<{
-      tentativa: number;
-      conversa_id: string;
-      mensagem_id: string | null;
-      estado: string | null;
-      texto: string | null;
-      resposta_id: string | null;
-      tarefa: string | null;
-    }>();
-  if (anterior?.estado === 'respondida' || anterior?.estado === 'esclarecimento') {
-    await db
-      .prepare(
-        `INSERT OR IGNORE INTO tabula_falas
-      (id, empresa_id, rodada_id, ordem, sala, sintese, conversa_id, mensagem_id, estado, texto, criado_em)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(
-        crypto.randomUUID(),
-        empresa,
-        r.id,
-        ordem,
-        etapa.sala,
-        etapa.sintese,
-        anterior.conversa_id,
-        anterior.mensagem_id,
-        anterior.estado,
-        anterior.texto?.slice(0, 6000) ?? null,
-        agora,
-      )
-      .run();
-    return { estado: 'aberta', falas: await falasDaRodada(db, empresa, r.id) };
-  }
-
-  const falhou =
-    anterior?.tarefa === 'falhou' ||
-    anterior?.estado === 'indisponivel' ||
-    anterior?.estado === 'falhou';
-  if (falhou && !retomar) {
+  if (emAndamento) return resumo('aguardando', salaAtual ? { sala: salaAtual } : {});
+  if (falhas.length && !retomar) {
     await gravarEstado(db, empresa, r.id, 'interrompida', agora);
-    return { estado: 'interrompida', falas, sala: etapa.sala };
+    return resumo('interrompida', { sala: falhas[0]!.sala });
   }
-  if (r.estado === 'interrompida') await gravarEstado(db, empresa, r.id, 'aberta', agora);
-  if (anterior?.mensagem_id && !falhou) return { estado: 'aguardando', falas, sala: etapa.sala };
-
-  const tentativa = anterior ? anterior.tentativa + (falhou ? 1 : 0) : 1;
-  const conversa = `${r.id}:${ordem}:${tentativa}`;
-  await db.batch([
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO conversas (id, empresa_id, sala, autor_id, criado_em)
-      VALUES (?, ?, ?, ?, ?)`,
-      )
-      .bind(conversa, empresa, etapa.sala, u.id, agora),
-    db
-      .prepare(
-        `INSERT OR IGNORE INTO tabula_etapas
-      (empresa_id, rodada_id, ordem, tentativa, sala, sintese, conversa_id, criado_em)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .bind(empresa, r.id, ordem, tentativa, etapa.sala, etapa.sintese, conversa, agora),
-  ]);
-  await enviarMensagemConversa(
-    db,
-    u,
-    { id: conversa, sala: etapa.sala },
-    {
-      texto: enunciado(r, etapa, falas),
-      chave_idempotencia: CHAVE_MENSAGEM,
-    },
-    true,
-    agora,
-  );
-  return { estado: 'aguardando', falas, sala: etapa.sala };
+  return resumo('aguardando', salaAtual ? { sala: salaAtual } : {});
 }
 
 /** A fila fecha a etapa concluída e inicia a próxima sem depender da aba aberta. */
@@ -225,8 +336,7 @@ export function criarManipuladorTabula(db: D1Database, agentesAtivos: boolean): 
       return;
     }
     try {
-      const resultado = await avancarTabula(db, usuario, r, false, ctx.agora());
-      if (resultado.estado === 'aberta') await avancarTabula(db, usuario, r, false, ctx.agora());
+      await avancarTabula(db, usuario, r, false, ctx.agora());
     } catch (e) {
       if (
         e instanceof ErroCentral &&

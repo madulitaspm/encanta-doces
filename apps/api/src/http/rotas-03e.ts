@@ -75,6 +75,20 @@ const corpo = async <T>(c: C, schema: z.ZodType<T>): Promise<T> => {
   return r.data;
 };
 
+/** Cota efetiva da empresa: a definida em `ia_cotas_empresa` (nunca acima do teto global) ou o padrão. */
+async function limiteDaEmpresa(
+  db: D1Database,
+  empresaId: string,
+  cfg: { limiteNeuronsDia: number; limiteNeuronsEmpresaDia: number } | undefined,
+): Promise<number> {
+  if (!cfg) return 0;
+  const r = await db
+    .prepare(`SELECT limite_neurons_dia AS n FROM ia_cotas_empresa WHERE empresa_id = ?`)
+    .bind(empresaId)
+    .first<{ n: number }>();
+  return Math.min(cfg.limiteNeuronsDia, r?.n ?? cfg.limiteNeuronsEmpresaDia);
+}
+
 export function registrarRotas03E(
   app: Hono<Ambiente>,
   autenticado: MiddlewareHandler<Ambiente>,
@@ -453,7 +467,7 @@ export function registrarRotas03E(
       por_reuniao: reunioes.results,
       limite_neurons_dia: a?.config.limiteNeuronsDia ?? 0,
       limite_chamadas_dia: a?.config.limiteChamadasDia ?? 0,
-      limite_neurons_empresa_dia: a?.config.limiteNeuronsEmpresaDia ?? 0,
+      limite_neurons_empresa_dia: await limiteDaEmpresa(db(c), u(c).empresaId, a?.config),
       modelo: a?.modelo.id ?? null,
     });
   });

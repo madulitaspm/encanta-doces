@@ -47,6 +47,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   // Gestão de usuários (só a proprietária; o servidor confere) e registro persistente da Tábula.
   /^\/api\/acesso\/usuarios\/[A-Za-z0-9._@-]{1,64}\/revogar-tudo$/,
   /^\/api\/tabula\/rodadas$/,
+  /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/falas\/[1-8]\/lida$/, // só marca a fala como lida; não chama a IA
   // Feedback e gestão das notas privadas, com autoria e versão verificadas no servidor.
   /^\/api\/minha-memoria$/,
   /^\/api\/minha-memoria\/[A-Za-z0-9-]{1,64}\/(corrigir|esquecer)$/,

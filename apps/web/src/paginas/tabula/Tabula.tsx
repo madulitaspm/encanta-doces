@@ -13,13 +13,16 @@ import { EstadoVazio } from '../../componentes/estados';
 import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { nomeDoGuardiao } from '../central/rotulos';
+import { Ativo } from '../../componentes/EspacoReservado';
+import { apresentacaoDe } from '../conselho/guardioes';
 import { CenaTabula } from './CenaTabula';
+import { esperaDaMesa, estadosDaMesa, proximaFala, type ParticipanteDoDialogo } from './dialogo';
 import { passosDaReuniao } from './reuniao';
-import { ControlesReuniao, useReuniao } from './ReuniaoTabula';
+import { BalaoRPG, ControlesReuniao, useReuniao } from './ReuniaoTabula';
 
 const SALA_SINTESE = 'planner';
-const ESPERA_MS = 3000;
-const TENTATIVAS = 60;
+const ESPERA_MS = 2500;
+const TENTATIVAS = 120;
 const esperar = () => new Promise<void>((r) => setTimeout(r, ESPERA_MS));
 
 const especialidades: Record<string, readonly string[]> = {
@@ -83,10 +86,24 @@ const validarFalas = (b: unknown): FalaGuardada[] =>
       propostaEncaminhada: x.proposta_encaminhada === true,
     };
   });
+const validarParticipantes = (b: unknown): ParticipanteDoDialogo[] =>
+  lista(obj(b).participantes ?? obj(b).estados ?? []).map((p) => {
+    const x = obj(p);
+    return { sala: texto(x.sala), sintese: x.sintese === true, estado: texto(x.estado) };
+  });
 const validarAvanco = (b: unknown) => ({
   estado: texto(obj(b).estado),
   sala: textoOuNulo(obj(b).sala ?? null),
   falas: validarFalas(b),
+  participantes: validarParticipantes(b),
+});
+/** Rodada registrada: falas, estado real de cada Guardião e as falas que a pessoa já leu. */
+const validarRodada = (b: unknown) => ({
+  estado: texto(obj(b).estado),
+  pergunta: texto(obj(b).pergunta),
+  falas: validarFalas(b),
+  participantes: validarParticipantes(b),
+  lidas: lista(obj(b).leituras ?? []).map((n) => inteiro(n)),
 });
 
 function ListaFalas({
@@ -245,6 +262,10 @@ export function Tabula() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [etapa, setEtapa] = useState<string | null>(null);
   const [etapaSala, setEtapaSala] = useState<string | null>(null);
+  const [participantes, setParticipantes] = useState<ParticipanteDoDialogo[]>([]);
+  const [lidas, setLidas] = useState<ReadonlySet<number>>(new Set());
+  const [rodadaId, setRodadaId] = useState<string | null>(null);
+  const [estadoRodada, setEstadoRodada] = useState<string | null>(null);
   const [relida, setRelida] = useState<{ id: string; falas: FalaGuardada[] } | null>(null);
   const [erroRelida, setErroRelida] = useState(false);
   const falasDaMesa = relida ? relida.falas : falas;
@@ -252,6 +273,11 @@ export function Tabula() {
     passosDaReuniao(falasDaMesa, nomeDoGuardiao),
     relida ? `rever:${relida.id}` : 'ao-vivo',
   );
+  // Diálogo estilo RPG (ao vivo): uma fala por vez, na ordem em que os Guardiões terminaram.
+  const falaAtual = relida ? null : proximaFala(falas, lidas);
+  const passoAtual = falaAtual ? (passosDaReuniao([falaAtual], nomeDoGuardiao)[0] ?? null) : null;
+  const estadosMesa = relida ? undefined : estadosDaMesa(participantes, falas, lidas, falaAtual);
+  const espera = esperaDaMesa(participantes, estadoRodada);
   const viva = useRef(true);
   const emCurso = useRef(false);
   useEffect(() => {
@@ -268,10 +294,26 @@ export function Tabula() {
     setEtapa(null);
     setEtapaSala(null);
     setFalas([]);
+    setParticipantes([]);
+    setLidas(new Set());
+    setEstadoRodada(null);
     setRelida(null);
     setRodando(true);
     try {
       const id = await abrir();
+      setRodadaId(id);
+      if (retomar) {
+        // Retoma exatamente de onde parou: falas, estado de cada Guardião e o que já foi lido.
+        const salva = await cliente.obter(
+          `/api/tabula/rodadas/${encodeURIComponent(id)}`,
+          validarRodada,
+        );
+        if (!viva.current) return;
+        setFalas(salva.falas);
+        setParticipantes(salva.participantes);
+        setLidas(new Set(salva.lidas));
+        setPergunta(salva.pergunta);
+      }
       for (let i = 0; i < TENTATIVAS && viva.current; i++) {
         const r = await cliente.enviar(
           `/api/tabula/rodadas/${encodeURIComponent(id)}/avancar`,
@@ -280,6 +322,8 @@ export function Tabula() {
         );
         if (!viva.current) return;
         setFalas(r.falas);
+        setParticipantes(r.participantes);
+        setEstadoRodada(r.estado);
         setEtapa(r.sala ? nomeDoGuardiao(r.sala) : null);
         setEtapaSala(r.sala || null);
         if (r.estado === 'concluida') {
@@ -310,6 +354,22 @@ export function Tabula() {
       }
     }
   }
+
+  /** Confirmação de leitura: só grava a leitura no servidor; NÃO faz nova consulta à IA. */
+  const lerFala = (ordem: number) => {
+    setLidas((l) => new Set(l).add(ordem));
+    if (!rodadaId) return;
+    cliente
+      .enviar(
+        `/api/tabula/rodadas/${encodeURIComponent(rodadaId)}/falas/${ordem}/lida`,
+        {},
+        (b) => obj(b).ok === true,
+      )
+      .catch(() => {
+        if (viva.current)
+          setAviso('Não foi possível registrar esta leitura agora; ela vale só nesta tela.');
+      });
+  };
 
   /** Releitura de uma rodada registrada: só leitura (GET), sem chamar a IA. */
   const rever = async (id: string) => {
@@ -366,9 +426,41 @@ export function Tabula() {
                   etapa={etapaSala}
                   falas={falasDaMesa}
                   convocados={ordem}
-                  fala={reuniao.atual}
+                  fala={relida ? reuniao.atual : passoAtual}
+                  {...(estadosMesa ? { estadosMesa } : {})}
+                  {...(!relida
+                    ? {
+                        balao: ({ posicao, x, y }) =>
+                          passoAtual ? (
+                            <BalaoRPG
+                              key={passoAtual.ordem}
+                              passo={passoAtual}
+                              especialidade={apresentacaoDe(passoAtual.sala)?.especialidade ?? ''}
+                              retrato={<Ativo id={`guardiao-${passoAtual.sala}`} tamanho={44} />}
+                              posicao={posicao}
+                              x={x}
+                              y={y}
+                              ultimo={
+                                proximaFala(
+                                  falas.filter((f) => f.ordem !== passoAtual.ordem),
+                                  lidas,
+                                ) === null
+                              }
+                              aoContinuar={() => lerFala(passoAtual.ordem)}
+                            />
+                          ) : null,
+                      }
+                    : {})}
                 />
-                <ControlesReuniao r={reuniao} />
+                {relida ? <ControlesReuniao r={reuniao} /> : null}
+                {!relida && !passoAtual && rodando && espera === 'pensando' ? (
+                  <p role="status" className="tabula-pensando">
+                    <span aria-hidden="true">…</span> Os Guardiões ainda estão pensando.
+                  </p>
+                ) : null}
+                {!relida && !passoAtual && estadoRodada === 'concluida' && falas.length > 0 ? (
+                  <p role="status">Rodada concluída: todos os pareceres foram lidos.</p>
+                ) : null}
                 {veCentral ? <PropostasNaReuniao /> : null}
               </div>
               <div className="tabula-lateral" role="group" aria-labelledby="titulo-nova-reuniao">
@@ -463,7 +555,10 @@ export function Tabula() {
         </p>
       ) : null}
       {falasDaMesa.length ? (
-        <Secao titulo="O que a mesa disse">
+        <Secao titulo={estadoRodada === 'concluida' ? 'Ata da reunião' : 'O que a mesa disse'}>
+          {estadoRodada === 'concluida' && pergunta ? (
+            <p className="nota">Pauta: {pergunta}</p>
+          ) : null}
           <ListaFalas
             falas={falasDaMesa}
             rotulo="Falas da Tábula"

@@ -83,6 +83,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   ),
   P('/api/tabula/rodadas', 'entradas:criar'),
   P(
+    '/api/tabula/rodadas/:id/falas/:ordem/lida',
+    'entradas:criar',
+    [],
+    'Só grava que a fala foi lida; não chama a IA.',
+  ),
+  P(
     '/api/tabula/rodadas/:id/avancar',
     'entradas:criar',
     ['texto_livre'],

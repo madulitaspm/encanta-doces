@@ -10,7 +10,12 @@ import {
   type C,
   type OpcoesApp,
 } from '../conversas/servico';
-import { avancarTabula, falasDaRodada, type RodadaTabula } from '../conversas/tabula';
+import {
+  avancarTabula,
+  falasDaRodada,
+  situacaoDaRodada,
+  type RodadaTabula,
+} from '../conversas/tabula';
 import { resolverAgentes } from '../agentes/manipulador';
 
 /**
@@ -222,6 +227,34 @@ export function registrarRotasTabula(
     },
   );
 
+  // Confirmação de leitura: só grava que a pessoa leu a fala. NÃO chama a IA nem avança processamento.
+  app.post(
+    '/api/tabula/rodadas/:id/falas/:ordem/lida',
+    autenticado,
+    permissao('entradas:criar'),
+    async (c) => {
+      privado(c);
+      const r = await minha(c);
+      const ordem = Number(c.req.param('ordem'));
+      if (!Number.isInteger(ordem) || ordem < 1 || ordem > 8) throw naoEncontrado();
+      const res = await db(c)
+        .prepare(
+          `INSERT OR IGNORE INTO tabula_leituras (empresa_id, rodada_id, ordem, lida_em)
+           SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM tabula_falas WHERE empresa_id = ? AND rodada_id = ? AND ordem = ?)`,
+        )
+        .bind(u(c).empresaId, r.id, ordem, relogio(), u(c).empresaId, r.id, ordem)
+        .run();
+      const existe = await db(c)
+        .prepare(
+          `SELECT 1 AS x FROM tabula_leituras WHERE empresa_id = ? AND rodada_id = ? AND ordem = ?`,
+        )
+        .bind(u(c).empresaId, r.id, ordem)
+        .first();
+      if (!existe) throw naoEncontrado();
+      return c.json({ ok: true, nova: (res.meta?.changes ?? 0) === 1 });
+    },
+  );
+
   app.get('/api/tabula/rodadas', autenticado, permissao('entradas:ler'), async (c) => {
     privado(c);
     const r = await db(c)
@@ -237,9 +270,13 @@ export function registrarRotasTabula(
     privado(c);
     const r = await minha(c);
     const falas = await falasDaRodada(db(c), u(c).empresaId, r.id);
+    const situacao = await situacaoDaRodada(db(c), u(c).empresaId, r);
     // Falas de sala que o perfil não pode mais usar ficam ocultas (sem texto).
     return c.json({
       ...r,
+      // Estado REAL de cada Guardião (aguardando, pensando, pronta, falhou) e falas já lidas.
+      estados: situacao.estados,
+      leituras: situacao.leituras,
       participantes: JSON.parse(r.participantes) as string[],
       falas: falas.map((x) =>
         podeNaSala(u(c).perfil, x.sala)

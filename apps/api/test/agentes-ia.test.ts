@@ -799,6 +799,99 @@ describe('Tábula com a IA desligada (ambiente publicado sem Workers AI)', () =>
   });
 });
 
+describe('Tábula simultânea: ordem real de conclusão, leitura sem IA e falha individual', () => {
+  const abrir = async (participantes: string[], sintese = false) => {
+    const { id } = await j<{ id: string }>('dona', 'POST', '/api/tabula/rodadas', {
+      pergunta: 'Como vender no verão?',
+      participantes,
+      sintese,
+    });
+    return id;
+  };
+
+  it('todos começam juntos e a fala segue a ordem em que terminaram, não a ordem escolhida', async () => {
+    const { modelo } = await mundo([responder('Resposta A'), responder('Resposta B')]);
+    const id = await abrir(['financeiro', 'producao']);
+    await j('dona', 'POST', `/api/tabula/rodadas/${id}/avancar`, {});
+    expect(await m!.contar('tabula_etapas')).toBe(2);
+    // O Financeiro só fica pronto para a fila depois: a Produção termina primeiro e fala primeiro.
+    await m!.db
+      .prepare(
+        `UPDATE tarefas SET proxima_tentativa_em = proxima_tentativa_em + 250000
+          WHERE chave_dedupe IN (SELECT 'agente:' || a.id FROM agente_respostas a WHERE a.guardiao = 'financeiro')`,
+      )
+      .run();
+    await m!.cron(2);
+    expect(
+      (await j('dona', 'GET', `/api/tabula/rodadas/${id}`)).falas.map((f: Obj) => f.sala),
+    ).toEqual(['producao']);
+    await m!.cron(5);
+    const r = await j('dona', 'GET', `/api/tabula/rodadas/${id}`);
+    expect(r.falas.map((f: Obj) => f.sala)).toEqual(['producao', 'financeiro']);
+    expect(r.falas.map((f: Obj) => f.ordem)).toEqual([1, 2]);
+    expect(r.estados.map((e: Obj) => e.estado)).toEqual(['pronta', 'pronta']);
+    expect(modelo.pedidos).toHaveLength(2);
+  });
+
+  it('confirmar a leitura só grava a leitura: nenhuma chamada nova à IA e nada de reenvio', async () => {
+    const { modelo } = await mundo([responder('Resposta A')]);
+    const id = await abrir(['financeiro']);
+    await j('dona', 'POST', `/api/tabula/rodadas/${id}/avancar`, {});
+    await m!.cron(4);
+    const antes = modelo.pedidos.length;
+    const rota = `/api/tabula/rodadas/${id}/falas/1/lida`;
+    expect((await m!.json('POST', rota, 'dona', {})).corpo).toMatchObject({ ok: true, nova: true });
+    expect((await m!.json('POST', rota, 'dona', {})).corpo).toMatchObject({
+      ok: true,
+      nova: false,
+    });
+    await m!.cron(3);
+    expect(modelo.pedidos).toHaveLength(antes);
+    expect(await m!.contar('tabula_leituras')).toBe(1);
+    const r = await j('dona', 'GET', `/api/tabula/rodadas/${id}`);
+    expect(r.leituras).toEqual([1]);
+    // Fala inexistente e outra pessoa: 404 uniforme.
+    expect(
+      (await m!.json('POST', `/api/tabula/rodadas/${id}/falas/5/lida`, 'dona', {})).status,
+    ).toBe(404);
+    expect((await m!.req('POST', rota, 'dev-proprietaria', {})).status).toBe(404);
+  });
+
+  it('a falha de um Guardião não derruba os outros, e o estado mostra a falha real', async () => {
+    await mundo([
+      responder('Parecer do Financeiro'),
+      new ErroModelo('INDISPONIVEL', 'falha fictícia'),
+    ]);
+    const id = await abrir(['financeiro', 'producao']);
+    await j('dona', 'POST', `/api/tabula/rodadas/${id}/avancar`, {});
+    await m!.cron(6);
+    const r = await j('dona', 'GET', `/api/tabula/rodadas/${id}`);
+    expect(r.falas).toHaveLength(1);
+    expect(r.falas[0].sala).toBe('financeiro');
+    const porSala = Object.fromEntries(r.estados.map((e: Obj) => [e.sala, e.estado]));
+    expect(porSala).toEqual({ financeiro: 'pronta', producao: 'falhou' });
+  });
+
+  it('a síntese só começa depois de TODOS os pareceres', async () => {
+    const { modelo } = await mundo([
+      responder('Parecer 1'),
+      responder('Parecer 2'),
+      responder('Síntese final'),
+    ]);
+    const id = await abrir(['financeiro', 'producao'], true);
+    await j('dona', 'POST', `/api/tabula/rodadas/${id}/avancar`, {});
+    expect(await m!.contar('tabula_etapas')).toBe(2);
+    expect(modelo.pedidos).toHaveLength(0);
+    await m!.cron(8);
+    const r = await j('dona', 'GET', `/api/tabula/rodadas/${id}`);
+    expect(r.falas).toHaveLength(3);
+    expect(r.falas[2].sintese === 1 || r.falas[2].sintese === true).toBe(true);
+    expect(r.falas[2].sala).toBe('planner');
+    expect(r.estado).toBe('concluida');
+    expect(modelo.pedidos).toHaveLength(3);
+  });
+});
+
 describe('evolução dos Guardiões: continuidade, menor privilégio e feedback', () => {
   it('reabre a Tábula pelo mesmo passo, retoma falha sem repetir parecer concluído e conclui a síntese', async () => {
     const { modelo } = await mundo([
@@ -816,7 +909,8 @@ describe('evolução dos Guardiões: continuidade, menor privilégio e feedback'
     const avancar = (retomar = false) => j('dona', 'POST', `${base}/${id}/avancar`, { retomar });
     expect((await avancar()).estado).toBe('aguardando');
     expect((await avancar()).estado).toBe('aguardando');
-    expect(await m!.contar('tabula_etapas')).toBe(1);
+    // Os dois Guardiões começam JUNTOS (uma etapa cada); repetir a chamada não duplica nada.
+    expect(await m!.contar('tabula_etapas')).toBe(2);
     expect((await m!.req('POST', `${base}/${id}/avancar`, 'dev-proprietaria', {})).status).toBe(
       404,
     );

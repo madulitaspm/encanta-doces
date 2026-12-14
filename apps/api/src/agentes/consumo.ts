@@ -77,9 +77,18 @@ export async function reservarChamada(
       .prepare(
         `UPDATE agente_consumo
             SET chamadas = chamadas + 1, neurons_reservados = neurons_reservados + ?1, atualizado_em = ?2
-          WHERE empresa_id = ?3 AND dia = ?4 AND chamadas + 1 <= ?5 AND neurons_reservados + ?1 <= ?6`,
+          WHERE empresa_id = ?3 AND dia = ?4 AND chamadas + 1 <= ?5
+            AND neurons_reservados + ?1 <= MIN(?7, COALESCE((SELECT limite_neurons_dia FROM ia_cotas_empresa WHERE empresa_id = ?3), ?6))`,
       )
-      .bind(neurons, agora, empresaId, dia, c.limiteChamadasDia, c.limiteNeuronsEmpresaDia)
+      .bind(
+        neurons,
+        agora,
+        empresaId,
+        dia,
+        c.limiteChamadasDia,
+        c.limiteNeuronsEmpresaDia,
+        c.limiteNeuronsDia,
+      )
       .run();
     if ((e.meta.changes ?? 0) !== 1) {
       await db

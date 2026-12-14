@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 137 rotas.
+Total: 138 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ Total: 137 rotas.
 | GET | `/api/tabula/rodadas` | `entradas:ler` | texto_livre | Só as rodadas da própria pessoa; no-store. |
 | GET | `/api/tabula/rodadas/:id` | `entradas:ler` | texto_livre | Só da própria pessoa (404 uniforme); no-store. |
 | POST | `/api/tabula/rodadas` | `entradas:criar` | — |  |
+| POST | `/api/tabula/rodadas/:id/falas/:ordem/lida` | `entradas:criar` | — | Só grava que a fala foi lida; não chama a IA. |
 | POST | `/api/tabula/rodadas/:id/avancar` | `entradas:criar` | texto_livre | Etapa idempotente, só para autor e salas do perfil; no-store. |
 | POST | `/api/tabula/rodadas/:id/falas` | `entradas:criar` | — |  |
 | POST | `/api/tabula/rodadas/:id/concluir` | `entradas:criar` | — |  |

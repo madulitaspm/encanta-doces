@@ -1,10 +1,11 @@
-import { useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { Sala } from '../../api/validadores03e';
 import { Link } from '../../app/roteador';
 import { Ativo } from '../../componentes/EspacoReservado';
 import { ROTULO_ESTADO_CARTA, type EstadoCarta } from '../conselho/CartaGuardiao';
 import { apresentacaoDe } from '../conselho/guardioes';
 import type { Passo } from './reuniao';
+import { ROTULO_MESA, type EstadoMesa } from './dialogo';
 import { BalaoDaReuniao } from './ReuniaoTabula';
 
 /**
@@ -43,6 +44,14 @@ export function posicaoDoBalao(x: number, y: number): string {
   return `b-${horiz} b-${vert}`;
 }
 
+/** Cor do ponto de cada estado real da mesa, reaproveitando as classes visuais existentes. */
+function classeDaMesa(m: EstadoMesa): EstadoCarta {
+  if (m === 'pensando') return 'analisando';
+  if (m === 'falha') return 'falha';
+  if (m === 'aguardando') return 'aguardando';
+  return 'concluido';
+}
+
 export function estadoDoLugar(
   sala: string,
   etapa: string | null,
@@ -62,6 +71,8 @@ export function CenaTabula({
   falas,
   convocados,
   fala = null,
+  estadosMesa,
+  balao,
 }: {
   salas: readonly Sala[];
   /** Id da sala cujo parecer está em andamento agora, se houver. */
@@ -70,6 +81,10 @@ export function CenaTabula({
   convocados: readonly string[];
   /** Fala que a reprodução visual destaca agora (balão + aura no Guardião). */
   fala?: Passo | null;
+  /** Estado REAL de cada lugar (aguardando, pensando, pronta, falando, lida, falha); vem do servidor. */
+  estadosMesa?: Readonly<Record<string, EstadoMesa>>;
+  /** Balão próprio (diálogo estilo RPG). Sem ele, vale o balão da reprodução visual. */
+  balao?: (p: { posicao: string; x: number; y: number }) => ReactNode;
 }) {
   const [aberto, setAberto] = useState<string | null>(null);
   const aoSair = (e: FocusEvent<HTMLElement>) => {
@@ -87,7 +102,9 @@ export function CenaTabula({
             const g = apresentacaoDe(s.id);
             const pos = ASSENTO[s.id];
             if (!g || !pos) return null;
-            const estado = estadoDoLugar(s.id, etapa, falas);
+            const mesa = estadosMesa?.[s.id];
+            const estado = mesa ? classeDaMesa(mesa) : estadoDoLugar(s.id, etapa, falas);
+            const rotulo = mesa ? ROTULO_MESA[mesa] : ROTULO_ESTADO_CARTA[estado];
             const id = `tabula-dica-${s.id}`;
             const lado = pos[0] < 30 ? 'esq' : pos[0] > 70 ? 'dir' : 'meio';
             const vert = pos[1] > 50 ? 'acima' : 'abaixo';
@@ -95,8 +112,8 @@ export function CenaTabula({
               <div
                 key={s.id}
                 className={`tabula-lugar tabula-lugar-${estado} dica-${lado} dica-${vert}${
-                  fala?.sala === s.id ? ' tabula-lugar-falando' : ''
-                }`}
+                  fala?.sala === s.id || mesa === 'falando' ? ' tabula-lugar-falando' : ''
+                }${mesa ? ` tabula-mesa-${mesa}` : ''}`}
                 style={{ left: `${pos[0]}%`, top: `${pos[1]}%` }}
                 onMouseEnter={() => setAberto(s.id)}
                 onMouseLeave={() => setAberto((a) => (a === s.id ? null : a))}
@@ -106,7 +123,7 @@ export function CenaTabula({
                 <button
                   type="button"
                   className="tabula-assento"
-                  aria-label={`${g.nome}: ${ROTULO_ESTADO_CARTA[estado]}`}
+                  aria-label={`${g.nome}: ${rotulo}`}
                   aria-describedby={aberto === s.id ? id : undefined}
                   aria-expanded={aberto === s.id}
                   onClick={() => setAberto((a) => (a === s.id ? null : s.id))}
@@ -120,7 +137,7 @@ export function CenaTabula({
                     <span>{g.especialidade}</span>
                     <span>{g.descricao}</span>
                     <span>
-                      Estado: <b>{ROTULO_ESTADO_CARTA[estado]}</b>
+                      Estado: <b>{rotulo}</b>
                       {convocados.length > 0 && !convocados.includes(s.id)
                         ? ' (fora desta pauta)'
                         : ''}
@@ -134,7 +151,14 @@ export function CenaTabula({
             );
           })}
         </div>
-        {fala && ASSENTO[fala.sala] ? (
+        {balao && fala && ASSENTO[fala.sala]
+          ? balao({
+              posicao: posicaoDoBalao(ASSENTO[fala.sala]![0], ASSENTO[fala.sala]![1]),
+              x: ASSENTO[fala.sala]![0],
+              y: ASSENTO[fala.sala]![1],
+            })
+          : null}
+        {!balao && fala && ASSENTO[fala.sala] ? (
           <BalaoDaReuniao
             key={fala.ordem}
             passo={fala}

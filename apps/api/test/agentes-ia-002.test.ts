@@ -332,6 +332,47 @@ describe('configuração do gpt-oss: esforço baixo, formato, tempo e teto por e
   });
 });
 
+describe('cota de IA configurável por empresa', () => {
+  const cfg = { ...CFG, limiteNeuronsDia: 100, limiteNeuronsEmpresaDia: 60, limiteChamadasDia: 50 };
+  const cota = (empresa: string, limite: number) =>
+    m!.db
+      .prepare(
+        `INSERT OR REPLACE INTO ia_cotas_empresa (empresa_id, limite_neurons_dia, definido_em, definido_por) VALUES (?, ?, 1, 'teste')`,
+      )
+      .bind(empresa, limite)
+      .run();
+
+  it('a cota da empresa substitui o padrão (para menos) e a reserva atômica a respeita', async () => {
+    await mundo([responder('x')]);
+    await cota('emp-a', 30);
+    expect((await reservarChamada(m!.db, 'emp-a', '2027-02-01', 20, cfg, 1)).ok).toBe(true);
+    expect((await reservarChamada(m!.db, 'emp-a', '2027-02-01', 20, cfg, 1)).ok).toBe(false); // 40 > 30
+    // outra empresa continua no padrão (60)
+    expect((await reservarChamada(m!.db, 'emp-b', '2027-02-01', 50, cfg, 1)).ok).toBe(true);
+    // a recusa devolve a reserva global: ficou só 20 + 50
+    const g = await m!.db
+      .prepare(`SELECT neurons_reservados AS n FROM agente_consumo_global WHERE dia = '2027-02-01'`)
+      .first<{ n: number }>();
+    expect(g!.n).toBe(70);
+  });
+
+  it('cota maior que o padrão vale, mas NUNCA passa do teto global da aplicação', async () => {
+    await mundo([responder('x')]);
+    await cota('emp-a', 1000);
+    expect((await reservarChamada(m!.db, 'emp-a', '2027-02-02', 60, cfg, 1)).ok).toBe(true);
+    expect((await reservarChamada(m!.db, 'emp-a', '2027-02-02', 40, cfg, 1)).ok).toBe(true); // 100 = global
+    expect((await reservarChamada(m!.db, 'emp-a', '2027-02-02', 1, cfg, 1)).ok).toBe(false);
+  });
+
+  it('cota zero bloqueia só aquela empresa; valor absurdo é rejeitado pelo banco', async () => {
+    await mundo([responder('x')]);
+    await cota('emp-a', 0);
+    expect((await reservarChamada(m!.db, 'emp-a', '2027-02-03', 1, cfg, 1)).ok).toBe(false);
+    expect((await reservarChamada(m!.db, 'emp-b', '2027-02-03', 1, cfg, 1)).ok).toBe(true);
+    await expect(cota('emp-a', 99999)).rejects.toThrow();
+  });
+});
+
 describe('consumo GLOBAL (UTC) e bloqueio seguro', () => {
   it('o teto global vale para TODAS as empresas; o da empresa limita cada uma', async () => {
     await mundo([responder('x')]);
