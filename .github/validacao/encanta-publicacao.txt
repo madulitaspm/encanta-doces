@@ -1,2 +1,2 @@
 Disparo da publicacao privada de validacao (Encanta Doces). Sem dados nem segredos.
-Tentativa: 16 (fase D com diagnostico seguro da validacao de privacidade; migracoes 0052-0059 ja aplicadas)
+Tentativa: 17 (fase D com diagnostico seguro; migracoes 0052-0059 ja aplicadas; token Cloudflare conferido)
