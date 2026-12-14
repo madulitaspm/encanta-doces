@@ -647,8 +647,10 @@ export interface SaldoEstoque {
   reservadoMilesimos: number;
   liberadoMilesimos: number;
   bloqueadoMilesimos: number;
-  /** Confirmado no checklist de produções em execução (derivado; não é baixa nem reserva de lote). */
-  emExecucaoMilesimos: number;
+  /** Confirmado no checklist de produções ainda sem consumo aprovado (derivado; não é baixa nem reserva de lote). */
+  comprometidoMilesimos: number;
+  /** Liberado menos o comprometido: o que ainda pode ser usado em novas produções. */
+  disponivelMilesimos: number;
 }
 export interface Saldos {
   hoje: string;
@@ -667,8 +669,12 @@ export function validarSaldos(bruto: unknown): Saldos {
         reservadoMilesimos: inteiro(x.reservado_milesimos),
         liberadoMilesimos: inteiro(x.liberado_milesimos),
         bloqueadoMilesimos: inteiro(x.bloqueado_milesimos),
-        emExecucaoMilesimos:
-          x.em_execucao_milesimos === undefined ? 0 : inteiro(x.em_execucao_milesimos),
+        comprometidoMilesimos:
+          x.comprometido_milesimos === undefined ? 0 : inteiro(x.comprometido_milesimos),
+        disponivelMilesimos:
+          x.disponivel_milesimos === undefined
+            ? inteiro(x.liberado_milesimos)
+            : inteiro(x.disponivel_milesimos),
       };
     }),
   };

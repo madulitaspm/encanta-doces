@@ -85,11 +85,21 @@ function Saldos() {
                 },
                 {
                   id: 'x',
-                  titulo: 'Em produção',
+                  titulo: 'Comprometido em produções',
                   numerica: true,
                   celula: (i) =>
                     formatarMilesimos(
-                      i.emExecucaoMilesimos,
+                      i.comprometidoMilesimos,
+                      nomes.unidadeItem(i.itemTipo, i.itemId),
+                    ),
+                },
+                {
+                  id: 'd',
+                  titulo: 'Disponível',
+                  numerica: true,
+                  celula: (i) =>
+                    formatarMilesimos(
+                      i.disponivelMilesimos,
                       nomes.unidadeItem(i.itemTipo, i.itemId),
                     ),
                 },

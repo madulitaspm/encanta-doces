@@ -169,6 +169,19 @@ describe('execução da produção (Operação)', () => {
     const m = await montar();
     const a = await m.conta('a@exemplo.com');
     const prod = await semear(m.db, a.empresa!, 'a');
+    await m.db.batch(
+      [
+        ['lote-ovo', 'ovoa', 20000],
+        ['lote-far', 'fara', 2_000_000],
+      ].map(([id, ins, saldo]) =>
+        m.db
+          .prepare(
+            `INSERT INTO lotes (id, empresa_id, item_tipo, insumo_id, origem_tipo, validade, validade_status, conservacao_status, estado, saldo_milesimos, criado_em)
+             VALUES (?, ?, 'insumo', ?, 'ajuste', '2030-01-01', 'confirmada', 'adequada', 'disponivel', ?, 0)`,
+          )
+          .bind(id, a.empresa!, ins, saldo),
+      ),
+    );
     const e = (await (
       await m.req('/api/producao/execucoes', { producao_id: prod }, a.cookie)
     ).json()) as { id: string };
@@ -235,14 +248,14 @@ describe('execução da produção (Operação)', () => {
     expect(depois).toEqual(antes);
   });
 
-  it('saldo do Estoque mostra "em produção" (derivado do checklist) sem baixa nem reserva; desfazer e finalizar zeram', async () => {
+  it('saldo do Estoque mostra o comprometido (derivado do checklist) sem baixa nem reserva; desfazer e finalizar zeram', async () => {
     const m = await montar();
     const a = await m.conta('a@exemplo.com');
     const prod = await semear(m.db, a.empresa!, 'a');
     await m.db
       .prepare(
-        `INSERT INTO lotes (id, empresa_id, item_tipo, insumo_id, origem_tipo, validade_status, conservacao_status, estado, saldo_milesimos, criado_em)
-         VALUES ('lote-ovo', ?, 'insumo', 'ovoa', 'ajuste', 'a_confirmar', 'a_confirmar', 'bloqueado', 20000, 0)`,
+        `INSERT INTO lotes (id, empresa_id, item_tipo, insumo_id, origem_tipo, validade, validade_status, conservacao_status, estado, saldo_milesimos, criado_em)
+         VALUES ('lote-ovo', ?, 'insumo', 'ovoa', 'ajuste', '2030-01-01', 'confirmada', 'adequada', 'disponivel', 20000, 0)`,
       )
       .bind(a.empresa!)
       .run();
@@ -251,31 +264,34 @@ describe('execução da produção (Operação)', () => {
     ).json()) as { id: string };
     const lerOvos = async () => {
       const r = (await (await m.req('/api/estoque', undefined, a.cookie)).json()) as {
-        itens: { item_id: string; fisico_milesimos: number; em_execucao_milesimos: number }[];
+        itens: { item_id: string; fisico_milesimos: number; comprometido_milesimos: number }[];
       };
       return r.itens.find((i) => i.item_id === 'ovoa');
     };
-    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, em_execucao_milesimos: 0 });
+    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, comprometido_milesimos: 0 });
     await m.req(
       `/api/producao/execucoes/${e.id}/itens/ingrediente/1`,
       { marcado: true, quantidade_usada_milesimos: 4000 },
       a.cookie,
     );
-    // Físico intacto; 4 ovos aparecem como "em produção"; nenhum movimento nem reserva.
-    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, em_execucao_milesimos: 4000 });
+    // Físico intacto; 4 ovos aparecem como comprometidos (disponível 16); nenhum movimento nem reserva.
+    expect(await lerOvos()).toMatchObject({
+      fisico_milesimos: 20000,
+      comprometido_milesimos: 4000,
+    });
     await m.req(
       `/api/producao/execucoes/${e.id}/itens/ingrediente/1`,
       { marcado: false },
       a.cookie,
     );
-    expect(await lerOvos()).toMatchObject({ em_execucao_milesimos: 0 });
+    expect(await lerOvos()).toMatchObject({ comprometido_milesimos: 0 });
     await m.req(
       `/api/producao/execucoes/${e.id}/itens/ingrediente/1`,
       { marcado: true, quantidade_usada_milesimos: 4000 },
       a.cookie,
     );
     await m.req(`/api/producao/execucoes/${e.id}/cancelar`, {}, a.cookie);
-    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, em_execucao_milesimos: 0 });
+    expect(await lerOvos()).toMatchObject({ fisico_milesimos: 20000, comprometido_milesimos: 0 });
     const reservas = await m.db
       .prepare('SELECT COUNT(*) AS n FROM reservas')
       .first<{ n: number }>();
@@ -315,5 +331,77 @@ describe('execução da produção (Operação)', () => {
     await expect(
       m.db.prepare(`DELETE FROM producao_execucoes WHERE id = ?`).bind(e.id).run(),
     ).rejects.toThrow();
+  });
+
+  it('duas produções não comprometem os mesmos ingredientes; finalizada mantém o comprometido até a produção ser realizada', async () => {
+    const m = await montar();
+    const a = await m.conta('a@exemplo.com');
+    const prod1 = await semear(m.db, a.empresa!, 'a');
+    await m.db
+      .prepare(
+        `INSERT INTO producoes (id, empresa_id, receita_versao_id, unidades_planejadas, data_planejada, estado, versao, criado_em)
+         VALUES ('prod2', ?, 'va', 10, '2026-12-21', 'planejada', 1, 0)`,
+      )
+      .bind(a.empresa!)
+      .run();
+    await m.db
+      .prepare(
+        `INSERT INTO lotes (id, empresa_id, item_tipo, insumo_id, origem_tipo, validade, validade_status, conservacao_status, estado, saldo_milesimos, criado_em)
+         VALUES ('lote-ovo', ?, 'insumo', 'ovoa', 'ajuste', '2030-01-01', 'confirmada', 'adequada', 'disponivel', 20000, 0)`,
+      )
+      .bind(a.empresa!)
+      .run();
+    const e1 = (await (
+      await m.req('/api/producao/execucoes', { producao_id: prod1 }, a.cookie)
+    ).json()) as { id: string };
+    const e2 = (await (
+      await m.req('/api/producao/execucoes', { producao_id: 'prod2' }, a.cookie)
+    ).json()) as { id: string };
+    const marcar = (id: string, q: number) =>
+      m.req(
+        `/api/producao/execucoes/${id}/itens/ingrediente/1`,
+        { marcado: true, quantidade_usada_milesimos: q },
+        a.cookie,
+      );
+    const ovos = async () =>
+      (
+        (await (await m.req('/api/estoque', undefined, a.cookie)).json()) as {
+          itens: Record<string, number | string>[];
+        }
+      ).itens.find((i) => i.item_id === 'ovoa');
+    expect((await marcar(e1.id, 15000)).status).toBe(200);
+    // A segunda produção não pode comprometer 6 (restam 5): 409 e nada muda.
+    expect((await marcar(e2.id, 6000)).status).toBe(409);
+    expect(await ovos()).toMatchObject({
+      fisico_milesimos: 20000,
+      comprometido_milesimos: 15000,
+      disponivel_milesimos: 5000,
+    });
+    expect((await marcar(e2.id, 5000)).status).toBe(200);
+    expect(await ovos()).toMatchObject({ comprometido_milesimos: 20000, disponivel_milesimos: 0 });
+    // Finalizar o temporizador NÃO libera: a produção segue planejada (consumo pendente de aprovação).
+    await m.req(`/api/producao/execucoes/${e1.id}/finalizar`, { unidades_reais: 10 }, a.cookie);
+    expect(await ovos()).toMatchObject({ comprometido_milesimos: 20000 });
+    // Quando a produção é realizada, o consumo físico (mecanismo existente) assume: sem contar duas vezes.
+    await m.db
+      .prepare(
+        `UPDATE producoes SET estado = 'realizada', versao = 2, unidades_produzidas = 10, evidencia = 'teste' WHERE id = ?`,
+      )
+      .bind(prod1)
+      .run();
+    // (A baixa física é feita pelo mecanismo existente na aprovação; aqui só se prova que o comprometido
+    // da produção realizada deixa de contar, sem criar movimento nem reserva.)
+    expect(await ovos()).toMatchObject({
+      fisico_milesimos: 20000,
+      comprometido_milesimos: 5000,
+      disponivel_milesimos: 15000,
+    });
+    // Nenhuma reserva de lote nem movimento foi criado pelo checklist.
+    const n = await m.db
+      .prepare(
+        'SELECT (SELECT COUNT(*) FROM reservas) AS r, (SELECT COUNT(*) FROM movimentos_estoque) AS mv',
+      )
+      .first<{ r: number; mv: number }>();
+    expect(n).toEqual({ r: 0, mv: 0 });
   });
 });

@@ -2,6 +2,8 @@ import type { Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Permissao } from '../auth/rbac';
 import { ErroCentral } from '../central/tipos';
+import { hojeDaEmpresa } from '../central/consultas';
+import { comprometidoPorInsumo, liberadoPorInsumo } from '../estoque/comprometimento';
 import { naoEncontrado, privado, type Ambiente, type C } from '../conversas/servico';
 
 /**
@@ -295,6 +297,30 @@ export function registrarRotasExecucao(
         : tipo === 'ingrediente'
           ? (b.quantidade_usada_milesimos ?? item.prevista)
           : null;
+      // Comprometimento: um ingrediente só pode ser confirmado se, descontado o que OUTRAS produções já
+      // comprometeram, restar saldo liberado (regras de lote/validade) para a quantidade.
+      let insumo: string | null = null;
+      if (tipo === 'ingrediente' && b.marcado) {
+        const it = await db(c)
+          .prepare(
+            `SELECT insumo_id FROM producao_execucao_itens WHERE empresa_id = ? AND execucao_id = ? AND tipo = 'ingrediente' AND ordem = ?`,
+          )
+          .bind(u(c).empresaId, e.id, ordem)
+          .first<{ insumo_id: string }>();
+        insumo = it?.insumo_id ?? null;
+        if (insumo && usada !== null) {
+          const [lib, comp] = await Promise.all([
+            liberadoPorInsumo(
+              db(c),
+              u(c).empresaId,
+              await hojeDaEmpresa(db(c), u(c).empresaId, relogio()),
+            ),
+            comprometidoPorInsumo(db(c), u(c).empresaId, { execucaoId: e.id, ordem }),
+          ]);
+          if ((lib.get(insumo) ?? 0) - (comp.get(insumo) ?? 0) < usada)
+            throw new ErroCentral(409, 'ESTOQUE_INSUFICIENTE');
+        }
+      }
       await db(c)
         .prepare(
           `UPDATE producao_execucao_itens SET confirmado = ?, quantidade_usada_milesimos = ?, confirmado_em = ?
@@ -310,6 +336,28 @@ export function registrarRotasExecucao(
           ordem,
         )
         .run();
+      // Conferência posterior à escrita (fecha a janela de duas confirmações simultâneas): se, somadas
+      // todas as produções, o comprometido passou do liberado, a confirmação é desfeita (falha segura).
+      if (insumo && usada !== null) {
+        const [lib, comp] = await Promise.all([
+          liberadoPorInsumo(
+            db(c),
+            u(c).empresaId,
+            await hojeDaEmpresa(db(c), u(c).empresaId, relogio()),
+          ),
+          comprometidoPorInsumo(db(c), u(c).empresaId),
+        ]);
+        if ((comp.get(insumo) ?? 0) > (lib.get(insumo) ?? 0)) {
+          await db(c)
+            .prepare(
+              `UPDATE producao_execucao_itens SET confirmado = 0, quantidade_usada_milesimos = NULL, confirmado_em = NULL
+                WHERE empresa_id = ? AND execucao_id = ? AND tipo = 'ingrediente' AND ordem = ?`,
+            )
+            .bind(u(c).empresaId, e.id, ordem)
+            .run();
+          throw new ErroCentral(409, 'ESTOQUE_INSUFICIENTE');
+        }
+      }
       return c.json(await detalhe(c, await buscar(c)));
     },
   );

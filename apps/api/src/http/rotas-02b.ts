@@ -6,6 +6,7 @@ import { hojeDaEmpresa } from '../central/consultas';
 import { ErroCentral } from '../central/tipos';
 import { loteDominio } from '../guardioes/estoque';
 import { COLUNAS_LOTE, type LoteMemoria } from '../memoria/memoria';
+import { comprometidoPorInsumo } from '../estoque/comprometimento';
 
 /**
  * Rotas de LEITURA da Fase 02B (sem escrita: tudo passa pela Central). Empresa do contexto
@@ -65,25 +66,17 @@ export function registrarRotas02B(
       else (r.bloqueado_milesimos as number) += l.disponivel_milesimos;
       resumo.set(k, r);
     }
-    // Grimorium G3: ingredientes já confirmados em produções EM EXECUÇÃO (derivado, sem escrita).
-    // Não é reserva de lote nem baixa: a baixa definitiva continua só pela proposta aprovada.
-    const emExec = await db(c)
-      .prepare(
-        `SELECT i.insumo_id AS insumo_id,
-                SUM(COALESCE(i.quantidade_usada_milesimos, i.quantidade_prevista_milesimos)) AS total
-           FROM producao_execucao_itens i
-           JOIN producao_execucoes e ON e.id = i.execucao_id AND e.empresa_id = i.empresa_id
-          WHERE i.empresa_id = ? AND i.tipo = 'ingrediente' AND i.confirmado = 1
-            AND e.estado IN ('em_andamento', 'pausada')
-          GROUP BY i.insumo_id`,
-      )
-      .bind(u(c).empresaId)
-      .all<{ insumo_id: string; total: number }>();
-    const mapaExec = new Map(emExec.results.map((x) => [x.insumo_id, x.total]));
-    const itens = [...resumo.values()].map((r) => ({
-      ...r,
-      em_execucao_milesimos: r.item_tipo === 'insumo' ? (mapaExec.get(String(r.item_id)) ?? 0) : 0,
-    }));
+    // Grimorium: quantidade COMPROMETIDA com produções (ingredientes confirmados no checklist que
+    // ainda não baixaram o estoque). O disponível para novas produções é o liberado menos o comprometido.
+    const mapaExec = await comprometidoPorInsumo(db(c), u(c).empresaId);
+    const itens = [...resumo.values()].map((r) => {
+      const comprometido = r.item_tipo === 'insumo' ? (mapaExec.get(String(r.item_id)) ?? 0) : 0;
+      return {
+        ...r,
+        comprometido_milesimos: comprometido,
+        disponivel_milesimos: Math.max(0, (r.liberado_milesimos as number) - comprometido),
+      };
+    });
     return c.json({ hoje: h, itens });
   });
 

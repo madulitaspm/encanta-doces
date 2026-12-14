@@ -156,7 +156,9 @@ function Painel({
       setErro(
         x instanceof ErroApi && x.codigo === 'EXECUCAO_ENCERRADA'
           ? 'Esta execução já foi encerrada.'
-          : 'Não foi possível registrar agora. Nada foi alterado; tente de novo.',
+          : x instanceof ErroApi && x.codigo === 'ESTOQUE_INSUFICIENTE'
+            ? 'Não há saldo disponível deste ingrediente: o que sobra já está comprometido com outra produção ou em lote que não pode ser usado. Nada foi alterado.'
+            : 'Não foi possível registrar agora. Nada foi alterado; tente de novo.',
       );
     } finally {
       setOcupado(false);
