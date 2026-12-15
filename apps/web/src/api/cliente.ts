@@ -18,6 +18,12 @@ export interface ClienteApi {
   enviar<T>(caminho: string, corpo: unknown, validar: Validador<T>): Promise<T>;
   /** Envio de UM arquivo para validação no servidor (rota única; nada é gravado sem `guardar=1`). */
   enviarArquivo?<T>(arquivo: File, validar: Validador<T>, guardar?: boolean): Promise<T>;
+  /** Envio de UM anexo (PDF, TXT ou CSV) a um vínculo próprio; só o texto lido é guardado. */
+  enviarAnexo?<T>(
+    arquivo: File,
+    destino: { vinculo: 'conversa' | 'rodada' | 'livro'; id: string; paginas?: number | null },
+    validar: Validador<T>,
+  ): Promise<T>;
 }
 
 const ROTA_DE_VALIDACAO_DE_ARQUIVO = '/api/materiais/arquivos/validar';
@@ -51,6 +57,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   // Gestão de usuários (só a proprietária; o servidor confere) e registro persistente da Tábula.
   /^\/api\/acesso\/usuarios\/[A-Za-z0-9._@-]{1,64}\/revogar-tudo$/,
   /^\/api\/tabula\/rodadas$/,
+  /^\/api\/anexos\/[A-Za-z0-9-]{1,64}\/excluir$/, // apaga o texto extraído de um anexo PRÓPRIO
   /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/falas\/[1-8]\/lida$/, // só marca a fala como lida; não chama a IA
   // Feedback e gestão das notas privadas, com autoria e versão verificadas no servidor.
   /^\/api\/minha-memoria$/,
@@ -217,9 +224,45 @@ export function criarCliente(opcoes: OpcoesCliente): ClienteApi {
     }
   }
 
+  async function enviarAnexo<T>(
+    arquivo: File,
+    destino: { vinculo: 'conversa' | 'rodada' | 'livro'; id: string; paginas?: number | null },
+    validar: Validador<T>,
+  ): Promise<T> {
+    const q = new URLSearchParams({ vinculo: destino.vinculo, id: destino.id, nome: arquivo.name });
+    if (destino.paginas) q.set('paginas', String(destino.paginas));
+    let resposta: Response;
+    try {
+      resposta = await executar(`/api/anexos?${q}`, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'content-type': 'application/octet-stream',
+          ...(opcoes.cabecalhos?.() ?? {}),
+        },
+        body: arquivo,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: opcoes.sinal,
+      });
+    } catch {
+      throw new ErroApi(opcoes.sinal.aborted ? 'cancelado' : 'rede');
+    }
+    if (!resposta.ok) {
+      const extra = extrairExtraErro(await resposta.json().catch(() => null));
+      throw new ErroApi(tipoPorStatus(resposta.status), resposta.status, extra);
+    }
+    try {
+      return validar(await resposta.json());
+    } catch {
+      throw new ErroApi('resposta-invalida', resposta.status);
+    }
+  }
+
   return {
     obter: (caminho, validar) => chamar('GET', caminho, undefined, validar),
     enviar: (caminho, corpo, validar) => chamar('POST', caminho, corpo, validar),
     enviarArquivo,
+    enviarAnexo,
   };
 }

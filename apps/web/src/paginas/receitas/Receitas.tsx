@@ -21,6 +21,7 @@ import { PortaoProtecao } from '../comum/PortaoProtecao';
 import { rotuloFicha, rotuloQualidade } from '../comum/rotulos03c';
 import { Voltar } from '../comum/Voltar';
 import { AtalhosDeRegistro } from '../comum/AtalhosDeRegistro';
+import { ImportarReceita } from './ImportarReceita';
 
 /** Lista de receitas (03C). Os campos da lista não são protegidos; o preço só existe no detalhe. */
 export function Receitas({ embutida }: { embutida?: string } = {}) {
@@ -43,6 +44,7 @@ export function Receitas({ embutida }: { embutida?: string } = {}) {
         </CartaoIndicador>
       </ResumoDaTela>
       <AtalhosDeRegistro rotulo="Registrar receitas" ids={['receita']} />
+      {embutida ? <ImportarReceita /> : null}
       <p className="nota">
         Receitas, versões, itens, rendimento e fichas técnicas. Mudanças entram pela Central de
         aprovações.

@@ -28,6 +28,8 @@ const CAMINHOS = {
   alvo: 'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 11.5v1',
   calendario: 'M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4',
   check: 'M5 12.5l4.5 4.5L19 7.5',
+  clipe:
+    'M20 11.5l-7.8 7.8a4.5 4.5 0 0 1-6.4-6.4l8.2-8.2a3 3 0 0 1 4.3 4.3l-8.2 8.2a1.5 1.5 0 0 1-2.1-2.1l7.5-7.5',
 } as const;
 
 export type NomeIcone = keyof typeof CAMINHOS;

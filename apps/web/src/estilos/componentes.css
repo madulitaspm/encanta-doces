@@ -283,3 +283,41 @@
 .detalhe-tecnico[open] > .cartao-fonte {
   margin-top: var(--e1);
 }
+
+/* Anexos (PDF, TXT, CSV): clipe, estado de cada documento e remoção. Usa só tokens da identidade ativa. */
+.anexos {
+  display: grid;
+  gap: var(--e2);
+  margin-block: var(--e2);
+}
+.anexos-lista {
+  list-style: none;
+  padding-left: 0;
+}
+.anexo {
+  display: grid;
+  gap: var(--e1);
+  padding: var(--e2);
+  border: 1px solid var(--borda, currentColor);
+  border-radius: var(--rm);
+  overflow-wrap: anywhere;
+}
+.anexo-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e1);
+  font-weight: 600;
+}
+.anexo-estado {
+  font-size: 0.875rem;
+}
+@media (min-width: 640px) {
+  .anexo {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+  }
+  .anexo .campo-erro,
+  .anexo .campo-ajuda {
+    grid-column: 1 / -1;
+  }
+}

@@ -14,6 +14,8 @@ import { pode } from '../../sessao/permissoes';
 import { useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { nomeDoGuardiao } from '../central/rotulos';
 import { Ativo } from '../../componentes/EspacoReservado';
+import { AnexosCampo } from '../../componentes/AnexosCampo';
+import { useAnexos } from '../../anexos/anexos';
 import { apresentacaoDe } from '../conselho/guardioes';
 import { CenaTabula } from './CenaTabula';
 import { esperaDaMesa, estadosDaMesa, proximaFala, type ParticipanteDoDialogo } from './dialogo';
@@ -246,6 +248,11 @@ function PropostasNaReuniao() {
   );
 }
 
+/** Algum documento da pauta não foi lido: a reunião só começa depois que a pessoa resolver. */
+class ErroDeAnexos extends Error {}
+const PAUTA_MUDOU =
+  'A pauta mudou: envie os documentos de novo e convoque outra vez. A reunião ainda não começou.';
+
 export function Tabula() {
   const veCentral = pode(useSessaoAtiva().sessao, 'aprovacoes:ler');
   const { cliente } = useSessaoAtiva();
@@ -258,6 +265,9 @@ export function Tabula() {
     perguntaDeFechamento(new URLSearchParams(window.location.search)),
   );
   const [comSintese, setComSintese] = useState(false);
+  const anexos = useAnexos(cliente);
+  // Se a leitura de algum documento falhar, a rodada já criada é reaproveitada na nova tentativa.
+  const rodadaPreparada = useRef<{ id: string; assinatura: string } | null>(null);
   const [falas, setFalas] = useState<FalaGuardada[]>([]);
   const [rodando, setRodando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -386,9 +396,12 @@ export function Tabula() {
     } catch (e) {
       if (viva.current)
         setAviso(
-          e instanceof ErroApi && e.codigo === 'AGENTES_DESATIVADOS'
-            ? 'Os Guardiões ainda não respondem neste ambiente: a inteligência artificial não está habilitada. Nenhuma reunião foi aberta e nenhuma resposta foi simulada.'
-            : 'Não foi possível avançar agora. As rodadas registradas podem ser retomadas.',
+          e instanceof ErroDeAnexos
+            ? e.message ||
+                'Algum documento não foi lido. Remova-o ou envie outro e convoque de novo: a reunião ainda não começou.'
+            : e instanceof ErroApi && e.codigo === 'AGENTES_DESATIVADOS'
+              ? 'Os Guardiões ainda não respondem neste ambiente: a inteligência artificial não está habilitada. Nenhuma reunião foi aberta e nenhuma resposta foi simulada.'
+              : 'Não foi possível avançar agora. As rodadas registradas podem ser retomadas.',
         );
     } finally {
       emCurso.current = false;
@@ -453,15 +466,28 @@ export function Tabula() {
     const t = pergunta.trim();
     if (!t) return setAviso('Escreva a pergunta para a mesa.');
     if (!ordem.length) return setAviso('Escolha pelo menos um guardião.');
-    void acompanhar(
-      () =>
-        cliente.enviar(
+    const assinatura = JSON.stringify([t, ordem, comSintese]);
+    void acompanhar(async () => {
+      // A pauta mudou depois de uma leitura que falhou: a rodada antiga fica de lado e os documentos recomeçam.
+      if (rodadaPreparada.current && rodadaPreparada.current.assinatura !== assinatura) {
+        rodadaPreparada.current = null;
+        anexos.limpar();
+        throw new ErroDeAnexos(PAUTA_MUDOU);
+      }
+      const id =
+        rodadaPreparada.current?.id ??
+        (await cliente.enviar(
           '/api/tabula/rodadas',
           { pergunta: t, participantes: ordem, sintese: comSintese },
           (b) => texto(obj(b).id),
-        ),
-      false,
-    );
+        ));
+      // Cada documento é lido UMA vez aqui; os Guardiões recebem só os trechos, sem reler o arquivo.
+      rodadaPreparada.current = { id, assinatura };
+      if (!(await anexos.enviar('rodada', id))) throw new ErroDeAnexos('');
+      rodadaPreparada.current = null;
+      anexos.limpar();
+      return id;
+    }, false);
   };
 
   const alternar = (id: string) =>
@@ -550,6 +576,12 @@ export function Tabula() {
                       onChange={(e) => setPergunta(e.target.value)}
                     />
                   </div>
+                  <AnexosCampo
+                    itens={anexos.itens}
+                    desabilitado={rodando}
+                    aoEscolher={anexos.escolher}
+                    aoRemover={(c) => void anexos.remover(c)}
+                  />
                   <fieldset disabled={rodando}>
                     <legend>Quem fala (na ordem que você escolher)</legend>
                     <Botao

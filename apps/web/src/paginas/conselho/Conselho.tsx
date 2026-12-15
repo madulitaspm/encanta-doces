@@ -27,6 +27,8 @@ import { pode } from '../../sessao/permissoes';
 import { useFuso, useSessaoAtiva } from '../../sessao/SessaoProvider';
 import { CartaGuardiao, consultasDaCarta, estadoDaCarta, type EstadoCarta } from './CartaGuardiao';
 import { apresentacaoDe } from './guardioes';
+import { AnexosCampo } from '../../componentes/AnexosCampo';
+import { useAnexos } from '../../anexos/anexos';
 import { idCurto } from '../comum/rotulos03c';
 import { formatarInstante } from '../minha-empresa/periodo';
 
@@ -474,6 +476,7 @@ function Conversa({
   const [enviando, setEnviando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
   const trava = useRef(false);
+  const anexos = useAnexos(cliente);
   const respostas = estado.tipo === 'ok' ? estado.dados.mensagens.map((m) => m.resposta) : null;
   const estadoCarta = respostas ? estadoDaCarta(respostas, enviando) : null;
   const consultou = respostas ? consultasDaCarta(respostas) : [];
@@ -494,6 +497,13 @@ function Conversa({
     const k = chave ?? novaChave();
     setChave(k);
     try {
+      // Documentos escolhidos são lidos UMA vez, antes da mensagem; se algum falhar, nada é enviado.
+      if (!(await anexos.enviar('conversa', id))) {
+        setFalha(
+          'Algum documento não foi lido. Remova-o ou envie outro; a mensagem ainda não foi enviada.',
+        );
+        return;
+      }
       await cliente.enviar(
         `/api/conversas/${id}/mensagens`,
         { texto: t, chave_idempotencia: k },
@@ -501,6 +511,7 @@ function Conversa({
       );
       setTexto('');
       setChave(null);
+      anexos.limpar();
       recarregar();
       aoMudar();
     } catch (x) {
@@ -559,6 +570,12 @@ function Conversa({
                     setChave(null);
                     setFalha(null);
                   }}
+                />
+                <AnexosCampo
+                  itens={anexos.itens}
+                  desabilitado={enviando}
+                  aoEscolher={anexos.escolher}
+                  aoRemover={(c) => void anexos.remover(c)}
                 />
                 <p className="campo-ajuda">
                   {texto.length} de {LIMITE_TEXTO}. A IA é simulada: só textos de teste conhecidos
