@@ -62,4 +62,4 @@ vars = { APP_ENV = "staging", AUTH_MODE = "sessao", AMBIENTE_TESTE_REMOTO = "1",
 d1_databases = [
   { binding = "DB", database_name = "encanta-doces-test", database_id = "SUBSTITUIR-PELO-ID-DO-D1-DE-TESTES", migrations_dir = "migrations" },
 ]
-triggers = { crons = ["*/10 * * * *"] }
+triggers = { crons = ["*/2 * * * *"] }

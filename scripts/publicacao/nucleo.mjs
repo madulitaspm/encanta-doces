@@ -19,6 +19,14 @@ export const ALVO = Object.freeze({
 });
 export const BASE_API = 'https://api.cloudflare.com/client/v4';
 /** A IA remota só começa na nova franquia diária (03/12 UTC), por decisão da proprietária. */
+/**
+ * Agenda do Cron do Worker (plano gratuito: até 5 gatilhos por conta). A cada 2 minutos são 720
+ * execuções por dia, cerca de 0,7% das 100.000 requisições diárias gratuitas. O Cron só executa
+ * trabalho já enfileirado (sem tarefa pendente não há chamada de IA) e respeita os limites internos.
+ */
+export const AGENDA_CRON = '*/2 * * * *';
+export const EXECUCOES_POR_DIA = 720;
+
 export const E_NAO_ANTES_DE = '2026-12-03T00:00:00Z';
 export const FASES = ['verificar', 'estado', 'B', 'C', 'D', 'convite', 'E', 'desativar'];
 export const CODIGO_AUTORIZACAO = Object.freeze({
@@ -738,7 +746,7 @@ export async function faseD({
     }
     throw erro;
   }
-  const agenda = await cliente.chamar('workerAgenda', { json: [{ cron: '*/10 * * * *' }] });
+  const agenda = await cliente.chamar('workerAgenda', { json: [{ cron: AGENDA_CRON }] });
   if (!agenda.ok) throw new Error(`Agendamento falhou (HTTP ${agenda.status})`);
   log.registrar('D', 'resumo', JSON.stringify(resumo));
   return resumo;

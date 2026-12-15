@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  AGENDA_CRON,
+  EXECUCOES_POR_DIA,
   ALVO,
   Divergencia,
   migracaoAditiva,
@@ -533,6 +535,15 @@ describe('fase D (deploy)', () => {
     );
     expect(escrita.every((c) => c.caminho.includes(`/workers/scripts/${ALVO.worker}`))).toBe(true);
     expect(escrita.some((c) => c.metodo === 'PUT' && c.caminho.endsWith('/schedules'))).toBe(true);
+    // O cron enviado é exatamente a constante revisada (*/2) e cabe no plano gratuito.
+    const agenda = escrita.find((c) => c.metodo === 'PUT' && c.caminho.endsWith('/schedules'));
+    expect(JSON.parse(agenda.corpo)).toEqual([{ cron: AGENDA_CRON }]);
+  });
+  it('a agenda do cron é de 2 em 2 minutos: 720 execuções por dia, bem abaixo do limite gratuito', () => {
+    expect(AGENDA_CRON).toBe('*/2 * * * *');
+    const passo = Number(/^\*\/(\d+) \* \* \* \*$/.exec(AGENDA_CRON)?.[1]);
+    expect(Math.floor(1440 / passo)).toBe(EXECUCOES_POR_DIA);
+    expect(EXECUCOES_POR_DIA).toBeLessThanOrEqual(1000); // 100.000 requisições/dia no plano gratuito
   });
   const publicoPasskey = async (url) => {
     const caminho = new URL(url).pathname;
