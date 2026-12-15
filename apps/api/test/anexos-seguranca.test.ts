@@ -30,7 +30,12 @@ describe('ANX-SEG: o servidor decide o que cada Guardião recebe', () => {
   });
 
   it('dinheiro sem rótulo exige custos, vendas e finanças ao mesmo tempo', () => {
-    expect(escoposExigidos(DINHEIRO_SOLTO).sort()).toEqual(['custos', 'financeiro', 'vendas']);
+    expect(escoposExigidos(DINHEIRO_SOLTO).sort()).toEqual([
+      'custos',
+      'financeiro',
+      'receitas',
+      'vendas',
+    ]);
     // Quantidade com duas casas decimais não é dinheiro.
     expect(escoposExigidos('Usar 0,25 kg de manteiga')).not.toContain('financeiro');
   });
@@ -80,5 +85,24 @@ describe('ANX-SEG: o servidor decide o que cada Guardião recebe', () => {
     const misto = `${RECEITA} ${CUSTO}`;
     expect(quem('producao')(misto)).toBe(false);
     expect(quem('precificacao')(misto)).toBe(true);
+  });
+
+  it('dados misturados, sem rótulo ou ambíguos nunca vão a quem não pode lê-los', () => {
+    const producao = (t: string) => trechoLiberado('producao', 'proprietaria', t);
+    const todos = IDS_GUARDIOES.filter((g) => g !== 'planner');
+    // Receita com dado sigiloso no mesmo trecho: vale o mais restritivo.
+    expect(producao('Massa de bolo: 500 g de farinha. Salário da Ana: 3000 mensais.')).toBe(false);
+    expect(producao('Bolo de cenoura, 200 g de açúcar. Senha do wifi: abc123')).toBe(false);
+    expect(producao('Forno 180 graus. Cliente Ana mora na Rua das Flores, 10.')).toBe(false);
+    expect(producao('Recheio de brigadeiro. Preço de venda R$ 7,50.')).toBe(false);
+    // Sem nenhum sinal: ninguém recebe, nem logo depois de um trecho de receita (sem herança).
+    for (const g of todos)
+      expect(trechoLiberado(g, 'proprietaria', 'Ana 3000 Beatriz 4500')).toBe(false);
+    // Valor solto e dado ambíguo exigem os três escopos financeiros.
+    expect(producao('Total 1500')).toBe(false);
+    expect(producao('12,50 e 35,00')).toBe(false);
+    // Credenciais não saem para nenhum Guardião.
+    for (const g of todos)
+      expect(trechoLiberado(g, 'proprietaria', 'Senha: 1234 e token abc')).toBe(false);
   });
 });

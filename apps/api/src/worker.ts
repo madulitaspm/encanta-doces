@@ -107,11 +107,12 @@ export default {
       console.error('Cron recusado: configuração inválida', r.erros);
       return;
     }
-    ctx.waitUntil(
+    const trabalhos: Promise<void>[] = [];
+    trabalhos.push(
       // Reservas de IA abertas além do prazo são liquidadas pelo limite (conservador).
       new RegistroConsumoD1(env.DB).reconciliarExpiradas(Date.now()).then(() => undefined),
     );
-    ctx.waitUntil(
+    trabalhos.push(
       // Outbox → tarefas (roteamento de p.28) e depois processamento da fila, em sequência.
       despacharEventos(env.DB, Date.now())
         .then(() =>
@@ -140,7 +141,7 @@ export default {
         )
         .then(() => undefined),
     );
-    ctx.waitUntil(
+    trabalhos.push(
       // Fase 02B: assinaturas antigas (uma vez) e alertas de validade/estoque mínimo (informativos;
       // o bloqueio de uso não depende do Cron).
       preencherAssinaturas(env.DB, Date.now())
@@ -149,5 +150,8 @@ export default {
         .then(() => prepararFechamentos(env.DB, Date.now()))
         .then(() => undefined),
     );
+    // O Cron precisa AGUARDAR o trabalho (limite de 15 min por invocação). Com `waitUntil`, o que sobra depois que o
+    // handler retorna é cortado em 30 s, e uma resposta longa da IA seria interrompida e refeita (neurons em dobro).
+    await Promise.all(trabalhos.map((t) => t.catch((e) => console.error('cron', e))));
   },
 } satisfies ExportedHandler<Env>;

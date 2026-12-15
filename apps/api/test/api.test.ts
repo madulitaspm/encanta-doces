@@ -231,6 +231,27 @@ describe('enfileiramento HTTP e processamento no Cron (condicionante 5)', () => 
     expect(((await lista.json()) as { registros: unknown[] }).registros).toHaveLength(1);
   });
 
+  it('Cron conclui o trabalho DENTRO da invocação (sem depender de waitUntil, que é cortado em 30 s)', async () => {
+    await postar({ tipo: 'sistema.diagnostico', chave_dedupe: 'diag-aguardado' });
+    const registradas: Promise<unknown>[] = [];
+    const ctx = {
+      // Se o Cron dependesse do waitUntil, nada teria terminado quando o handler retorna.
+      waitUntil: (p: Promise<unknown>) => registradas.push(p),
+      passThroughOnException() {},
+    } as unknown as ExecutionContext;
+    await worker.scheduled(
+      { cron: '*/2 * * * *', scheduledTime: Date.now(), noRetry() {} } as ScheduledController,
+      env,
+      ctx,
+    );
+    expect(
+      await banco.db
+        .prepare(`SELECT COUNT(*) AS n FROM auditoria WHERE acao = 'diagnostico.executado'`)
+        .first(),
+    ).toEqual({ n: 1 });
+    expect(registradas).toHaveLength(0);
+  });
+
   it('Cron com configuração inválida não processa nada', async () => {
     await postar({ tipo: 'sistema.diagnostico' });
     const pendentes: Promise<unknown>[] = [];

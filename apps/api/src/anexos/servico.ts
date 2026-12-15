@@ -1,5 +1,5 @@
 import { escoposExigidos, liberadoPara } from './classificacao';
-import type { EscopoLeitura, IdGuardiao } from '@encanta/guardians';
+import type { IdGuardiao } from '@encanta/guardians';
 import type { Perfil } from '../auth/rbac';
 import { auditoria } from '../central/auditar';
 import { ErroCentral } from '../central/tipos';
@@ -463,23 +463,19 @@ export async function documentosParaPrompt(
   const rodada = conversaId.includes(':') ? conversaId.split(':')[0]! : null;
   const r = await db
     .prepare(
-      `SELECT a.id, a.nome, t.origem, t.texto FROM anexos a JOIN anexo_trechos t ON t.anexo_id = a.id AND t.empresa_id = a.empresa_id
+      `SELECT a.nome, t.origem, t.texto FROM anexos a JOIN anexo_trechos t ON t.anexo_id = a.id AND t.empresa_id = a.empresa_id
         WHERE a.empresa_id = ? AND a.estado = 'extraido'
           AND ((a.vinculo IN ('conversa', 'livro') AND a.vinculo_id = ?) OR (a.vinculo = 'rodada' AND a.vinculo_id = ?))
         ORDER BY a.criado_em, a.id, t.ordem LIMIT 200`,
     )
     .bind(empresaId, conversaId, rodada ?? '')
-    .all<{ id: string; nome: string; origem: string; texto: string }>();
+    .all<{ nome: string; origem: string; texto: string }>();
   const saida: string[] = [];
   let usado = 0;
   let retidos = 0;
-  const anterior = new Map<string, EscopoLeitura[]>();
   for (const l of r.results) {
-    let exigidos = escoposExigidos(l.texto);
-    // Continuação de uma seção sem rótulo próprio: vale o que o trecho anterior do mesmo documento exigia.
-    if (exigidos.length === 0) exigidos = anterior.get(l.id) ?? [];
-    anterior.set(l.id, exigidos);
-    if (!liberadoPara(leitor.guardiao, leitor.perfil, exigidos)) {
+    // Negação por padrão: sem sinal reconhecível (lista vazia) não há entrega, nem por herança de outro trecho.
+    if (!liberadoPara(leitor.guardiao, leitor.perfil, escoposExigidos(l.texto))) {
       retidos += 1;
       continue;
     }

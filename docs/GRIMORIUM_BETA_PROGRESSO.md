@@ -213,8 +213,8 @@ sem R2; só o texto extraído vai para o D1. **O arquivo original não é guarda
   Exemplos: Produção recebe a receita e não os custos; Financeiro recebe finanças e vendas e não a receita;
   custos são só da proprietária mesmo para o Guardião que os lê.
 - **Negação por padrão:** valor em dinheiro sem rótulo exige custos, vendas e financeiro ao mesmo tempo; trecho
-  sem nenhum sinal herda os escopos do trecho anterior do mesmo documento (continuação de seção) e, sem
-  herança, não é entregue a ninguém. O Guardião recebe só a contagem dos trechos retidos, nunca o conteúdo.
+  sem nenhum sinal não é entregue a ninguém (sem herança do trecho anterior); credenciais (senha, token, chave)
+  exigem custos, financeiro e clientes juntos, o que nenhum Guardião lê. O Guardião recebe só a contagem dos trechos retidos, nunca o conteúdo.
 - Limite conhecido: a classificação é por palavras e padrões; um documento sem rótulos reconhecíveis fica
   retido por inteiro (é o lado seguro).
 
@@ -238,3 +238,32 @@ sem R2; só o texto extraído vai para o D1. **O arquivo original não é guarda
   8.000 neurons por dia. Garantias testadas em `apps/api/test/cron-tabula.test.ts`: fila vazia não chama IA;
   cada Guardião é chamado uma vez; reunião concluída ou interrompida não é reaberta; o limite diário de
   chamadas é respeitado; uma empresa nunca recebe pareceres de outra.
+
+## Verificação antes da publicação (15/12/2026)
+
+1. **Filtro dos anexos:** a herança de escopo foi **removida** (ela podia liberar conteúdo sigiloso só por vir
+   depois de uma receita). Trecho sem sinal reconhecível não é entregue a ninguém; trecho misto vale o mais
+   restritivo; salário, folha, pix, banco, rua, senha e token foram adicionados aos sinais sigilosos. **Limite
+   real:** a classificação é por palavras; um dado sigiloso sem nenhuma palavra reconhecível, no mesmo trecho de uma
+   receita, ainda chegaria a quem lê receitas. Por isso: não anexe documentos que misturem receita e dados pessoais
+   ou financeiros sem rótulo.
+2. **Cron e respostas longas:** o Cron usava `waitUntil`, cuja janela é cortada 30 s depois que o handler
+   retorna; agora o handler **aguarda** o trabalho (limite de 15 min por invocação no Cron, segundo a documentação
+   da Cloudflare). Teste de regressão (`api.test.ts`) falha no código antigo e passa no novo. A chamada de IA tem
+   teto de 45 s; se estourar, a reserva de neurons é mantida como uso (conservador) e a tarefa é refeita, então a
+   repetição também conta no teto diário. O plano gratuito limita cada invocação a 50 consultas ao D1, o que
+   limita quantos Guardiões respondem por execução (estimativa: 1 a 2), logo uma reunião com sete Guardiões e a
+   página fechada leva alguns minutos de Cron (não medido).
+3. **Limites gratuitos:** a reserva de neurons é atômica contra o teto GLOBAL (8.000 neurons e 150 chamadas por
+   dia, todas as empresas somadas) e contra o da empresa. A conversão de PDF (`toMarkdown`) é gratuita para a
+   maioria dos formatos segundo a documentação e **não entra** nesse contador; imagens (que podem consumir
+   neurons) estão recusadas na fase 1. Não há teto global de texto de anexos (só 4.000.000 caracteres por
+   empresa); o D1 gratuito comporta 5 GB. O consumo de IA de outros sistemas da mesma conta Cloudflare não é visível aqui.
+4. **Migração 0060:** só `CREATE TABLE`, `CREATE INDEX` e `CREATE TRIGGER` (nada de `ALTER`, `DROP`, `UPDATE`
+   ou `DELETE`); o verificador de migrações aditivas do script a aceita.
+5. **Ponto de recuperação:** a fase B registra o marcador do Time Travel do D1 e **aborta antes de qualquer
+   alteração** se não conseguir.
+6. **Acesso e vínculo:** a 0060 não toca em usuários, credenciais nem empresas; a publicação mantém os segredos já
+   cadastrados (`keep_bindings: secret_text`) e, com dados reais, não aplica o seed fictício.
+7. **Identidade visual:** vem de `empresas.tema` (cadastro novo = `grimorium`; a Encanta Doces = `encanta`) e do
+   ambiente escolhido (portal e Administração sempre Grimorium). Verificação em `VERIFICACAO_VISUAL_ENCANTA.md`.
