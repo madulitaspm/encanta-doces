@@ -162,3 +162,56 @@ Legenda: **[C]** Claude consegue preparar/executar no repositório; **[V]** depe
 - Sem migração, sem rota nova, sem alteração no banco real. Testes novos: início total e nenhuma chamada
   duplicada com 1, 3 e 7 Guardiões; síntese com pareceres completos e compactação; retomada automática e
   paralelismo na tela. Bateria completa: 179 arquivos, 2.225 testes aprovados, 1 ignorado.
+
+## Anexos — fase 1 (ANX-1 a ANX-3, 15/12/2026)
+
+Aprovado em 15/12/2026: PDF, TXT e CSV; 10 MB por arquivo, 20 páginas por documento, 5 anexos por envio;
+sem R2; só o texto extraído vai para o D1. **O arquivo original não é guardado** (a interface avisa).
+
+- **Servidor** (`apps/api/src/anexos/*`, `http/rotas-anexos.ts`, migração aditiva `0060_anexos.sql`):
+  - `POST /api/anexos?vinculo=&id=&nome=&paginas=` (corpo cru), `GET /api/anexos`, `GET /api/anexos/:id`,
+    `POST /api/anexos/:id/excluir`. Sem permissão nova: `entradas:criar` envia/exclui, `entradas:ler` consulta.
+  - Vínculos: `conversa` (conversa própria numa sala permitida ao perfil), `rodada` (rodada própria,
+    `aberta` e ainda sem Guardião iniciado) e `livro` (conversa própria da sala de Produção). Qualquer outro
+    caso responde 404 uniforme, inclusive para outra pessoa da mesma empresa.
+  - Tipo pelos **bytes** (`%PDF-` → PDF; zip/Office, imagens, executáveis e qualquer NUL ou UTF-8 inválido são
+    recusados com o motivo em português). TXT e CSV são lidos no próprio Worker (sem IA); CSV vira linhas
+    "coluna: valor", em trechos com a origem "linhas a–b". PDF usa `env.AI.toMarkdown()` (Workers AI), que roda
+    fora do limite de 10 ms de CPU; sem a IA habilitada o PDF falha com o motivo "leitura de PDF indisponível".
+  - **Leitura única:** o mesmo conteúdo (sha-256) no mesmo vínculo devolve o anexo já lido; o mesmo conteúdo
+    já lido para a empresa em outro vínculo copia os trechos sem chamar o conversor (`reaproveitado`).
+  - **Limites de consumo** (no servidor): 5 por reunião e 10 por conversa/importação; 30 anexos por empresa
+    por dia; 10 leituras de PDF (as únicas que usam IA) por empresa por dia; teto de 60.000 caracteres
+    guardados por anexo (marcado como `truncado`).
+  - **Isolamento:** toda consulta filtra por `empresa_id`; um gatilho do banco impede trecho de outra empresa.
+  - **Exclusão segura:** apaga os trechos, marca o anexo e registra na auditoria; o mesmo arquivo pode ser
+    reenviado depois.
+- **Guardiões e Tábula:** os trechos entram no prompt como bloco `DOCUMENTOS ANEXADOS` (dado, nunca
+  instrução; passa pelo mesmo filtro de segredos), com o nome do arquivo e a origem; até 6.000 caracteres por
+  parecer e 3.000 na síntese do Sábio. O documento é lido uma vez; cada Guardião só recebe os trechos. O
+  prompt manda identificar os campos da receita, listar o que falta ou ficou ambíguo, checar duplicidade antes
+  de propor e **só propor** pela Central (nenhuma ferramenta nova, nenhum escopo novo).
+- **Interface:** clipe (`AnexosCampo` + `useAnexos`) na conversa do Conselho, na pauta da Tábula e em "Importar
+  receita de um documento" no Livro de Encantamentos. Mostra nome, tamanho, estado (Pronto para enviar /
+  Enviando / Lendo / Lido / Não foi possível ler), o resultado (trechos, páginas, reaproveitado, truncado) e o
+  motivo claro da falha. Permite remover antes do envio (um anexo já lido é apagado no servidor). Se um
+  documento falhar, a mensagem ou a reunião **não** é enviada. O número de páginas do PDF é contado no navegador
+  (objetos `/Type /Page`); sem ele, vale a contagem do conversor.
+- **Limitações reais (verificar com um PDF real):** a numeração de páginas na saída do conversor, a leitura de
+  PDF escaneado (provavelmente sem texto), a fidelidade de quantidades, unidades, frações e rendimento, e se
+  imagens consomem neurons. A filtragem por especialidade é pelo vínculo e pela instrução do prompt, não por
+  permissão de conteúdo. Word, Excel, imagens e fotos de receitas manuscritas ficam para outra fase.
+- **Código aberto:** nenhuma biblioteca nova (leitura de TXT/CSV própria; PDF pelo serviço da Cloudflare).
+- **Testes:** `apps/api/test/anexos.test.ts` (25) e `apps/web/src/anexos/anexos.test.tsx` (16).
+
+### Cron para os Guardiões continuarem com a página fechada (avaliação, nada ativado)
+
+- Hoje a fase D do script de publicação define `*/10 * * * *` (`scripts/publicacao/nucleo.mjs`). A cada
+  execução o Worker processa só o que já está na fila (no máximo 10 tarefas e 20 s de orçamento), então uma
+  reunião com os sete Guardiões fechada pela pessoa termina em alguns ciclos (cerca de 50 min a cada 10 min).
+- Em `*/2` seriam 720 execuções por dia, cerca de 0,7% do limite gratuito de 100.000 requisições por dia, e
+  1 dos 5 gatilhos permitidos por conta. Nenhum neuron extra: o cron só executa trabalho já enfileirado, sob o
+  mesmo limite interno de 8.000 neurons por dia. Cada execução usa poucas consultas ao D1.
+- **Não alterei a frequência nem liguei nada.** Para mudar para `*/2` basta trocar a constante do script e
+  publicar com a sua autorização. Confirmar no painel da Cloudflare (Workers → encanta-doces → Triggers) se o
+  cron está ativo hoje.
