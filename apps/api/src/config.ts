@@ -12,6 +12,10 @@ export type Ambiente = 'development' | 'test' | 'staging' | 'production';
 /** Binding do Workers AI (só o que usamos). Ausente em todos os ambientes por padrão. */
 export interface BindingIA {
   run(modelo: string, entrada: Record<string, unknown>): Promise<unknown>;
+  /** Conversão de documentos (PDF etc.) para markdown, fora do limite de CPU do Worker. Pode não existir. */
+  toMarkdown?(
+    documentos: { name: string; blob: Blob }[],
+  ): Promise<{ name: string; format: string; data?: string; error?: string }[]>;
 }
 
 export interface Env {

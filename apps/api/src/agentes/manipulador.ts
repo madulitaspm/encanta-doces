@@ -18,6 +18,7 @@ import { fusoDaEmpresa } from '../central/consultas';
 import { ModeloWorkersAI, type MensagemModelo, type ModeloGenerativo } from './modelo';
 import { criarPesquisaSeAutorizada } from './pesquisa-tavily';
 import { PesquisaIndisponivel, type PesquisaExterna } from './pesquisa';
+import { documentosParaPrompt } from '../anexos/servico';
 import {
   executarTurno,
   novoEstado,
@@ -373,30 +374,38 @@ export function criarManipuladorAgente(
     };
 
     const est = novoEstado(agentes.modelo.id);
-    const [historico, notas, anteriores, empresarialBase, perfilEmpresa] = await Promise.all([
-      historicoDaConversa(db, empresaId, resp.conversa_id, resp.mensagem_id),
-      agentes.modelo.simulado && resp.tabula_sintese === null
-        ? recuperarMemorias(db, empresaId, usuario.id, resp.guardiao, msg.conteudo)
-        : [],
-      agentes.modelo.simulado && resp.tabula_sintese === null
-        ? recuperarConversasAnteriores(
-            db,
-            empresaId,
-            usuario.id,
-            resp.guardiao,
-            resp.conversa_id,
-            2,
-            msg.conteudo,
-          )
-        : [],
-      agentes.modelo.simulado && resp.tabula_sintese === null
-        ? conhecimentoEmpresarial(db, usuario, resp.guardiao, dataLocal(ctx.agora(), fuso))
-        : [],
-      // Perfil informado no cadastro, recortado por Guardião (sem CNPJ, contato nem cidade); só a proprietária.
-      usuario.perfil === 'proprietaria'
-        ? perfilParaGuardiao(db, empresaId, resp.guardiao)
-        : Promise.resolve([] as string[]),
-    ]);
+    const [historico, notas, anteriores, empresarialBase, perfilEmpresa, anexos] =
+      await Promise.all([
+        historicoDaConversa(db, empresaId, resp.conversa_id, resp.mensagem_id),
+        agentes.modelo.simulado && resp.tabula_sintese === null
+          ? recuperarMemorias(db, empresaId, usuario.id, resp.guardiao, msg.conteudo)
+          : [],
+        agentes.modelo.simulado && resp.tabula_sintese === null
+          ? recuperarConversasAnteriores(
+              db,
+              empresaId,
+              usuario.id,
+              resp.guardiao,
+              resp.conversa_id,
+              2,
+              msg.conteudo,
+            )
+          : [],
+        agentes.modelo.simulado && resp.tabula_sintese === null
+          ? conhecimentoEmpresarial(db, usuario, resp.guardiao, dataLocal(ctx.agora(), fuso))
+          : [],
+        // Perfil informado no cadastro, recortado por Guardião (sem CNPJ, contato nem cidade); só a proprietária.
+        usuario.perfil === 'proprietaria'
+          ? perfilParaGuardiao(db, empresaId, resp.guardiao)
+          : Promise.resolve([] as string[]),
+        // Documentos anexados à conversa (ou à reunião): lidos uma única vez, aqui só se citam trechos.
+        documentosParaPrompt(
+          db,
+          empresaId,
+          resp.conversa_id,
+          resp.tabula_sintese === 1 ? 3_000 : 6_000,
+        ),
+      ]);
     const empresarial = [...perfilEmpresa, ...empresarialBase];
     const memorias = [...notas, ...anteriores];
     const r = await executarTurno(
@@ -408,6 +417,7 @@ export function criarManipuladorAgente(
         mensagem: msg.conteudo,
         memorias,
         empresarial,
+        anexos,
         chaveBase: resp.id,
         ...(resp.tabula_sintese === null
           ? {}

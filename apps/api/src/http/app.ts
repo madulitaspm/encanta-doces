@@ -37,6 +37,7 @@ import { registrarRotas02C3 } from './rotas-02c3';
 import { registrarRotasCaderneta } from './rotas-caderneta';
 import { registrarRotasConclusao } from './rotas-conclusao';
 import { registrarRotasSocial } from './rotas-social';
+import { registrarRotasAnexos } from './rotas-anexos';
 import { registrarRotasTabula } from './rotas-tabula';
 import { registrarRotasExecucao } from '../producao/execucao';
 import { registrarRotasAdministracao } from '../administracao/rotas';
@@ -293,6 +294,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotasCaderneta(app, autenticado, permissao, relogio);
   registrarRotasSocial(app, autenticado, permissao, relogio);
   registrarRotasTabula(app, autenticado, permissao, relogio, opcoes);
+  registrarRotasAnexos(app, autenticado, permissao, relogio, opcoes);
   registrarRotasExecucao(app, autenticado, permissao, relogio);
   registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
   registrarRotasAcesso(app, autenticado, permissao, relogio);

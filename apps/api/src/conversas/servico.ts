@@ -40,6 +40,8 @@ export interface OpcoesApp {
   leituraDeTerceiros?: boolean;
   /** Só testes: chaves públicas do Cloudflare Access (em runtime vêm de `https://<time>/cdn-cgi/access/certs`). */
   buscarChavesAccess?: import('../auth/access').BuscarChaves;
+  /** Só testes: injeta o conversor de documentos (PDF). Em runtime é o `toMarkdown` do Workers AI. */
+  conversor?: import('../anexos/servico').Conversor;
 }
 
 export const naoEncontrado = () => new ErroCentral(404, 'NAO_ENCONTRADO');

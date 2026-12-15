@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 168 rotas.
+Total: 172 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -41,6 +41,10 @@ Total: 168 rotas.
 | POST | `/api/producao/execucoes/:id/finalizar` | `entradas:criar` | — | Rendimento real; a baixa segue só pela proposta aprovada. |
 | POST | `/api/producao/execucoes/:id/cancelar` | `entradas:criar` | — | Encerra sem efeito no estoque. |
 | POST | `/api/tabula/rodadas` | `entradas:criar` | — |  |
+| POST | `/api/anexos` | `entradas:criar` | texto_livre | Texto extraído de PDF/TXT/CSV; o original não é guardado. Só vínculo próprio (404 uniforme); no-store. |
+| GET | `/api/anexos` | `entradas:ler` | — | Anexos do vínculo próprio, sem o texto; no-store. |
+| GET | `/api/anexos/:id` | `entradas:ler` | texto_livre | Só quem enviou (404 uniforme); devolve os trechos extraídos; no-store. |
+| POST | `/api/anexos/:id/excluir` | `entradas:criar` | — | Apaga o texto extraído; só quem enviou. |
 | POST | `/api/tabula/rodadas/:id/falas/:ordem/lida` | `entradas:criar` | — | Só grava que a fala foi lida; não chama a IA. |
 | POST | `/api/tabula/rodadas/:id/avancar` | `entradas:criar` | texto_livre | Etapa idempotente, só para autor e salas do perfil; no-store. |
 | POST | `/api/tabula/rodadas/:id/falas` | `entradas:criar` | — |  |

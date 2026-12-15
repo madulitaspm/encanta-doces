@@ -154,6 +154,20 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   P('/api/producao/execucoes/:id/cancelar', 'entradas:criar', [], 'Encerra sem efeito no estoque.'),
   P('/api/tabula/rodadas', 'entradas:criar'),
   P(
+    '/api/anexos',
+    'entradas:criar',
+    ['texto_livre'],
+    'Texto extraído de PDF/TXT/CSV; o original não é guardado. Só vínculo próprio (404 uniforme); no-store.',
+  ),
+  G('/api/anexos', 'entradas:ler', [], 'Anexos do vínculo próprio, sem o texto; no-store.'),
+  G(
+    '/api/anexos/:id',
+    'entradas:ler',
+    ['texto_livre'],
+    'Só quem enviou (404 uniforme); devolve os trechos extraídos; no-store.',
+  ),
+  P('/api/anexos/:id/excluir', 'entradas:criar', [], 'Apaga o texto extraído; só quem enviou.'),
+  P(
     '/api/tabula/rodadas/:id/falas/:ordem/lida',
     'entradas:criar',
     [],
