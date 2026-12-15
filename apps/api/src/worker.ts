@@ -99,7 +99,7 @@ export default {
   },
 
   /** Cron: processa tarefas pendentes em lote limitado (condicionantes 2 e 5). */
-  async scheduled(_evento: ScheduledController, bruto: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(_evento: ScheduledController, bruto: Env, _ctx: ExecutionContext): Promise<void> {
     const contado = bruto.DB ? contarD1(bruto.DB) : null;
     const env: Env = contado ? { ...bruto, DB: contado.db } : bruto;
     const r = validarConfiguracao(env);
