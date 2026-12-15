@@ -1,3 +1,6 @@
+import { escoposExigidos, liberadoPara } from './classificacao';
+import type { EscopoLeitura, IdGuardiao } from '@encanta/guardians';
+import type { Perfil } from '../auth/rbac';
 import { auditoria } from '../central/auditar';
 import { ErroCentral } from '../central/tipos';
 import {
@@ -25,6 +28,8 @@ export const MAX_ATIVOS_POR_VINCULO: Record<Vinculo, number> = {
 };
 export const MAX_ANEXOS_EMPRESA_DIA = 30;
 export const MAX_PDF_EMPRESA_DIA = 10;
+/** Texto guardado por empresa (D1 gratuito: 5 GB no total, dividido entre todas as empresas). */
+export const MAX_CARACTERES_EMPRESA = 4_000_000;
 const UM_DIA = 86_400_000;
 
 /** Conversor de documentos (injetável nos testes; em runtime é o `toMarkdown` do Workers AI). */
@@ -279,6 +284,15 @@ export async function receber(ctx: Contexto, e: Envio): Promise<AnexoPublico> {
   if ((dia?.n ?? 0) >= MAX_ANEXOS_EMPRESA_DIA)
     throw new ErroCentral(409, 'LIMITE_DE_ANEXOS_NO_DIA');
 
+  const guardado = await db
+    .prepare(
+      `SELECT COALESCE(SUM(caracteres), 0) AS c FROM anexos WHERE empresa_id = ? AND estado = 'extraido'`,
+    )
+    .bind(empresaId)
+    .first<{ c: number }>();
+  if ((guardado?.c ?? 0) >= MAX_CARACTERES_EMPRESA)
+    throw new ErroCentral(409, 'ARMAZENAMENTO_DE_ANEXOS_CHEIO');
+
   // Reaproveitamento: o mesmo conteúdo já lido para esta empresa não é lido de novo.
   const previo = await db
     .prepare(
@@ -443,24 +457,40 @@ export async function documentosParaPrompt(
   empresaId: string,
   conversaId: string,
   teto: number,
+  /** Quem vai ler: o servidor filtra por Guardião e perfil (ANX-SEG); sem isto nada é entregue. */
+  leitor: { guardiao: IdGuardiao; perfil: Perfil },
 ): Promise<string[]> {
   const rodada = conversaId.includes(':') ? conversaId.split(':')[0]! : null;
   const r = await db
     .prepare(
-      `SELECT a.nome, t.origem, t.texto FROM anexos a JOIN anexo_trechos t ON t.anexo_id = a.id AND t.empresa_id = a.empresa_id
+      `SELECT a.id, a.nome, t.origem, t.texto FROM anexos a JOIN anexo_trechos t ON t.anexo_id = a.id AND t.empresa_id = a.empresa_id
         WHERE a.empresa_id = ? AND a.estado = 'extraido'
           AND ((a.vinculo IN ('conversa', 'livro') AND a.vinculo_id = ?) OR (a.vinculo = 'rodada' AND a.vinculo_id = ?))
         ORDER BY a.criado_em, a.id, t.ordem LIMIT 200`,
     )
     .bind(empresaId, conversaId, rodada ?? '')
-    .all<{ nome: string; origem: string; texto: string }>();
+    .all<{ id: string; nome: string; origem: string; texto: string }>();
   const saida: string[] = [];
   let usado = 0;
+  let retidos = 0;
+  const anterior = new Map<string, EscopoLeitura[]>();
   for (const l of r.results) {
+    let exigidos = escoposExigidos(l.texto);
+    // Continuação de uma seção sem rótulo próprio: vale o que o trecho anterior do mesmo documento exigia.
+    if (exigidos.length === 0) exigidos = anterior.get(l.id) ?? [];
+    anterior.set(l.id, exigidos);
+    if (!liberadoPara(leitor.guardiao, leitor.perfil, exigidos)) {
+      retidos += 1;
+      continue;
+    }
     const linha = `[${l.nome} — ${l.origem}] ${l.texto}`;
     if (usado + linha.length > teto) break;
     usado += linha.length;
     saida.push(linha);
   }
+  if (retidos > 0)
+    saida.push(
+      `(${retidos} trecho(s) do documento foram retidos pelo servidor por estarem fora da sua área de acesso; não peça nem suponha esse conteúdo.)`,
+    );
   return saida;
 }

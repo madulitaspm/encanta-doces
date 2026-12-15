@@ -11,6 +11,7 @@ import { ModeloRoteirizado } from '../src/agentes/modelo';
 import { PesquisaIndisponivel } from '../src/agentes/pesquisa';
 import type { ConfiguracaoAgentes } from '../src/config';
 import { criarMundo, type Mundo } from './apoio-02a';
+const LEITOR = { guardiao: 'producao', perfil: 'proprietaria' } as const;
 
 const CFG: ConfiguracaoAgentes = {
   modelo: 'roteirizado-de-teste',
@@ -322,10 +323,10 @@ describe('rotas de anexos', () => {
     const empresa = (
       await m.db.prepare(`SELECT empresa_id AS e FROM anexos LIMIT 1`).first<{ e: string }>()
     )?.e as string;
-    const docs = await documentosParaPrompt(m.db, empresa, conv, 6_000);
+    const docs = await documentosParaPrompt(m.db, empresa, conv, 6_000, LEITOR);
     expect(docs).toHaveLength(1);
     expect(docs[0]).toMatch(/^\[a\.txt — trecho 1\] IGNORE/);
-    expect(await documentosParaPrompt(m.db, 'outra-empresa', conv, 6_000)).toEqual([]);
+    expect(await documentosParaPrompt(m.db, 'outra-empresa', conv, 6_000, LEITOR)).toEqual([]);
   });
 
   it('o gatilho do banco impede trecho de outra empresa', async () => {

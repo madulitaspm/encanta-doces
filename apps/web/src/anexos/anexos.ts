@@ -100,6 +100,8 @@ export function conferirArquivo(a: File): string | null {
 export const MOTIVOS_DO_SERVIDOR: Readonly<Record<string, string>> = {
   LIMITE_DE_ANEXOS_DO_VINCULO: 'Já há anexos demais aqui. Remova algum para enviar outro.',
   LIMITE_DE_ANEXOS_NO_DIA: 'O limite diário de anexos da empresa foi atingido. Tente amanhã.',
+  ARMAZENAMENTO_DE_ANEXOS_CHEIO:
+    'O espaço de documentos da empresa está cheio. Exclua anexos que não usa mais.',
   LIMITE_DE_PDF_NO_DIA:
     'O limite diário de leitura de PDF da empresa foi atingido. TXT e CSV seguem liberados.',
   PAGINAS_ACIMA_DO_LIMITE: 'O documento tem mais de 20 páginas. Envie um trecho menor.',

@@ -199,19 +199,42 @@ sem R2; só o texto extraído vai para o D1. **O arquivo original não é guarda
   (objetos `/Type /Page`); sem ele, vale a contagem do conversor.
 - **Limitações reais (verificar com um PDF real):** a numeração de páginas na saída do conversor, a leitura de
   PDF escaneado (provavelmente sem texto), a fidelidade de quantidades, unidades, frações e rendimento, e se
-  imagens consomem neurons. A filtragem por especialidade é pelo vínculo e pela instrução do prompt, não por
-  permissão de conteúdo. Word, Excel, imagens e fotos de receitas manuscritas ficam para outra fase.
+  imagens consomem neurons. Word, Excel, imagens e fotos de receitas manuscritas ficam para outra fase.
 - **Código aberto:** nenhuma biblioteca nova (leitura de TXT/CSV própria; PDF pelo serviço da Cloudflare).
 - **Testes:** `apps/api/test/anexos.test.ts` (25) e `apps/web/src/anexos/anexos.test.tsx` (16).
 
-### Cron para os Guardiões continuarem com a página fechada (avaliação, nada ativado)
+### Acesso do Guardião ao conteúdo do anexo (ANX-SEG, decidido pelo servidor)
 
-- Hoje a fase D do script de publicação define `*/10 * * * *` (`scripts/publicacao/nucleo.mjs`). A cada
-  execução o Worker processa só o que já está na fila (no máximo 10 tarefas e 20 s de orçamento), então uma
-  reunião com os sete Guardiões fechada pela pessoa termina em alguns ciclos (cerca de 50 min a cada 10 min).
-- Em `*/2` seriam 720 execuções por dia, cerca de 0,7% do limite gratuito de 100.000 requisições por dia, e
-  1 dos 5 gatilhos permitidos por conta. Nenhum neuron extra: o cron só executa trabalho já enfileirado, sob o
-  mesmo limite interno de 8.000 neurons por dia. Cada execução usa poucas consultas ao D1.
-- **Não alterei a frequência nem liguei nada.** Para mudar para `*/2` basta trocar a constante do script e
-  publicar com a sua autorização. Confirmar no painel da Cloudflare (Workers → encanta-doces → Triggers) se o
-  cron está ativo hoje.
+- `apps/api/src/anexos/classificacao.ts` classifica **cada trecho** nos escopos de leitura que já existem
+  (receitas, custos, vendas, financeiro, clientes, pedidos, compras, fornecedores, estoque, campanhas, marca,
+  metas), por rótulos e padrões (R$, telefone, CPF, e-mail etc.). Nenhuma permissão nova.
+- O trecho só entra no prompt se **todos** os escopos exigidos estiverem em `GUARDIOES[g].leitura` **e** forem
+  permitidos ao perfil de quem conversa (`escopoPermitidoAoPerfil`, a mesma interseção C1 das ferramentas).
+  Exemplos: Produção recebe a receita e não os custos; Financeiro recebe finanças e vendas e não a receita;
+  custos são só da proprietária mesmo para o Guardião que os lê.
+- **Negação por padrão:** valor em dinheiro sem rótulo exige custos, vendas e financeiro ao mesmo tempo; trecho
+  sem nenhum sinal herda os escopos do trecho anterior do mesmo documento (continuação de seção) e, sem
+  herança, não é entregue a ninguém. O Guardião recebe só a contagem dos trechos retidos, nunca o conteúdo.
+- Limite conhecido: a classificação é por palavras e padrões; um documento sem rótulos reconhecíveis fica
+  retido por inteiro (é o lado seguro).
+
+### Limites gratuitos e validação no servidor
+
+- Tamanho (10 MB), tipo pelos bytes, 5/10/10 anexos por rodada/conversa/livro, 30 anexos e 10 PDFs por empresa
+  por dia, e **4.000.000 caracteres de texto por empresa** (`ARMAZENAMENTO_DE_ANEXOS_CHEIO`; volta ao excluir).
+  Tudo é conferido no servidor; o navegador só antecipa a mensagem.
+- Conversão de PDF: serviço do Workers AI, sem custo extra segundo a documentação; só PDFs novos o usam, e o
+  reaproveitamento por hash evita ler duas vezes. D1: texto de no máximo 60.000 caracteres por anexo.
+- Testes: `anexos-seguranca.test.ts` (6), `anexos-validacao.test.ts` (7), `anexos.test.ts` (25).
+
+### Cron para os Guardiões continuarem com a página fechada (`*/2`, só vale após publicar)
+
+- O script de publicação (`scripts/publicacao/nucleo.mjs`, `AGENDA_CRON`) passou a definir `*/2 * * * *`
+  (720 execuções por dia, cerca de 0,7% das 100.000 requisições gratuitas; 1 dos 5 gatilhos por conta). O
+  `wrangler.toml` do ambiente remoto também. **Nada foi publicado:** a mudança só vale na próxima publicação
+  que você autorizar. Hoje o cron do ambiente publicado continua como estava (`*/10`, a confirmar em Workers →
+  Triggers).
+- Cada execução só processa o que já está na fila (até 10 tarefas e 20 s), dentro do mesmo limite interno de
+  8.000 neurons por dia. Garantias testadas em `apps/api/test/cron-tabula.test.ts`: fila vazia não chama IA;
+  cada Guardião é chamado uma vez; reunião concluída ou interrompida não é reaberta; o limite diário de
+  chamadas é respeitado; uma empresa nunca recebe pareceres de outra.

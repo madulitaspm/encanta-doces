@@ -404,6 +404,7 @@ export function criarManipuladorAgente(
           empresaId,
           resp.conversa_id,
           resp.tabula_sintese === 1 ? 3_000 : 6_000,
+          { guardiao: resp.guardiao as IdGuardiao, perfil: usuario.perfil },
         ),
       ]);
     const empresarial = [...perfilEmpresa, ...empresarialBase];
