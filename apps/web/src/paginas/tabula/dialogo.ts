@@ -6,10 +6,10 @@ export type EstadoMesa = 'aguardando' | 'pensando' | 'pronta' | 'falando' | 'lid
 
 export const ROTULO_MESA: Readonly<Record<EstadoMesa, string>> = {
   aguardando: 'Aguardando processamento',
-  pensando: 'Pensando',
-  pronta: 'Resposta pronta',
+  pensando: 'Analisando',
+  pronta: 'Pronto para falar',
   falando: 'Falando',
-  lida: 'Parecer lido',
+  lida: 'Fala concluída',
   falha: 'Falha no processamento',
 };
 

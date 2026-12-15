@@ -138,3 +138,27 @@ Legenda: **[C]** Claude consegue preparar/executar no repositório; **[V]** depe
 12. [V] Testes reais: sete Guardiões com IA real; Tábula completa; cadastro de uma nova confeitaria (outro e-mail); isolamento (a nova conta não vê nada da Encanta Doces nem o seletor/admin); chamado de suporte e resposta.
 13. [V] Primeiro backup real e restauração de prova (`scripts/backup`).
 14. **Reversão:** reexecutar o fluxo com o SHA anterior aprovado; migrações são aditivas, sem rollback destrutivo; desligar o Pages/binding não afeta o Worker nem o D1.
+
+## Tábula — motor de reunião (TAB-1, 15/12/2026)
+
+- **Início total:** cada consulta inicia até 3 Guardiões e informa `iniciadas`; a tela repete a chamada sem
+  espera até todos estarem em andamento.
+- **Paralelismo:** a tela abre uma requisição `POST …/avancar?processar=1` por Guardião em andamento. O
+  Worker retém cada uma até UMA tarefa terminar (reserva atômica, sem trabalho duplicado), cada requisição
+  com o seu próprio orçamento de 50 consultas ao D1. A retenção evita o corte de 30 s do `waitUntil`
+  (limite confirmado na documentação da Cloudflare); uma requisição HTTP não tem limite de duração enquanto
+  o cliente espera. As rotas `/api/tabula/*` deixaram de disparar processamento em segundo plano.
+- **Ordem das falas:** continua sendo a de conclusão; a tela nunca volta a um estado mais antigo.
+- **Retomada:** ao abrir a Tábula, uma reunião `aberta` continua sozinha (falas e leituras preservadas, sem
+  reabrir falhas). Limitação real: com a página fechada e o cron desligado nada processa; ao voltar, retoma.
+  Para continuar com a página fechada seria preciso ligar o cron (gratuito, até 5 por conta, a cada 10 min),
+  o que depende da sua autorização.
+- **Síntese do Sábio:** pareceres completos (até 6.000 caracteres cada) dentro de um orçamento total de
+  14.000; só o excesso é compactado, preservando início e conclusão. Antes o corte era de 285 caracteres.
+- **Dados antes de perguntar:** o enunciado de cada Guardião manda consultar as ferramentas de leitura da sua
+  especialidade antes de pedir informação, não pedir o que já está cadastrado e nunca inventar o que falta.
+- **Estados da mesa:** Aguardando processamento, Analisando, Pronto para falar, Falando, Fala concluída,
+  Falha no processamento.
+- Sem migração, sem rota nova, sem alteração no banco real. Testes novos: início total e nenhuma chamada
+  duplicada com 1, 3 e 7 Guardiões; síntese com pareceres completos e compactação; retomada automática e
+  paralelismo na tela. Bateria completa: 179 arquivos, 2.225 testes aprovados, 1 ignorado.

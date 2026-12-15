@@ -243,3 +243,163 @@ describe('pauta de fechamento na Tábula', () => {
     );
   });
 });
+
+describe('Tábula — motor: retomada automática e Guardiões em paralelo', () => {
+  type Corpo = Record<string, unknown>;
+  const fala = (ordem: number, sala: string) => ({
+    ordem,
+    sala,
+    sintese: false,
+    estado: 'respondida',
+    texto: `Parecer de ${sala}`,
+  });
+  const part = (sala: string, estado: string) => ({ sala, sintese: false, estado });
+
+  function api(
+    roteiro: (corpo: Corpo, consulta: string, n: number) => Promise<Response> | Response,
+  ) {
+    const falsa = criarApiFalsa();
+    const original = falsa.fetch;
+    const posts: { rota: string; consulta: string; corpo: Corpo }[] = [];
+    let emVoo = 0;
+    let maxEmVoo = 0;
+    falsa.fetch = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
+      const u = new URL(String(entrada), 'http://localhost');
+      const metodo = init?.method ?? 'GET';
+      if (u.pathname === '/api/conselho/salas')
+        return json(contrato('03e/salas-proprietaria').corpo);
+      if (!u.pathname.startsWith('/api/tabula/rodadas')) return original(entrada, init);
+      if (metodo === 'POST' && /\/falas\/\d+\/lida$/.test(u.pathname)) return json({ ok: true });
+      if (metodo === 'GET') return roteiro({}, `GET ${u.pathname}`, 0);
+      const corpo = JSON.parse(String(init?.body)) as Corpo;
+      posts.push({ rota: u.pathname, consulta: u.search, corpo });
+      emVoo++;
+      maxEmVoo = Math.max(maxEmVoo, emVoo);
+      try {
+        return await roteiro(corpo, `POST ${u.pathname}${u.search}`, posts.length);
+      } finally {
+        emVoo--;
+      }
+    }) as typeof fetch;
+    return { falsa, posts, maximoEmParalelo: () => maxEmVoo };
+  }
+  const entrar = async (falsa: ReturnType<typeof criarApiFalsa>) => {
+    document.documentElement.lang = 'pt-BR';
+    irPara('/tabula');
+    renderizarApp(falsa);
+    await userEvent.selectOptions(
+      screen.getByLabelText('Perfil de desenvolvimento'),
+      'dev-proprietaria',
+    );
+  };
+  const depois = (ms: number, r: Response) =>
+    new Promise<Response>((ok) => setTimeout(() => ok(r), ms));
+
+  it('ao abrir, continua sozinha a reunião aberta, sem clique, preservando falas e leituras', async () => {
+    const { falsa, posts } = api((corpo, chave) => {
+      if (chave === 'GET /api/tabula/rodadas')
+        return json({
+          rodadas: [{ id: 'rod-9', pergunta: 'Como vender no verão?', estado: 'aberta' }],
+        });
+      if (chave === 'GET /api/tabula/rodadas/rod-9')
+        return json({
+          estado: 'aberta',
+          pergunta: 'Como vender no verão?',
+          participantes: [part('vendas', 'pronta'), part('precificacao', 'pensando')],
+          leituras: [1],
+          falas: [fala(1, 'vendas')],
+        });
+      if (chave.endsWith('?processar=1'))
+        return json({
+          estado: 'concluida',
+          iniciadas: 0,
+          participantes: [part('vendas', 'pronta'), part('precificacao', 'pronta')],
+          falas: [fala(1, 'vendas'), fala(2, 'precificacao')],
+        });
+      return json({
+        estado: 'aguardando',
+        iniciadas: 0,
+        participantes: [part('vendas', 'pronta'), part('precificacao', 'pensando')],
+        falas: [fala(1, 'vendas')],
+      });
+    });
+    await entrar(falsa);
+    await screen.findByText('Rodada concluída.');
+    // Nenhum clique: a retomada começou sozinha, sem reabrir falhas (retomar=false) e sem criar rodada.
+    expect(posts.some((p) => p.rota === '/api/tabula/rodadas')).toBe(false);
+    expect(posts[0]).toMatchObject({
+      rota: '/api/tabula/rodadas/rod-9/avancar',
+      corpo: { retomar: false },
+    });
+    // A fala 1 já tinha sido lida: o balão aberto é o do Guardião seguinte.
+    const balao = await screen.findByRole('group', { name: /^Fala de / });
+    expect(balao.textContent).toMatch(/Parecer de precificacao/);
+  });
+
+  it('inicia todos sem esperar e abre uma requisição por Guardião em andamento (paralelo)', async () => {
+    const tempos: Record<number, number> = { 1: 60, 2: 10, 3: 35 };
+    let wave = 0;
+    const { falsa, posts, maximoEmParalelo } = api((corpo, chave) => {
+      if (chave === 'GET /api/tabula/rodadas') return json({ rodadas: [] });
+      if (chave === 'POST /api/tabula/rodadas') return json({ id: 'rod-p' }, 201);
+      const tres = [
+        part('vendas', 'pensando'),
+        part('precificacao', 'pensando'),
+        part('producao', 'pensando'),
+      ];
+      if (!chave.endsWith('?processar=1')) {
+        const primeira = posts.filter((p) => !p.consulta).length === 2; // 1ª = criação
+        return json({
+          estado: 'aguardando',
+          iniciadas: primeira ? 3 : 0,
+          participantes: tres,
+          falas: [],
+        });
+      }
+      const minha = ++wave;
+      // Cada requisição retida volta quando "seu" Guardião termina; a ordem de volta é a de conclusão.
+      const ordem = [2, 3, 1][minha - 1]!;
+      const feitos = ['precificacao', 'producao', 'vendas'].slice(0, minha);
+      return depois(
+        tempos[ordem]!,
+        json({
+          estado: minha === 3 ? 'concluida' : 'aguardando',
+          iniciadas: 0,
+          participantes: tres.map((p) =>
+            part(p.sala, feitos.includes(p.sala) ? 'pronta' : 'pensando'),
+          ),
+          falas: feitos.map((s, i) => fala(i + 1, s)),
+        }),
+      );
+    });
+    await entrar(falsa);
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Estrategista/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Alquimista/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /Mestre das Receitas/ }));
+    await userEvent.type(screen.getByLabelText('Pergunta para a mesa'), 'Como vender no verão?');
+    await userEvent.click(screen.getByRole('button', { name: 'Convocar a Tábula' }));
+    await screen.findByText('Rodada concluída.');
+    const retidas = posts.filter((p) => p.consulta === '?processar=1');
+    expect(retidas).toHaveLength(3); // uma por Guardião ainda em andamento
+    expect(maximoEmParalelo()).toBeGreaterThanOrEqual(3); // realmente ao mesmo tempo
+    // O início de todos veio antes de qualquer requisição retida (sem espera entre as chamadas).
+    const primeiraRetida = posts.findIndex((p) => p.consulta === '?processar=1');
+    expect(posts.slice(0, primeiraRetida).filter((p) => p.rota.endsWith('/avancar'))).toHaveLength(
+      2,
+    );
+    // Cada requisição retida pede só o processamento (nada de reabrir falhas).
+    expect(retidas.every((p) => p.corpo.retomar === false)).toBe(true);
+  });
+
+  it('mostra os estados reais da mesa com os rótulos de reunião', async () => {
+    const { ROTULO_MESA } = await import('./dialogo');
+    expect(ROTULO_MESA).toMatchObject({
+      aguardando: 'Aguardando processamento',
+      pensando: 'Analisando',
+      pronta: 'Pronto para falar',
+      falando: 'Falando',
+      lida: 'Fala concluída',
+      falha: 'Falha no processamento',
+    });
+  });
+});

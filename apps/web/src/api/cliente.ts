@@ -57,7 +57,7 @@ export const ROTAS_DE_ESCRITA: readonly RegExp[] = [
   /^\/api\/minha-memoria\/[A-Za-z0-9-]{1,64}\/(corrigir|esquecer)$/,
   // Simulação de promoção: calcula no servidor e NÃO grava nada.
   /^\/api\/simulacoes\/promocao$/,
-  /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/(avancar|falas|concluir)$/,
+  /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/(avancar(\?processar=1)?|falas|concluir)$/,
 ];
 
 /**

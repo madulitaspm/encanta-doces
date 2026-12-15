@@ -40,3 +40,12 @@ export function marcarAplicacao(res: Response): Response {
   novo.headers.set(CABECALHO_APLICACAO, '1');
   return novo;
 }
+
+/** `POST /api/tabula/rodadas/:id/avancar?processar=1`: a requisição fica retida até uma tarefa terminar. */
+export function ehAvancoRetido(metodo: string, url: URL): boolean {
+  return (
+    metodo === 'POST' &&
+    url.searchParams.get('processar') === '1' &&
+    /^\/api\/tabula\/rodadas\/[A-Za-z0-9-]{1,64}\/avancar$/.test(url.pathname)
+  );
+}

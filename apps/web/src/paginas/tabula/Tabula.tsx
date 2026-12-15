@@ -93,6 +93,7 @@ const validarParticipantes = (b: unknown): ParticipanteDoDialogo[] =>
   });
 const validarAvanco = (b: unknown) => ({
   estado: texto(obj(b).estado),
+  iniciadas: typeof obj(b).iniciadas === 'number' ? (obj(b).iniciadas as number) : 0,
   sala: textoOuNulo(obj(b).sala ?? null),
   falas: validarFalas(b),
   participantes: validarParticipantes(b),
@@ -287,7 +288,18 @@ export function Tabula() {
     };
   }, []);
 
-  async function acompanhar(abrir: () => Promise<string>, retomar: boolean) {
+  /**
+   * Acompanha a reunião. `retomar` carrega o que já foi registrado (falas e leituras); `reabrirFalhas`
+   * pede ao servidor que refaça só os Guardiões que falharam (nunca os que já responderam).
+   * 1) inicia todos os Guardiões o quanto antes (sem esperar entre as chamadas);
+   * 2) abre uma requisição por Guardião ainda em andamento: cada uma fica retida até uma resposta
+   *    terminar, então os Guardiões trabalham em paralelo e a primeira fala pronta aparece na hora.
+   */
+  async function acompanhar(
+    abrir: () => Promise<string>,
+    retomar: boolean,
+    reabrirFalhas: boolean = retomar,
+  ) {
     if (emCurso.current) return;
     emCurso.current = true;
     setAviso(null);
@@ -302,6 +314,8 @@ export function Tabula() {
     try {
       const id = await abrir();
       setRodadaId(id);
+      const base = `/api/tabula/rodadas/${encodeURIComponent(id)}/avancar`;
+      let registradas = 0;
       if (retomar) {
         // Retoma exatamente de onde parou: falas, estado de cada Guardião e o que já foi lido.
         const salva = await cliente.obter(
@@ -310,31 +324,62 @@ export function Tabula() {
         );
         if (!viva.current) return;
         setFalas(salva.falas);
+        registradas = salva.falas.length;
         setParticipantes(salva.participantes);
         setLidas(new Set(salva.lidas));
         setPergunta(salva.pergunta);
       }
-      for (let i = 0; i < TENTATIVAS && viva.current; i++) {
-        const r = await cliente.enviar(
-          `/api/tabula/rodadas/${encodeURIComponent(id)}/avancar`,
-          { retomar: retomar && i === 0 },
-          validarAvanco,
-        );
+      type Avanco = ReturnType<typeof validarAvanco>;
+      // Respostas chegam fora de ordem (várias requisições em paralelo): nunca volta a um estado mais antigo.
+      const aplicar = (r: Avanco) => {
         if (!viva.current) return;
-        setFalas(r.falas);
-        setParticipantes(r.participantes);
+        if (r.falas.length >= registradas) {
+          registradas = r.falas.length;
+          setFalas(r.falas);
+          setParticipantes(r.participantes);
+        }
         setEstadoRodada(r.estado);
         setEtapa(r.sala ? nomeDoGuardiao(r.sala) : null);
         setEtapaSala(r.sala || null);
+      };
+      const encerrou = (r: Avanco): boolean => {
         if (r.estado === 'concluida') {
           setAviso('Rodada concluída.');
-          return;
+          return true;
         }
         if (r.estado === 'interrompida') {
           setAviso('Rodada interrompida. Os pareceres registrados estão disponíveis para retomar.');
-          return;
+          return true;
         }
-        if (r.estado === 'aguardando') await esperar();
+        return false;
+      };
+      for (let i = 0; i < TENTATIVAS && viva.current; i++) {
+        const r = await cliente.enviar(base, { retomar: reabrirFalhas && i === 0 }, validarAvanco);
+        if (!viva.current) return;
+        aplicar(r);
+        if (encerrou(r)) return;
+        if (r.iniciadas > 0) continue; // ainda há Guardiões por iniciar: sem espera
+        if (r.estado === 'aguardando') {
+          const abertos = r.participantes.filter(
+            (p) => p.estado === 'aguardando' || p.estado === 'pensando',
+          ).length;
+          const t0 = Date.now();
+          const respostas = await Promise.all(
+            Array.from({ length: Math.max(1, Math.min(abertos, 7)) }, () =>
+              cliente.enviar(`${base}?processar=1`, { retomar: false }, validarAvanco).then((x) => {
+                aplicar(x);
+                return x;
+              }),
+            ),
+          );
+          if (!viva.current) return;
+          const fim = respostas.find(
+            (x) => x.estado === 'concluida' || x.estado === 'interrompida',
+          );
+          if (fim && encerrou(fim)) return;
+          // Se o servidor não reteve o trabalho (fila por Cron), espera antes de consultar de novo.
+          if (Date.now() - t0 < 1500) await esperar();
+        }
       }
       if (viva.current)
         setAviso('Ainda há um parecer em processamento. Abra a rodada para continuar mais tarde.');
@@ -354,6 +399,27 @@ export function Tabula() {
       }
     }
   }
+
+  // Ao abrir a Tábula, uma reunião ainda aberta continua sozinha de onde parou (falas e leituras preservadas).
+  const [reuniaoAberta, setReuniaoAberta] = useState<string | null>(null);
+  const jaRetomou = useRef(false);
+  useEffect(() => {
+    let cancelado = false;
+    cliente
+      .obter('/api/tabula/rodadas', validarRodadas)
+      .then((rodadas) => {
+        if (!cancelado) setReuniaoAberta(rodadas.find((r) => r.estado === 'aberta')?.id ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelado = true;
+    };
+  }, [cliente]);
+  useEffect(() => {
+    if (!reuniaoAberta || jaRetomou.current || emCurso.current) return;
+    jaRetomou.current = true;
+    void acompanhar(async () => reuniaoAberta, true, false);
+  });
 
   /** Confirmação de leitura: só grava a leitura no servidor; NÃO faz nova consulta à IA. */
   const lerFala = (ordem: number) => {

@@ -12,7 +12,7 @@ import { preencherAssinaturas } from './manutencao/assinaturas';
 import { prepararFechamentos } from './fechamentos/servico';
 import { resolverAgentes } from './agentes/manipulador';
 import { contarD1 } from './db/contador';
-import { comHsts, exigirHttps, marcarAplicacao } from './http/https';
+import { comHsts, ehAvancoRetido, exigirHttps, marcarAplicacao } from './http/https';
 
 const app = criarApp();
 
@@ -59,8 +59,36 @@ export default {
     // Webhook público do WhatsApp: caminho exato, fora de /api/*, desligado por padrão.
     if (new URL(req.url).pathname === CAMINHO_WEBHOOK_WHATSAPP)
       return marcarAplicacao(comHsts(await tratarWebhookWhatsapp(req, env), bruto));
-    const res = await app.fetch(req, env, ctx);
-    if (req.method === 'POST' && res.status < 300) {
+    // Tábula: `?processar=1` retém ESTA requisição até uma tarefa de Guardião terminar. O trabalho em
+    // segundo plano (`waitUntil`) é cortado 30 s após a resposta, e uma resposta da IA pode levar mais
+    // que isso; uma requisição HTTP não tem limite de duração enquanto o cliente está conectado.
+    const url = new URL(req.url);
+    const retida = ehAvancoRetido(req.method, url);
+    const copia = retida ? req.clone() : null;
+    let res = await app.fetch(req, env, ctx);
+    if (retida && copia && res.status < 300) {
+      const r = validarConfiguracao(env);
+      if (r.ok && r.config.processarNaRequisicao) {
+        // Cada requisição reivindica UMA tarefa (reserva atômica): várias em paralelo = vários Guardiões
+        // ao mesmo tempo, cada um com o seu próprio orçamento de consultas ao D1.
+        const trabalho = processarFila(env, r.config, 1, contado?.total).catch((e) =>
+          console.error('fila', e),
+        );
+        ctx.waitUntil(trabalho);
+        await trabalho;
+        try {
+          // Relê o estado já com a fala pronta; se o orçamento acabou, devolve a primeira resposta.
+          const atualizada = await app.fetch(copia, env, ctx);
+          if (atualizada.status < 300) res = atualizada;
+        } catch {
+          /* mantém a primeira resposta; a próxima consulta traz o estado novo */
+        }
+      }
+    } else if (
+      req.method === 'POST' &&
+      res.status < 300 &&
+      !url.pathname.startsWith('/api/tabula/')
+    ) {
       const r = validarConfiguracao(env);
       if (r.ok && r.config.processarNaRequisicao)
         ctx.waitUntil(
