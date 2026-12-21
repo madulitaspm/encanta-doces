@@ -68,12 +68,18 @@ describe('login com Google', () => {
   it('sem GOOGLE_ID/GOOGLE_SECRET a rota não existe e as opções informam false', async () => {
     const m = await montar({ GOOGLE_ID: undefined, GOOGLE_SECRET: undefined });
     expect((await m.pedir('/api/acesso/google')).status).toBe(404);
-    expect(await (await m.pedir('/api/acesso/opcoes')).json()).toEqual({ google: false });
+    expect(await (await m.pedir('/api/acesso/opcoes')).json()).toEqual({
+      google: false,
+      exigeCompra: false,
+    });
   });
 
   it('configurado: opções true; o início redireciona ao Google com state e sem expor o segredo', async () => {
     const m = await montar();
-    expect(await (await m.pedir('/api/acesso/opcoes')).json()).toEqual({ google: true });
+    expect(await (await m.pedir('/api/acesso/opcoes')).json()).toEqual({
+      google: true,
+      exigeCompra: false,
+    });
     const ini = await m.pedir('/api/acesso/google');
     expect(ini.status).toBe(302);
     const loc = ini.headers.get('location') ?? '';

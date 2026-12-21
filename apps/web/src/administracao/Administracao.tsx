@@ -10,6 +10,7 @@ import {
   validarCodigoRedefinicao,
   validarMetricasAdmin,
   validarOk,
+  validarComercialAdmin,
   validarResumoAdmin,
   type ChamadoResumo,
   type EmpresaAdmin,
@@ -25,6 +26,7 @@ import { EstadoVazio } from '../componentes/estados';
 import { ROTULO_STATUS, ROTULO_TIPO } from '../paginas/Suporte';
 import { formatarInstante } from '../paginas/minha-empresa/periodo';
 import { useSessaoAtiva } from '../sessao/SessaoProvider';
+import { formatarCentavos } from '../formato/centavos';
 
 /** Só contagens e consumo de IA: nenhum dado empresarial (pedidos, finanças, receitas) passa por aqui. */
 function VisaoGeral() {
@@ -60,6 +62,110 @@ function VisaoGeral() {
         </div>
       )}
     </Carga>
+  );
+}
+
+/** Comercial (Hotmart): números REAIS por padrão; os registros de teste ficam separados e nunca se misturam. */
+function Comercial() {
+  const [teste, setTeste] = useState(false);
+  const { estado, recarregar } = useConsulta(
+    `/api/administracao/comercial${teste ? '?teste=1' : ''}`,
+    validarComercialAdmin,
+  );
+  return (
+    <>
+      <p>
+        <label>
+          <input type="checkbox" checked={teste} onChange={(e) => setTeste(e.target.checked)} />{' '}
+          Mostrar somente os registros de TESTE da Hotmart
+        </label>
+      </p>
+      <Carga estado={estado} recarregar={recarregar} rotulo="Carregando o comercial">
+        {(c) => (
+          <>
+            {c.teste ? (
+              <p role="note">Você está vendo apenas registros de teste, sem cobrança real.</p>
+            ) : null}
+            <div className="grade-cartoes">
+              <CartaoIndicador
+                titulo="Clientes ativas"
+                icone="selo"
+                valor={String(c.clientesAtivas)}
+                fonte="Com acesso liberado agora"
+              />
+              <CartaoIndicador
+                titulo="Receita mensal recorrente"
+                icone="moeda"
+                valor={formatarCentavos(c.receitaMensalCentavos)}
+                fonte="Soma das assinaturas em dia ou em atraso (carência)"
+              />
+              <CartaoIndicador
+                titulo="Inadimplência"
+                icone="balao"
+                valor={String(c.inadimplentes)}
+                fonte="Pagamento atrasado"
+              />
+              <CartaoIndicador
+                titulo="Cancelamentos e reembolsos"
+                icone="estrela"
+                valor={`${c.cancelamentos} / ${c.reembolsos}`}
+                fonte={`${c.contestacoes} contestação(ões)`}
+              />
+            </div>
+            {c.clientes.length === 0 ? (
+              <EstadoVazio>Nenhuma compra recebida da Hotmart ainda.</EstadoVazio>
+            ) : (
+              <Tabela
+                legenda="Assinaturas e situação de acesso"
+                linhas={c.clientes}
+                chave={(x) => x.id}
+                limiteDoServidor={100}
+                colunas={[
+                  { id: 'e', titulo: 'Cliente', celula: (x) => x.email },
+                  { id: 's', titulo: 'Assinatura', celula: (x) => x.estado },
+                  {
+                    id: 'a',
+                    titulo: 'Acesso',
+                    celula: (x) => (
+                      <Etiqueta tom={x.acesso === 'liberado' ? 'sucesso' : 'critico'}>
+                        {x.acesso === 'liberado' ? 'Liberado' : 'Bloqueado'}
+                      </Etiqueta>
+                    ),
+                  },
+                  {
+                    id: 'd',
+                    titulo: 'Acesso até',
+                    celula: (x) => (x.acessoAte ? formatarInstante(x.acessoAte) : '—'),
+                  },
+                  {
+                    id: 'v',
+                    titulo: 'Conta criada',
+                    celula: (x) => (x.vinculada ? 'Sim' : 'Ainda não'),
+                  },
+                ]}
+              />
+            )}
+            <h3>Histórico de eventos da Hotmart</h3>
+            {c.eventos.length === 0 ? (
+              <EstadoVazio>Nenhum evento recebido.</EstadoVazio>
+            ) : (
+              <Tabela
+                legenda="Últimos eventos recebidos"
+                linhas={c.eventos.map((e, i) => ({ ...e, i }))}
+                chave={(e) => String(e.i)}
+                limiteDoServidor={50}
+                colunas={[
+                  { id: 'q', titulo: 'Quando', celula: (e) => formatarInstante(e.recebidoEm) },
+                  { id: 'n', titulo: 'Evento', celula: (e) => e.evento },
+                  { id: 'r', titulo: 'Resultado', celula: (e) => e.resultado },
+                  { id: 'm', titulo: 'Motivo', celula: (e) => e.motivo ?? '—' },
+                ]}
+              />
+            )}
+          </>
+        )}
+      </Carga>
+    </>
   );
 }
 
@@ -496,6 +602,7 @@ export function Administracao({ aoVoltar }: { aoVoltar: () => void }) {
         abas={[
           { id: 'visao', titulo: 'Visão geral', conteudo: <VisaoGeral /> },
           { id: 'empresas', titulo: 'Empresas e IA', conteudo: <Empresas /> },
+          { id: 'comercial', titulo: 'Comercial', conteudo: <Comercial /> },
           { id: 'cresc', titulo: 'Crescimento e uso', conteudo: <Crescimento /> },
           { id: 'usuarios', titulo: 'Pessoas', conteudo: <Usuarios /> },
           { id: 'chamados', titulo: 'Suporte', conteudo: <Chamados /> },

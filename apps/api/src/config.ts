@@ -88,6 +88,14 @@ export interface Env {
   WHATSAPP_APP_SECRET?: string | undefined;
   /** Webhook público do WhatsApp (isolado): '1' liga. Padrão: desligado (404). Exige autorização específica. */
   WHATSAPP_WEBHOOK_ATIVO?: string | undefined;
+  /** Hotmart (webhooks): '1' liga o caminho /webhooks/hotmart; o Hottok é segredo do Worker (nunca no código). */
+  HOTMART_WEBHOOK_ATIVO?: string | undefined;
+  HOTMART_HOTTOK?: string | undefined;
+  HOTMART_PRODUTO_ID?: string | undefined;
+  /** '1': os eventos recebidos são marcados como TESTE (separados dos reais no painel). */
+  HOTMART_MODO_TESTE?: string | undefined;
+  /** '1': cadastrar exige uma compra aprovada na Hotmart (e-mail + código da transação). */
+  HOTMART_CADASTRO_OBRIGATORIO?: string | undefined;
   WHATSAPP_VERIFY_TOKEN?: string | undefined;
   WHATSAPP_EMPRESA_ID?: string | undefined;
   WHATSAPP_CONTA_ID?: string | undefined;

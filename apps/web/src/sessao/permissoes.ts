@@ -59,6 +59,8 @@ export interface Sessao {
   empresaLogo?: boolean;
   /** false = etapa 2 do cadastro pendente; null = empresa anterior ao cadastro em duas etapas. */
   perfilConcluido?: boolean | null;
+  /** Assinatura Hotmart da empresa: 'sem_compra' (não comercial), 'liberado' ou 'bloqueado'. O servidor decide. */
+  assinatura?: 'sem_compra' | 'liberado' | 'bloqueado';
 }
 
 /** Padrão negar: sem sessão ou sem a permissão listada, a resposta é sempre falso. */

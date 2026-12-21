@@ -1,3 +1,4 @@
+import { compraParaCadastro, desvincularCompra, vincularCompra } from '../hotmart/webhook';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { Permissao } from '../auth/rbac';
 import { z } from 'zod';
@@ -58,7 +59,13 @@ const NomeCompleto = z
       .regex(/^[\p{L}][\p{L}\p{M} '’.-]*$/u),
   );
 const CorpoCadastro = z
-  .object({ nome: NomeCompleto, email: Email, senha: z.string().max(300) })
+  .object({
+    nome: NomeCompleto,
+    email: Email,
+    senha: z.string().max(300),
+    // Código da transação que a Hotmart enviou à compradora (obrigatório quando o cadastro exige compra).
+    compra: z.string().trim().min(3).max(80).optional(),
+  })
   .strict();
 const CorpoSenhaTrocar = z
   .object({ senhaAtual: z.string().min(1).max(128), senhaNova: z.string().max(300) })
@@ -608,7 +615,10 @@ export function registrarRotasAcesso(
   const googleLigado = (c: C) => !!(c.env.GOOGLE_ID && c.env.GOOGLE_SECRET && acessoWeb(c));
   app.get('/api/acesso/opcoes', (c) => {
     c.header('cache-control', 'no-store');
-    return c.json({ google: googleLigado(c) });
+    return c.json({
+      google: googleLigado(c),
+      exigeCompra: c.env.HOTMART_CADASTRO_OBRIGATORIO === '1',
+    });
   });
   const nomeEstadoGoogle = (cfg: { cookieSeguro: boolean }) =>
     `${cfg.cookieSeguro ? '__Host-' : ''}encanta_google_estado`;
@@ -768,9 +778,21 @@ export function registrarRotasAcesso(
       .bind(b.data.email)
       .first();
     if (existe) return c.json({ erro: 'EMAIL_JA_CADASTRADO' }, 409);
+    // Cadastro comercial: só com uma compra APROVADA na Hotmart, do MESMO e-mail e ainda não usada.
+    // Informar apenas o e-mail de uma compradora não basta. Resposta única para "não existe/outro e-mail/já usada".
+    let compraId: string | null = null;
+    if (c.env.HOTMART_CADASTRO_OBRIGATORIO === '1') {
+      const compra = b.data.compra
+        ? await compraParaCadastro(db, b.data.email, b.data.compra, agora)
+        : null;
+      if (!compra) return c.json({ erro: 'COMPRA_NAO_VALIDADA' }, 404);
+      compraId = compra.id;
+    }
     const cred = await gerarCredencialDeSenha(b.data.senha);
     const empresaId = novoId();
     const usuarioId = novoId();
+    if (compraId && !(await vincularCompra(db, { compraId, empresaId, usuarioId, agora })))
+      return c.json({ erro: 'COMPRA_NAO_VALIDADA' }, 404);
     const primeiro = normalizarNome(b.data.nome.split(/\s+/)[0] ?? '');
     const primeiroNome = typeof primeiro === 'string' ? primeiro : null;
     try {
@@ -809,6 +831,7 @@ export function registrarRotasAcesso(
       ]);
     } catch {
       // Corrida de dois cadastros com o mesmo e-mail: a restrição UNIQUE desfaz o lote inteiro.
+      if (compraId) await desvincularCompra(db, compraId);
       return c.json({ erro: 'EMAIL_JA_CADASTRADO' }, 409);
     }
     const sessao = await criarSessao(db, {

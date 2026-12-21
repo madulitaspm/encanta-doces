@@ -36,12 +36,14 @@ export function TelaEntrar() {
   const [senha, setSenha] = useState('');
   const [manter, setManter] = useState(false);
   const [googleLigado, setGoogleLigado] = useState(false);
+  const [exigeCompra, setExigeCompra] = useState(false);
   const googleNegado = new URLSearchParams(window.location.search).get('google') === 'negado';
 
   useEffect(() => {
     let vivo = true;
     lerOpcoesDeAcesso().then((o) => {
       if (vivo && o.google) setGoogleLigado(true);
+      if (vivo && o.exigeCompra) setExigeCompra(true);
     });
     return () => {
       vivo = false;
@@ -110,19 +112,20 @@ export function TelaEntrar() {
         Use um aparelho só seu para manter a conexão. Em computador compartilhado, deixe a opção
         desmarcada e use Sair ao terminar.
       </p>
-      <CriarConta />
+      <CriarConta exigeCompra={exigeCompra} />
       <EsqueciSenha />
     </>
   );
 }
 
 /** Cadastro aberto: e-mail e senha (6+ caracteres). A conta nova começa com a sua própria empresa, vazia. */
-function CriarConta() {
+function CriarConta({ exigeCompra }: { exigeCompra: boolean }) {
   const { tentarDeNovo } = useControleSessao();
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [repete, setRepete] = useState('');
+  const [compra, setCompra] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -133,7 +136,13 @@ function CriarConta() {
     setAviso(null);
     setOcupado(true);
     setMotivo(null);
-    const r = await cadastrarConta(nome.trim(), email.trim(), senha);
+    const r = await cadastrarConta(
+      nome.trim(),
+      email.trim(),
+      senha,
+      undefined,
+      exigeCompra ? compra.trim() : undefined,
+    );
     setOcupado(false);
     setSenha('');
     setRepete('');
@@ -163,6 +172,15 @@ function CriarConta() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
+        {exigeCompra ? (
+          <Campo
+            rotulo="Código da compra (Hotmart)"
+            ajuda="É o código da transação que a Hotmart enviou ao seu e-mail após a compra. Use o mesmo e-mail da compra."
+            value={compra}
+            maxLength={80}
+            onChange={(e) => setCompra(e.target.value)}
+          />
+        ) : null}
         <Campo
           rotulo="Crie uma senha"
           ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
@@ -180,7 +198,13 @@ function CriarConta() {
         />
         <Botao
           type="submit"
-          disabled={ocupado || nome.trim().length < 3 || !email.includes('@') || senha.length < 6}
+          disabled={
+            ocupado ||
+            nome.trim().length < 3 ||
+            !email.includes('@') ||
+            senha.length < 6 ||
+            (exigeCompra && compra.trim().length < 3)
+          }
           aria-busy={ocupado}
         >
           {ocupado ? 'Criando…' : 'Criar conta e entrar'}

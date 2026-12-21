@@ -102,6 +102,7 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'GET /api/administracao/chamados/:id',
         'GET /api/administracao/empresas',
         'GET /api/administracao/metricas',
+        'GET /api/administracao/comercial',
         'POST /api/administracao/usuarios/:id/codigo-redefinicao',
         'POST /api/acesso/senha/redefinir',
         'GET /api/administracao/resumo',

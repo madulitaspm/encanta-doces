@@ -8,6 +8,7 @@ import { PendenciasProvider } from './Pendencias';
 import { RelogioContexto } from './relogio';
 import { TelaErroSessao, TelaIdentificando, TelaSemSessao } from './Telas';
 import { CadastroEmpresa } from '../empresa/CadastroEmpresa';
+import { TelaAssinaturaInativa } from '../acesso/AssinaturaInativa';
 
 export interface PropsApp {
   fetchImpl?: typeof fetch;
@@ -26,6 +27,9 @@ function Portal() {
   useEffect(() => {
     document.documentElement.dataset['tema'] = tema;
   }, [tema]);
+  // Assinatura inativa na Hotmart (reembolso, contestação, atraso além da carência): só explica; nada é apagado.
+  if (sessao.assinatura === 'bloqueado' && sessao.fundadora !== true)
+    return <TelaAssinaturaInativa />;
   // Etapa 2 do cadastro: só a proprietária de uma empresa nova que ainda não a concluiu.
   if (sessao.perfil === 'proprietaria' && sessao.perfilConcluido === false)
     return <CadastroEmpresa />;

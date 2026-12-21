@@ -223,3 +223,67 @@ export function validarCodigoRedefinicao(v: unknown): { codigo: string } {
     throw new ErroApi('resposta-invalida');
   return { codigo };
 }
+
+export interface ComercialAdmin {
+  teste: boolean;
+  clientesAtivas: number;
+  assinaturas: Record<string, number>;
+  inadimplentes: number;
+  cancelamentos: number;
+  reembolsos: number;
+  contestacoes: number;
+  receitaMensalCentavos: number;
+  eventos: {
+    evento: string;
+    resultado: string;
+    motivo: string | null;
+    recebidoEm: number;
+    teste: boolean;
+  }[];
+  clientes: {
+    id: string;
+    email: string;
+    estado: string;
+    acessoAte: number | null;
+    acesso: string;
+    vinculada: boolean;
+    teste: boolean;
+  }[];
+}
+export function validarComercialAdmin(b: unknown): ComercialAdmin {
+  const x = obj(b);
+  return {
+    teste: x.teste === true,
+    clientesAtivas: inteiro(x.clientes_ativas),
+    assinaturas: Object.fromEntries(
+      Object.entries(obj(x.assinaturas)).map(([k, v]) => [k, inteiro(v)]),
+    ),
+    inadimplentes: inteiro(x.inadimplentes),
+    cancelamentos: inteiro(x.cancelamentos),
+    reembolsos: inteiro(x.reembolsos),
+    contestacoes: inteiro(x.contestacoes),
+    receitaMensalCentavos: inteiro(x.receita_recorrente_mensal_centavos),
+    eventos: lista(x.eventos_recentes).map((e) => {
+      const o = obj(e);
+      return {
+        evento: texto(o.evento),
+        resultado: texto(o.resultado),
+        motivo: typeof o.motivo === 'string' ? o.motivo : null,
+        recebidoEm: inteiro(o.recebido_em),
+        teste: o.teste === true,
+      };
+    }),
+    clientes: lista(x.clientes).map((c) => {
+      const o = obj(c);
+      return {
+        id: texto(o.id),
+        email: texto(o.email_parcial),
+        estado: texto(o.estado),
+        acessoAte: inteiroOuNulo(o.acesso_ate),
+        acesso: texto(o.acesso),
+        vinculada: o.vinculada === true,
+        teste: o.teste === true,
+      };
+    }),
+  };
+}

@@ -1,3 +1,4 @@
+import { resumoComercial } from '../hotmart/webhook';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
 import type { Env } from '../config';
@@ -167,6 +168,18 @@ export function registrarRotasAdministracao(
   );
 
   // ---------- administração da Fundadora ----------
+  // Comercial (Hotmart): só a Fundadora; `?teste=1` mostra SOMENTE os registros de teste. E-mails vêm mascarados.
+  app.get(
+    '/api/administracao/comercial',
+    autenticado,
+    permissao('sessao:ler'),
+    fundadoraObrigatoria,
+    async (c) => {
+      privado(c);
+      return c.json(await resumoComercial(db(c), c.req.query('teste') === '1', relogio()));
+    },
+  );
+
   app.get(
     '/api/administracao/resumo',
     autenticado,

@@ -9,6 +9,7 @@
  */
 import { marcarAplicacao } from '../http/https';
 import { CAMINHO_WEBHOOK_WHATSAPP } from '../social/webhook-publico';
+import { CAMINHO_WEBHOOK_HOTMART } from '../hotmart/webhook';
 
 export interface AtivoEmbutido {
   tipo: string;
@@ -36,7 +37,8 @@ export function caminhoDaApi(caminho: string): boolean {
     caminho === '/api' ||
     caminho.startsWith('/api/') ||
     caminho === '/__scheduled' ||
-    caminho === CAMINHO_WEBHOOK_WHATSAPP
+    caminho === CAMINHO_WEBHOOK_WHATSAPP ||
+    caminho === CAMINHO_WEBHOOK_HOTMART
   );
 }
 

@@ -42,6 +42,7 @@ import { registrarRotasTabula } from './rotas-tabula';
 import { registrarRotasExecucao } from '../producao/execucao';
 import { registrarRotasAdministracao } from '../administracao/rotas';
 import { registrarRotasPerfil } from '../empresa/perfil';
+import { situacaoComercial } from '../hotmart/webhook';
 import { registrarRotas03E } from './rotas-03e';
 import type { OpcoesApp } from '../conversas/servico';
 
@@ -179,6 +180,13 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       await tocarSessao(c.env.DB, s.sessao.id, s.ultimoUsoEm, agora);
       c.set('usuario', s.usuario);
       c.set('sessaoWeb', s.sessao);
+      // Assinatura da Hotmart: só afeta empresas COM compra vinculada (Encanta Doces e a Fundadora ficam de fora).
+      // `/api/sessao` continua respondendo para a tela explicar o motivo; o resto fica fechado enquanto bloqueada.
+      if (
+        c.req.path !== '/api/sessao' &&
+        (await situacaoComercial(c.env.DB, s.usuario.empresaId, agora)) === 'bloqueado'
+      )
+        return c.json({ erro: 'ASSINATURA_INATIVA' }, 403);
       return next();
     }
     if (cfg.autenticacao === 'access' && cfg.acesso) {
@@ -230,6 +238,8 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       empresaNome: ctx.empresaNome,
       empresaLogo: ctx.empresaLogo,
       perfilConcluido: ctx.perfilConcluido,
+      // 'sem_compra' (não comercial), 'liberado' ou 'bloqueado' (assinatura inativa na Hotmart).
+      assinatura: await situacaoComercial(c.env.DB, u.empresaId, relogio()),
     });
   });
 

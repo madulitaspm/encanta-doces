@@ -54,6 +54,8 @@ export function validarSessao(bruto: unknown): Sessao {
     empresaNome: typeof o.empresaNome === 'string' ? o.empresaNome : '',
     empresaLogo: o.empresaLogo === true,
     perfilConcluido: typeof o.perfilConcluido === 'boolean' ? o.perfilConcluido : null,
+    assinatura:
+      o.assinatura === 'bloqueado' || o.assinatura === 'liberado' ? o.assinatura : 'sem_compra',
   };
 }
 

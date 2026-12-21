@@ -596,6 +596,13 @@ export const SEGREDOS_PERMITIDOS = Object.freeze([
   // Login com Google: só o cliente OAuth da proprietária; sem eles a rota do Google não existe.
   'GOOGLE_ID',
   'GOOGLE_SECRET',
+  // Hotmart (comercialização): Hottok do webhook e chaves de liga/desliga, cadastradas pela proprietária no painel.
+  // Cadastradas como segredo, sobrevivem aos deploys; ausentes = integração desligada (404).
+  'HOTMART_HOTTOK',
+  'HOTMART_WEBHOOK_ATIVO',
+  'HOTMART_MODO_TESTE',
+  'HOTMART_CADASTRO_OBRIGATORIO',
+  'HOTMART_PRODUTO_ID',
 ]);
 export function montarMetadados({ variaveis, compatibilityDate }) {
   const bindings = [

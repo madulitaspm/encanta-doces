@@ -57,6 +57,12 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
     'Só a Fundadora (404 uniforme); só contagens e IA.',
   ),
   G(
+    '/api/administracao/comercial',
+    'sessao:ler',
+    [],
+    'Só a Fundadora (404 uniforme); contagens e valores das assinaturas, e-mail mascarado, teste separado do real.',
+  ),
+  G(
     '/api/administracao/metricas',
     'sessao:ler',
     [],

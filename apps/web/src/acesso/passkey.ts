@@ -26,6 +26,7 @@ export type MotivoAcesso =
   | 'senha-fraca'
   | 'email-diferente'
   | 'email-ja-cadastrado'
+  | 'compra-nao-validada'
   | 'ativacao-indisponivel';
 
 export type ResultadoAcesso = { ok: true } | { ok: false; motivo: MotivoAcesso };
@@ -53,6 +54,8 @@ export const MENSAGEM_ACESSO: Readonly<Record<MotivoAcesso, string>> = {
   'email-diferente': 'Este não é o e-mail cadastrado para a proprietária. Confira o endereço.',
   'email-ja-cadastrado':
     'Já existe uma conta com este e-mail. Use Entrar, ou Esqueci minha senha se não lembra dela.',
+  'compra-nao-validada':
+    'Não encontramos uma compra aprovada com este e-mail e este código de transação. Use o mesmo e-mail da compra e o código que a Hotmart enviou a você. Cada compra cria uma única conta.',
   'ativacao-indisponivel':
     'O código de ativação ainda não está valendo neste ambiente. Confira, no painel da Cloudflare, os dois segredos (código e data limite em até 7 dias) e se clicou em Deploy.',
 };
@@ -172,7 +175,8 @@ export function lerConviteDoEndereco(): string | null {
 const motivoDaSenha = (status: number, erro: unknown): MotivoAcesso => {
   if (status === 401) return 'credenciais-invalidas';
   if (status === 403) return 'codigo-invalido';
-  if (status === 404) return 'ativacao-indisponivel';
+  if (status === 404)
+    return erro === 'COMPRA_NAO_VALIDADA' ? 'compra-nao-validada' : 'ativacao-indisponivel';
   if (status === 409)
     return erro === 'EMAIL_DIFERENTE'
       ? 'email-diferente'
@@ -211,9 +215,14 @@ export async function cadastrarConta(
   email: string,
   senha: string,
   fetchImpl?: typeof fetch,
+  compra?: string,
 ): Promise<ResultadoAcesso> {
   try {
-    const r = await postarAcessoPublico('/api/acesso/cadastro', { nome, email, senha }, fetchImpl);
+    const r = await postarAcessoPublico(
+      '/api/acesso/cadastro',
+      compra ? { nome, email, senha, compra } : { nome, email, senha },
+      fetchImpl,
+    );
     return r.status === 201 && r.corpo?.['ok'] === true
       ? { ok: true }
       : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };

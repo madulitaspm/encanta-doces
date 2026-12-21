@@ -166,7 +166,10 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(screen.queryByText(/Ambiente de testes|dados fictícios/)).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull();
     expect(screen.queryByLabelText('Perfil de desenvolvimento')).toBeNull();
-    expect(s.e.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao', '/api/acesso/opcoes']);
+    // A consulta das opções é assíncrona (efeito): espera registrar em vez de supor a ordem sob carga.
+    await waitFor(() =>
+      expect(s.e.chamadas.map((c) => c.caminho)).toEqual(['/api/sessao', '/api/acesso/opcoes']),
+    );
     expect(screen.queryByRole('link', { name: 'Entrar com o Google' })).toBeNull();
     expect(await violacoesAxe(container)).toEqual([]);
   });
@@ -370,6 +373,28 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/cadastro')!;
     expect(c.metodo).toBe('POST');
     expect(Object.keys(c.corpo as object).sort()).toEqual(['email', 'nome', 'senha']);
+  });
+
+  it('criar conta com compra exigida: pede o código da Hotmart, envia no cadastro e explica a recusa', async () => {
+    const s = servidor({
+      respostas: {
+        'GET /api/acesso/opcoes': () => json({ google: false, exigeCompra: true }),
+        'POST /api/acesso/cadastro': () => json({ erro: 'COMPRA_NAO_VALIDADA' }, 404),
+      },
+    });
+    abrir(s);
+    await userEvent.click(await screen.findByText('Criar uma conta'));
+    await userEvent.type(screen.getByLabelText('Seu nome completo'), 'Ana Souza');
+    await userEvent.type(screen.getByLabelText('E-mail da nova conta'), 'ana@exemplo.com');
+    await userEvent.type(screen.getByLabelText('Crie uma senha'), 'abc123');
+    await userEvent.type(screen.getByLabelText('Repita a senha da nova conta'), 'abc123');
+    // Sem o código da compra o botão fica desabilitado.
+    expect(screen.getByRole('button', { name: 'Criar conta e entrar' })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(/Código da compra/), 'HP123');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta e entrar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/compra aprovada/);
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/cadastro')!;
+    expect(Object.keys(c.corpo as object).sort()).toEqual(['compra', 'email', 'nome', 'senha']);
   });
 
   it('criar conta: e-mail já usado (409) e senhas diferentes mostram mensagens próprias', async () => {
