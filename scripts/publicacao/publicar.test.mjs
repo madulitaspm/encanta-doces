@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  FASES,
+  CODIGO_AUTORIZACAO,
+  PRE_REQUISITOS,
   AGENDA_CRON,
   EXECUCOES_POR_DIA,
   ALVO,
@@ -15,7 +18,10 @@ import {
   dividirSql,
   faseB,
   faseC,
-  faseConvite,
+  conferirFundadoraIntacta,
+  fundadoraConsistente,
+  lerFundadora,
+  SQL_FUNDADORA,
   faseD,
   faseDesativar,
   faseEstado,
@@ -28,8 +34,6 @@ import {
   montarMetadados,
   montarVariaveis,
   redigir,
-  sqlDeConvite,
-  vincularProprietariaDeValidacao,
   validarAlvoDeclarado,
   validarFormatoDoToken,
   fumaca,
@@ -177,8 +181,8 @@ function cloudflareFalsa(opcoes = {}) {
         return ok([{ success: true, results: d1.empresas }]);
       if (/count\(\*\) AS n FROM usuarios/.test(sql))
         return ok([{ success: true, results: [{ n: 4 }] }]);
-      if (/INSERT INTO convites_acesso/.test(sql))
-        return ok([{ success: true, results: [], meta: { changes: opcoes.semUsuario ? 0 : 1 } }]);
+      if (/AS designadas/.test(sql))
+        return ok([{ success: true, results: [opcoes.fundadora ?? FUNDADORA_OK] }]);
       return ok([{ success: true, results: [] }]);
     }
     if (p.endsWith('/workers/subdomain'))
@@ -213,6 +217,18 @@ function cloudflareFalsa(opcoes = {}) {
   };
   return { buscar, chamadas, d1 };
 }
+const FUNDADORA_OK = Object.freeze({
+  designadas: 1,
+  usuarios: 4,
+  empresas: 2,
+  senhas: 3,
+  usuario: 'usr-fundadora',
+  empresa: 'emp-real',
+  ativa: 1,
+  perfil: 'proprietaria',
+  senha_definida_em: 1_700_000_000_000,
+  empresa_ficticia: 0,
+});
 const preparar = (opcoes, fase = 'T') => {
   const f = cloudflareFalsa(opcoes);
   const log = criarLog({ segredos: [TOKEN] });
@@ -554,7 +570,8 @@ describe('fase D (deploy)', () => {
         { erro: 'NAO_AUTENTICADO' },
         { status: 401, headers: { 'cache-control': 'no-store' } },
       );
-    if (caminho === '/webhooks/whatsapp') return new Response(null, { status: 404 });
+    if (caminho === '/webhooks/whatsapp' || caminho === '/webhooks/hotmart')
+      return new Response(null, { status: 404 });
     return new Response('<html>Entrar</html>', { headers: { 'content-type': 'text/html' } });
   };
   it('modo Passkey tem dados fechados, desativa integrações e não exige Cloudflare Access', async () => {
@@ -592,6 +609,33 @@ describe('fase D (deploy)', () => {
       buscarPublico: saudeCom('REAL (WORKERS AI, PLANO GRATUITO)'),
     });
     expect(r.fumaca.passkey).toBe(true);
+  });
+  it('versão publicada: o commit informado pelo Worker precisa ser o autorizado (12 caracteres)', async () => {
+    const commit = 'b'.repeat(40);
+    const servir = (versao) => async (url) =>
+      new URL(url).pathname === '/api/saude'
+        ? Response.json({
+            status: 'ok',
+            autenticacao: 'SESSAO (TESTES)',
+            ia: 'DESATIVADA',
+            ...(versao ? { versao } : {}),
+          })
+        : publicoPasskey(url);
+    const rodar = (versao) => {
+      const f = preparar();
+      return faseD({
+        cliente: f.cliente,
+        log: f.log,
+        pacote,
+        passkey: true,
+        variaveis: { ...variaveis, AI_PROVIDER: 'nenhum', APP_COMMIT: commit },
+        origem: variaveis.ACESSO_ORIGEM,
+        buscarPublico: servir(versao),
+      });
+    };
+    expect((await rodar('b'.repeat(12))).fumaca.passkey).toBe(true);
+    await expect(rodar('c'.repeat(12))).rejects.toThrow(Divergencia);
+    await expect(rodar(undefined)).rejects.toThrow(Divergencia);
   });
   it('divergência entre a IA declarada e a publicada reprova e fecha o hostname', async () => {
     for (const [declarada, publicada] of [
@@ -786,76 +830,54 @@ describe('fase D (deploy)', () => {
 });
 
 describe('convite, fase E e desativação', () => {
-  it('vincula e-mail só à proprietária de validação sem convite nem credencial prévia', async () => {
+  it('não existe mais emissão de convite nem vínculo de e-mail na publicação', () => {
+    expect(FASES).not.toContain('convite');
+    expect(CODIGO_AUTORIZACAO).not.toHaveProperty('convite');
+    expect(PRE_REQUISITOS).not.toHaveProperty('convite');
+  });
+  it('Fundadora: leitura somente de SELECT, consistência e comparação antes × depois', async () => {
+    expect(SQL_FUNDADORA.trim().toUpperCase().startsWith('SELECT')).toBe(true);
+    expect(SQL_FUNDADORA).not.toMatch(/\b(INSERT|UPDATE|DELETE|DROP|ALTER|REPLACE)\b/i);
+    const f = preparar();
+    const antes = await lerFundadora({ cliente: f.cliente });
+    expect(fundadoraConsistente(antes)).toBe(true);
+    expect(() => conferirFundadoraIntacta(antes, { ...antes })).not.toThrow();
+    // senha trocada, vínculo mudado, conta inativa ou contagem diminuída: reprova
+    for (const mudanca of [
+      { senha_definida_em: 999 },
+      { empresa: 'outra-empresa' },
+      { ativa: 0 },
+      { usuario: 'outro-usuario' },
+      { senhas: 0 },
+      { usuarios: 1 },
+      { empresas: 0 },
+    ])
+      expect(() => conferirFundadoraIntacta(antes, { ...antes, ...mudanca })).toThrow(Divergencia);
+  });
+  it('Fundadora inconsistente (sem senha, inativa, empresa fictícia) é recusada; sem designação é permitido', () => {
+    expect(fundadoraConsistente({ ...FUNDADORA_OK, senha_definida_em: null })).toBe(false);
+    expect(fundadoraConsistente({ ...FUNDADORA_OK, ativa: 0 })).toBe(false);
+    expect(fundadoraConsistente({ ...FUNDADORA_OK, empresa_ficticia: 1 })).toBe(false);
+    expect(fundadoraConsistente({ ...FUNDADORA_OK, designadas: 2 })).toBe(false);
+    expect(fundadoraConsistente({ ...FUNDADORA_OK, designadas: 0 })).toBe(true);
+  });
+  it('a consulta da Fundadora roda de verdade no SQLite e nunca devolve e-mail nem hash', () => {
     const db = new DatabaseSync(':memory:');
     try {
-      db.exec(`CREATE TABLE usuarios (id TEXT, empresa_id TEXT, perfil TEXT, ativo INTEGER, identificador TEXT);
-        CREATE TABLE credenciais_acesso (usuario_id TEXT);
-        CREATE TABLE convites_acesso (usuario_id TEXT);
-        INSERT INTO usuarios VALUES ('usr-teste-proprietaria','emp-teste','proprietaria',1,'teste-proprietaria');
-        INSERT INTO usuarios VALUES ('fora','empresa-real','proprietaria',1,'outro');`);
-      const cliente = {
-        chamar: async (op, { json }) => {
-          expect(op).toBe('d1Consulta');
-          const r = db.prepare(json.sql).run(...json.params);
-          return { ok: true, json: { result: [{ meta: r }] } };
-        },
-      };
-      await vincularProprietariaDeValidacao({ cliente, email: 'dona@example.test' });
-      await vincularProprietariaDeValidacao({ cliente, email: 'dona@example.test' });
-      await expect(
-        vincularProprietariaDeValidacao({ cliente, email: 'outra@example.test' }),
-      ).rejects.toThrow(/não confirmado/);
-      expect(
-        db
-          .prepare('SELECT identificador FROM usuarios ORDER BY id')
-          .all()
-          .map((u) => u.identificador),
-      ).toEqual(['outro', 'dona@example.test']);
+      db.exec(`CREATE TABLE empresas (id TEXT, ficticia INTEGER);
+        CREATE TABLE usuarios (id TEXT, empresa_id TEXT, perfil TEXT, ativo INTEGER, identificador TEXT);
+        CREATE TABLE credenciais_senha (usuario_id TEXT, hash TEXT, definida_em INTEGER);
+        CREATE TABLE fundadora (usuario_id TEXT, unica INTEGER, designada_em INTEGER);
+        INSERT INTO empresas VALUES ('emp-real', 0);
+        INSERT INTO usuarios VALUES ('u1','emp-real','proprietaria',1,'dona@example.test');
+        INSERT INTO credenciais_senha VALUES ('u1','HASH-SECRETO', 123);
+        INSERT INTO fundadora VALUES ('u1', 1, 1);`);
+      const l = db.prepare(SQL_FUNDADORA).get();
+      expect(fundadoraConsistente(l)).toBe(true);
+      expect(JSON.stringify(l)).not.toMatch(/HASH-SECRETO|dona@example/);
     } finally {
       db.close();
     }
-  });
-  it('convite por e-mail limita a emissão ao perfil de proprietária da empresa de teste', () => {
-    const email = 'proprietaria@example.test';
-    const sql = sqlDeConvite({
-      identificador: email,
-      somenteProprietaria: true,
-      agora: 1,
-      token: 'T'.repeat(43),
-      id: 'exemplo',
-    });
-    expect(sql).toContain("u.perfil = 'proprietaria'");
-    expect(sql).toContain("u.empresa_id = 'emp-teste'");
-    expect(sql).toContain(email);
-    expect(sql).not.toContain('T'.repeat(43));
-  });
-  it('convite grava somente o hash, limitado à empresa de teste, e devolve o link', async () => {
-    const f = preparar();
-    const r = await faseConvite({
-      cliente: f.cliente,
-      log: f.log,
-      identificador: 'teste-proprietaria',
-      origem: 'https://encanta-doces.a.workers.dev',
-      minutos: 15,
-      gerar: () => ({ token: 'T'.repeat(43), id: 'id-1', agora: 1000 }),
-    });
-    expect(r.link).toBe(`https://encanta-doces.a.workers.dev/convite#${'T'.repeat(43)}`);
-    const sql = JSON.parse(f.chamadas.at(-1).corpo).sql;
-    expect(sql).not.toContain('T'.repeat(43));
-    expect(sql).toContain(`empresa_id = '${ALVO.empresa}'`);
-    expect(f.log.linhas.join('\n')).not.toContain('T'.repeat(43));
-    expect(() =>
-      sqlDeConvite({ identificador: "x'; DROP", agora: 1, token: 't', id: 'i' }),
-    ).toThrow(Divergencia);
-    await expect(
-      faseConvite({
-        ...preparar({ semUsuario: true }),
-        identificador: 'inexistente',
-        origem: 'https://x',
-        gerar: () => ({ token: 't', id: 'i', agora: 1 }),
-      }),
-    ).rejects.toThrow(/não gravado/);
   });
   it('fase E: recusada antes de 03/12 UTC; depois, sonda; franquia esgotada interrompe', async () => {
     const f = preparar();
@@ -1155,12 +1177,11 @@ describe('B01 — estado persistente entre execuções independentes', () => {
     await gravarEstadoFase(novoCliente(), ctx(), 'C', { entradas: { v: 1 }, resumo: {} });
     expect((await exigirPreRequisitos(novoCliente(), ctx(), 'D')).C.fase).toBe('C');
   });
-  it('a fase só continua com a anterior válida (C sem B, D sem C, convite/E sem D)', async () => {
+  it('a fase só continua com a anterior válida (C sem B, D sem C, E sem D)', async () => {
     const f = cloudflareFalsa();
     const c = () => criarCliente({ buscar: f.buscar, log: criarLog({}), fase: 'T' });
     await expect(exigirPreRequisitos(c(), ctx(), 'C')).rejects.toThrow(/ausente/);
     await expect(exigirPreRequisitos(c(), ctx(), 'D')).rejects.toThrow(/ausente/);
-    await expect(exigirPreRequisitos(c(), ctx(), 'convite')).rejects.toThrow(/ausente/);
     await expect(exigirPreRequisitos(c(), ctx(), 'E')).rejects.toThrow(/ausente/);
     await gravarEstadoFase(c(), ctx(), 'B', { entradas: 1, resumo: 1 });
     await expect(exigirPreRequisitos(c(), ctx(), 'D')).rejects.toThrow(/ausente/); // B não basta para D
@@ -1239,7 +1260,7 @@ describe('B01 — estado persistente entre execuções independentes', () => {
   });
 });
 
-describe('B01 — a CLI recupera o estado entre execuções (B → C → D → convite)', () => {
+describe('B01 — a CLI recupera o estado entre execuções (B → C → D)', () => {
   const comAutorizacao = (fase) => [
     fase,
     '--executar',
@@ -1253,7 +1274,6 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     B: 'AUTORIZADO-B',
     C: 'AUTORIZADO-C',
     D: 'AUTORIZADO-D',
-    convite: 'AUTORIZADO-C-CONVITE',
   };
   const privado = () =>
     new Response(null, {
@@ -1281,11 +1301,12 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
       ...extra,
     });
 
-  it('a execução em Actions não divulga convites nem dispara IA real', async () => {
+  it('a fase convite não existe mais e a IA real não roda em Actions', async () => {
     const f = cloudflareFalsa();
-    await expect(
-      rodar(f, 'convite', ctx(), { ambiente: { GITHUB_ACTIONS: 'true' } }),
-    ).rejects.toThrow(/não são permitidos/);
+    await expect(rodar(f, 'convite', ctx())).rejects.toThrow(/Uso:/);
+    await expect(rodar(f, 'E', ctx(), { ambiente: { GITHUB_ACTIONS: 'true' } })).rejects.toThrow(
+      /não é permitida/,
+    );
     expect(f.chamadas).toHaveLength(0);
   });
   it('cada fase roda como execução nova (sem arquivo local) e só avança com a anterior', async () => {
@@ -1295,7 +1316,6 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     await expect(rodar(f, 'D', ctx())).rejects.toThrow(/ausente/);
     await rodar(f, 'C', ctx());
     await rodar(f, 'D', ctx());
-    await rodar(f, 'convite', ctx());
     expect([...f.d1.estado.keys()].sort()).toEqual([
       'B',
       'C',
@@ -1332,7 +1352,7 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     expect(f.d1.migracoes).toEqual([]);
     expect(f.d1.estado.size).toBe(0);
   });
-  it('a fase D sem proteção privada NÃO publica nem grava estado (o convite continua bloqueado)', async () => {
+  it('a fase D sem proteção privada NÃO publica nem grava estado (a fase E continua bloqueada)', async () => {
     const f = cloudflareFalsa({ workerExiste: true });
     await rodar(f, 'B', ctx());
     await rodar(f, 'C', ctx());
@@ -1354,7 +1374,6 @@ describe('B01 — a CLI recupera o estado entre execuções (B → C → D → c
     expect(f.chamadas.some((c) => c.metodo === 'PUT' && c.caminho.includes('/workers/'))).toBe(
       false,
     );
-    await expect(rodar(f, 'convite', ctx())).rejects.toThrow(/ausente/);
   });
 });
 
@@ -1522,9 +1541,12 @@ describe('trava da fase D e fase estado', () => {
   });
 });
 
-describe('e-mail da proprietária opcional na fase D', () => {
-  it('malformado aborta antes de qualquer escrita da D', async () => {
-    const f = cloudflareFalsa({ workerExiste: true });
+describe('Fundadora na fase D (somente leitura)', () => {
+  it('Fundadora inconsistente aborta antes de qualquer escrita da D; segredo de e-mail antigo é ignorado', async () => {
+    const f = cloudflareFalsa({
+      workerExiste: true,
+      fundadora: { ...FUNDADORA_OK, senha_definida_em: null },
+    });
     const contexto = { branch: 'claude/conclusao-integral', commit: 'a'.repeat(40), runId: '1' };
     const rodarFase = (fase, ambiente = {}) =>
       principal(
@@ -1555,7 +1577,7 @@ describe('e-mail da proprietária opcional na fase D', () => {
     const antes = f.chamadas.length;
     await expect(
       rodarFase('D', { ENCANTA_PROPRIETARIA_EMAIL: 'maria @example.com\n' }),
-    ).rejects.toThrow(/malformado/);
+    ).rejects.toThrow(/Fundadora está inconsistente/);
     expect(f.chamadas.slice(antes).some((c) => c.metodo === 'PUT')).toBe(false);
   });
 });

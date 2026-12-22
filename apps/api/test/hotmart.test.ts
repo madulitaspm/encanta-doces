@@ -402,3 +402,49 @@ describe('painel comercial', () => {
     );
   });
 });
+
+describe('versão publicada e Fundadora', () => {
+  it('/api/saude identifica o commit publicado (12 caracteres, sem segredo) e some sem APP_COMMIT', async () => {
+    const m = await montar({ APP_COMMIT: 'a'.repeat(40) });
+    const r = await Promise.resolve(
+      criarApp(() => T0).request('/api/saude', {}, {
+        DB: m.db,
+        APP_ENV: 'test',
+        AUTH_MODE: 'sessao',
+        ACESSO_ORIGEM: ORIGEM,
+        AI_PROVIDER: 'nenhum',
+        APP_COMMIT: 'a'.repeat(40),
+      } as Env),
+    );
+    expect(await r.json()).toMatchObject({ status: 'ok', versao: 'a'.repeat(12) });
+    const sem = await Promise.resolve(
+      criarApp(() => T0).request('/api/saude', {}, {
+        DB: m.db,
+        APP_ENV: 'test',
+        AUTH_MODE: 'sessao',
+        ACESSO_ORIGEM: ORIGEM,
+        AI_PROVIDER: 'nenhum',
+        APP_COMMIT: 'não-é-sha',
+      } as Env),
+    );
+    expect(await sem.json()).not.toHaveProperty('versao');
+  });
+
+  it('assinatura nunca afeta a Fundadora/empresa sem compra: reembolso de outra empresa não bloqueia a dona', async () => {
+    const m = await montar();
+    await m.enviar(evento('PURCHASE_APPROVED', T0, compra()));
+    const cad = await m.post('/api/acesso/cadastro', {
+      nome: 'Ana Souza',
+      email: 'ana@exemplo.com',
+      senha: SENHA,
+      compra: 'HP-1',
+    });
+    expect(cad.status).toBe(201);
+    await m.enviar(evento('PURCHASE_CHARGEBACK', T0 + 1, compra('HP-9')));
+    // a cliente fica bloqueada...
+    expect((await m.ler('/api/pedidos', m.cookieDe(cad))).status).toBe(403);
+    // ...e a empresa original (sem compra vinculada) segue liberada
+    const { situacaoComercial } = await import('../src/hotmart/webhook');
+    expect(await situacaoComercial(m.db, 'emp-a', T0)).toBe('sem_compra');
+  });
+});

@@ -61,3 +61,10 @@ Segurança da classificação de informações confidenciais nos anexos; limite 
 investigação das falhas intermitentes da bateria local; validação real dos sete Guardiões; validação da
 continuidade das reuniões com a página fechada; teste real de conversão de PDF; validação ponta a ponta com o
 envio de teste oficial da Hotmart.
+
+## Publicação sem convite (atualização)
+
+- A fase `convite` e o vínculo de e-mail foram **removidos** do script de publicação. O login é só e-mail + senha; o código de Fundadora serve apenas para recuperação excepcional.
+- A fase D **só lê** a conta da Fundadora (designação, usuário ativo, perfil, empresa real, senha cadastrada) antes e depois do deploy e **aborta** se algo mudar, se faltar senha ou se a empresa for fictícia. Nenhum e-mail, hash ou senha é gravado ou exibido.
+- `GET /api/saude` informa `versao` (12 primeiros caracteres do SHA publicado, só se `APP_COMMIT` for um SHA de 40 hex). A fumaça da fase D compara com o commit autorizado e reprova se divergir ou faltar. A fumaça também confere que `/webhooks/hotmart` é rota própria (404 desligada, 405 ligada), nunca a página do site.
+- Fase D continua de uso único (`run_attempt == 1`): **não use Re-run**; nova tentativa = novo commit de disparo.

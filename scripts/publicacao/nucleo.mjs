@@ -28,14 +28,13 @@ export const AGENDA_CRON = '*/2 * * * *';
 export const EXECUCOES_POR_DIA = 720;
 
 export const E_NAO_ANTES_DE = '2026-12-03T00:00:00Z';
-export const FASES = ['verificar', 'estado', 'B', 'C', 'D', 'convite', 'E', 'desativar'];
+export const FASES = ['verificar', 'estado', 'B', 'C', 'D', 'E', 'desativar'];
 export const CODIGO_AUTORIZACAO = Object.freeze({
   verificar: 'AUTORIZADO-LEITURA',
   estado: 'AUTORIZADO-LEITURA',
   B: 'AUTORIZADO-B',
   C: 'AUTORIZADO-C',
   D: 'AUTORIZADO-D',
-  convite: 'AUTORIZADO-C-CONVITE',
   E: 'AUTORIZADO-E',
   desativar: 'AUTORIZADO-DESATIVAR',
 });
@@ -49,7 +48,6 @@ export const PRE_REQUISITOS = Object.freeze({
   B: [],
   C: ['B'],
   D: ['C'],
-  convite: ['D'],
   E: ['D'],
   desativar: [],
 });
@@ -541,6 +539,8 @@ export const VARIAVEIS_PERMITIDAS = Object.freeze([
   'PROCESSAR_NA_REQUISICAO',
   'LIMITE_CONSULTAS_D1',
   'ACESSO_ORIGEM',
+  // Identificação PÚBLICA da versão publicada (SHA do commit); nunca segredo.
+  'APP_COMMIT',
 ]);
 
 /** Extrai `vars = { ... }` do bloco [env.remoto-teste] do wrangler.toml (formato de linha única). */
@@ -741,6 +741,7 @@ export async function faseD({
             esperar,
             esperaMs,
             iaDeclarada: variaveis.AI_PROVIDER ?? 'nenhum',
+            ...(variaveis.APP_COMMIT ? { commitEsperado: variaveis.APP_COMMIT } : {}),
           })
         : await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
   } catch (erro) {
@@ -772,6 +773,7 @@ export async function fumacaPasskey({
   esperar,
   esperaMs,
   iaDeclarada = 'nenhum',
+  commitEsperado,
 }) {
   const basico = await fumaca({ buscarPublico, origem, log, esperar, esperaMs });
   const requisitar = (caminho) =>
@@ -789,7 +791,9 @@ export async function fumacaPasskey({
     saude.status !== 200 ||
     cfg?.autenticacao !== 'SESSAO (TESTES)' ||
     iaEsperada === undefined ||
-    cfg?.ia !== iaEsperada
+    cfg?.ia !== iaEsperada ||
+    // Versão publicada: o commit informado pelo próprio Worker precisa ser o commit autorizado.
+    (commitEsperado !== undefined && cfg?.versao !== commitEsperado.slice(0, 12))
   )
     throw new Divergencia(
       `Validação REPROVADA: sessão autenticada e IA "${iaDeclarada}" não confirmadas na publicação`,
@@ -817,6 +821,11 @@ export async function fumacaPasskey({
   }
   if ((await requisitar('/webhooks/whatsapp')).status !== 404)
     throw new Divergencia('Validação REPROVADA: webhook de WhatsApp não está desativado');
+  // Hotmart: desligado = 404; ligado = 405 para GET (só aceita POST com Hottok). Nunca a página do site (200).
+  if (![404, 405].includes((await requisitar('/webhooks/hotmart')).status))
+    throw new Divergencia(
+      'Validação REPROVADA: o webhook da Hotmart não respondeu como rota própria',
+    );
   log.registrar(
     'D',
     'privacidade da sessão',
@@ -1002,68 +1011,57 @@ export async function fumaca({
 /* ---------- Convite (operador) ---------- */
 export const EMAIL_PROPRIETARIA = /^[a-z0-9._+%-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,20}$/i;
 
-/** Vínculo inicial da proprietária de TESTE, sem alterar conta em uso e sem registrar o e-mail. */
-export async function vincularProprietariaDeValidacao({ cliente, email }) {
-  if (!EMAIL_PROPRIETARIA.test(email ?? ''))
-    throw new Divergencia('E-mail da proprietária inválido');
-  const r = await cliente.chamar('d1Consulta', {
-    json: {
-      sql: `UPDATE usuarios AS u SET identificador = ?
-        WHERE u.id = 'usr-teste-proprietaria' AND u.empresa_id = ? AND u.perfil = 'proprietaria'
-          AND u.ativo = 1 AND (u.identificador = ? OR
-            (u.identificador = 'teste-proprietaria'
-             AND NOT EXISTS (SELECT 1 FROM credenciais_acesso c WHERE c.usuario_id = u.id)
-             AND NOT EXISTS (SELECT 1 FROM convites_acesso c WHERE c.usuario_id = u.id)))`,
-      params: [email, ALVO.empresa, email],
-    },
-  });
-  if (!r.ok || r.json?.result?.[0]?.meta?.changes !== 1)
-    throw new Divergencia('Vínculo da proprietária não confirmado; não emitir convite');
+/**
+ * Fundadora: VERIFICAÇÃO SOMENTE DE LEITURA. A publicação não emite convite nem chave de acesso e nunca altera
+ * contas, senhas ou vínculos (o login é e-mail + senha). Antes e depois do deploy o script confere, sem expor
+ * e-mail nem hash, que a conta da Fundadora, a senha cadastrada e o vínculo com a empresa continuam IGUAIS.
+ */
+export const SQL_FUNDADORA = `SELECT
+  (SELECT COUNT(*) FROM fundadora) AS designadas,
+  (SELECT COUNT(*) FROM usuarios) AS usuarios,
+  (SELECT COUNT(*) FROM empresas) AS empresas,
+  (SELECT COUNT(*) FROM credenciais_senha) AS senhas,
+  (SELECT f.usuario_id FROM fundadora f LIMIT 1) AS usuario,
+  (SELECT u.empresa_id FROM fundadora f JOIN usuarios u ON u.id = f.usuario_id LIMIT 1) AS empresa,
+  (SELECT u.ativo FROM fundadora f JOIN usuarios u ON u.id = f.usuario_id LIMIT 1) AS ativa,
+  (SELECT u.perfil FROM fundadora f JOIN usuarios u ON u.id = f.usuario_id LIMIT 1) AS perfil,
+  (SELECT s.definida_em FROM fundadora f JOIN credenciais_senha s ON s.usuario_id = f.usuario_id LIMIT 1) AS senha_definida_em,
+  (SELECT e.ficticia FROM fundadora f JOIN usuarios u ON u.id = f.usuario_id JOIN empresas e ON e.id = u.empresa_id LIMIT 1) AS empresa_ficticia`;
+
+export async function lerFundadora({ cliente }) {
+  const r = await cliente.chamar('d1Consulta', { json: { sql: SQL_FUNDADORA, params: [] } });
+  const l = r.json?.result?.[0]?.results?.[0];
+  if (!r.ok || !l)
+    throw new Divergencia('Não foi possível conferir a conta da Fundadora (leitura)');
+  return l;
 }
 
-export function sqlDeConvite({
-  identificador,
-  minutos = 15,
-  agora,
-  token,
-  id,
-  somenteProprietaria = false,
-}) {
-  const formato = somenteProprietaria ? EMAIL_PROPRIETARIA : /^[\w.-]{1,64}$/;
-  if (!formato.test(identificador)) throw new Divergencia('Identificador inválido');
-  if (!Number.isInteger(minutos) || minutos < 1 || minutos > 60)
-    throw new Divergencia('Validade de 1 a 60 minutos');
-  const hash = createHash('sha256').update(token).digest('base64url');
-  const q = (s) => `'${s.replace(/'/g, "''")}'`;
+/** Consistência interna: se há Fundadora designada, ela precisa estar ativa, com senha e empresa real. */
+export function fundadoraConsistente(f) {
+  if (Number(f.designadas) === 0) return true; // ainda não designada: o código de Fundadora continua sendo o caminho
   return (
-    `INSERT INTO convites_acesso (id, usuario_id, perfil_na_emissao, token_hash, criado_por, criado_em, expira_em) ` +
-    `SELECT ${q(id)}, u.id, u.perfil, ${q(hash)}, 'operador', ${agora}, ${agora + minutos * 60_000} ` +
-    `FROM usuarios u WHERE u.identificador = ${q(identificador)} AND u.ativo = 1 AND u.empresa_id = ${q(ALVO.empresa)}` +
-    (somenteProprietaria ? " AND u.perfil = 'proprietaria'" : '')
+    Number(f.designadas) === 1 &&
+    Number(f.ativa) === 1 &&
+    f.perfil === 'proprietaria' &&
+    f.senha_definida_em !== null &&
+    f.senha_definida_em !== undefined &&
+    f.empresa !== null &&
+    Number(f.empresa_ficticia) === 0
   );
 }
-export async function faseConvite({
-  cliente,
-  log,
-  identificador,
-  origem,
-  minutos,
-  gerar,
-  somenteProprietaria = false,
-}) {
-  await verificarIdentidade(cliente, log, 'convite');
-  const { token, id, agora } = gerar();
-  const sql = sqlDeConvite({ identificador, minutos, agora, token, id, somenteProprietaria });
-  const r = await cliente.chamar('d1Consulta', { json: { sql } });
-  const alteracoes = r.json?.result?.[0]?.meta?.changes;
-  if (!r.ok || alteracoes !== 1)
-    throw new Error('Convite não gravado (usuário inexistente ou inativo?)');
-  log.registrar(
-    'convite',
-    'convite gravado (somente o hash)',
-    `perfil=${somenteProprietaria ? 'proprietária' : 'operador'} validade=${minutos ?? 15} min`,
+
+/** Compara antes × depois: nada da Fundadora pode mudar e as contagens nunca podem diminuir. */
+export function conferirFundadoraIntacta(antes, depois) {
+  const igual = ['designadas', 'usuario', 'empresa', 'ativa', 'perfil', 'senha_definida_em'].every(
+    (k) => (antes[k] ?? null) === (depois[k] ?? null),
   );
-  return { link: `${origem}/convite#${token}` }; // o link só é impresso na tela, nunca registrado
+  const naoDiminuiu = ['usuarios', 'empresas', 'senhas'].every(
+    (k) => Number(depois[k]) >= Number(antes[k]),
+  );
+  if (!igual || !naoDiminuiu || !fundadoraConsistente(depois))
+    throw new Divergencia(
+      'A conta da Fundadora (ou contagens de contas/empresas/senhas) mudou durante a publicação: verificar imediatamente',
+    );
 }
 
 /* ---------- Fase E: sonda da IA ---------- */

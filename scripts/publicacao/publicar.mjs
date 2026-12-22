@@ -5,14 +5,13 @@
  *   NODE_USE_ENV_PROXY=1 node scripts/publicacao/publicar.mjs <fase> [opções]
  *
  * Fases: verificar (leitura) · B (backup + migrações + seed) · C (configuração) · D (deploy) ·
- *        convite (convite do operador) · E (sonda da IA, só a partir de 03/12 UTC) · desativar.
+ *        E (sonda da IA, só a partir de 03/12 UTC) · desativar.
  * Sem `--executar` nada é enviado à rede (simulação). Com `--executar` é obrigatório
  * `--autorizacao=<código da fase>` — só depois do "pode fazer" da proprietária para aquela fase.
  * Exige declarar o alvo: --conta=... --worker=... --d1-id=... (precisam ser idênticos aos acordados).
  * O token NUNCA é lido: o ambiente injeta o Authorization. Veja docs/AMBIENTE_REMOTO_TESTES.md.
  */
 import { execFileSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
 import { appendFileSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +26,6 @@ import {
   exigirPreRequisitos,
   faseB,
   faseC,
-  faseConvite,
   faseD,
   faseDesativar,
   faseE,
@@ -35,8 +33,9 @@ import {
   faseVerificar,
   consumirAutorizacaoD,
   fumacaPrivada,
-  EMAIL_PROPRIETARIA,
-  vincularProprietariaDeValidacao,
+  conferirFundadoraIntacta,
+  fundadoraConsistente,
+  lerFundadora,
   gravarEstadoFase,
   hashJson,
   lerEstadoFase,
@@ -128,8 +127,8 @@ export async function principal(
   if (!FASES.includes(fase))
     throw new Divergencia(`Uso: publicar.mjs <${FASES.join('|')}> [--executar --autorizacao=...]`);
   const executar = args.executar === true;
-  if (executar && ambiente.GITHUB_ACTIONS === 'true' && ['convite', 'E'].includes(fase))
-    throw new Divergencia('Convite e IA real não são permitidos no workflow de validação');
+  if (executar && ambiente.GITHUB_ACTIONS === 'true' && ['E'].includes(fase))
+    throw new Divergencia('IA real não é permitida no workflow de validação');
   checarPortoes({ fase, executar, autorizacao: args.autorizacao, agora: agora() });
 
   // Alvo: na execução é obrigatório declará-lo; na simulação, se declarado, também precisa conferir.
@@ -189,10 +188,10 @@ export async function principal(
     segredos: [token, emailProprietaria].filter(Boolean),
   });
   // Estado persistente (B01): só as fases B, C e D (e as que dependem delas) usam o contexto.
-  const usaEstado = ['B', 'C', 'D', 'convite', 'E'].includes(fase);
+  const usaEstado = ['B', 'C', 'D', 'E'].includes(fase);
   const ctx = usaEstado ? validarContexto(contexto ?? contextoDeExecucao(ambiente)) : null;
   const instante = agora();
-  if (['C', 'D', 'convite', 'E'].includes(fase)) {
+  if (['C', 'D', 'E'].includes(fase)) {
     // Confirma o ambiente ANTES de ler o estado (o estado mora no D1 acordado).
     await verificarIdentidade(cliente, log, fase);
     await exigirPreRequisitos(cliente, ctx, fase, instante);
@@ -254,13 +253,16 @@ export async function principal(
       throw new Divergencia(
         'D exige --access-origem com a equipe Cloudflare Access já configurada',
       );
-    // O vínculo da proprietária é idempotente e a conta já existe: o e-mail é OPCIONAL. Ausente/vazio =>
-    // não vincula. Presente porém malformado (espaço, quebra de linha, aspas) => aborta, nunca vincula errado.
-    if (emailProprietaria && !EMAIL_PROPRIETARIA.test(emailProprietaria))
+    // Fundadora: a publicação NÃO emite convite nem chave de acesso e NÃO altera contas, senhas ou vínculos.
+    // Verificação somente de leitura ANTES do deploy (falha fechada se a Fundadora existir e estiver inconsistente).
+    const fundadoraAntes = await lerFundadora({ cliente });
+    if (!fundadoraConsistente(fundadoraAntes))
       throw new Divergencia(
-        'O segredo ENCANTA_PROPRIETARIA_EMAIL está malformado (espaço, quebra de linha ou aspas): corrija ou apague',
+        'A conta da Fundadora está inconsistente (inativa, sem senha ou sem empresa real): publicação abortada antes de qualquer alteração',
       );
     const c = await configurarConferindo();
+    // Versão publicada identificável (SHA público do commit autorizado), conferida na fumaça.
+    const variaveisD = { ...c.variaveis, APP_COMMIT: ctx.commit };
     const pacote = empacotar({ raiz });
     log.registrar('D', 'pacote', JSON.stringify(pacote.resumo));
     await consumirAutorizacaoD(cliente, ctx, instante);
@@ -268,46 +270,25 @@ export async function principal(
       cliente,
       log,
       pacote,
-      variaveis: c.variaveis,
+      variaveis: variaveisD,
       origem: c.origem,
       accessOrigem,
       passkey,
       buscarPublico: buscar,
       ...(esperar ? { esperar, esperaMs: 0 } : {}),
     });
-    if (!emailProprietaria)
-      log.registrar('D', 'vínculo da proprietária', 'dispensado (e-mail não informado)');
-    if (emailProprietaria) {
-      await vincularProprietariaDeValidacao({ cliente, email: emailProprietaria });
-      log.registrar('D', 'proprietária vinculada', 'nenhum convite emitido');
-    }
+    // Depois do deploy: a Fundadora (conta, senha, vínculo com a empresa) precisa estar exatamente igual.
+    conferirFundadoraIntacta(fundadoraAntes, await lerFundadora({ cliente }));
+    log.registrar(
+      'D',
+      'Fundadora',
+      'conta, senha e vínculo com a empresa intactos; nenhum convite emitido',
+    );
     await gravarEstadoFase(cliente, ctx, 'D', {
       entradas: pacote.resumo,
       resumo,
       agora: instante,
     });
-  } else if (fase === 'convite') {
-    const c = await configurarConferindo();
-    const email =
-      typeof args['email-proprietaria'] === 'string' ? args['email-proprietaria'] : undefined;
-    if (args['email-proprietaria'] !== undefined && !email)
-      throw new Divergencia('Informe o e-mail exato já vinculado à proprietária');
-    const ident = email ?? (typeof args.usuario === 'string' ? args.usuario : 'teste-proprietaria');
-    const r = await faseConvite({
-      cliente,
-      log,
-      identificador: ident,
-      somenteProprietaria: email !== undefined,
-      origem: c.origem,
-      minutos: args.minutos ? Number(args.minutos) : 15,
-      gerar: () => ({
-        token: randomBytes(32).toString('base64url'),
-        id: randomUUID(),
-        agora: Date.now(),
-      }),
-    });
-    saida(`LINK DO CONVITE (uso único; não é registrado): ${r.link}`);
-    resumo = { emitido: true };
   } else if (fase === 'E') resumo = await faseE({ cliente, log });
   else if (fase === 'desativar') resumo = await faseDesativar({ cliente, log });
 

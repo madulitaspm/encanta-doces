@@ -141,6 +141,10 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
           : cfg.provedorIA === 'workers-ai'
             ? 'REAL (WORKERS AI, PLANO GRATUITO)'
             : 'DESATIVADA',
+      // Versão publicada: só os 12 primeiros caracteres do SHA do commit (público); ausente se não definida.
+      ...(c.env.APP_COMMIT && /^[0-9a-f]{40}$/.test(c.env.APP_COMMIT)
+        ? { versao: c.env.APP_COMMIT.slice(0, 12) }
+        : {}),
     });
   });
 

@@ -89,6 +89,8 @@ export interface Env {
   /** Webhook público do WhatsApp (isolado): '1' liga. Padrão: desligado (404). Exige autorização específica. */
   WHATSAPP_WEBHOOK_ATIVO?: string | undefined;
   /** Hotmart (webhooks): '1' liga o caminho /webhooks/hotmart; o Hottok é segredo do Worker (nunca no código). */
+  /** SHA completo do commit publicado (definido pela publicação; público, nunca segredo). */
+  APP_COMMIT?: string | undefined;
   HOTMART_WEBHOOK_ATIVO?: string | undefined;
   HOTMART_HOTTOK?: string | undefined;
   HOTMART_PRODUTO_ID?: string | undefined;
