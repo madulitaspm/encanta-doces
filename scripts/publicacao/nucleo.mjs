@@ -598,6 +598,10 @@ export const SEGREDOS_PERMITIDOS = Object.freeze([
   'GOOGLE_SECRET',
   // Hotmart (comercialização): Hottok do webhook e chaves de liga/desliga, cadastradas pela proprietária no painel.
   // Cadastradas como segredo, sobrevivem aos deploys; ausentes = integração desligada (404).
+  // E-mail transacional (Resend, plano gratuito): remetente de domínio verificado e chave, cadastrados pela proprietária.
+  'EMAIL_TRANSPORTE',
+  'EMAIL_REMETENTE',
+  'RESEND_API_KEY',
   'HOTMART_HOTTOK',
   'HOTMART_WEBHOOK_ATIVO',
   'HOTMART_MODO_TESTE',

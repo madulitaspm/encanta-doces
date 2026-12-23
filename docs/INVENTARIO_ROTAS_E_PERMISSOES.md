@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 173 rotas.
+Total: 178 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -80,6 +80,11 @@ Total: 173 rotas.
 | POST | `/api/fundadora/recuperar` | pública | — | Pública e limitada; exige o código secreto da Fundadora; só a Fundadora (ou, sem designada, a proprietária com o e-mail) define nova senha; vínculo só ao id de ENCANTA_EMPRESA_ID; atômica, auditada, encerra sessões. |
 | POST | `/api/acesso/senha/redefinir` | pública | — | Pública e limitada; exige o código de uso único emitido pela Fundadora (30 min, só o hash no banco); resposta uniforme; encerra as sessões antigas. |
 | POST | `/api/acesso/cadastro` | pública | — | Pública e limitada (IP/dia e global); cria uma empresa nova e vazia e uma proprietária só dela (autocadastro = 1); nunca reutiliza e-mail existente nem acessa a empresa de outra conta. |
+| POST | `/api/acesso/senha/esqueci` | pública | — | Pública e limitada (IP, e-mail e global); resposta SEMPRE igual; só envia ao e-mail da conta um link de uso único (60 min, só o hash no banco). Não troca senha nem abre sessão. |
+| POST | `/api/acesso/senha/nova` | pública | — | Pública e limitada; exige o token de recuperação do e-mail (uso único, atômico, expira em 60 min); troca a senha, encerra as demais sessões. Resposta uniforme para link inválido. |
+| POST | `/api/acesso/cadastro/verificar` | pública | — | Pública e limitada; confere o link de cadastro sem consumi-lo e devolve só o e-mail da compra. Resposta uniforme para link inválido, expirado, usado ou de compra inativa. |
+| POST | `/api/acesso/cadastro/concluir` | pública | — | Pública e limitada; exige o link de cadastro do e-mail da compra Hotmart aprovada (uso único, 72 h); o e-mail vem da compra, nunca do corpo; cria empresa nova e proprietária só dela. |
+| POST | `/api/acesso/cadastro/reenviar` | pública | — | Pública e limitada (IP, e-mail e global); resposta SEMPRE igual; reenvia o link só ao e-mail de uma compra aprovada e ainda sem conta, invalidando o anterior. |
 | POST | `/api/acesso/senha/entrar` | pública | — | Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada. |
 | GET | `/api/acesso/opcoes` | pública | — | Pública; só informa se o login com Google está configurado (verdadeiro/falso). |
 | GET | `/api/acesso/google` | pública | — | Pública e limitada; OAuth do Google com state; só entra e-mail verificado de usuário já autorizado; nunca cria conta nem perfil; resposta uniforme na recusa. |

@@ -85,6 +85,11 @@ export const ROTAS_PUBLICAS_DE_ACESSO: readonly string[] = [
   '/api/fundadora/recuperar',
   '/api/acesso/senha/redefinir',
   '/api/acesso/cadastro',
+  '/api/acesso/senha/esqueci',
+  '/api/acesso/senha/nova',
+  '/api/acesso/cadastro/verificar',
+  '/api/acesso/cadastro/concluir',
+  '/api/acesso/cadastro/reenviar',
 ];
 
 export interface RespostaPublica {

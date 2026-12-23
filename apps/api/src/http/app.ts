@@ -19,6 +19,7 @@ import {
 } from '../auth/acesso-teste';
 import { buscarChavesDoAccess, verificarJwtAccess } from '../auth/access';
 import { registrarRotasAcesso } from '../acesso/rotas';
+import { registrarRotasLinks } from '../acesso/rotas-links';
 import { contextoDaSessao, registrarRotasFundadora } from '../acesso/fundadora';
 import { cabecalhosDeSeguranca, origemPermitida } from '../acesso/protecao';
 import { lerCookie, lerSessao, nomeDoCookie, tocarSessao, type SessaoWeb } from '../acesso/sessao';
@@ -312,6 +313,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotasExecucao(app, autenticado, permissao, relogio);
   registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
   registrarRotasAcesso(app, autenticado, permissao, relogio);
+  registrarRotasLinks(app, relogio);
   registrarRotasFundadora(app, autenticado, permissao, relogio);
   registrarRotasAdministracao(app, autenticado, permissao, relogio);
   registrarRotasPerfil(app, autenticado, permissao, relogio);

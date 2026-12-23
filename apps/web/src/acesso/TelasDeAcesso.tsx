@@ -13,7 +13,12 @@ import {
   pedirRedefinicao,
   redefinirSenha,
   cadastrarConta,
+  concluirCadastroPorLink,
+  definirNovaSenhaPorLink,
+  pedirLinkDeSenha,
+  reenviarLinkDeCadastro,
   suportaPasskey,
+  verificarLinkDeCadastro,
   type MotivoAcesso,
 } from './passkey';
 
@@ -112,20 +117,19 @@ export function TelaEntrar() {
         Use um aparelho só seu para manter a conexão. Em computador compartilhado, deixe a opção
         desmarcada e use Sair ao terminar.
       </p>
-      <CriarConta exigeCompra={exigeCompra} />
+      {exigeCompra ? <ComprouSemLink /> : <CriarConta />}
       <EsqueciSenha />
     </>
   );
 }
 
 /** Cadastro aberto: e-mail e senha (6+ caracteres). A conta nova começa com a sua própria empresa, vazia. */
-function CriarConta({ exigeCompra }: { exigeCompra: boolean }) {
+function CriarConta() {
   const { tentarDeNovo } = useControleSessao();
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [repete, setRepete] = useState('');
-  const [compra, setCompra] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -136,13 +140,7 @@ function CriarConta({ exigeCompra }: { exigeCompra: boolean }) {
     setAviso(null);
     setOcupado(true);
     setMotivo(null);
-    const r = await cadastrarConta(
-      nome.trim(),
-      email.trim(),
-      senha,
-      undefined,
-      exigeCompra ? compra.trim() : undefined,
-    );
+    const r = await cadastrarConta(nome.trim(), email.trim(), senha);
     setOcupado(false);
     setSenha('');
     setRepete('');
@@ -172,15 +170,6 @@ function CriarConta({ exigeCompra }: { exigeCompra: boolean }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        {exigeCompra ? (
-          <Campo
-            rotulo="Código da compra (Hotmart)"
-            ajuda="É o código da transação que a Hotmart enviou ao seu e-mail após a compra. Use o mesmo e-mail da compra."
-            value={compra}
-            maxLength={80}
-            onChange={(e) => setCompra(e.target.value)}
-          />
-        ) : null}
         <Campo
           rotulo="Crie uma senha"
           ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
@@ -198,13 +187,7 @@ function CriarConta({ exigeCompra }: { exigeCompra: boolean }) {
         />
         <Botao
           type="submit"
-          disabled={
-            ocupado ||
-            nome.trim().length < 3 ||
-            !email.includes('@') ||
-            senha.length < 6 ||
-            (exigeCompra && compra.trim().length < 3)
-          }
+          disabled={ocupado || nome.trim().length < 3 || !email.includes('@') || senha.length < 6}
           aria-busy={ocupado}
         >
           {ocupado ? 'Criando…' : 'Criar conta e entrar'}
@@ -216,8 +199,8 @@ function CriarConta({ exigeCompra }: { exigeCompra: boolean }) {
   );
 }
 
-/** "Esqueci minha senha": sem e-mail de recuperação, vale o código emitido pela administração; a Fundadora tem a recuperação emergencial protegida. Nada disto é exigido no login diário. */
-function EsqueciSenha() {
+/** Recuperação EXCEPCIONAL (fora da jornada pública): só pelo endereço /recuperacao-excepcional, para a Fundadora quando o e-mail ainda não está configurado. Nada disto é exigido no login diário. */
+function RecuperacaoExcepcional() {
   const { tentarDeNovo } = useControleSessao();
   const [codigo, setCodigo] = useState('');
   const [email, setEmail] = useState('');
@@ -266,8 +249,8 @@ function EsqueciSenha() {
   }
 
   return (
-    <details className="esqueci-senha">
-      <summary>Esqueci minha senha</summary>
+    <details className="esqueci-senha" open>
+      <summary>Recuperação excepcional</summary>
       <form onSubmit={redefinir}>
         <p>
           Peça à administração do Grimorium um <strong>código de redefinição</strong> (vale 30
@@ -379,6 +362,299 @@ function EsqueciSenha() {
   );
 }
 
+/** Quem comprou e ainda não tem o e-mail com o botão: reenvio do link, sempre com a mesma resposta. */
+function ComprouSemLink() {
+  const [email, setEmail] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+
+  async function reenviar(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    setMotivo(null);
+    const r = await reenviarLinkDeCadastro(email.trim());
+    setOcupado(false);
+    if (r.ok) setEnviado(true);
+    else setMotivo(r.motivo);
+  }
+
+  return (
+    <details className="criar-conta">
+      <summary>Comprei o Grimorium</summary>
+      <form onSubmit={reenviar}>
+        <p>
+          Depois que a Hotmart confirma a compra, enviamos ao e-mail da compra um botão para criar a
+          sua conta. Não chegou? Confira o spam ou peça de novo abaixo.
+        </p>
+        <Campo
+          rotulo="E-mail usado na compra"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Botao type="submit" disabled={ocupado || !email.includes('@')} aria-busy={ocupado}>
+          {ocupado ? 'Enviando…' : 'Enviar o link de novo'}
+        </Botao>
+        {enviado ? (
+          <p role="status">
+            Se existir uma compra aprovada com esse e-mail, o link chega em instantes.
+          </p>
+        ) : null}
+        {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
+      </form>
+    </details>
+  );
+}
+
+/** "Esqueci minha senha": só o e-mail; a resposta é sempre a mesma e o link de uso único vai à caixa de entrada. */
+function EsqueciSenha() {
+  const [email, setEmail] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+
+  async function pedir(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    setMotivo(null);
+    const r = await pedirLinkDeSenha(email.trim());
+    setOcupado(false);
+    if (r.ok) setEnviado(true);
+    else setMotivo(r.motivo);
+  }
+
+  return (
+    <details className="esqueci-senha">
+      <summary>Esqueci minha senha</summary>
+      <form onSubmit={pedir}>
+        <p>
+          Informe o e-mail da sua conta. Se ele estiver cadastrado, enviamos um link seguro para
+          você criar uma nova senha. O link vale uma vez só e por pouco tempo.
+        </p>
+        <Campo
+          rotulo="E-mail da sua conta"
+          type="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Botao type="submit" disabled={ocupado || !email.includes('@')} aria-busy={ocupado}>
+          {ocupado ? 'Enviando…' : 'Enviar link para o meu e-mail'}
+        </Botao>
+        {enviado ? (
+          <p role="status">
+            Pedido recebido. Se houver uma conta com esse e-mail, o link chega em instantes. Confira
+            também o spam.
+          </p>
+        ) : null}
+        {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
+      </form>
+    </details>
+  );
+}
+
+/** Abre pelo botão do e-mail da compra (`/criar-conta#token`): senha, nome e empresa. */
+export function TelaCriarConta({ tokenInicial }: { tokenInicial?: string }) {
+  const { tentarDeNovo } = useControleSessao();
+  const [token] = useState<string | null>(() => tokenInicial ?? lerConviteDoEndereco());
+  const [emailDaCompra, setEmailDaCompra] = useState<string | null>(null);
+  const [verificado, setVerificado] = useState(false);
+  const [nome, setNome] = useState('');
+  const [empresa, setEmpresa] = useState('');
+  const [senha, setSenha] = useState('');
+  const [repete, setRepete] = useState('');
+  const [manter, setManter] = useState(true);
+  const [ocupado, setOcupado] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token) return;
+    let vivo = true;
+    verificarLinkDeCadastro(token).then((r) => {
+      if (!vivo) return;
+      setVerificado(true);
+      if (r.ok) setEmailDaCompra(r.email);
+      else setMotivo(r.motivo);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [token]);
+
+  async function criar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!token) return;
+    if (senha !== repete) return setAviso('As duas senhas não são iguais.');
+    setAviso(null);
+    setOcupado(true);
+    setMotivo(null);
+    const r = await concluirCadastroPorLink({ token, nome: nome.trim(), empresa, senha, manter });
+    setOcupado(false);
+    setSenha('');
+    setRepete('');
+    if (r.ok) {
+      navegar('/');
+      tentarDeNovo();
+    } else setMotivo(r.motivo);
+  }
+
+  if (!token || (verificado && !emailDaCompra))
+    return (
+      <>
+        <Cabecalho />
+        <p role="alert">{MENSAGEM_ACESSO[motivo ?? 'link-invalido']}</p>
+        <Botao variante="secundario" onClick={() => navegar('/')}>
+          Ir para a entrada
+        </Botao>
+      </>
+    );
+
+  return (
+    <>
+      <Cabecalho />
+      <form onSubmit={criar} className="entrar-senha">
+        <p>
+          Compra confirmada
+          {emailDaCompra ? (
+            <>
+              {' '}
+              para <strong>{emailDaCompra}</strong>
+            </>
+          ) : null}
+          . Crie sua senha e conte o nome da sua confeitaria: o planner nasce pronto para você.
+        </p>
+        <Campo
+          rotulo="Seu nome completo"
+          autoComplete="name"
+          value={nome}
+          maxLength={120}
+          onChange={(e) => setNome(e.target.value)}
+        />
+        <Campo
+          rotulo="Nome da sua confeitaria"
+          value={empresa}
+          maxLength={80}
+          onChange={(e) => setEmpresa(e.target.value)}
+        />
+        <Campo
+          rotulo="Crie uma senha"
+          ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
+          type="password"
+          autoComplete="new-password"
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+        />
+        <Campo
+          rotulo="Repita a senha"
+          type="password"
+          autoComplete="new-password"
+          value={repete}
+          onChange={(e) => setRepete(e.target.value)}
+        />
+        <label className="manter-conectada">
+          <input type="checkbox" checked={manter} onChange={(e) => setManter(e.target.checked)} />{' '}
+          Manter conectada neste aparelho (30 dias)
+        </label>
+        <Botao
+          type="submit"
+          disabled={ocupado || !verificado || nome.trim().length < 3 || senha.length < 6}
+          aria-busy={ocupado}
+        >
+          {ocupado ? 'Criando…' : 'Criar minha conta e entrar'}
+        </Botao>
+        {aviso ? <p role="alert">{aviso}</p> : null}
+        {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
+      </form>
+    </>
+  );
+}
+
+/** Abre pelo botão do e-mail de recuperação (`/nova-senha#token`). */
+export function TelaNovaSenha({ tokenInicial }: { tokenInicial?: string }) {
+  const { tentarDeNovo } = useControleSessao();
+  const [token] = useState<string | null>(() => tokenInicial ?? lerConviteDoEndereco());
+  const [senha, setSenha] = useState('');
+  const [repete, setRepete] = useState('');
+  const [manter, setManter] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!token) return;
+    if (senha !== repete) return setAviso('As duas senhas não são iguais.');
+    setAviso(null);
+    setOcupado(true);
+    setMotivo(null);
+    const r = await definirNovaSenhaPorLink(token, senha, manter);
+    setOcupado(false);
+    setSenha('');
+    setRepete('');
+    if (r.ok) {
+      navegar('/');
+      tentarDeNovo();
+    } else setMotivo(r.motivo);
+  }
+
+  if (!token)
+    return (
+      <>
+        <Cabecalho />
+        <p role="alert">{MENSAGEM_ACESSO['link-invalido']}</p>
+        <Botao variante="secundario" onClick={() => navegar('/')}>
+          Ir para a entrada
+        </Botao>
+      </>
+    );
+
+  return (
+    <>
+      <Cabecalho />
+      <form onSubmit={salvar} className="entrar-senha">
+        <p>Escolha a sua nova senha. Os outros aparelhos conectados serão desconectados.</p>
+        <Campo
+          rotulo="Nova senha"
+          ajuda="Pelo menos 6 caracteres. Quanto mais longa, mais segura."
+          type="password"
+          autoComplete="new-password"
+          value={senha}
+          onChange={(e) => setSenha(e.target.value)}
+        />
+        <Campo
+          rotulo="Repita a nova senha"
+          type="password"
+          autoComplete="new-password"
+          value={repete}
+          onChange={(e) => setRepete(e.target.value)}
+        />
+        <label className="manter-conectada">
+          <input type="checkbox" checked={manter} onChange={(e) => setManter(e.target.checked)} />{' '}
+          Manter conectada neste aparelho (30 dias)
+        </label>
+        <Botao type="submit" disabled={ocupado || senha.length < 6} aria-busy={ocupado}>
+          {ocupado ? 'Salvando…' : 'Salvar nova senha e entrar'}
+        </Botao>
+        {aviso ? <p role="alert">{aviso}</p> : null}
+        {motivo ? <p role="alert">{MENSAGEM_ACESSO[motivo]}</p> : null}
+      </form>
+    </>
+  );
+}
+
+/** Recuperação excepcional da Fundadora (sem link na jornada pública). */
+export function TelaRecuperacaoExcepcional() {
+  return (
+    <>
+      <Cabecalho />
+      <RecuperacaoExcepcional />
+    </>
+  );
+}
+
 /** Cadastro do aparelho a partir do link de convite (o convite vem no fragmento do endereço). */
 export function TelaConvite({ conviteInicial }: { conviteInicial?: string }) {
   const { tentarDeNovo } = useControleSessao();
@@ -445,5 +721,9 @@ export function TelaConvite({ conviteInicial }: { conviteInicial?: string }) {
 /** O que a tela "sem sessão" mostra em produção: convite (se o endereço for /convite) ou entrada. */
 export function AcessoSemSessao() {
   const caminho = useCaminho();
-  return caminho === '/convite' ? <TelaConvite /> : <TelaEntrar />;
+  if (caminho === '/convite') return <TelaConvite />;
+  if (caminho === '/criar-conta') return <TelaCriarConta />;
+  if (caminho === '/nova-senha') return <TelaNovaSenha />;
+  if (caminho === '/recuperacao-excepcional') return <TelaRecuperacaoExcepcional />;
+  return <TelaEntrar />;
 }

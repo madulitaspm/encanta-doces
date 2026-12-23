@@ -312,10 +312,14 @@ export async function aplicarEvento(
   }
 }
 
+/** Efeito pós-evento (ex.: e-mail com o link de cadastro). 'falha' => 5xx e a Hotmart reenvia o evento. */
+export type AposAplicar = (compraId: string) => Promise<'ok' | 'falha'>;
+
 export async function tratarWebhookHotmart(
   req: Request,
   env: AmbienteHotmart,
   agora: number = Date.now(),
+  aposAplicar?: AposAplicar,
 ): Promise<Response> {
   if (env.HOTMART_WEBHOOK_ATIVO !== '1') return resposta(404);
   if (new URL(req.url).pathname !== CAMINHO_WEBHOOK_HOTMART) return resposta(404);
@@ -345,11 +349,19 @@ export async function tratarWebhookHotmart(
   const ev = Evento.safeParse(json);
   if (!ev.success) return resposta(400);
   try {
-    await aplicarEvento(env.DB, normalizar(ev.data), {
+    const normal = normalizar(ev.data);
+    const r = await aplicarEvento(env.DB, normal, {
       teste: env.HOTMART_MODO_TESTE === '1',
       produtoId: env.HOTMART_PRODUTO_ID,
       agora,
     });
+    if (r.resultado === 'aplicado' && r.compraId && aposAplicar) {
+      if ((await aposAplicar(r.compraId)) === 'falha') {
+        // Libera o id do evento: a reentrega da Hotmart refaz o envio do e-mail (estado já é idempotente).
+        await env.DB.prepare(`DELETE FROM hotmart_eventos WHERE id = ?`).bind(normal.id).run();
+        return resposta(500);
+      }
+    }
   } catch {
     return resposta(500); // a Hotmart reenvia
   }

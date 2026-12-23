@@ -1,4 +1,3 @@
-import { compraParaCadastro, desvincularCompra, vincularCompra } from '../hotmart/webhook';
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { Permissao } from '../auth/rbac';
 import { z } from 'zod';
@@ -63,8 +62,6 @@ const CorpoCadastro = z
     nome: NomeCompleto,
     email: Email,
     senha: z.string().max(300),
-    // Código da transação que a Hotmart enviou à compradora (obrigatório quando o cadastro exige compra).
-    compra: z.string().trim().min(3).max(80).optional(),
   })
   .strict();
 const CorpoSenhaTrocar = z
@@ -759,7 +756,8 @@ export function registrarRotasAcesso(
    */
   app.post('/api/acesso/cadastro', async (c) => {
     const cfg = acessoWeb(c);
-    if (!cfg) return naoEncontrado(c);
+    // Com a venda pela Hotmart ligada, o cadastro aberto não existe: só o link enviado ao e-mail da compra.
+    if (!cfg || c.env.HOTMART_CADASTRO_OBRIGATORIO === '1') return naoEncontrado(c);
     const agora = relogio();
     const db = c.env.DB;
     for (const [acao, origem, limite, janelaMs] of [
@@ -778,21 +776,9 @@ export function registrarRotasAcesso(
       .bind(b.data.email)
       .first();
     if (existe) return c.json({ erro: 'EMAIL_JA_CADASTRADO' }, 409);
-    // Cadastro comercial: só com uma compra APROVADA na Hotmart, do MESMO e-mail e ainda não usada.
-    // Informar apenas o e-mail de uma compradora não basta. Resposta única para "não existe/outro e-mail/já usada".
-    let compraId: string | null = null;
-    if (c.env.HOTMART_CADASTRO_OBRIGATORIO === '1') {
-      const compra = b.data.compra
-        ? await compraParaCadastro(db, b.data.email, b.data.compra, agora)
-        : null;
-      if (!compra) return c.json({ erro: 'COMPRA_NAO_VALIDADA' }, 404);
-      compraId = compra.id;
-    }
     const cred = await gerarCredencialDeSenha(b.data.senha);
     const empresaId = novoId();
     const usuarioId = novoId();
-    if (compraId && !(await vincularCompra(db, { compraId, empresaId, usuarioId, agora })))
-      return c.json({ erro: 'COMPRA_NAO_VALIDADA' }, 404);
     const primeiro = normalizarNome(b.data.nome.split(/\s+/)[0] ?? '');
     const primeiroNome = typeof primeiro === 'string' ? primeiro : null;
     try {
@@ -831,7 +817,6 @@ export function registrarRotasAcesso(
       ]);
     } catch {
       // Corrida de dois cadastros com o mesmo e-mail: a restrição UNIQUE desfaz o lote inteiro.
-      if (compraId) await desvincularCompra(db, compraId);
       return c.json({ erro: 'EMAIL_JA_CADASTRADO' }, 409);
     }
     const sessao = await criarSessao(db, {

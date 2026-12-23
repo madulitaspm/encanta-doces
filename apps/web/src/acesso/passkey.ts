@@ -27,6 +27,7 @@ export type MotivoAcesso =
   | 'email-diferente'
   | 'email-ja-cadastrado'
   | 'compra-nao-validada'
+  | 'link-invalido'
   | 'ativacao-indisponivel';
 
 export type ResultadoAcesso = { ok: true } | { ok: false; motivo: MotivoAcesso };
@@ -56,6 +57,8 @@ export const MENSAGEM_ACESSO: Readonly<Record<MotivoAcesso, string>> = {
     'Já existe uma conta com este e-mail. Use Entrar, ou Esqueci minha senha se não lembra dela.',
   'compra-nao-validada':
     'Não encontramos uma compra aprovada com este e-mail e este código de transação. Use o mesmo e-mail da compra e o código que a Hotmart enviou a você. Cada compra cria uma única conta.',
+  'link-invalido':
+    'Este link não vale mais (já foi usado, venceu ou foi substituído por um mais novo). Peça um novo link de acesso.',
   'ativacao-indisponivel':
     'O código de ativação ainda não está valendo neste ambiente. Confira, no painel da Cloudflare, os dois segredos (código e data limite em até 7 dias) e se clicou em Deploy.',
 };
@@ -176,7 +179,11 @@ const motivoDaSenha = (status: number, erro: unknown): MotivoAcesso => {
   if (status === 401) return 'credenciais-invalidas';
   if (status === 403) return 'codigo-invalido';
   if (status === 404)
-    return erro === 'COMPRA_NAO_VALIDADA' ? 'compra-nao-validada' : 'ativacao-indisponivel';
+    return erro === 'COMPRA_NAO_VALIDADA'
+      ? 'compra-nao-validada'
+      : erro === 'LINK_INVALIDO'
+        ? 'link-invalido'
+        : 'ativacao-indisponivel';
   if (status === 409)
     return erro === 'EMAIL_DIFERENTE'
       ? 'email-diferente'
@@ -215,14 +222,9 @@ export async function cadastrarConta(
   email: string,
   senha: string,
   fetchImpl?: typeof fetch,
-  compra?: string,
 ): Promise<ResultadoAcesso> {
   try {
-    const r = await postarAcessoPublico(
-      '/api/acesso/cadastro',
-      compra ? { nome, email, senha, compra } : { nome, email, senha },
-      fetchImpl,
-    );
+    const r = await postarAcessoPublico('/api/acesso/cadastro', { nome, email, senha }, fetchImpl);
     return r.status === 201 && r.corpo?.['ok'] === true
       ? { ok: true }
       : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
@@ -328,6 +330,105 @@ export async function definirSenhaPrimeiroAcesso(
       fetchImpl,
     );
     return r.status === 200 && r.corpo?.['ok'] === true
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/**
+ * Jornada pública sem códigos: o e-mail só leva um link seguro (uso único, expira). O token viaja no
+ * FRAGMENTO do endereço (`#...`) e vai ao servidor apenas no corpo de um POST.
+ */
+const aceita = (status: number, corpo: Record<string, unknown> | null, ok: number[]) =>
+  ok.includes(status) && corpo?.['ok'] === true;
+
+/** "Esqueci minha senha": a resposta é sempre a mesma (não revela se a conta existe). */
+export async function pedirLinkDeSenha(
+  email: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/senha/esqueci', { email }, fetchImpl);
+    return aceita(r.status, r.corpo, [200, 202])
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Nova senha pelo link do e-mail. Já abre a sessão. */
+export async function definirNovaSenhaPorLink(
+  token: string,
+  senha: string,
+  manter = false,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico(
+      '/api/acesso/senha/nova',
+      manter ? { token, senha, manter: true } : { token, senha },
+      fetchImpl,
+    );
+    return aceita(r.status, r.corpo, [200])
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Confere o link de cadastro (sem gastá-lo) e devolve o e-mail da compra para mostrar à pessoa. */
+export async function verificarLinkDeCadastro(
+  token: string,
+  fetchImpl?: typeof fetch,
+): Promise<{ ok: true; email: string } | { ok: false; motivo: MotivoAcesso }> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/cadastro/verificar', { token }, fetchImpl);
+    const email = r.corpo?.['email'];
+    return aceita(r.status, r.corpo, [200]) && typeof email === 'string'
+      ? { ok: true, email }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Conclui o cadastro com o link da compra: nome, empresa e senha. Já abre a sessão. */
+export async function concluirCadastroPorLink(
+  p: { token: string; nome: string; empresa: string; senha: string; manter?: boolean },
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico(
+      '/api/acesso/cadastro/concluir',
+      {
+        token: p.token,
+        nome: p.nome,
+        ...(p.empresa.trim() ? { empresa: p.empresa } : {}),
+        senha: p.senha,
+        ...(p.manter ? { manter: true } : {}),
+      },
+      fetchImpl,
+    );
+    return aceita(r.status, r.corpo, [201])
+      ? { ok: true }
+      : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** "Não recebi meu link": a resposta é sempre a mesma. */
+export async function reenviarLinkDeCadastro(
+  email: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/cadastro/reenviar', { email }, fetchImpl);
+    return aceita(r.status, r.corpo, [200, 202])
       ? { ok: true }
       : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
   } catch (e) {

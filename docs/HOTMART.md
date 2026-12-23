@@ -68,3 +68,20 @@ envio de teste oficial da Hotmart.
 - A fase D **só lê** a conta da Fundadora (designação, usuário ativo, perfil, empresa real, senha cadastrada) antes e depois do deploy e **aborta** se algo mudar, se faltar senha ou se a empresa for fictícia. Nenhum e-mail, hash ou senha é gravado ou exibido.
 - `GET /api/saude` informa `versao` (12 primeiros caracteres do SHA publicado, só se `APP_COMMIT` for um SHA de 40 hex). A fumaça da fase D compara com o commit autorizado e reprova se divergir ou faltar. A fumaça também confere que `/webhooks/hotmart` é rota própria (404 desligada, 405 ligada), nunca a página do site.
 - Fase D continua de uso único (`run_attempt == 1`): **não use Re-run**; nova tentativa = novo commit de disparo.
+
+## Jornada comercial P0: compra → e-mail com link → conta (sem códigos)
+
+1. A Hotmart envia o evento autenticado (`X-HOTMART-HOTTOK`). Compra aprovada, de produto certo, no modo certo (teste × real, `HOTMART_MODO_TESTE`) e ainda sem conta recebe **um** e-mail no endereço da própria compra, com um botão `/criar-conta#token`. Reentregas e eventos repetidos não geram novo e-mail.
+2. O token (256 bits, uso único, 72 h) vai só no e-mail; no banco fica apenas o hash (`links_acesso`, migração 0062, aditiva). A tela lê e apaga o fragmento do endereço. A cliente informa nome, empresa e senha; o **e-mail vem da compra**, nunca do corpo da requisição. O cadastro aberto (`/api/acesso/cadastro`) fica fechado quando `HOTMART_CADASTRO_OBRIGATORIO=1`.
+3. Se o provedor de e-mail falhar, o webhook responde 5xx e a Hotmart reentrega (a tentativa seguinte reenvia). Sem transporte configurado, a compra é registrada e a cliente usa "Comprei o Grimorium → enviar o link de novo".
+4. **Esqueci minha senha**: só o e-mail; resposta sempre idêntica; link de uso único (60 min) `/nova-senha#token`; nova senha encerra as outras sessões e invalida links anteriores. Limites por origem, e-mail e global (429). Vale igualmente para a Fundadora, sem privilégio por e-mail (a permissão é pelo ID interno).
+5. Nenhum código manual (transação, ativação, redefinição, convite, Passkey) existe na jornada pública. A recuperação excepcional da Fundadora (`/recuperacao-excepcional`, sem link na interface) continua só como contingência enquanto o e-mail não estiver configurado.
+6. Compra reembolsada/contestada/estornada antes do cadastro invalida o link; depois do cadastro, o acesso da empresa segue a situação da assinatura (já documentada acima).
+
+### Transporte de e-mail (sem custo, não contratado)
+
+`apps/api/src/email/transporte.ts`: adaptador `simulado` (testes) e `resend` (HTTPS, chave só em segredo). Desligado por padrão. **Única configuração externa indispensável** para entrega real: três segredos do Worker — `EMAIL_TRANSPORTE=resend`, `EMAIL_REMETENTE` (remetente de um domínio verificado no provedor) e `RESEND_API_KEY`. Resend é apenas candidato: confirme no site do provedor o plano gratuito vigente e a exigência de domínio verificado antes de usar; nada foi contratado. **A entrega real de e-mail ainda não foi validada**; a recuperação por e-mail só deve ser dada como concluída após um envio real recebido.
+
+### Referências abertas consultadas (nada copiado; nenhuma dependência nova)
+
+Better Auth (MIT, github.com/better-auth/better-auth) e OWASP Forgot Password Cheat Sheet como referência de desenho (token de alta entropia, só hash no banco, resposta uniforme, expiração curta, revogação de sessões). Playwright (Apache-2.0) já é usado nos testes de navegador do repositório. Licença e commit exatos devem ser registrados caso algum trecho venha a ser incorporado.

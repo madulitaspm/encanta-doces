@@ -1,5 +1,6 @@
 import { criarAdaptador } from './social/adaptadores';
 import { CAMINHO_WEBHOOK_WHATSAPP, tratarWebhookWhatsapp } from './social/webhook-publico';
+import { enviarLinkDeCadastro } from './hotmart/link-cadastro';
 import { CAMINHO_WEBHOOK_HOTMART, tratarWebhookHotmart } from './hotmart/webhook';
 import { enfileirarPublicacoesDevidas } from './social/publicador';
 import { validarConfiguracao, type Configuracao, type Env } from './config';
@@ -62,7 +63,16 @@ export default {
       return marcarAplicacao(comHsts(await tratarWebhookWhatsapp(req, env), bruto));
     // Webhook da Hotmart: caminho exato, fora de /api/*, desligado por padrão, Hottok conferido no servidor.
     if (new URL(req.url).pathname === CAMINHO_WEBHOOK_HOTMART)
-      return marcarAplicacao(comHsts(await tratarWebhookHotmart(req, env), bruto));
+      return marcarAplicacao(
+        comHsts(
+          await tratarWebhookHotmart(req, env, Date.now(), async (compraId) =>
+            env.DB && (await enviarLinkDeCadastro(env, env.DB, compraId, Date.now())) === 'falha'
+              ? 'falha'
+              : 'ok',
+          ),
+          bruto,
+        ),
+      );
     // Tábula: `?processar=1` retém ESTA requisição até uma tarefa de Guardião terminar. O trabalho em
     // segundo plano (`waitUntil`) é cortado 30 s após a resposta, e uma resposta da IA pode levar mais
     // que isso; uma requisição HTTP não tem limite de duração enquanto o cliente está conectado.
