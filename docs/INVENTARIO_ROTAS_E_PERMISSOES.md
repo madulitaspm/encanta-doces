@@ -2,7 +2,7 @@
 
 Gerado de `apps/api/src/protecao/inventario.ts` (a suíte reprova rota sem classificação). Para atualizar após mudar rotas: `ATUALIZAR_DOCS=1 npx vitest run apps/api/test/inventario-doc.test.ts`.
 
-Total: 178 rotas.
+Total: 180 rotas.
 
 | Método | Caminho | Permissão | Dado protegido que pode carregar | Nota |
 |---|---|---|---|---|
@@ -85,6 +85,8 @@ Total: 178 rotas.
 | POST | `/api/acesso/cadastro/verificar` | pública | — | Pública e limitada; confere o link de cadastro sem consumi-lo e devolve só o e-mail da compra. Resposta uniforme para link inválido, expirado, usado ou de compra inativa. |
 | POST | `/api/acesso/cadastro/concluir` | pública | — | Pública e limitada; exige o link de cadastro do e-mail da compra Hotmart aprovada (uso único, 72 h); o e-mail vem da compra, nunca do corpo; cria empresa nova e proprietária só dela. |
 | POST | `/api/acesso/cadastro/reenviar` | pública | — | Pública e limitada (IP, e-mail e global); resposta SEMPRE igual; reenvia o link só ao e-mail de uma compra aprovada e ainda sem conta, invalidando o anterior. |
+| POST | `/api/acesso/access/entrar` | pública | — | Pública e limitada; só existe com ACCESS_IDENTIDADE=1. Valida o JWT do Cloudflare Access no servidor (assinatura, emissor, audiência, validade, assunto) e abre a sessão da conta vinculada a (emissor, assunto); o e-mail só faz o primeiro vínculo de conta existente única; sem conta e sem compra Hotmart vigente = 403. |
+| POST | `/api/acesso/access/concluir` | pública | — | Pública e limitada; só com ACCESS_IDENTIDADE=1. Exige JWT do Access válido e compra Hotmart aprovada e vigente no e-mail verificado; cria empresa nova e proprietária só dela, ligada a (emissor, assunto); sem senha nem código. |
 | POST | `/api/acesso/senha/entrar` | pública | — | Pública e limitada por IP, e-mail e global; resposta idêntica para e-mail inexistente ou senha errada. |
 | GET | `/api/acesso/opcoes` | pública | — | Pública; só informa se o login com Google está configurado (verdadeiro/falso). |
 | GET | `/api/acesso/google` | pública | — | Pública e limitada; OAuth do Google com state; só entra e-mail verificado de usuário já autorizado; nunca cria conta nem perfil; resposta uniforme na recusa. |

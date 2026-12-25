@@ -78,6 +78,10 @@ export interface Env {
   ACCESS_TEAM_DOMAIN?: string | undefined;
   /** AUD (64 hex) do aplicativo Access. */
   ACCESS_AUD?: string | undefined;
+  /** '1': login pela identidade individual do Cloudflare Access (aditivo ao modo `sessao`; sem senha/código próprios). */
+  ACCESS_IDENTIDADE?: string | undefined;
+  /** '1': mantém as rotas antigas de senha/passkey/códigos ligadas (rollback controlado). */
+  ACESSO_FALLBACK_LEGADO?: string | undefined;
   /** `email=identificador;...` — quem pode entrar e como usuário cadastrado. */
   ACESSO_USUARIOS?: string | undefined;
   /** '1': processa as tarefas dos agentes na própria requisição (sem esperar o Cron). */
@@ -135,6 +139,8 @@ export interface Configuracao {
   autenticacao: 'dev' | 'access' | 'sessao';
   /** Só no modo `sessao` (passkey + sessão própria). */
   acessoWeb: AcessoWebConfig | null;
+  /** Só no modo `sessao` com ACCESS_IDENTIDADE=1: validação do JWT do Access (assinatura, iss, aud, exp, sub). */
+  accessIdentidade: { teamDomain: string; aud: string; fallbackLegado: boolean } | null;
   /** Só no modo `access`. */
   acesso: { teamDomain: string; aud: string; usuarios: Record<string, string> } | null;
   /** Processa as tarefas dos agentes ao responder a requisição (ambiente remoto de testes). */
@@ -211,6 +217,7 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
   const auth = env.AUTH_MODE;
   let acesso: Configuracao['acesso'] = null;
   let acessoWeb: AcessoWebConfig | null = null;
+  let accessIdentidade: Configuracao['accessIdentidade'] = null;
   if (auth === 'dev' && !local) erros.push('AUTH_MODE=dev é proibido fora de development/test');
   else if (auth === 'access') {
     // DESATIVADO (decisão D1: sem cartão). O código permanece testado, mas só liga por decisão explícita.
@@ -244,6 +251,19 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       );
     if (env.TESTE_REDE_LOCAL === '1')
       erros.push('TESTE_REDE_LOCAL não existe com AUTH_MODE=sessao');
+    if (env.ACCESS_IDENTIDADE === '1') {
+      const time = (env.ACCESS_TEAM_DOMAIN ?? '').toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{0,62}\.cloudflareaccess\.com$/.test(time))
+        erros.push('ACCESS_TEAM_DOMAIN deve ser <time>.cloudflareaccess.com');
+      else if (!/^[a-f0-9]{64}$/.test(env.ACCESS_AUD ?? ''))
+        erros.push('ACCESS_AUD deve ser o AUD (64 hex) do aplicativo Access');
+      else
+        accessIdentidade = {
+          teamDomain: time,
+          aud: env.ACCESS_AUD!,
+          fallbackLegado: env.ACESSO_FALLBACK_LEGADO === '1',
+        };
+    }
     let origem: URL | null = null;
     try {
       origem = new URL(env.ACESSO_ORIGEM ?? '');
@@ -404,6 +424,7 @@ export function validarConfiguracao(env: Partial<Env>): ResultadoConfiguracao {
       autenticacao: auth === 'access' ? 'access' : auth === 'sessao' ? 'sessao' : 'dev',
       acesso,
       acessoWeb,
+      accessIdentidade,
       processarNaRequisicao: env.PROCESSAR_NA_REQUISICAO === '1' && remoto,
       limiteConsultasD1: limiteD1,
       provedorIA: ia as 'simulado' | 'nenhum' | 'workers-ai',

@@ -615,6 +615,8 @@ export function registrarRotasAcesso(
     return c.json({
       google: googleLigado(c),
       exigeCompra: c.env.HOTMART_CADASTRO_OBRIGATORIO === '1',
+      access: !!c.get('config').accessIdentidade,
+      acessoLegado: c.get('config').accessIdentidade?.fallbackLegado === true,
     });
   });
   const nomeEstadoGoogle = (cfg: { cookieSeguro: boolean }) =>

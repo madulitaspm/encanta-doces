@@ -365,6 +365,20 @@ export const INVENTARIO_DE_ROTAS: readonly RotaInventariada[] = [
   },
   {
     metodo: 'POST',
+    caminho: '/api/acesso/access/entrar',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; só existe com ACCESS_IDENTIDADE=1. Valida o JWT do Cloudflare Access no servidor (assinatura, emissor, audiência, validade, assunto) e abre a sessão da conta vinculada a (emissor, assunto); o e-mail só faz o primeiro vínculo de conta existente única; sem conta e sem compra Hotmart vigente = 403.',
+  },
+  {
+    metodo: 'POST',
+    caminho: '/api/acesso/access/concluir',
+    permissao: null,
+    protegidos: [],
+    nota: 'Pública e limitada; só com ACCESS_IDENTIDADE=1. Exige JWT do Access válido e compra Hotmart aprovada e vigente no e-mail verificado; cria empresa nova e proprietária só dela, ligada a (emissor, assunto); sem senha nem código.',
+  },
+  {
+    metodo: 'POST',
     caminho: '/api/acesso/senha/entrar',
     permissao: null,
     protegidos: [],

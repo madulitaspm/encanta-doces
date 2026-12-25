@@ -28,7 +28,10 @@ export type MotivoAcesso =
   | 'email-ja-cadastrado'
   | 'compra-nao-validada'
   | 'link-invalido'
-  | 'ativacao-indisponivel';
+  | 'ativacao-indisponivel'
+  | 'sem-licenca'
+  | 'identidade-divergente'
+  | 'access-invalido';
 
 export type ResultadoAcesso = { ok: true } | { ok: false; motivo: MotivoAcesso };
 
@@ -59,6 +62,11 @@ export const MENSAGEM_ACESSO: Readonly<Record<MotivoAcesso, string>> = {
     'Não encontramos uma compra aprovada com este e-mail e este código de transação. Use o mesmo e-mail da compra e o código que a Hotmart enviou a você. Cada compra cria uma única conta.',
   'link-invalido':
     'Este link não vale mais (já foi usado, venceu ou foi substituído por um mais novo). Peça um novo link de acesso.',
+  'sem-licenca':
+    'Não encontramos uma compra aprovada para esta conta. Entre com o mesmo e-mail usado na compra da Hotmart; se já comprou e não funcionou, fale com o suporte.',
+  'identidade-divergente':
+    'Esta identidade Cloudflare não é a da conta deste e-mail. Entre com a conta que você usou no primeiro acesso.',
+  'access-invalido': 'Sua identificação pela Cloudflare não foi aceita ou expirou. Entre de novo.',
   'ativacao-indisponivel':
     'O código de ativação ainda não está valendo neste ambiente. Confira, no painel da Cloudflare, os dois segredos (código e data limite em até 7 dias) e se clicou em Deploy.',
 };
@@ -431,6 +439,54 @@ export async function reenviarLinkDeCadastro(
     return aceita(r.status, r.corpo, [200, 202])
       ? { ok: true }
       : { ok: false, motivo: motivoDaSenha(r.status, r.corpo?.['erro']) };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Entrada pela identidade individual do Cloudflare Access: o servidor valida o JWT; a tela não envia senha nem código. */
+export async function entrarPorAccess(
+  fetchImpl?: typeof fetch,
+): Promise<
+  | { ok: true; estado: 'entrou' | 'onboarding'; email?: string }
+  | { ok: false; motivo: MotivoAcesso }
+> {
+  try {
+    const r = await postarAcessoPublico('/api/acesso/access/entrar', {}, fetchImpl);
+    if (r.status === 200 && r.corpo?.['ok'] === true) {
+      const estado = r.corpo['estado'] === 'onboarding' ? 'onboarding' : 'entrou';
+      const email = typeof r.corpo['email'] === 'string' ? r.corpo['email'] : undefined;
+      return { ok: true, estado, ...(email ? { email } : {}) };
+    }
+    const erro = r.corpo?.['erro'];
+    if (r.status === 401) return { ok: false, motivo: 'access-invalido' };
+    if (r.status === 403)
+      return {
+        ok: false,
+        motivo: erro === 'IDENTIDADE_DIVERGENTE' ? 'identidade-divergente' : 'sem-licenca',
+      };
+    return { ok: false, motivo: r.status === 429 ? 'tentativas' : 'recusado' };
+  } catch (e) {
+    return { ok: false, motivo: motivoDaExcecao(e) };
+  }
+}
+
+/** Onboarding de quem comprou: só nome e empresa; e-mail e identidade vêm do JWT verificado no servidor. */
+export async function concluirPorAccess(
+  nome: string,
+  empresa: string,
+  fetchImpl?: typeof fetch,
+): Promise<ResultadoAcesso> {
+  try {
+    const r = await postarAcessoPublico(
+      '/api/acesso/access/concluir',
+      empresa.trim() ? { nome, empresa: empresa.trim() } : { nome },
+      fetchImpl,
+    );
+    if (r.status === 201 && r.corpo?.['ok'] === true) return { ok: true };
+    if (r.status === 403) return { ok: false, motivo: 'sem-licenca' };
+    if (r.status === 409) return { ok: false, motivo: 'email-ja-cadastrado' };
+    return { ok: false, motivo: r.status === 429 ? 'tentativas' : 'recusado' };
   } catch (e) {
     return { ok: false, motivo: motivoDaExcecao(e) };
   }

@@ -33,6 +33,8 @@ it('validação Passkey: todo endpoint de negócio cadastrado recusa visitante s
     'POST /api/fundadora/recuperar',
     'POST /api/acesso/senha/redefinir',
     'POST /api/acesso/cadastro',
+    'POST /api/acesso/access/entrar',
+    'POST /api/acesso/access/concluir',
     'POST /api/acesso/senha/esqueci',
     'POST /api/acesso/senha/nova',
     'POST /api/acesso/cadastro/verificar',

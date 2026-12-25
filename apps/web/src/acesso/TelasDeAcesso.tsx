@@ -14,6 +14,8 @@ import {
   redefinirSenha,
   cadastrarConta,
   concluirCadastroPorLink,
+  concluirPorAccess,
+  entrarPorAccess,
   definirNovaSenhaPorLink,
   pedirLinkDeSenha,
   reenviarLinkDeCadastro,
@@ -32,28 +34,106 @@ function Cabecalho() {
   );
 }
 
-/** Entrada diária por e-mail e senha. A chave de acesso (Passkey) segue no sistema, mas fora desta tela. */
+/** Modo Cloudflare Access: sem senha, código ou chave de acesso do Grimorium. A Cloudflare identifica; o servidor valida. */
+function TelaEntrarAccess() {
+  const { tentarDeNovo } = useControleSessao();
+  const [fase, setFase] = useState<'entrando' | 'onboarding' | 'erro'>('entrando');
+  const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
+  const [email, setEmail] = useState('');
+  const [nome, setNome] = useState('');
+  const [empresa, setEmpresa] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  async function tentar() {
+    setFase('entrando');
+    setMotivo(null);
+    const r = await entrarPorAccess();
+    if (!r.ok) {
+      setMotivo(r.motivo);
+      setFase('erro');
+    } else if (r.estado === 'onboarding') {
+      setEmail(r.email ?? '');
+      setFase('onboarding');
+    } else tentarDeNovo();
+  }
+  useEffect(() => {
+    void tentar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function concluir(e: React.FormEvent) {
+    e.preventDefault();
+    setOcupado(true);
+    const r = await concluirPorAccess(nome.trim(), empresa);
+    setOcupado(false);
+    if (r.ok) tentarDeNovo();
+    else {
+      setMotivo(r.motivo);
+      setFase('erro');
+    }
+  }
+
+  return (
+    <>
+      <Cabecalho />
+      {fase === 'entrando' ? <p aria-busy="true">Confirmando sua identidade…</p> : null}
+      {fase === 'onboarding' ? (
+        <form onSubmit={concluir} className="entrar-senha">
+          <p>Compra confirmada para {email}. Falta só dizer como te chamar.</p>
+          <Campo rotulo="Seu nome" value={nome} onChange={(e) => setNome(e.target.value)} />
+          <Campo
+            rotulo="Nome da sua confeitaria (opcional)"
+            value={empresa}
+            onChange={(e) => setEmpresa(e.target.value)}
+          />
+          <Botao type="submit" disabled={ocupado || nome.trim().length < 2} aria-busy={ocupado}>
+            {ocupado ? 'Criando…' : 'Criar meu Grimorium'}
+          </Botao>
+        </form>
+      ) : null}
+      {fase === 'erro' && motivo ? (
+        <>
+          <p role="alert">{MENSAGEM_ACESSO[motivo]}</p>
+          <Botao type="button" variante="secundario" onClick={() => void tentar()}>
+            Tentar de novo
+          </Botao>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** Escolhe a tela pelo que o servidor informa: Access (sem credenciais próprias) ou o fluxo antigo (rollback). */
 export function TelaEntrar() {
+  const [opcoes, setOpcoes] = useState<Awaited<ReturnType<typeof lerOpcoesDeAcesso>> | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    lerOpcoesDeAcesso().then((o) => {
+      if (vivo) setOpcoes(o);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  if (!opcoes) return <p aria-busy="true">Carregando…</p>;
+  return opcoes.access && !opcoes.acessoLegado ? (
+    <TelaEntrarAccess />
+  ) : (
+    <TelaEntrarSenha opcoes={opcoes} />
+  );
+}
+
+/** Entrada diária por e-mail e senha. A chave de acesso (Passkey) segue no sistema, mas fora desta tela. */
+function TelaEntrarSenha({ opcoes }: { opcoes: Awaited<ReturnType<typeof lerOpcoesDeAcesso>> }) {
   const { tentarDeNovo } = useControleSessao();
   const [ocupado, setOcupado] = useState(false);
   const [motivo, setMotivo] = useState<MotivoAcesso | null>(null);
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [manter, setManter] = useState(false);
-  const [googleLigado, setGoogleLigado] = useState(false);
-  const [exigeCompra, setExigeCompra] = useState(false);
+  const googleLigado = opcoes.google;
+  const exigeCompra = opcoes.exigeCompra;
   const googleNegado = new URLSearchParams(window.location.search).get('google') === 'negado';
-
-  useEffect(() => {
-    let vivo = true;
-    lerOpcoesDeAcesso().then((o) => {
-      if (vivo && o.google) setGoogleLigado(true);
-      if (vivo && o.exigeCompra) setExigeCompra(true);
-    });
-    return () => {
-      vivo = false;
-    };
-  }, []);
 
   async function entrarSenha(e: React.FormEvent) {
     e.preventDefault();

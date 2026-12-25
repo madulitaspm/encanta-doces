@@ -23,7 +23,9 @@ export interface ParametrosAccess {
   teamDomain: string;
   aud: string;
 }
-export type ResultadoAccess = { ok: true; email: string } | { ok: false; motivo: string };
+export type ResultadoAccess =
+  | { ok: true; email: string; sub: string; iss: string }
+  | { ok: false; motivo: string };
 
 const MAX_TOKEN = 8_192;
 const TOLERANCIA_RELOGIO_S = 60;
@@ -49,6 +51,7 @@ export async function verificarJwtAccess(
   p: ParametrosAccess,
   buscarChaves: BuscarChaves,
   agoraMs: number,
+  exigirAssunto = false,
 ): Promise<ResultadoAccess> {
   const falha = (motivo: string): ResultadoAccess => ({ ok: false, motivo });
   if (!token || token.length > MAX_TOKEN) return falha('SEM_TOKEN');
@@ -100,7 +103,15 @@ export async function verificarJwtAccess(
   const email = corpo['email'];
   if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
     return falha('SEM_EMAIL');
-  return { ok: true, email: email.toLowerCase() };
+  const sub = corpo['sub'];
+  const subValido = typeof sub === 'string' && sub.length >= 8 && sub.length <= 128;
+  if (exigirAssunto && !subValido) return falha('SEM_ASSUNTO');
+  return {
+    ok: true,
+    email: email.toLowerCase(),
+    sub: subValido ? sub : '',
+    iss: `https://${p.teamDomain}`,
+  };
 }
 
 /** Chaves públicas do time, em memória por instância: 1 h de validade; recarga forçada no máximo a cada 5 min. */

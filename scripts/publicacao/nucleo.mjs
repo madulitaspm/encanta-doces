@@ -607,6 +607,11 @@ export const SEGREDOS_PERMITIDOS = Object.freeze([
   'HOTMART_MODO_TESTE',
   'HOTMART_CADASTRO_OBRIGATORIO',
   'HOTMART_PRODUTO_ID',
+  // Login pela identidade individual do Cloudflare Access (aditivo). Cadastradas no painel; sobrevivem aos deploys.
+  'ACCESS_IDENTIDADE',
+  'ACCESS_TEAM_DOMAIN',
+  'ACCESS_AUD',
+  'ACESSO_FALLBACK_LEGADO',
 ]);
 export function montarMetadados({ variaveis, compatibilityDate }) {
   const bindings = [

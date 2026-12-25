@@ -85,6 +85,8 @@ export const ROTAS_PUBLICAS_DE_ACESSO: readonly string[] = [
   '/api/fundadora/recuperar',
   '/api/acesso/senha/redefinir',
   '/api/acesso/cadastro',
+  '/api/acesso/access/entrar',
+  '/api/acesso/access/concluir',
   '/api/acesso/senha/esqueci',
   '/api/acesso/senha/nova',
   '/api/acesso/cadastro/verificar',
@@ -100,7 +102,7 @@ export interface RespostaPublica {
 /** Opções públicas da tela de entrada (só verdadeiro/falso; nada da empresa). */
 export async function lerOpcoesDeAcesso(
   fetchImpl?: typeof fetch,
-): Promise<{ google: boolean; exigeCompra: boolean }> {
+): Promise<{ google: boolean; exigeCompra: boolean; access: boolean; acessoLegado: boolean }> {
   try {
     const executar = fetchImpl ?? ((...a: Parameters<typeof fetch>) => fetch(...a));
     const r = await executar('/api/acesso/opcoes', {
@@ -108,9 +110,14 @@ export async function lerOpcoesDeAcesso(
       cache: 'no-store',
     });
     const j = r.ok ? ((await r.json()) as Record<string, unknown> | null) : null;
-    return { google: j?.['google'] === true, exigeCompra: j?.['exigeCompra'] === true };
+    return {
+      google: j?.['google'] === true,
+      exigeCompra: j?.['exigeCompra'] === true,
+      access: j?.['access'] === true,
+      acessoLegado: j?.['acessoLegado'] === true,
+    };
   } catch {
-    return { google: false, exigeCompra: false };
+    return { google: false, exigeCompra: false, access: false, acessoLegado: false };
   }
 }
 

@@ -272,6 +272,8 @@ const ROTAS_SEM_USUARIO = new Set([
   '/api/fundadora/recuperar',
   '/api/acesso/senha/redefinir',
   '/api/acesso/cadastro',
+  '/api/acesso/access/entrar',
+  '/api/acesso/access/concluir',
   '/api/acesso/senha/esqueci',
   '/api/acesso/senha/nova',
   '/api/acesso/cadastro/verificar',

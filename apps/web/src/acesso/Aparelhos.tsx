@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { lerOpcoesDeAcesso } from '../api/cliente';
 import { ErroApi } from '../api/erros';
 import { Botao } from '../componentes/Botao';
 import { EstadoCarregando } from '../componentes/estados';
@@ -154,7 +155,10 @@ export function Aparelhos() {
     try {
       await cliente.enviar(todos ? '/api/acesso/sair-todos' : '/api/acesso/sair', {}, validarOk);
     } finally {
-      recarregarNaRaiz();
+      // Modo Access: encerra também a sessão da Cloudflare (senão o próximo acesso reentraria sozinho).
+      const o = await lerOpcoesDeAcesso();
+      if (o.access && !o.acessoLegado) window.location.assign('/cdn-cgi/access/logout');
+      else recarregarNaRaiz();
     }
   }
 

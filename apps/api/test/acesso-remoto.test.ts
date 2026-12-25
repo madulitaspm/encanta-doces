@@ -179,9 +179,14 @@ describe('JWT do Cloudflare Access verificado no servidor', () => {
     const t = await assinar(chaveA.privada, corpoOk({ exp: 1 }));
     expect(await verificarJwtAccess(t, p, busca, AGORA)).toEqual({ ok: false, motivo: 'EXPIRADO' });
     const ok = await assinar(chaveA.privada, corpoOk({ email: 'DONA@Teste.Example' }));
-    expect(await verificarJwtAccess(ok, p, busca, AGORA)).toEqual({
+    expect(await verificarJwtAccess(ok, p, busca, AGORA)).toMatchObject({
       ok: true,
       email: 'dona@teste.example',
+    });
+    // modo de identidade: o assunto (sub) é obrigatório
+    expect(await verificarJwtAccess(ok, p, busca, AGORA, true)).toEqual({
+      ok: false,
+      motivo: 'SEM_ASSUNTO',
     });
   });
 

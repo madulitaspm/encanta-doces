@@ -20,6 +20,11 @@ import {
 import { buscarChavesDoAccess, verificarJwtAccess } from '../auth/access';
 import { registrarRotasAcesso } from '../acesso/rotas';
 import { registrarRotasLinks } from '../acesso/rotas-links';
+import {
+  identidadeDoAccess,
+  registrarRotasAccess,
+  usuarioDaIdentidade,
+} from '../acesso/rotas-access';
 import { contextoDaSessao, registrarRotasFundadora } from '../acesso/fundadora';
 import { cabecalhosDeSeguranca, origemPermitida } from '../acesso/protecao';
 import { lerCookie, lerSessao, nomeDoCookie, tocarSessao, type SessaoWeb } from '../acesso/sessao';
@@ -69,6 +74,16 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
         503,
       );
     c.set('config', r.config);
+    // Identidade Cloudflare Access ligada (sem fallback): as rotas próprias de senha, passkey, convite, códigos e
+    // Google deixam de existir (404) — a conta é a identidade individual do Access. Rollback: ACESSO_FALLBACK_LEGADO=1.
+    if (
+      r.config.accessIdentidade &&
+      !r.config.accessIdentidade.fallbackLegado &&
+      /^\/api\/(acesso\/(passkey|senha|cadastro|primeiro-acesso|convites|google)(\/|$)|fundadora\/recuperar$)/.test(
+        c.req.path,
+      )
+    )
+      return c.json({ erro: 'NAO_ENCONTRADO' }, 404);
     // Modo `sessao`: CSRF — escritas só da própria origem (a chamada INTERNA dos agentes não passa pelo navegador).
     if (
       r.config.autenticacao === 'sessao' &&
@@ -183,6 +198,22 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
       const s = await lerSessao(c.env.DB, token, agora);
       if (!s) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
       await tocarSessao(c.env.DB, s.sessao.id, s.ultimoUsoEm, agora);
+      // Identidade Access ligada: o JWT do Access também vale A CADA requisição e precisa ser da identidade vinculada
+      // a esta conta (sessão do Access encerrada, política alterada ou outra pessoa = 401). Sem JWT só no rollback.
+      const ai = cfg.accessIdentidade;
+      if (ai) {
+        const id = await identidadeDoAccess(
+          c,
+          cfg,
+          opcoes.buscarChavesAccess ?? buscarChavesDoAccess,
+          agora,
+        );
+        if (id) {
+          const v = await usuarioDaIdentidade(c.env.DB, id);
+          if (!v || v.usuarioId !== s.usuario.id) return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
+        } else if (!(ai.fallbackLegado && !c.req.header('cf-access-jwt-assertion')))
+          return c.json({ erro: 'NAO_AUTENTICADO' }, 401);
+      }
       c.set('usuario', s.usuario);
       c.set('sessaoWeb', s.sessao);
       // Assinatura da Hotmart: só afeta empresas COM compra vinculada (Encanta Doces e a Fundadora ficam de fora).
@@ -314,6 +345,7 @@ export function criarApp(relogio: () => number = Date.now, opcoes: OpcoesApp = {
   registrarRotas03E(app, autenticado, permissao, relogio, opcoes);
   registrarRotasAcesso(app, autenticado, permissao, relogio);
   registrarRotasLinks(app, relogio);
+  registrarRotasAccess(app, relogio, opcoes.buscarChavesAccess ?? buscarChavesDoAccess);
   registrarRotasFundadora(app, autenticado, permissao, relogio);
   registrarRotasAdministracao(app, autenticado, permissao, relogio);
   registrarRotasPerfil(app, autenticado, permissao, relogio);

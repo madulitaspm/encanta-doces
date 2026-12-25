@@ -224,6 +224,8 @@ describe('ponto 4: identidade DEV restrita em todas as rotas', () => {
         'POST /api/fundadora/situacao',
         'POST /api/fundadora/recuperar',
         'POST /api/acesso/cadastro',
+        'POST /api/acesso/access/entrar',
+        'POST /api/acesso/access/concluir',
         'POST /api/acesso/senha/esqueci',
         'POST /api/acesso/senha/nova',
         'POST /api/acesso/cadastro/verificar',

@@ -390,6 +390,40 @@ describe('tela de entrada (sem sessão, build de produção)', () => {
     expect(c.corpo).toEqual({ email: 'ana@exemplo.com' });
   });
 
+  it('modo Cloudflare Access: sem senha, código nem chave; compra aprovada pede só nome e cria a conta', async () => {
+    const s = servidor({
+      respostas: {
+        'GET /api/acesso/opcoes': () => json({ google: false, exigeCompra: true, access: true }),
+        'POST /api/acesso/access/entrar': () =>
+          json({ ok: true, estado: 'onboarding', email: 'ana@exemplo.com' }),
+        'POST /api/acesso/access/concluir': () => json({ ok: true }, 201),
+      },
+    });
+    abrir(s);
+    expect(await screen.findByText(/Compra confirmada para ana@exemplo.com/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Senha')).toBeNull();
+    expect(screen.queryByLabelText(/Código/)).toBeNull();
+    await userEvent.type(screen.getByLabelText('Seu nome'), 'Ana Souza');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar meu Grimorium' }));
+    await waitFor(() =>
+      expect(s.e.chamadas.some((c) => c.caminho === '/api/acesso/access/concluir')).toBe(true),
+    );
+    const c = s.e.chamadas.find((x) => x.caminho === '/api/acesso/access/concluir')!;
+    expect(c.corpo).toEqual({ nome: 'Ana Souza' });
+  });
+
+  it('modo Access sem compra: mostra a mensagem de licença e permite tentar de novo', async () => {
+    const s = servidor({
+      respostas: {
+        'GET /api/acesso/opcoes': () => json({ google: false, exigeCompra: true, access: true }),
+        'POST /api/acesso/access/entrar': () => json({ erro: 'SEM_LICENCA' }, 403),
+      },
+    });
+    abrir(s);
+    expect(await screen.findByText(/Não encontramos uma compra aprovada/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument();
+  });
+
   it('criar conta: e-mail já usado (409) e senhas diferentes mostram mensagens próprias', async () => {
     const s = servidor({
       respostas: {
